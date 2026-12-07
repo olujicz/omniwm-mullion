@@ -33,7 +33,7 @@ end
 local function compact(ctx)
     local record = ctx.instance.state.record
     local failed = ctx.instance.state.error ~= nil
-    local text = failed and "Retry" or record.status == "done" and "Done" or service.format(remaining(ctx))
+    local text = failed and omniwm.l10n("Retry") or record.status == "done" and omniwm.l10n("Done") or service.format(remaining(ctx))
     return view.compact(ctx, failed and "exclamationmark.circle" or record.status == "paused" and "pause.circle" or "timer", text, "#fbbf24")
 end
 

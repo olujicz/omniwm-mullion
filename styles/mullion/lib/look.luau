@@ -115,9 +115,10 @@ local function scrollWorkspaces(ctx, event)
     end
 end
 
--- Whether this bar's display has keyboard focus. Set by workspaceMarker,
--- which runs before workspacePill for each group.
-local displayFocused = true
+-- Active workspaces whose display does not have keyboard focus, by
+-- workspace ID. Set by workspaceMarker, which runs before workspacePill for
+-- each group; keyed by workspace so displays never see each other's state.
+local unfocusedDisplay = {}
 
 -- Window mode / prefix / paused chip, shaped like a workspace tile: a faint
 -- green (amber when paused) tile with the symbol. Drawn by the controls pill.
@@ -208,6 +209,7 @@ L = require("./skin")({
         if not style.vertical then
             return nil
         end
+        local displayFocused = true
         if workspace.focused then
             displayFocused = false
             for _, entry in ctx.data.workspaces or {} do
@@ -216,6 +218,7 @@ L = require("./skin")({
                 end
             end
         end
+        unfocusedDisplay[workspace.id] = if displayFocused then nil else true
         local info = workspaceLabel(workspace.name)
         if not info then
             return nil
@@ -270,7 +273,7 @@ L = require("./skin")({
             pill.w = inner(m)
         end
         paintGroup(pill, workspace.focused)
-        if style.vertical and workspace.focused and not displayFocused then
+        if style.vertical and workspace.focused and unfocusedDisplay[workspace.id] then
             pill.fill = "foreground/0.14"
             pill.border = nil
         end
@@ -384,7 +387,7 @@ L = require("./skin")({
 
     -- Dock-like hover growth; the focused app sits on a grey selection tile,
     -- 2 pt smaller than the slot so the focus zoom (1.1x) stays in the group.
--- Radius 8: 1 pt inside the 9 pt group corner, so the two stay concentric.
+    -- Radius 8: 1 pt inside the 9 pt group corner, so the two stay concentric.
     windowIcon = function(icon, _glyph, item, style, m)
         icon.hoverScale = 1.14
         icon.hoverAnimate = 0.12

@@ -75,7 +75,7 @@ local function outputSymbol(device): string
     if device.kind == "headphones" or string.find(name, "headphone", 1, true) then
         return "headphones"
     end
-    if device.kind and DEVICE[device.kind] and device.kind ~= "headphones" then
+    if device.kind and DEVICE[device.kind] then
         return if device.kind == "display" then "display" else DEVICE[device.kind]
     end
     if device.transport == "builtin" then

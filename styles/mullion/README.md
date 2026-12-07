@@ -16,6 +16,7 @@ A full-height bar on the left of every display, reserved so windows tile beside 
 - Click a bottom button to open its panel: volume and per-app mixer, now playing, system stats.
 - The **AirPods** capsule appears while AirPods are connected, with battery and volume. Noise-control modes need [pods-control](https://github.com/raulgg/pods-control) (`brew install raulgg/tap/pods-control`); approve its helper in **Settings > Network & Permissions > Programs**.
 - The **Microphone** capsule appears while an app records; click it to mute or unmute the default input. Its helper is built from `widgets/mic/mic.swift` on first start, which needs the Xcode Command Line Tools.
+- The bottom capsule shows a chip while you type in a keyboard layout other than your main one; click it to switch back. The main layout is the first one in **System Settings > Keyboard > Input Sources**. To choose another, set `widgets.controls.mainLayout` in `shell.luau` to an input source ID such as `com.apple.keylayout.US`.
 - **Timer** and **World Clock** are components you can place in an island.
 
 ### Workspace labels

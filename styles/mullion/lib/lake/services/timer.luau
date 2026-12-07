@@ -6,10 +6,10 @@ local function number(value, low, high)
 end
 
 local function label(value)
-    if type(value) ~= "string" or not utf8.len(value) then return "Timer" end
+    if type(value) ~= "string" or not utf8.len(value) then return omniwm.l10n("Timer") end
     local ending = utf8.offset(value, 81)
     value = ending and string.sub(value, 1, ending - 1) or value
-    return value ~= "" and value or "Timer"
+    return value ~= "" and value or omniwm.l10n("Timer")
 end
 
 local function duration(text)

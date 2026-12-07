@@ -9,16 +9,17 @@
 
 local look = require("../lib/look")
 local audio = require("../lib/audio")
+local devices = require("../lib/mullion/devices")
 
 local VOLUME_STEP = 2 -- same as the controls pill
 
 local AIRPODS = { airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax" }
 
 local MODES = {
-    { id = "noise-cancellation", name = "Noise Cancellation", symbol = "person.and.background.dotted" },
-    { id = "adaptive", name = "Adaptive", symbol = "sparkles" },
-    { id = "transparency", name = "Transparency", symbol = "person.wave.2.fill" },
-    { id = "off", name = "Off", symbol = "person.fill" },
+    { id = "noise-cancellation", name = omniwm.l10n("Noise Cancellation"), symbol = "person.and.background.dotted" },
+    { id = "adaptive", name = omniwm.l10n("Adaptive"), symbol = "sparkles" },
+    { id = "transparency", name = omniwm.l10n("Transparency"), symbol = "person.wave.2.fill" },
+    { id = "off", name = omniwm.l10n("Off"), symbol = "person.fill" },
 }
 
 local function send(instance, args)
@@ -44,18 +45,42 @@ local function airpodsOutput(ctx)
     return nil
 end
 
--- Lower of the two buds (or the single battery value) of connected headphones.
-local function battery(ctx): number?
-    local bt = ctx.data.bluetooth
-    for _, device in (bt and bt.devices) or {} do
-        if device.connected and device.kind == "headphones" then
-            if device.left and device.right then
-                return math.min(device.left, device.right)
-            end
-            return device.left or device.right or device.battery
-        end
+-- Refresh bookkeeping per instance ID, in a plain module table rather than
+-- instance.state: writing instance.state redraws every view, so doing it while
+-- drawing could redraw again and again. Nothing here is shown on screen.
+local REFRESH_FIRST, REFRESH_MAX = 5, 60
+local watch = {}
+
+-- Ask the provider for a fresh reading when the AirPods appear (its own poll
+-- can be 10-30 s old), then retry with growing gaps while it still reports
+-- no modes. Stops retrying when pods-control is not installed.
+local function refreshIfNeeded(instance, now: number, hasModes: boolean)
+    local entry = watch[instance.id]
+    if not entry then
+        entry = { asked = -math.huge, gap = REFRESH_FIRST }
+        watch[instance.id] = entry
     end
-    return nil
+    local mode = instance.provider.state.mode
+    local missing = type(mode) == "table" and mode.error == "not-installed"
+    local due = if not entry.present then true
+        elseif hasModes or missing then false
+        else now >= entry.asked + entry.gap
+    if not due then
+        if hasModes then
+            entry.gap = REFRESH_FIRST
+        end
+        return
+    end
+    if entry.present then
+        entry.gap = math.min(REFRESH_MAX, entry.gap * 2)
+    end
+    entry.present = true
+    entry.asked = now
+    omniwm.provider.send("refresh", {})
+end
+
+local function forget(instance)
+    watch[instance.id] = nil
 end
 
 -- Kept in instance.state: unlike ctx.state, changing it redraws the pill
@@ -65,6 +90,7 @@ local function toggleModes(instance)
 end
 
 return {
+    deinit = forget,
     views = {
         bar = function(ctx)
             local style = ctx.data.bar.style
@@ -84,23 +110,22 @@ return {
             -- the moment they disconnect (the provider only polls every 10-30 s).
             local output = airpodsOutput(ctx)
             if not output then
-                instance.state.present = false
+                local entry = watch[instance.id]
+                if entry then
+                    entry.present = false
+                    entry.gap = REFRESH_FIRST
+                end
                 return ui.box{ w = 0, h = 0 }
             end
-            -- Just connected: the provider's last reading may be old, so ask it
-            -- to read the mode now (and retry while it still sees no device).
-            if provider.status == "running" and (not instance.state.present
-                or (not hasModes and (instance.state.asked or 0) + 5 < ctx.data.seconds)) then
-                instance.state.present = true
-                instance.state.asked = ctx.data.seconds
-                omniwm.provider.send("refresh", {})
+            if provider.status == "running" then
+                refreshIfNeeded(instance, ctx.data.seconds, hasModes)
             end
             local items = { gap = 4, center = true }
 
             -- The AirPods: symbol with battery underneath.
             do
                 local volume = audio.state(ctx)
-                local level = battery(ctx)
+                local level = devices.battery(ctx, output)
                 local active = output.default
                 local muted = active and volume.muted
                 local color = if muted then "mutedForeground"
@@ -118,13 +143,13 @@ return {
                 props[#props + 1] = ui.box{ w = 1, h = 2 }
                 local name = output.name .. (if level then " " .. tostring(math.round(level)) .. "%" else "")
                 if active then
-                    props.help = name .. " (right-click for noise control)"
+                    props.help = omniwm.l10n("%@ (right-click for noise control)", name)
                     props.onClick = function(_, event)
                         omniwm.run(if event.button == "middle" then "volume mute" else "shell toggle volume")
                     end
                     props.onScroll = function(next, event) audio.scroll(next, event, VOLUME_STEP) end
                 else
-                    props.help = name .. " (click to play sound through them)"
+                    props.help = omniwm.l10n("%@ (click to play sound through them)", name)
                     props.onClick = "volume output " .. output.id
                 end
                 items[#items + 1] = ui.column(props)
@@ -148,7 +173,7 @@ return {
                         items[#items + 1] = ui.stack{ key = mode.id, w = size, h = row, radius = look.tileRadius,
                             hover = look.controlHover, animate = 0.15,
                             fill = if open and current then "accent/0.3" else nil,
-                            help = mode.name .. (if current and not open then " (click to change)" else ""),
+                            help = if current and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
                             onClick = function()
                                 if instance.state.open and not current then
                                     send(instance, { mode = mode.id })

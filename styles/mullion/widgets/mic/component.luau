@@ -19,13 +19,14 @@ return {
             local glyph = look.controlGlyph * look.scale(ctx)
             local mic = provider.state.mic
             local muted = type(mic) == "table" and mic.muted == true
-            local device = if type(mic) == "table" and type(mic.device) == "string" then mic.device else "Microphone"
+            local device = if type(mic) == "table" and type(mic.device) == "string" then mic.device else omniwm.l10n("Microphone")
             local failed = type(mic) == "table" and type(mic.error) == "string"
             local symbol = if muted then "mic.slash.fill" else "mic.fill"
-            local help = if provider.status == "not_approved" then "Microphone: approve the provider in OmniWM"
-                elseif failed then device .. ": mute not available (" .. mic.error .. ")"
-                elseif muted then device .. " muted · click to unmute"
-                else device .. " in use · click to mute"
+            local help = if provider.status == "not_approved"
+                then omniwm.l10n("Approve the microphone helper in OmniWM Settings > Network & Permissions > Programs")
+                elseif failed then omniwm.l10n("%@: mute not available (%@)", device, mic.error)
+                elseif muted then omniwm.l10n("%@ muted · click to unmute", device)
+                else omniwm.l10n("%@ in use · click to mute", device)
             return look.pill({ gap = 4, center = true,
                 ui.stack{ key = "mic", w = size, h = math.round(size * 0.8), radius = look.tileRadius,
                     hover = look.controlHover, animate = 0.15, help = help,

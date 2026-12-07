@@ -11,7 +11,7 @@ In OmniWM, open **Settings > Styles & Widgets > Get Styles > Add from GitHub…*
 The style lives in `styles/mullion/`; only that folder is installed.
 
 ```sh
-make check      # type-check the Luau sources against the installed OmniWM
+make check      # syntax-check the Luau sources (skipped without luau-lsp)
 make install    # copy the style to ~/.config/omniwm/shell/mullion
 make uninstall  # move it to ~/.config/omniwm/shell/.backups
 ```

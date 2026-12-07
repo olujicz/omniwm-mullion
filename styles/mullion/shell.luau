@@ -4,6 +4,8 @@ return {
     widgets = {
         workspaces = { occupiedBackground = true, showColumnGroups = true, compact = false },
         volume = { step = 2 },
+        -- Main keyboard layout for the layout chip; defaults to the first
+        -- input source. controls = { mainLayout = "com.apple.keylayout.US" },
     },
     leading = {
         "workspaces",

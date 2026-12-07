@@ -3,6 +3,7 @@ SRC     := styles/$(STYLE)
 SHELLD  := $(HOME)/.config/omniwm/shell
 DEST    := $(SHELLD)/$(STYLE)
 STAMP   := $(shell date +%Y-%m-%d-%H%M%S)
+KEEP    := 5
 
 .PHONY: check install uninstall
 
@@ -14,6 +15,7 @@ check:
 
 install: check
 	@if [ -e "$(DEST)" ]; then mkdir -p "$(SHELLD)/.backups" && mv "$(DEST)" "$(SHELLD)/.backups/$(STYLE)-$(STAMP)"; fi
+	@ls -1d "$(SHELLD)/.backups/$(STYLE)-"* 2>/dev/null | sort -r | tail -n +$$(($(KEEP) + 1)) | while read -r old; do rm -rf "$$old"; done
 	@rsync -a --exclude '.*' --exclude 'previews' --exclude 'widgets/mic/mic' "$(SRC)/" "$(DEST)/"
 	@echo "Installed to $(DEST)"
 

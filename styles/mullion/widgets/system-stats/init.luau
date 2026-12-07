@@ -83,9 +83,9 @@ end
 local function speed(ctx: Context, bytes: number?): string
     bytes = bytes or 0
     if bytes <= 0 then
-        return "0 KB/s"
+        return omniwm.l10n("0 KB/s")
     elseif bytes < 1000 then
-        return "< 1 KB/s"
+        return omniwm.l10n("< 1 KB/s")
     end
     return ctx.format.bytes(bytes, "file") .. "/s"
 end

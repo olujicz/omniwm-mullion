@@ -9,6 +9,7 @@
 local look = require("../lib/look")
 local audio = require("../lib/audio")
 local media = require("../lib/media")
+local devices = require("../lib/mullion/devices")
 
 -- Refresh every 2 s so the alerts follow the load.
 interval = 2
@@ -29,8 +30,23 @@ local SOON = 15
 local SOON_HOT = 5
 local LATE = 5
 
--- Keyboard layout you normally type in; any other shows a chip.
-local MAIN_LAYOUT = "com.apple.keylayout.US"
+-- The keyboard layout you normally type in; any other shows a chip.
+-- widgets.controls.mainLayout in shell.luau names it by input source ID (such
+-- as "com.apple.keylayout.US"). Without it, the first layout in System
+-- Settings > Keyboard > Input Sources is the main one. A configured layout
+-- that is not enabled shows no chip, since clicking it could not switch back.
+local function mainLayout(ctx, layout)
+    local wanted = (ctx.data.settings or {}).mainLayout
+    if type(wanted) ~= "string" or wanted == "" then
+        return layout.sources[1]
+    end
+    for _, entry in layout.sources do
+        if entry.id == wanted then
+            return entry
+        end
+    end
+    return nil
+end
 
 local AIRPODS = { airpods = true, airpodspro = true, airpodsmax = true }
 local DEVICE = { airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax",
@@ -67,23 +83,6 @@ local function alertValue(ctx, key: string): number?
         return ctx.data.thermal and ctx.data.thermal.cpu
     end
     return ctx.data[key]
-end
-
--- Connected Bluetooth headphones (AirPods report each bud; show the lower one).
-local function headphones(ctx)
-    local bt = ctx.data.bluetooth
-    for _, device in (bt and bt.devices) or {} do
-        if device.connected and device.kind == "headphones" then
-            local level = device.battery
-            if device.left and device.right then
-                level = math.min(device.left, device.right)
-            elseif device.left or device.right then
-                level = device.left or device.right
-            end
-            return device, level
-        end
-    end
-    return nil, nil
 end
 
 -- The next timed calendar event within the chip window, if any.
@@ -137,7 +136,7 @@ function render(ctx)
     local event = nextMeeting(ctx)
     if event then
         local minutes = math.ceil((event.start - ctx.data.seconds) / 60)
-        local text = if minutes <= 0 then "now" else tostring(minutes) .. "m"
+        local text = if minutes <= 0 then omniwm.l10n("now") else omniwm.l10n("%lldm", minutes)
         local hot = minutes <= SOON_HOT
         items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "orange" else nil,
             { key = "meeting", onClick = "calendar open " .. event.id,
@@ -152,11 +151,12 @@ function render(ctx)
 
     -- Keyboard layout other than the main one: its short name; click goes back.
     local layout = ctx.data.inputSource
-    if layout and layout.id ~= MAIN_LAYOUT then
+    local main = layout and mainLayout(ctx, layout)
+    if layout and main and layout.id ~= main.id then
         -- Amber like the other alerts: another layout is a warning, not a selection.
         items[#items + 1] = slot(size, ui.text{ text = layout.short, size = 11, weight = "bold", color = "orange" },
-            { key = "layout", onClick = "input-source select " .. MAIN_LAYOUT,
-              help = layout.name .. " (click for U.S.)" })
+            { key = "layout", onClick = "input-source select " .. main.id,
+              help = omniwm.l10n("%@ (click for %@)", layout.name, main.name) })
     end
 
     -- Camera in use: green camera, like macOS. The microphone has its own
@@ -172,7 +172,7 @@ function render(ctx)
     if wifi and (not wifi.power or not wifi.connected) then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "mutedForeground" }),
             { key = "wifi", onClick = "wifi settings",
-              help = if wifi.power then "Wi-Fi not connected" else "Wi-Fi is off" })
+              help = if wifi.power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
     end
 
     -- Keep Awake (OmniWM menu > Keep Awake): a cup while sleep is blocked.
@@ -196,7 +196,7 @@ function render(ctx)
             output = device
         end
     end
-    local _, battery = headphones(ctx)
+    local battery = devices.battery(ctx, output)
     if output and output.transport == "bluetooth" and AIRPODS[output.kind] then
         -- AirPods: drawn by the AirPods pill (widgets/airpods) together
         -- with their noise control.
