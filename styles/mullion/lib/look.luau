@@ -154,6 +154,30 @@ end
 -- drawing never asks OmniShell to draw again.
 local unfocusedDisplay = {}
 
+-- Background tabs: windows of a tabbed column other than its active tab, by
+-- window ID. A column is tabbed when one of its windows is the active tab.
+-- windowIcon gets no ctx, so workspaceMetrics, which runs first in the same
+-- render, fills this from the bar's workspaces; rebuilt on every render.
+local backgroundTab: { [string]: boolean } = {}
+
+local function findBackgroundTabs(ctx)
+    table.clear(backgroundTab)
+    local bar = ctx.data.bar
+    for _, workspace in (bar and bar.workspaces) or {} do
+        local tabbed = {}
+        for _, item in workspace.windows do
+            if item.column ~= nil and item.activeTab then
+                tabbed[item.column] = true
+            end
+        end
+        for _, item in workspace.windows do
+            if item.column ~= nil and tabbed[item.column] and not item.activeTab then
+                backgroundTab[item.id] = true
+            end
+        end
+    end
+end
+
 local function rememberFocus(ctx, workspace)
     local displayFocused = true
     if workspace.focused then
@@ -310,7 +334,8 @@ L = require("./skin")({
     end,
 
     -- No hairlines between the workspace label and its app icons.
-    workspaceMetrics = function(_ctx, style, _m)
+    workspaceMetrics = function(ctx, style, _m)
+        findBackgroundTabs(ctx)
         if style.vertical then
             -- "pills" pads each group 6 pt top and bottom, room for the focus
             -- zoom; focusCue skips its accent border (paintGroup draws the look).
@@ -447,6 +472,12 @@ L = require("./skin")({
             icon.w = m.slot - 2
             icon.h = m.slot - 2
             icon.fill = FOCUSED
+        end
+        -- A tab behind the active one recedes, so a tabbed column reads apart
+        -- from a stacked one; hovering brings it back, as clicking shows it.
+        if backgroundTab[item.id] then
+            icon.opacity = 0.55
+            icon.hoverOpacity = 1
         end
     end,
 })

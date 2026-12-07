@@ -8,7 +8,7 @@ Previews are on the way.
 
 ## What it changes
 
-A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, no network while Wi-Fi is off or disconnected, or Keep Awake on. Colours follow the macOS appearance and your accent colour.
+A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. Windows that share a column are outlined together, and in a tabbed column the tabs behind the active one are dimmed until you hover them. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, no network while Wi-Fi is off or disconnected, or Keep Awake on. Colours follow the macOS appearance and your accent colour.
 
 ## Controls and commands
 
