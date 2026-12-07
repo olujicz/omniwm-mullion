@@ -15,6 +15,7 @@ Mullion needs nothing besides OmniWM. A few extras light up when you have the de
 | AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise-control modes in the AirPods capsule |
 | iPhone, iPad or Apple Watch | [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
+| Meetings with a call link | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | Click the meeting notification to join (only without [Signpost](https://github.com/olujicz/omniwm-signpost)) |
 
 Setup for each: [docs/optional-dependencies.md](docs/optional-dependencies.md).
 

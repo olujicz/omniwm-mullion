@@ -7,6 +7,7 @@ Mullion needs nothing besides OmniWM. A few extras light up only when you have t
 | AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise-control modes in the AirPods capsule |
 | iPhone, iPad or Apple Watch | [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
+| Meetings with a call link | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | Click the meeting notification to join (only without Signpost) |
 
 Mullion has two helpers that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**: **Mullion helper**, which reads the iPhone and Logitech batteries and what the menu bar shows (see [Menu bar tiles](../styles/mullion/README.md#menu-bar-tiles)), and **airpods**, for noise control. Without a tool, its part stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within 30 seconds for pods-control, a minute for the others), with no restart.
 
@@ -35,3 +36,11 @@ brew install --cask openlogi
 ```
 
 Open OpenLogi once and grant **Accessibility** and **Input Monitoring** when macOS asks; Mullion reads batteries from its running agent (`openlogi api devices`), so keep it open (it can start at login). Approve **Mullion helper**. OpenLogi replaces Logi Options+: quit and remove Logi Options+, since both drive the same devices. Logitech devices that report their battery over Bluetooth already show without OpenLogi; macOS doesn't report most of them, such as the MX Master mice.
+
+## Meeting notifications (terminal-notifier)
+
+```sh
+brew install terminal-notifier
+```
+
+A minute before each meeting with a call, Mullion shows [Signpost](https://github.com/olujicz/omniwm-signpost)'s alert when Signpost is installed. Without Signpost it posts a macOS notification instead. Plain notifications come from Script Editor and only tell; with terminal-notifier, clicking one opens the call. Allow notifications for Script Editor or terminal-notifier in **System Settings > Notifications** if none show.

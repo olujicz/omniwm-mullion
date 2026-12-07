@@ -42,7 +42,8 @@
 #   start, finish: Unix seconds, as OmniWM's calendar events give them. A
 #   minute before each one starts, the helper shows Signpost's alert, a
 #   large card with Join in the middle of every display (needs Signpost
-#   0.8: github.com/olujicz/omniwm-signpost). url: the first
+#   0.8: github.com/olujicz/omniwm-signpost), or without Signpost a macOS
+#   notification (click to join with terminal-notifier). url: the first
 #   Google Meet, Zoom or Teams link in the event's conference link, URL,
 #   location or notes; meetings without one are left out.
 #
@@ -68,6 +69,7 @@ ID_OUTPUT=$(mktemp -t mullion-idevices) || exit 1
 LG_OUTPUT=$(mktemp -t mullion-logitech) || exit 1
 trap 'rm -f $ID_OUTPUT $LG_OUTPUT' EXIT
 CTL=/Applications/OmniWM.app/Contents/MacOS/omniwmctl
+NOTIFIER=${commands[terminal-notifier]:-/opt/homebrew/bin/terminal-notifier}
 [[ -x $CTL ]] || CTL=${commands[omniwmctl]:-omniwmctl}
 SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
@@ -337,7 +339,26 @@ meetings_alert() {
     [[ -n $service ]] && detail+=" · $service"
     "$CTL" shell trigger signpost alert "$($JQ -c --arg detail "$detail" --argjson until $finish \
         '{title: (if .title == "" then "Meeting" else .title end), detail: $detail, url, button: "Join",
-          symbol: "video.fill", start, until: $until}' <<<"$meeting")" >/dev/null 2>&1
+          symbol: "video.fill", start, until: $until}' <<<"$meeting")" >/dev/null 2>&1 && return
+    meetings_notify "$meeting" "$detail"
+}
+
+# Without Signpost, a macOS notification instead. With terminal-notifier
+# installed, clicking it opens the call; otherwise it only tells.
+meetings_notify() {
+    local title url
+    title=$($JQ -r 'if .title == "" then "Meeting" else .title end' <<<"$1")
+    url=$($JQ -r '.url' <<<"$1")
+    if [[ -x $NOTIFIER ]]; then
+        "$NOTIFIER" -title "$title" -message "$2" -open "$url" -sound default \
+            -group "mullion.meeting" >/dev/null 2>&1 &!
+    else
+        osascript - "$title" "$2" >/dev/null 2>&1 <<'APPLESCRIPT' &!
+on run argv
+    display notification (item 2 of argv) with title (item 1 of argv) sound name "default"
+end run
+APPLESCRIPT
+    fi
 }
 
 # An action from the component, ["action", id, name, value]: any asks for
