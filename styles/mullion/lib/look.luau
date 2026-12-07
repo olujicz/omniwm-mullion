@@ -149,6 +149,11 @@ local function paintGroup(node, active, style)
     pressable(node, 0.96)
 end
 
+-- Sections (look.group) by the hairline wrapper around them, so a panel can
+-- drop the line above its first section. Weak keys: entries go with the
+-- render that made them.
+local sectionBody = setmetatable({}, { __mode = "k" })
+
 -- Pop-up panel motion: open and close times in seconds, and the stagger of
 -- its first sections, as fractions of the open time.
 local PANEL_OPEN, PANEL_CLOSE = 0.3, 0.16
@@ -399,6 +404,20 @@ L = require("./skin")(palette.add({
         props.open = props.open or PANEL_OPEN
         props.close = props.close or PANEL_CLOSE
         local style = ctx.data.bar and ctx.data.bar.style
+        -- A section at the very top needs no line above it, also when the
+        -- panel's content wraps its sections in a column (audio, Wi-Fi).
+        local parent = props
+        for _ = 1, 3 do
+            local first = parent[1]
+            if type(first) ~= "table" then
+                break
+            end
+            if sectionBody[first] then
+                parent[1] = sectionBody[first]
+                break
+            end
+            parent = first
+        end
         local drift = if style and style.position == "right" then 8 else -8
         for index, child in ipairs(props) do
             if index > PANEL_STAGGERED then
@@ -425,8 +444,10 @@ L = require("./skin")(palette.add({
         if not props.w then
             return body
         end
-        return ui.column{ w = props.w, gap = 10, center = false,
+        local section = ui.column{ w = props.w, gap = 10, center = false,
             ui.box{ w = props.w, h = 1, fill = "foreground/0.16" }, body }
+        sectionBody[section] = body
+        return section
     end,
     -- Bar scale is 1.375 at the default 44 pt (44 / 32): slot 22.4 -> 30.8 pt,
     -- within the 32 pt inner width of the panels (see inner()), so icons and
