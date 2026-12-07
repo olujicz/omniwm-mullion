@@ -14,6 +14,7 @@
 
 local look = require("./look")
 local actions = require("./actions")
+local meetings = require("./mullion/meetings")
 
 local calendar = {}
 local SOON = 12 * 3600
@@ -55,49 +56,6 @@ end
 local function dayHeader(ctx, event, relative: boolean): string
     local date = ctx.format.date(event.start, "EEE, d MMM")
     return if relative and date then event.day .. " (" .. date .. ")" else event.day
-end
-
--- Video-call links from the Mullion helper (widgets/helper), by meeting.
--- A reading older than 10 minutes counts as gone (helper stopped).
-local LINKS_STALE = 600
-
-local function trim(text: string): string
-    return (string.gsub(text, "^%s*(.-)%s*$", "%1"))
-end
-
-local function meetingLinks(ctx)
-    local text = (ctx.data.vars or {})["mullion.meetings"]
-    if type(text) ~= "string" then
-        return nil
-    end
-    local ok, value = pcall(json.decode, text)
-    if not ok or type(value) ~= "table" or type(value.meetings) ~= "table" then
-        return nil
-    end
-    if type(value.at) == "number" and ctx.data.seconds - value.at > LINKS_STALE then
-        return nil
-    end
-    return value.meetings
-end
-
--- The link for an event: same start, and the same title when two meetings
--- start together. Only https links, as the helper only reads those.
-local function joinLink(links, event): string?
-    if not links then
-        return nil
-    end
-    local found, count = nil, 0
-    for _, meeting in links do
-        if meeting.start == event.start and type(meeting.url) == "string"
-            and string.sub(meeting.url, 1, 8) == "https://" then
-            count += 1
-            found = found or meeting.url
-            if trim(meeting.title or "") == trim(event.title) then
-                return meeting.url
-            end
-        end
-    end
-    return if count == 1 then found else nil
 end
 
 local function scroll(ctx, event)
@@ -159,7 +117,7 @@ function calendar.model(ctx, compact: boolean?)
         end
         local now = ctx.data.seconds
         local limit = tonumber((ctx.data.settings or {}).agendaEvents) or AGENDA
-        local links = meetingLinks(ctx)
+        local links = meetings.list(ctx)
         local today = dayKey(ctx, now)
         local tomorrow = dayKey(ctx, now + 86400)
         m.agenda = {}
@@ -174,7 +132,7 @@ function calendar.model(ctx, compact: boolean?)
                     allDay = event.allDay, when = when, past = over, location = event.location,
                     key = key, header = dayHeader(ctx, event, key == today or key == tomorrow),
                     countdown = if event.allDay or over then nil else countdown(now, event),
-                    join = if event.allDay or over then nil else joinLink(links, event),
+                    join = if event.allDay or over then nil else meetings.link(links, event),
                     open = "calendar open " .. event.id }
                 if over then
                     past[#past + 1] = entry
@@ -245,34 +203,6 @@ local function grid(month, width: number)
     return ui.column(rows)
 end
 
--- The video service of a meeting link, for the card's details.
-local function service(url: string): string?
-    if string.find(url, "meet.google.com", 1, true) then
-        return "Google Meet"
-    elseif string.find(url, "zoom.us", 1, true) then
-        return "Zoom"
-    elseif string.find(url, "teams.microsoft.com", 1, true) then
-        return "Microsoft Teams"
-    end
-    return nil
-end
-
-local JOIN_SPRING = table.freeze({ response = 0.3, bounce = 0.3 })
-
--- A capsule with a camera, like the Join buttons of macOS meeting apps,
--- that opens the call in the browser.
-local function joinButton(url: string)
-    return ui.row{ h = 28, gap = 5, radius = 14, fill = "accent", help = url,
-        hoverScale = 1.04, hoverAnimate = JOIN_SPRING, pressScale = 0.94, pressAnimate = JOIN_SPRING,
-        onClick = function()
-            omniwm.open(url)
-        end,
-        ui.box{ w = 6, h = 1 },
-        ui.symbol{ name = "video.fill", size = 11, color = "accentForeground" },
-        look.text{ text = omniwm.l10n("Join"), size = 13, weight = "semibold", color = "accentForeground" },
-        ui.box{ w = 7, h = 1 } }
-end
-
 -- One event under its day's header: title, then its times and countdown.
 -- Finished events recede.
 local function agendaRow(event, width: number)
@@ -300,7 +230,7 @@ local function upcomingCard(event, width: number)
         lead ..= " · " .. event.countdown
     end
     local detail = event.when
-    local via = event.join and service(event.join)
+    local via = event.join and meetings.service(event.join)
     if via then
         detail ..= " · " .. via
     elseif event.location and event.location ~= "" then
@@ -319,7 +249,7 @@ local function upcomingCard(event, width: number)
         onClick = event.open,
         ui.row{ w = width - 20, gap = 8, text,
             if join then ui.box{ grow = 1, h = 1 } else nil,
-            if join then joinButton(join) else nil } }
+            if join then meetings.joinButton(join) else nil } }
 end
 
 function calendar.content(ctx, width: number?, m)

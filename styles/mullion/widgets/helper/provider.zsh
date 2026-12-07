@@ -38,8 +38,11 @@
 # meeting from 15 minutes ago to 36 hours ahead, read from macOS Calendar's
 # database (OmniWM's Full Disk Access covers this helper), for the calendar
 # panel's Join buttons:
-#   {"at": seconds, "meetings": [{start, title, url}]}
-#   start: Unix seconds, as OmniWM's calendar events give it. url: the first
+#   {"at": seconds, "meetings": [{start, finish, title, url}]}
+#   start, finish: Unix seconds, as OmniWM's calendar events give them. A
+#   minute before each one starts, the helper shows Signpost's alert, a
+#   large card with Join in the middle of every display (needs Signpost
+#   0.8: github.com/olujicz/omniwm-signpost). url: the first
 #   Google Meet, Zoom or Teams link in the event's conference link, URL,
 #   location or notes; meetings without one are left out.
 #
@@ -57,6 +60,9 @@ DEVICE_POLL=60
 MISSING_POLL=60 # a tool not installed or not running: look again now and then
 TOOL_TIMEOUT=8
 MEETING_POLL=60
+ALERT_BEFORE=60
+meeting_reading='{"meetings":[]}'
+typeset -A alerted
 CALENDAR_DB="$HOME/Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb"
 ID_OUTPUT=$(mktemp -t mullion-idevices) || exit 1
 LG_OUTPUT=$(mktemp -t mullion-logitech) || exit 1
@@ -287,6 +293,8 @@ meetings_refresh() {
     local rows
     rows=$(/usr/bin/sqlite3 -readonly -json "file:$CALENDAR_DB?mode=ro" "
         select cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH as integer) as start,
+            cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH
+                + coalesce(ci.end_date - ci.start_date, 0) as integer) as finish,
             ci.summary as title,
             coalesce(ci.conference_url, '') || ' ' || coalesce(ci.conference_url_detected, '') || ' ' ||
             coalesce(ci.url, '') || ' ' || coalesce(l.title, '') || ' ' || coalesce(ci.description, '') as text
@@ -296,10 +304,40 @@ meetings_refresh() {
         where coalesce(oc.occurrence_start_date, oc.occurrence_date) between $from and $to" 2>/dev/null) || return
     local reading
     reading=$($JQ -c --argjson at $EPOCHSECONDS '{at: $at, meetings: ([(. // [])[]
-        | {start, title: (.title // ""),
+        | {start, finish, title: (.title // ""),
            url: ([(.text // "") | scan("https://(?:meet\\.google\\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z0-9.-]*zoom\\.us/j/[^\\s<>\"]+|teams\\.microsoft\\.com/l/meetup-join/[^\\s<>\"]+)")][0])}
         | select(.url != null)] | unique_by([.start, .title]) | sort_by(.start))}' <<<"${rows:-[]}") || return
     publish mullion.meetings "$reading"
+    meeting_reading=$reading
+}
+
+# Show Signpost's alert once per meeting, from ALERT_BEFORE seconds before a
+# meeting with a call until a minute after it starts. Signpost counts down to
+# the start, opens the call from Join, and drops the alert when it ends.
+meetings_alert() {
+    local meeting start finish
+    meeting=$($JQ -c --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
+        'first(.meetings[] | select(.start - $now <= $before and $now - .start <= 60)) // empty' \
+        <<<"$meeting_reading" 2>/dev/null) || return
+    [[ -n $meeting ]] || return
+    start=$($JQ -r '.start' <<<"$meeting")
+    finish=$($JQ -r '.finish' <<<"$meeting")
+    [[ $start == <-> && $finish == <-> ]] || return
+    [[ -n ${alerted[$start]:-} ]] && return
+    alerted[$start]=1
+    (( finish > start )) || finish=$(( start + 600 ))
+    local detail service
+    detail="$(strftime %H:%M $start)–$(strftime %H:%M $finish)"
+    case $meeting in
+        *meet.google.com*) service="Google Meet" ;;
+        *zoom.us*) service="Zoom" ;;
+        *teams.microsoft.com*) service="Microsoft Teams" ;;
+        *) service= ;;
+    esac
+    [[ -n $service ]] && detail+=" · $service"
+    "$CTL" shell trigger signpost alert "$($JQ -c --arg detail "$detail" --argjson until $finish \
+        '{title: (if .title == "" then "Meeting" else .title end), detail: $detail, url, button: "Join",
+          symbol: "video.fill", start, until: $until}' <<<"$meeting")" >/dev/null 2>&1
 }
 
 # An action from the component, ["action", id, name, value]: any asks for
@@ -321,6 +359,7 @@ refresh() {
     (( SECONDS >= next_idevices )) && idevices_refresh
     (( SECONDS >= next_logitech )) && logitech_refresh
     (( SECONDS >= next_meetings )) && meetings_refresh
+    meetings_alert
 }
 
 # Stopping: tell the widgets, so tiles do not stay hidden on a stale reading.
