@@ -8,7 +8,39 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. Windows that share a column are outlined together, and in a tabbed column the tabs behind the active one are dimmed until you hover them. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, no network while Wi-Fi is off or disconnected, or Keep Awake on. Colours follow the macOS appearance and your accent colour.
+A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. Windows that share a column are outlined together, and in a tabbed column the tabs behind the active one are dimmed until you hover them. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts. Colours follow the macOS appearance and your accent colour.
+
+Around them, each on its own small glass tile: a clock at the very end, and tiles for what the macOS menu bar shows (OmniWM, hidden items, Wi-Fi, Bluetooth, Control Center, notifications, power) that appear when the menu bar doesn't show them.
+
+## Choose what the bar shows
+
+Every tile is its own widget. Remove, add or reorder them in **Settings > Styles & Widgets > Bar**, or right-click one on the bar, and select one there for its options. If your `shell.luau` sets its own `leading` or `trailing` list for this style, that list replaces Mullion's, so new widgets appear only once you add them to it.
+
+On the bar from the start:
+
+- **Clock**: hours over minutes, with the weekday and day under them (option **Show date**). Click it for the month, your events and reminders.
+- **Notifications**: a bell with the count. Click it for the list, with reply, dismiss and Clear All.
+- **Wi-Fi**, **Bluetooth** and **Control Center**: click for their panels (networks, devices, sound, displays, Night Shift, Dark Mode).
+- **OmniWM** button: the OmniWM menu, with the layout (Niri or Dwindle) under the logo while **Show Layout** is on.
+- **Hidden menu bar items** (`tray`): opens OmniWM's Hidden Bar panel while the Hidden Bar is on (**Settings > Menu Bar**; needs macOS 27 and Full Disk Access).
+- **Power**: Lock Screen, Sleep, Log Out, Restart and Shut Down; each can be hidden in its options.
+- The controls pill's alerts each have a switch or threshold in its options, including the disk and Secure Input alerts.
+
+To add in **Add Widget…**, on the same glass tile:
+
+- **Weather** (`weather`): the conditions and temperature once a city is set in its options. Click for the forecast.
+- **Brightness** (`brightness`): scroll to change it, click to turn Night Shift on or off, right-click for Displays settings. It shows only on Macs where OmniWM can set the brightness. Options: the percentage, and the step per scroll.
+- **Column map** (`columns`): the active workspace's columns in miniature, the focused one in the accent colour; click a column to focus it. Options: from how many columns it shows, and columns per row.
+- OmniWM's own widgets, such as Calendar, World Clock and Active Window.
+
+### Menu bar tiles
+
+The clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden items and power tiles repeat what the macOS menu bar already shows. **Mullion helper** (on the bar as `helper`, drawing nothing) watches the menu bar, and its options set each tile to:
+
+- **When the menu bar doesn't show it** (the default; the clock defaults to **Always**): the tile shows while the menu bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**), or while that item is off in the menu bar (Wi-Fi, Bluetooth, OmniWM's icon) or concealed by the Hidden Bar. Changes show within a few seconds.
+- **Always** or **Never**.
+
+Approve **Mullion helper** once under **Settings > Network & Permissions > Programs**; until then the menu bar counts as showing everything, so those tiles stay hidden unless set to **Always**. Take the helper off the bar and every tile shows. The same helper reads the iPhone, Apple Watch and Logitech batteries; see [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 
 ## Controls and commands
 
@@ -50,7 +82,7 @@ Style code is GPL-2.0-only, as declared in [style.luau](style.luau); the licence
 Parts come from [OmniWM](https://github.com/OmniNull/OmniWM) (GPL-2.0-only, © OmniNull) and keep its notices:
 
 - `lib/look.luau` builds on OmniWM's Default skin.
-- `lib/audio.luau` and `widgets/system-stats/` are OmniWM's Default versions with local changes, marked in their comments.
+- `lib/audio.luau`, `lib/notification-style.luau`, `widgets/omniwm/` and `widgets/system-stats/` are OmniWM's Default versions with local changes, marked in their comments.
 - The Timer and World Clock components and `lib/lake/` come from OmniWM's Lake style 2.0.0, with their text made translatable.
 
 Optional extras use [pods-control](https://github.com/raulgg/pods-control), [libimobiledevice](https://libimobiledevice.org) and [OpenLogi](https://github.com/AprilNEA/OpenLogi), each installed separately; Mullion includes none of them. Thanks to everyone whose work Mullion builds on: see [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md).

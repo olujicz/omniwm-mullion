@@ -8,7 +8,7 @@ Mullion needs nothing besides OmniWM. A few extras light up only when you have t
 | iPhone, iPad or Apple Watch | [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
 
-Each one runs through a small helper that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**. Without the tool, its helper stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within 30 seconds for pods-control, a minute for the others), with no restart.
+Mullion has two helpers that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**: **Mullion helper**, which reads the iPhone and Logitech batteries and what the menu bar shows (see [Menu bar tiles](../styles/mullion/README.md#menu-bar-tiles)), and **airpods**, for noise control. Without a tool, its part stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within 30 seconds for pods-control, a minute for the others), with no restart.
 
 ## AirPods noise control (pods-control)
 
@@ -24,9 +24,9 @@ Approve the **airpods** helper. The AirPods capsule shows battery and volume wit
 brew install libimobiledevice
 ```
 
-Connect the iPhone by USB once and tap **Trust**. To read it without the cable, also turn on **Show this iPhone when on Wi-Fi** for it in Finder. Approve the **idevices** helper.
+Connect the iPhone by USB once and tap **Trust**. To read it without the cable, also turn on **Show this iPhone when on Wi-Fi** for it in Finder. Approve **Mullion helper**.
 
-An Apple Watch is read through the iPhone it is paired with, so it shows while that iPhone is reachable over USB or Wi-Fi (Bluetooth alone isn't enough), with the level the Watch last reported to it. libimobiledevice has no command for this, so the helper builds a small reader, `widgets/idevices/watch-battery.c`, into `~/Library/Caches/mullion/` the first time it runs. That needs the Xcode Command Line Tools (`xcode-select --install`); without them the iPhone still shows, the Watch doesn't.
+An Apple Watch is read through the iPhone it is paired with, so it shows while that iPhone is reachable over USB or Wi-Fi (Bluetooth alone isn't enough), with the level the Watch last reported to it. libimobiledevice has no command for this, so the helper builds a small reader, `widgets/helper/watch-battery.c`, into `~/Library/Caches/mullion/` the first time it runs. That needs the Xcode Command Line Tools (`xcode-select --install`); without them the iPhone still shows, the Watch doesn't.
 
 ## Logitech batteries (OpenLogi)
 
@@ -34,4 +34,4 @@ An Apple Watch is read through the iPhone it is paired with, so it shows while t
 brew install --cask openlogi
 ```
 
-Open OpenLogi once and grant **Accessibility** and **Input Monitoring** when macOS asks; Mullion reads batteries from its running agent (`openlogi api devices`), so keep it open (it can start at login). Approve the **logitech** helper. OpenLogi replaces Logi Options+: quit and remove Logi Options+, since both drive the same devices. Logitech devices that report their battery over Bluetooth already show without OpenLogi; macOS doesn't report most of them, such as the MX Master mice.
+Open OpenLogi once and grant **Accessibility** and **Input Monitoring** when macOS asks; Mullion reads batteries from its running agent (`openlogi api devices`), so keep it open (it can start at login). Approve **Mullion helper**. OpenLogi replaces Logi Options+: quit and remove Logi Options+, since both drive the same devices. Logitech devices that report their battery over Bluetooth already show without OpenLogi; macOS doesn't report most of them, such as the MX Master mice.

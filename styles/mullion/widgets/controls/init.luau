@@ -4,14 +4,16 @@
 -- One pill at the bottom of the vertical bar: a bare column, see look.pill
 -- (AirPods get their own pill above it, see widgets/airpods). Alerts show
 -- only when they matter (a meeting soon, another keyboard layout, heavy CPU,
--- memory pressure, hot CPU, no network over Wi-Fi, Keep Awake on; the
+-- memory pressure, hot CPU, a full disk, no network over Wi-Fi, Keep Awake
+-- on, Secure Input on; the
 -- camera sits with the microphone, see widgets/mic); below them sit the
 -- batteries (see widgets/batteries), volume (headphones with battery when connected)
 -- and now playing. Each button
 -- opens the panel of the widget it stands for; those widgets stay in the bar
 -- lanes but draw nothing (see lib/look.luau).
 -- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent,
--- cpuAlert, temperatureAlert, memoryAlert, meetingMinutes, wifiAlert, keepAwake.
+-- cpuAlert, temperatureAlert, diskAlert, memoryAlert, meetingMinutes, wifiAlert,
+-- keepAwake, secureInput.
 
 local look = require("../lib/look")
 local audio = require("../lib/audio")
@@ -31,6 +33,8 @@ local ALERTS = {
     { key = "cpu", option = "cpuAlert", symbol = "cpu", show = 70, margin = 20, hot = 90, unit = "%", label = "CPU" },
     { key = "thermal", option = "temperatureAlert", symbol = "thermometer.medium", show = 95, margin = 7, hot = 100,
       unit = "°", label = "CPU temperature" },
+    { key = "disk", option = "diskAlert", symbol = "internaldrive", show = 90, margin = 3, hot = 97, unit = "%",
+      label = "Disk" },
 }
 
 -- A setting's value, or `default` when it is unset or of the wrong type.
@@ -229,6 +233,13 @@ function render(ctx)
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "orange" }),
             { key = "awake", help = omniwm.l10n("Keep Awake is on") })
+    end
+
+    -- Secure Input (a password field or an app that holds it): OmniWM's
+    -- Option shortcuts are paused until it ends, so say why keys do nothing.
+    if setting(ctx, "secureInput", true) and style.secureInput then
+        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "orange" }),
+            { key = "secure-input", help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
     end
 
     -- Batteries: the Mac's own, on Macs with one, coloured when charging or

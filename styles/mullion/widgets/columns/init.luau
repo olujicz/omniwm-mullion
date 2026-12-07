@@ -1,0 +1,105 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
+-- Column map: the active workspace's scrolling strip in miniature, on a
+-- glass tile. Each Niri column is a bar, left to right and wrapping every
+-- few columns; windows stacked in a column split it, a tabbed column stays
+-- whole. The focused column is accent-tinted. Click a column to focus it.
+-- Hidden on Dwindle workspaces and below the minimum number of columns.
+-- Settings (settings.luau): minColumns, perRow.
+
+local look = require("../lib/look")
+
+local CELL_HEIGHT = 14
+local GAP = 2
+
+local function setting(ctx, key: string, default: any): any
+    local value = (ctx.data.settings or {})[key]
+    return if type(value) == type(default) then value else default
+end
+
+-- The focused workspace's tiled windows, grouped by column in order.
+-- Reading barWindowLayout asks OmniWM for one item per column member (not
+-- one per app), each with its column; until it is true, there is no map.
+local function columns(ctx)
+    if ctx.data.barWindowLayout ~= true then
+        return {}
+    end
+    local bar = ctx.data.bar
+    local workspace
+    for _, entry in (bar and bar.workspaces) or {} do
+        if entry.focused then
+            workspace = entry
+        end
+    end
+    if not workspace then
+        return {}
+    end
+    local byColumn = {}
+    for _, item in workspace.windows do
+        if item.column ~= nil and not item.floating then
+            local list = byColumn[item.column] or {}
+            list[#list + 1] = item
+            byColumn[item.column] = list
+        end
+    end
+    local result = {}
+    for index, items in byColumn do
+        result[#result + 1] = { index = index, items = items }
+    end
+    table.sort(result, function(a, b) return a.index < b.index end)
+    return result
+end
+
+local function cell(column, w: number)
+    local focused, tabbed, target = false, false, column.items[1]
+    for _, item in column.items do
+        focused = focused or item.focused
+        if item.activeTab ~= nil then
+            tabbed = true
+            if item.activeTab then
+                target = item
+            end
+        end
+        if item.focused then
+            target = item
+        end
+    end
+    local fill = if focused then "accent" else "foreground/0.35"
+    local segments = if tabbed then 1 else #column.items
+    local h = (CELL_HEIGHT - (segments - 1)) / segments
+    local names = {}
+    for _, item in column.items do
+        names[#names + 1] = item.name
+    end
+    local props = { key = "column-" .. tostring(column.index), w = w, h = CELL_HEIGHT, gap = 1, radius = 2,
+        hoverOpacity = 0.7, onClick = "window focus " .. target.id,
+        help = omniwm.l10n("Column %@: %@", tostring(column.index), table.concat(names, ", ")) }
+    for _ = 1, segments do
+        props[#props + 1] = ui.box{ w = w, h = h, radius = 1.5, fill = fill }
+    end
+    return ui.column(props)
+end
+
+function render(ctx: Context)
+    local list = columns(ctx)
+    if #list < setting(ctx, "minColumns", 2) or #list == 0 then
+        return ui.box{ w = 0, h = 0 }
+    end
+    local perRow = math.clamp(setting(ctx, "perRow", 4), 2, 6)
+    local inner = look.pillWidth(ctx) - 8
+    local w = math.floor((inner - (perRow - 1) * GAP) / perRow)
+    local lines = {}
+    for index, column in list do
+        if (index - 1) % perRow == 0 then
+            lines[#lines + 1] = { gap = GAP }
+        end
+        local line = lines[#lines]
+        line[#line + 1] = cell(column, w)
+    end
+    local rows = { gap = 3 }
+    for _, line in lines do
+        rows[#rows + 1] = ui.row(line)
+    end
+    return look.bar(ctx, { help = omniwm.l10n("%@ columns", tostring(#list)), ui.column(rows), ui.box{ w = 1, h = 1 } })
+end

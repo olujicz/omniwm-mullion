@@ -1,0 +1,48 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
+-- Copyright (C) 2026 olujicz
+--
+-- The OmniWM button, after OmniWM's Default widget: the logo opens the
+-- OmniWM menu (Keep Awake, toggles, Hidden Bar). On the vertical bar it sits
+-- on its own glass tile with the layout mark under the logo (niri or
+-- dwindle, while Settings > Workspace Bar > Show Layout is on); the logo
+-- turns into a lock while Secure Input pauses Option shortcuts. Local change:
+-- no window-mode chip here, the controls pill shows it.
+-- Settings (settings.luau): iconColor.
+
+local layoutMark = require("../lib/layout-mark")
+local look = require("../lib/look")
+local menubar = require("../lib/mullion/menubar")
+
+local TERRACOTTA = "#B66545FF"
+
+local function iconColor(settings): string
+    local color = settings.iconColor
+    if type(color) == "string" and (#color == 7 or #color == 9) and string.match(color, "^#%x+$") then
+        return color
+    end
+    return TERRACOTTA
+end
+
+function render(ctx: Context)
+    if ctx.data.bar.style.vertical and not menubar.shows(ctx, "omniwm") then
+        return ui.box{ w = 0, h = 0 }
+    end
+    local style = ctx.data.bar.style
+    local locked = style.secureInput
+    local size = math.round(look.pillWidth(ctx) * 0.55)
+    local props = {
+        onClick = "shell menu",
+        onRightClick = "shell menu",
+        help = if locked then omniwm.l10n("Secure Input is on: Option shortcuts are paused")
+            else omniwm.l10n("Window manager controls"),
+        ui.symbol{ name = if locked then "omniwm.lock" else "omniwm", size = size, w = size, h = size,
+            color = iconColor(ctx.data.settings or {}) },
+    }
+    local symbol, name = layoutMark(ctx.data.bar)
+    if symbol and name then
+        props[#props + 1] = ui.box{ w = 1, h = 2 }
+        props[#props + 1] = look.glyph{ name = symbol, size = 11, color = look.controlTint, help = omniwm.l10n(name) }
+    end
+    return look.bar(ctx, props)
+end

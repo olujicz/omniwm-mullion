@@ -2,10 +2,9 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Batteries of connected devices, shared by the controls pill and the
--- batteries panel: Bluetooth devices from OmniWM; iPhones and iPads from the
--- idevices component (libimobiledevice, optional; Apple Watches through
--- their iPhone); Logitech devices from the
--- logitech component (OpenLogi, optional). Only devices that
+-- batteries panel: Bluetooth devices from OmniWM; iPhones, iPads and Apple
+-- Watches (through their iPhone; libimobiledevice, optional) and Logitech
+-- devices (OpenLogi, optional) from the helper component. Only devices that
 -- report a level are listed; macOS does not report some (such as Logitech
 -- mice outside Apple's protocol).
 
@@ -72,8 +71,8 @@ function power.devices(ctx)
             end
         end
     end
-    -- Devices handed on as shell values by the optional providers:
-    -- widgets/idevices (iPhone, iPad) and widgets/logitech (OpenLogi). A
+    -- Devices handed on as shell values by widgets/helper (iPhone, iPad and
+    -- Apple Watch through libimobiledevice, Logitech through OpenLogi). A
     -- device Bluetooth already lists under the same name is not listed twice.
     local listed = {}
     for _, entry in result do

@@ -31,6 +31,14 @@ return {
             max = 110,
             step = 1,
         },
+        diskAlert = {
+            type = "number",
+            title = "Disk alert from (% full; 0: off)",
+            default = 90,
+            min = 0,
+            max = 100,
+            step = 1,
+        },
         memoryAlert = {
             type = "boolean",
             title = "Alert on memory pressure",
@@ -52,6 +60,11 @@ return {
         keepAwake = {
             type = "boolean",
             title = "Show when Keep Awake is on",
+            default = true,
+        },
+        secureInput = {
+            type = "boolean",
+            title = "Show when Secure Input pauses shortcuts",
             default = true,
         },
     },

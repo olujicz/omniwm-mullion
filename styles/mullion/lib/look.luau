@@ -8,6 +8,8 @@
 
 -- Workspace labels by name; see lib/mullion/workspaces.luau to customize them.
 local WORKSPACES = require("./mullion/workspaces")
+-- Whether tiles that repeat a menu bar item show (widgets/helper).
+local menubar = require("./mullion/menubar")
 
 -- The label for a workspace: its configured symbol, or its number when the
 -- name is one. nil keeps the default label.
@@ -221,8 +223,54 @@ local function modeChip(style, w: number)
             weight = "semibold", color = tint } }
 end
 
+-- Height of a one-symbol tile in the bottom pills (see widgets/controls).
+local function tileHeight(w: number): number
+    return math.round(w * 0.8)
+end
+
 -- Filled in below; hooks reach the finished look helpers through it.
 local L
+
+-- Bar button of any OmniWM widget (clock, Wi-Fi, Bluetooth, weather,
+-- notifications, Control Center…) on the vertical bar: one tile on its own
+-- glass capsule, the same footprint as the bottom pills, so a widget added
+-- in Settings > Styles & Widgets > Bar fits in. The widget sets its click
+-- and tooltip on the returned capsule.
+local function barButton(ctx, props)
+    local style = ctx.data.bar.style
+    if props.symbol then
+        table.insert(props, 1, L.glyph{ name = props.symbol, size = L.px(ctx, "symbol"), color = props.tint })
+    end
+    props.symbol, props.tint, props.hue, props.joined = nil, nil, nil, nil
+    if props.onClick or props.onRightClick then
+        props.hover = props.hover or HOVER
+    end
+    if not style.vertical then
+        -- Mullion is drawn for a side bar; on a top or bottom bar, a plain row.
+        props.gap = props.gap or 5
+        props.pad = props.pad or 4
+        props.radius = RADIUS
+        props.h = props.h or style.height - 4
+        return ui.row(props)
+    end
+    local w = pillWidth(ctx)
+    props.w = w
+    props.gap = props.gap or 1
+    props.pad = 0
+    props.center = true
+    props.radius = RADIUS
+    props.animate = 0.15
+    -- A lone symbol sits in a tile like the controls pill's; more than one
+    -- child (symbol and caption) stacks with a little room above and below.
+    if #props <= 1 then
+        props.h = props.h or tileHeight(w)
+        return ui.column(glassProps({ ui.stack(props) }, style))
+    end
+    table.insert(props, 1, ui.box{ w = 1, h = 3 })
+    props[#props + 1] = ui.box{ w = 1, h = 3 }
+    return ui.column(glassProps({ ui.column(props) }, style))
+end
+
 L = require("./skin")({
     -- Status glyphs in the bottom pills (before the bar scale): 15 pt on the
     -- bar, a step above the 13.6 pt workspace symbols, and secondary like them
@@ -262,7 +310,46 @@ L = require("./skin")({
     -- within the 32 pt inner width of the panels (see inner()), so icons and
     -- their hover/focus growth stay inside. Icon 18.4 -> 25.3 pt leaves 2.75 pt
     -- around each glyph. The same holds at 40 and 48 pt, as both scale alike.
-    size = { icon = 18.4, slot = 22.4 },
+    -- barSymbol and symbol: OmniWM widgets' bar glyphs, the controls pill's
+    -- 12 pt (16.5 pt on the bar) instead of the Default skin's larger ones.
+    size = { icon = 18.4, slot = 22.4, barSymbol = 12, symbol = 12 },
+
+    bar = barButton,
+    tileHeight = tileHeight,
+    glass = glassProps,
+
+    -- Clock on the vertical bar: hours over minutes, then the weekday and
+    -- day when the clock's "Show date" option is on. Click opens the
+    -- calendar (month, events and reminders).
+    clockBar = function(ctx, m)
+        if not ctx.data.bar.style.vertical then
+            return nil
+        end
+        if not menubar.shows(ctx, "clock") then
+            return ui.box{ w = 0, h = 0 }
+        end
+        -- hover: the clock widget adds its click after this returns.
+        local props = { gap = 0, hover = HOVER }
+        if m.showIcon then
+            props[#props + 1] = L.glyph{ name = "calendar", size = 11, color = IDLE_SYMBOL }
+            props[#props + 1] = ui.box{ w = 1, h = 2 }
+        end
+        props[#props + 1] = ui.text{ text = m.hour, size = 15, weight = "semibold", style = "rounded" }
+        props[#props + 1] = ui.text{ text = m.minute, size = 15, weight = "medium", style = "rounded" }
+        if m.meridiem then
+            props[#props + 1] = ui.text{ text = m.meridiem, size = 9, weight = "semibold", color = IDLE_HINT }
+        end
+        if m.showDate then
+            local now = os.time()
+            props[#props + 1] = ui.box{ w = 1, h = 3 }
+            props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = 9, weight = "semibold",
+                color = IDLE_HINT }
+            props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = 9, weight = "semibold",
+                color = IDLE_HINT }
+        end
+        props.help = m.date .. " " .. m.time
+        return barButton(ctx, props)
+    end,
 
     workspaceGroup = function(_ctx, pills, _cells, style, m)
         if not m.vertical then
@@ -388,6 +475,29 @@ L = require("./skin")({
                 weight = if active then "semibold" else "medium",
                 -- White on the blue tile when open, like the active workspace symbol.
                 color = if active then SEL_SYMBOL else "secondaryForeground" } }
+    end,
+
+    -- Wi-Fi, Bluetooth and Control Center: OmniWM's own buttons on a glass
+    -- tile (bar above), shown as the helper's options say (lib/mullion/menubar).
+    wifiBar = function(ctx, _state)
+        if ctx.data.bar.style.vertical and not menubar.shows(ctx, "wifi") then
+            return ui.box{ w = 0, h = 0 }
+        end
+        return nil
+    end,
+
+    bluetoothBar = function(ctx, _state)
+        if ctx.data.bar.style.vertical and not menubar.shows(ctx, "bluetooth") then
+            return ui.box{ w = 0, h = 0 }
+        end
+        return nil
+    end,
+
+    controlCenterBar = function(ctx, _state)
+        if ctx.data.bar.style.vertical and not menubar.shows(ctx, "controlCenter") then
+            return ui.box{ w = 0, h = 0 }
+        end
+        return nil
     end,
 
     -- Media, volume and stats are drawn by the shared controls pill
