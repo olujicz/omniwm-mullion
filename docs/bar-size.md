@@ -1,6 +1,6 @@
 # Bar size per display
 
-The bar is 40 pt wide, and everything on it scales with that width. That suits Retina displays; on a non-Retina display such as a 1080p monitor, 48 pt reads better. Set the width per display in `~/.config/omniwm/shell/shell.luau`. The `id` must be a UUID, or OmniWM ignores the entry:
+The bar is 44 pt wide, and everything on it scales with that width. That suits Retina displays such as a MacBook's; on a non-Retina display such as a 1080p monitor, 48 pt reads better. For a slimmer bar on Retina, 40 pt still fits. Set the width per display in `~/.config/omniwm/shell/shell.luau`. The `id` must be a UUID, or OmniWM ignores the entry:
 
 ```lua
 profiles = { mullion = { monitorBarOverrides = {
@@ -12,4 +12,4 @@ profiles = { mullion = { monitorBarOverrides = {
 
 Mullion can't choose this width itself. OmniWM sets the bar's size from the settings before the style draws, and it doesn't tell styles a display's pixel density or Retina scale: the bar context has only the monitor's name and ID, and `system.displays` only its size and refresh rate. Automatic sizing would need OmniWM to pass the display's scale to styles, or to let a style set the bar width per display.
 
-A bar wider than 40 pt also draws the capsule and panel rims 1 pt wide instead of 0.5 pt. On a 1x display 0.5 pt is half a pixel, which blurs the rims into faint, broken edges.
+A bar 48 pt or wider also draws the capsule and panel rims 1 pt wide instead of 0.5 pt. On a 1x display 0.5 pt is half a pixel, which blurs the rims into faint, broken edges; on Retina it is one pixel, so narrower bars keep the finer rim.

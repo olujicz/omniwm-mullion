@@ -40,10 +40,11 @@ local IDLE_SYMBOL, IDLE_HINT = "secondaryForeground", "secondaryForeground"
 -- Rim width for a bar this wide. 0.5 pt is one pixel on Retina, but half a
 -- pixel on a 1x display such as a 1080p monitor, where it blurs into a faint,
 -- broken edge. OmniWM doesn't tell styles the display's scale, so the bar width
--- stands in for it: a bar wider than the 40 pt default is the larger width for
--- a 1x display (docs/bar-size.md) and gets a 1 pt rim, one pixel there too.
+-- stands in for it: 48 pt and wider is the width for a 1x display
+-- (docs/bar-size.md) and gets a 1 pt rim, one pixel there too. The 44 pt
+-- default and anything narrower are taken as Retina.
 local function hairline(style): number
-    return if style and (style.height or 40) > 40 then 1 else 0.5
+    return if style and (style.height or 44) >= 48 then 1 else 0.5
 end
 
 local function glassProps(items, style)
@@ -58,8 +59,9 @@ local function glassProps(items, style)
     return items
 end
 
--- The bar is 40 pt wide and the default item 36 pt. Tiles are 28 pt, exactly
--- the icon slot; with the capsule's 3 pt padding the glass is 34 pt wide.
+-- The bar is 44 pt wide and the default item 40 pt. Tiles are 32 pt, just
+-- wider than the 30.8 pt icon slot; with the capsule's 3 pt padding the glass
+-- is 38 pt wide.
 local INSET = 8
 local function inner(m) return m.item - INSET end
 
@@ -232,9 +234,10 @@ L = require("./skin")({
         props.center = false
         return ui.column(props)
     end,
-    -- Bar scale is 1.25 (40 / 32): slot 22.4 -> 28 pt, exactly the inner width of
-    -- the panels (see inner()), so icons and their hover/focus growth stay inside.
-    -- Icon 18.4 -> 23 pt leaves 2.5 pt around each glyph.
+    -- Bar scale is 1.375 at the default 44 pt (44 / 32): slot 22.4 -> 30.8 pt,
+    -- within the 32 pt inner width of the panels (see inner()), so icons and
+    -- their hover/focus growth stay inside. Icon 18.4 -> 25.3 pt leaves 2.75 pt
+    -- around each glyph. The same holds at 40 and 48 pt, as both scale alike.
     size = { icon = 18.4, slot = 22.4 },
 
     workspaceGroup = function(_ctx, pills, _cells, style, m)

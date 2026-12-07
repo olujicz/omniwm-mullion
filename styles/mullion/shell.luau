@@ -36,7 +36,7 @@ return {
     workspaceBar = {
         position = "left",
         fullWidth = true,
-        height = 40,
+        height = 44,
         reserveLayoutSpace = true,
         -- A faint frosted bar behind the glass capsules (lib/look.luau): the
         -- blur smooths the wallpaper, and 5% keeps it from turning into a grey
