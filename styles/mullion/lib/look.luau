@@ -733,8 +733,8 @@ L = require("./skin")(palette.add({
     windowIcon = function(icon, _glyph, item, style, m)
         icon.hoverScale = 1.14
         icon.hoverAnimate = SPRING
-        icon.pressScale = 0.88
-        icon.pressAnimate = SPRING
+        -- No pressScale here: on this inner node it takes the click, so the
+        -- slot's "window focus" never ran. OmniWM's slot has no press motion.
         icon.radius = 8
         if style.vertical and item.focused then
             icon.w = m.slot - FOCUSED_SHRINK
