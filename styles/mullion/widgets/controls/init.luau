@@ -79,7 +79,11 @@ local function slot(size: number, child, props)
     props.h = math.round(size * 0.8)
     props.radius = look.tileRadius
     props.hover = look.controlHover
-    props.animate = 0.15
+    -- Alerts come and go with a spring; buttons dip when pressed.
+    look.presence(props)
+    if props.onClick then
+        look.pressable(props)
+    end
     props[1] = child
     return ui.stack(props)
 end
@@ -99,7 +103,10 @@ local function captioned(ctx, size: number, glyph: number, symbol: string, text:
     props.center = true
     props.radius = look.tileRadius
     props.hover = look.controlHover
-    props.animate = 0.15
+    look.presence(props)
+    if props.onClick then
+        look.pressable(props)
+    end
     props[1] = ui.box{ w = 1, h = 2 }
     props[2] = look.barGlyph(ctx, { name = symbol, size = glyph, color = color or look.controlTint })
     props[3] = ui.text{ text = text, size = 9, weight = "bold", color = color or "secondaryForeground" }
@@ -324,7 +331,7 @@ function render(ctx)
             else ui.stack{ w = cover, h = cover, radius = 6, fill = "foreground/0.06",
                 ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
         items[#items + 1] = ui.column{ key = "media", w = size, gap = 4, center = true, radius = look.tileRadius,
-            hover = look.controlHover, animate = 0.15,
+            hover = look.controlHover, pressScale = 0.92, pressAnimate = look.spring,
             onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,
             ui.box{ w = 1, h = 2 },
             -- Play state as a small dark disc on the artwork's corner, so the

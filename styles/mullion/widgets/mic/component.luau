@@ -39,7 +39,7 @@ return {
                     else omniwm.l10n("Microphone in use · click to mute")
                 items[#items + 1] = ui.stack{ key = "mic", w = size, h = math.round(size * 0.8),
                     radius = look.tileRadius, hover = if canMute then look.controlHover else nil,
-                    animate = 0.15, help = help, onClick = if canMute then "microphone mute" else nil,
+                    animate = 0.15, pressScale = 0.92, pressAnimate = look.spring, help = help, onClick = if canMute then "microphone mute" else nil,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
                         color = if muted then "red" else "orange" }) }
             end

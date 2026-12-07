@@ -8,7 +8,7 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. Windows that share a column are outlined together, and in a tabbed column the tabs behind the active one are dimmed until you hover them. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts. Colours follow the macOS appearance and your accent colour.
+A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. Windows that share a column are outlined together, and in a tabbed column the tabs behind the active one are dimmed until you hover them. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts. The command palette is plain Liquid Glass with round corners, and the selected row is in your accent colour like Spotlight. Buttons dip when pressed and alerts and pills grow in and out with a spring. Colours follow the macOS appearance and your accent colour.
 
 Around them, each on its own small glass tile: a clock at the very end, and tiles for what the macOS menu bar shows (OmniWM, hidden items, Wi-Fi, Bluetooth, Control Center, notifications, power) that appear when the menu bar doesn't show them.
 
@@ -82,7 +82,7 @@ Style code is GPL-2.0-only, as declared in [style.luau](style.luau); the licence
 Parts come from [OmniWM](https://github.com/OmniNull/OmniWM) (GPL-2.0-only, © OmniNull) and keep its notices:
 
 - `lib/look.luau` builds on OmniWM's Default skin.
-- `lib/audio.luau`, `lib/notification-style.luau`, `widgets/omniwm/` and `widgets/system-stats/` are OmniWM's Default versions with local changes, marked in their comments.
+- `lib/audio.luau`, `lib/notification-style.luau`, `lib/mullion/palette.luau`, `widgets/omniwm/` and `widgets/system-stats/` are OmniWM's Default versions with local changes, marked in their comments.
 - The Timer and World Clock components and `lib/lake/` come from OmniWM's Lake style 2.0.0, with their text made translatable.
 
 Optional extras use [pods-control](https://github.com/raulgg/pods-control), [libimobiledevice](https://libimobiledevice.org) and [OpenLogi](https://github.com/AprilNEA/OpenLogi), each installed separately; Mullion includes none of them. Thanks to everyone whose work Mullion builds on: see [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md).

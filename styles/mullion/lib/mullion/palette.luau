@@ -1,0 +1,166 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
+-- Copyright (C) 2026 olujicz
+--
+-- The command palette in plain Liquid Glass, as OmniWM's Default (no rim or
+-- shadow on top of the glass), with the selected row, mode and tile in the accent colour and
+-- white text like Spotlight, as the active workspace is on the bar. No rims
+-- on the selection: a hairline blurs on a 1x display, and Spotlight has none. Rows, badges and tiles follow
+-- OmniWM's Default command palette (widgets/command-palette), with these
+-- local changes; the search field and sections keep the Default look.
+-- add(hooks, theme) puts the palette hooks into a skin's hook table.
+
+local ICON = 28
+local INNER = 8
+local TAB = 36
+local TRAILING = 200
+local DISABLED = 0.55
+local MUTED = 0.6
+local TILE = 75
+local TILE_SYMBOL = 36
+local CELL_PAD = 6
+local CELL_GAP = 7
+local TOGGLE = 24
+local RADIUS = 28
+local ROW_RADIUS = 18
+
+local SHORTCUT = { fill = "foreground/0.08", color = "secondaryForeground", mono = true }
+
+local TONES = {
+    neutral = { fill = "secondaryForeground/0.18" },
+    accent = { fill = "accent/0.12", color = "accent" },
+    danger = { fill = "error/0.18", border = "error/0.65" },
+    warning = { fill = "warning/0.16", color = "warning" },
+    shortcut = SHORTCUT,
+    shortcutMuted = { fill = SHORTCUT.fill, color = SHORTCUT.color, mono = true, opacity = MUTED },
+}
+
+local palette = {}
+
+function palette.add(hooks, theme)
+    -- On a selected (accent) row, badges turn to white on a faint white.
+    local function badge(item, selected: boolean)
+        local tone = TONES[item.tone] or TONES.neutral
+        local color = if selected then theme.selectedText else tone.color
+        local row = { gap = 4, pad = 4, radius = 9, fill = if selected then "accentForeground/0.18" else tone.fill,
+            border = if selected then nil else tone.border, borderWidth = if tone.border and not selected then 1 else nil,
+            opacity = tone.opacity }
+        if item.symbol then
+            row[#row + 1] = ui.symbol{ name = item.symbol, size = 10, weight = "semibold", color = color }
+        end
+        row[#row + 1] = ui.text{ text = item.text, size = if tone.mono then 10 else 11, weight = "semibold",
+            color = color, style = if tone.mono then "mono" else nil }
+        return ui.row(row)
+    end
+
+    -- Plain Liquid Glass, as OmniWM's Default palette: the material draws
+    -- its own rim. A border or drop shadow on top of it doubled the rim into
+    -- a dark and a light ring at the corners.
+    hooks.commandPalettePanel = function(_ctx, content)
+        content.radius = RADIUS
+        content.material = "glass"
+        content.center = false
+        return ui.column(content)
+    end
+
+    hooks.commandPaletteBadge = function(_ctx, item)
+        return badge(item, false)
+    end
+
+    hooks.commandPaletteTabs = function(_ctx, m)
+        local row = { gap = 8, h = 56 }
+        for _, mode in m.modes do
+            row[#row + 1] = ui.stack{ key = "mode-" .. mode.id, w = TAB, h = TAB, radius = TAB / 2,
+                material = if mode.selected then "glass" else nil,
+                fill = if mode.selected then theme.selected else nil,
+                border = if mode.selected then nil else "foreground/0.08", borderWidth = if mode.selected then nil else 1,
+                opacity = if mode.enabled then 1 else 0.38,
+                hover = if mode.enabled and not mode.selected then theme.hover else nil,
+                pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
+                onClick = if mode.enabled then "palette mode " .. mode.id else nil,
+                help = mode.title .. " (" .. mode.shortcut .. ")",
+                ui.symbol{ name = mode.symbol, size = 15, weight = if mode.selected then "semibold" else "medium",
+                    color = if mode.selected then theme.selectedText else "secondaryForeground" } }
+        end
+        return ui.row(row)
+    end
+
+    hooks.commandPaletteChip = function(_ctx, item, kind)
+        if item.symbol ~= "" then
+            return ui.stack{ w = TOGGLE, h = TOGGLE, radius = 6, hover = theme.hover,
+                fill = if item.selected then "foreground/0.14" else nil,
+                ui.symbol{ name = item.symbol, size = 12,
+                    color = if item.selected then "foreground" else "secondaryForeground" } }
+        end
+        local selected = if kind == "chip" then theme.selected else "foreground/0.14"
+        return ui.row{ pad = 6, radius = if kind == "chip" then 12 else 6, hover = theme.hover,
+            fill = if item.selected then selected elseif kind == "chip" then "secondaryForeground/0.12" else nil,
+            ui.text{ text = item.title, size = 11, weight = "medium",
+                color = if item.selected and kind == "chip" then theme.selectedText else nil } }
+    end
+
+    hooks.commandPaletteRow = function(_ctx, item, width)
+        local selected = item.selected
+        local text = if selected then theme.selectedText else nil
+        local faint = if selected then "accentForeground/0.8" else "secondaryForeground"
+        local trailing = { gap = 8 }
+        if item.hint then
+            trailing[#trailing + 1] = ui.text{ text = item.hint, size = 11, weight = "medium", color = faint }
+            trailing[#trailing + 1] = badge({ text = item.hintShortcut or "", tone = "shortcut" }, selected)
+        end
+        for _, entry in item.badges do
+            trailing[#trailing + 1] = badge(entry, selected)
+        end
+        local right = { gap = 4, ui.row(trailing) }
+        for _, mark in item.marks do
+            right[#right + 1] = badge(mark, selected)
+        end
+        local hasIcon = item.kind ~= "menu"
+        local hasTrailing = item.hint ~= nil or #item.badges > 0 or #item.marks > 0
+        local reserved = if item.kind == "window" or item.kind == "command" or hasTrailing then TRAILING else 0
+        local textWidth = math.max(width - 2 * INNER - (if hasIcon then ICON + 10 else 0) - reserved, 1)
+        local title = ui.text{ text = item.title, size = 13, weight = "medium", color = text,
+            maxWidth = math.max(textWidth - (if item.pinned then 14 else 0), 1) }
+        local label = { grow = 1, gap = 2, center = false,
+            if item.pinned then ui.row{ gap = 4, title, ui.symbol{ name = "pin.fill", size = 10, color = faint } }
+                else title }
+        if item.subtitle ~= "" then
+            label[#label + 1] = ui.text{ text = item.subtitle, size = 11, color = faint, maxWidth = textWidth }
+        end
+        local body = { w = width, gap = 10, pad = INNER, radius = ROW_RADIUS,
+            material = if selected then "glass" else nil,
+            fill = if selected then theme.selected else nil,
+            hover = if item.enabled and not selected then theme.hover else nil,
+            opacity = if item.enabled then nil else DISABLED }
+        if hasIcon then
+            body[#body + 1] = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = ICON, h = ICON }
+                elseif item.icon.symbol then ui.stack{ w = ICON, h = ICON,
+                    ui.symbol{ name = item.icon.symbol, size = 20, color = faint } }
+                else ui.icon{ app = item.icon.app, pid = item.icon.pid, w = ICON, h = ICON, placeholder = "app.fill" }
+        end
+        body[#body + 1] = ui.column(label)
+        if hasTrailing then
+            body[#body + 1] = ui.column(right)
+        end
+        return ui.row(body)
+    end
+
+    hooks.commandPaletteCell = function(_ctx, item, width, height)
+        local tile = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = TILE, h = TILE }
+            else ui.symbol{ name = item.icon.symbol or "app.fill", size = TILE_SYMBOL, weight = "light",
+                color = "secondaryForeground" }
+        return ui.column{ w = width, h = height, gap = CELL_GAP, pad = CELL_PAD, radius = 14,
+            material = if item.selected then "glass" else nil,
+            fill = if item.selected then theme.selected else nil,
+            hover = if item.selected then nil else theme.hover,
+            pressScale = theme.press, pressAnimate = theme.spring,
+            ui.stack{ w = TILE, h = TILE, radius = 18, fill = "secondaryForeground/0.12", tile },
+            ui.text{ text = item.title, size = 12, weight = "medium", maxWidth = width - 2 * CELL_PAD,
+                color = if item.selected then theme.selectedText else nil,
+                lines = if item.kind == "file" then 2 else 1 } }
+    end
+
+    return hooks
+end
+
+return table.freeze(palette)

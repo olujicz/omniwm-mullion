@@ -97,7 +97,7 @@ return {
                 local color = if muted then "mutedForeground"
                     elseif level and level <= 20 then "orange" else look.controlTint
                 local props = { key = "airpods", w = size, gap = 1, center = true, radius = look.tileRadius,
-                    hover = look.controlHover, animate = 0.15, opacity = if active then 1 else 0.55,
+                    hover = look.controlHover, animate = 0.15, pressScale = 0.92, pressAnimate = look.spring, opacity = if active then 1 else 0.55,
                     onRightClick = function()
                         if hasModes then
                             toggleModes(instance)
@@ -145,7 +145,7 @@ return {
                     local pending = instance.state.pending == mode.id
                     if supported[mode.id] and (current or open) then
                         items[#items + 1] = ui.stack{ key = mode.id, w = size, h = row, radius = look.tileRadius,
-                            hover = look.controlHover, animate = 0.15,
+                            hover = look.controlHover, animate = 0.15, pressScale = 0.92, pressAnimate = look.spring,
                             fill = if open and current then "accent/0.3" else nil,
                             help = if current and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
                             onClick = function()

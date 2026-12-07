@@ -10,6 +10,8 @@
 local WORKSPACES = require("./mullion/workspaces")
 -- Whether tiles that repeat a menu bar item show (widgets/helper).
 local menubar = require("./mullion/menubar")
+-- The command palette in the same glass (lib/mullion/palette.luau).
+local palette = require("./mullion/palette")
 
 -- The label for a workspace: its configured symbol, or its number when the
 -- name is one. nil keeps the default label.
@@ -83,6 +85,34 @@ local RADIUS = 9
 local HOVER, SELECTED, FOCUSED = "foreground/0.16", "accent/0.45", "accentForeground/0.25"
 local SEL_SYMBOL, SEL_HINT = "accentForeground", "accentForeground"
 
+-- Motion, after the Liquid Glass feel of the Dock and Control Center:
+-- springs instead of fixed fades. SPRING settles quickly with a small
+-- overshoot; buttons dip to PRESS while held, like a pressed glass key.
+local SPRING = table.freeze({ response = 0.32, bounce = 0.3 })
+local GENTLE = table.freeze({ response = 0.28, bounce = 0.12 })
+local PRESS = 0.92
+
+-- A soft shadow under large text on the glass.
+local TEXT_SHADOW = "#00000040"
+local TEXT_LIFT = table.freeze({ x = 0, y = 1 })
+
+-- Adds press and hover motion to a button's props.
+local function pressable(props, scale: number?)
+    props.pressScale = scale or PRESS
+    props.pressAnimate = SPRING
+    props.animate = props.animate or GENTLE
+    return props
+end
+
+-- Tiles and pills that come and go (alerts, the AirPods and mic pills,
+-- menu bar tiles) grow in from slightly smaller and fade, and leave the
+-- same way, instead of popping.
+local function presence(props)
+    props.appear = { opacity = 0, scale = 0.8, animate = SPRING }
+    props.exit = { opacity = 0, scale = 0.8, animate = GENTLE }
+    return props
+end
+
 -- Column shared by the workspaces and scratchpads: one glass capsule.
 local function panelProps(items, style)
     items.pad = 0
@@ -110,7 +140,8 @@ local function paintGroup(node, active, style)
     -- Hover: frosted glass, bright enough to read on the glass capsule.
     node.hover = HOVER
     node.hoverMaterial = "glass"
-    node.animate = 0.2
+    -- The selection glides between workspaces; a click dips the group.
+    pressable(node, 0.96)
 end
 
 -- Trackpad points per workspace step; a mouse wheel notch is one step.
@@ -259,19 +290,21 @@ local function barButton(ctx, props)
     props.pad = 0
     props.center = true
     props.radius = RADIUS
-    props.animate = 0.15
+    if props.onClick or props.onRightClick or props.onScroll then
+        pressable(props)
+    end
     -- A lone symbol sits in a tile like the controls pill's; more than one
     -- child (symbol and caption) stacks with a little room above and below.
     if #props <= 1 then
         props.h = props.h or tileHeight(w)
-        return ui.column(glassProps({ ui.stack(props) }, style))
+        return ui.column(presence(glassProps({ ui.stack(props) }, style)))
     end
     table.insert(props, 1, ui.box{ w = 1, h = 3 })
     props[#props + 1] = ui.box{ w = 1, h = 3 }
-    return ui.column(glassProps({ ui.column(props) }, style))
+    return ui.column(presence(glassProps({ ui.column(props) }, style)))
 end
 
-L = require("./skin")({
+L = require("./skin")(palette.add({
     -- Status glyphs in the bottom pills (before the bar scale): 15 pt on the
     -- bar, a step above the 13.6 pt workspace symbols, and secondary like them
     -- so nothing at rest outshines the selection.
@@ -334,8 +367,12 @@ L = require("./skin")({
             props[#props + 1] = L.glyph{ name = "calendar", size = 11, color = IDLE_SYMBOL }
             props[#props + 1] = ui.box{ w = 1, h = 2 }
         end
-        props[#props + 1] = ui.text{ text = m.hour, size = 15, weight = "semibold", style = "rounded" }
-        props[#props + 1] = ui.text{ text = m.minute, size = 15, weight = "medium", style = "rounded" }
+        -- The hour leads, bold; the minutes sit lighter under it. A 1 pt
+        -- shadow keeps both crisp over bright wallpaper through the glass.
+        props[#props + 1] = ui.text{ text = m.hour, size = 16, weight = "bold", style = "rounded",
+            shadow = TEXT_SHADOW, shadowRadius = 2, shadowOffset = TEXT_LIFT }
+        props[#props + 1] = ui.text{ text = m.minute, size = 15, weight = "medium", style = "rounded",
+            color = "foreground/0.8", shadow = TEXT_SHADOW, shadowRadius = 2, shadowOffset = TEXT_LIFT }
         if m.meridiem then
             props[#props + 1] = ui.text{ text = m.meridiem, size = 9, weight = "semibold", color = IDLE_HINT }
         end
@@ -371,8 +408,11 @@ L = require("./skin")({
         items.w = pillWidth(ctx)
         table.insert(items, 1, ui.box{ w = 1, h = 2 })
         items[#items + 1] = ui.box{ w = 1, h = 2 }
-        return ui.column(glassProps({ ui.column(items) }, ctx.data.bar.style))
+        return ui.column(presence(glassProps({ ui.column(items) }, ctx.data.bar.style)))
     end,
+    pressable = pressable,
+    presence = presence,
+    spring = SPRING,
 
     -- SF Symbols instead of emoji for workspace labels (HIG: sidebars use
     -- familiar SF Symbols, tinted with the accent color when selected).
@@ -576,7 +616,9 @@ L = require("./skin")({
     -- Radius 8: 1 pt inside the 9 pt group corner, so the two stay concentric.
     windowIcon = function(icon, _glyph, item, style, m)
         icon.hoverScale = 1.14
-        icon.hoverAnimate = 0.12
+        icon.hoverAnimate = SPRING
+        icon.pressScale = 0.88
+        icon.pressAnimate = SPRING
         icon.radius = 8
         if style.vertical and item.focused then
             icon.w = m.slot - 2
@@ -590,6 +632,15 @@ L = require("./skin")({
             icon.hoverOpacity = 1
         end
     end,
-})
+}, {
+    hover = HOVER,
+    selected = SELECTED,
+    selectedText = SEL_SYMBOL,
+    press = PRESS,
+    spring = SPRING,
+    panel = function(ctx, props)
+        return L.panel(ctx, props)
+    end,
+}))
 
 return L
