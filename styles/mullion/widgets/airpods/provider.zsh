@@ -1,8 +1,14 @@
 #!/bin/zsh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 olujicz
+#
 # OmniShell provider for the AirPods component: runs pods-control
 # (brew install raulgg/tap/pods-control) and reports the listening mode as the
-# "mode" state topic. Re-reads every POLL seconds while AirPods are connected,
-# IDLE_POLL seconds while they are not. Actions: refresh, set {mode}.
+# "mode" state topic. Re-reads every POLL seconds while AirPods are connected
+# and IDLE_POLL seconds while they are not, so new AirPods show their modes
+# within a few seconds. Actions: refresh {device?}, set {mode, device?}; a
+# device name is remembered and passed on, which matters when more than one
+# compatible device is connected.
 # Protocol: JSON Lines over stdin/stdout, built and parsed with macOS's jq.
 
 setopt no_unset pipe_fail
@@ -10,9 +16,13 @@ typeset -F SECONDS
 
 JQ=/usr/bin/jq
 POLL=10
-IDLE_POLL=30
+IDLE_POLL=5
+TOOL_TIMEOUT=5
 wait=$POLL
 state='{}'
+device=
+OUTPUT=$(mktemp -t mullion-airpods) || exit 1
+trap 'rm -f $OUTPUT' EXIT
 
 TOOL=
 for candidate in /opt/homebrew/bin/pods-control /usr/local/bin/pods-control; do
@@ -22,14 +32,23 @@ for candidate in /opt/homebrew/bin/pods-control /usr/local/bin/pods-control; do
     fi
 done
 
-# Run pods-control with --json; always print one JSON object.
+# Run pods-control with --json for the remembered device; always print one
+# JSON object. A run that takes over TOOL_TIMEOUT seconds is stopped, so a
+# hung Bluetooth query cannot stall the provider.
 run_tool() {
     if [[ -z $TOOL ]]; then
         print -r -- '{"result":"error","error":"not-installed"}'
         return
     fi
-    local out
-    out=$("$TOOL" "$@" --json 2>/dev/null)
+    local -a target=()
+    [[ -n $device ]] && target=(--device "$device")
+    "$TOOL" "${target[@]}" "$@" --json >|$OUTPUT 2>/dev/null &
+    local pid=$!
+    { sleep $TOOL_TIMEOUT; kill $pid; } >/dev/null 2>&1 &
+    local killer=$!
+    wait $pid 2>/dev/null
+    kill $killer 2>/dev/null
+    local out=$(<$OUTPUT)
     if ! $JQ -e 'type == "object"' <<<"$out" >/dev/null 2>&1; then
         out='{"result":"error","error":"bad-output"}'
     fi
@@ -40,7 +59,7 @@ refresh() {
     local data
     data=$(run_tool listening-mode list)
     state=$($JQ -c '{device, mode: .listeningMode, modes: (.supportedListeningModes // []),
-        error: (if .result == "ok" then null else .error end)}' <<<"$data")
+        error: (if .result == "ok" then null else (.error // "failed") end)}' <<<"$data")
     $JQ -cn --argjson s "$state" '["state", "mode", $s]'
     if [[ -z $($JQ -r '.error // empty' <<<"$state") ]]; then
         wait=$POLL
@@ -59,14 +78,17 @@ text() {
 }
 
 handle() {
-    local kind= id= name= mode=
+    local kind= id= name= mode= target=
     {
         read -r kind
         read -r id
         read -r name
         read -r mode
-    } < <($JQ -r 'select(type == "array") | .[0], .[1], .[2], ((.[3] | objects | .mode) // "")' <<<"$1" 2>/dev/null)
+        read -r target
+    } < <($JQ -r 'select(type == "array") | .[0], .[1], .[2],
+        ((.[3] | objects | .mode | strings) // ""), ((.[3] | objects | .device | strings) // "")' <<<"$1" 2>/dev/null)
     [[ $kind == action ]] || return
+    [[ -n $target ]] && device=$target
     case $name in
         refresh)
             refresh

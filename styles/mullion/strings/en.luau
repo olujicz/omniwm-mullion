@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- English source text for Mullion's widgets. A language file such as
 -- de.luau maps these same keys to translations; missing ones fall back to
 -- English, then OmniWM's own strings. Keys OmniWM already translates (such
@@ -7,17 +10,13 @@ return {
     ["%@ (click to change)"] = "%@ (click to change)",
     ["%@ (click to play sound through them)"] = "%@ (click to play sound through them)",
     ["%@ (right-click for noise control)"] = "%@ (right-click for noise control)",
-    ["%@ in use · click to mute"] = "%@ in use · click to mute",
-    ["%@ muted · click to unmute"] = "%@ muted · click to unmute",
-    ["%@: mute not available (%@)"] = "%@: mute not available (%@)",
+    ["%@ (right-click to read noise control)"] = "%@ (right-click to read noise control)",
     ["0 KB/s"] = "0 KB/s",
     ["< 1 KB/s"] = "< 1 KB/s",
     ["Adaptive"] = "Adaptive",
     ["AirPods"] = "AirPods",
     ["Allow calendar access for meeting reminders"] = "Allow calendar access for meeting reminders",
-    ["Approve the microphone helper in OmniWM Settings > Network & Permissions > Programs"] = "Approve the microphone helper in OmniWM Settings > Network & Permissions > Programs",
     ["Approve the AirPods helper in OmniWM Settings > Network & Permissions > Programs"] = "Approve the AirPods helper in OmniWM Settings > Network & Permissions > Programs",
-    ["Camera in use"] = "Camera in use",
     ["Clock"] = "Clock",
     ["Completion paused: %@"] = "Completion paused: %@",
     ["Could not change the mode: %@"] = "Could not change the mode: %@",
@@ -31,12 +30,15 @@ return {
     ["Invalid time zone"] = "Invalid time zone",
     ["Keep Awake is on"] = "Keep Awake is on",
     ["Key mode: its keys run their commands until you press Escape."] = "Key mode: its keys run their commands until you press Escape.",
+    ["Main keyboard layout (input source ID; empty: the first one)"] = "Main keyboard layout (input source ID; empty: the first one)",
+    ["Memory pressure: %@"] = "Memory pressure: %@",
     ["Microphone"] = "Microphone",
+    ["Microphone in use · click to mute"] = "Microphone in use · click to mute",
+    ["Microphone in use; it has no mute control"] = "Microphone in use; it has no mute control",
+    ["Microphone muted · click to unmute"] = "Microphone muted · click to unmute",
     ["Noise Cancellation"] = "Noise Cancellation",
     ["Not saved: %@"] = "Not saved: %@",
     ["now"] = "now",
-    ["OmniWM shortcuts are paused."] = "OmniWM shortcuts are paused.",
-    ["Prefix: the next key runs an OmniWM command. Escape cancels."] = "Prefix: the next key runs an OmniWM command. Escape cancels.",
     ["Retry"] = "Retry",
     ["Timer"] = "Timer",
     ["Timer complete"] = "Timer complete",
@@ -46,7 +48,6 @@ return {
     ["Use m:ss between 0:01 and 1440:00"] = "Use m:ss between 0:01 and 1440:00",
     ["Wi-Fi is off"] = "Wi-Fi is off",
     ["Wi-Fi not connected"] = "Wi-Fi not connected",
-    ["Window mode: keys run OmniWM commands until you press Escape."] = "Window mode: keys run OmniWM commands until you press Escape.",
     -- World Clock options without a title show their key.
     label = "label",
     rollDigits = "rollDigits",

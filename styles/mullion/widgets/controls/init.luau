@@ -1,10 +1,14 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- One pill at the bottom of the vertical bar: a bare column, see look.pill
--- (AirPods get their own pill above it, see widgets/airpods). Alerts show only when they
--- matter (a meeting soon, another keyboard layout, heavy CPU, memory pressure,
--- hot CPU, camera in use, Wi-Fi down, Keep Awake on); below
--- them sit volume (headphones or AirPods with battery when connected) and
--- now playing. Each button opens the panel of the widget it stands for; those
+-- (AirPods get their own pill above it, see widgets/airpods). Alerts show
+-- only when they matter (a meeting soon, another keyboard layout, heavy CPU,
+-- memory pressure, hot CPU, camera in use, no network over Wi-Fi, Keep Awake
+-- on); below them sit volume (headphones with battery when connected) and now
+-- playing. Each button opens the panel of the widget it stands for; those
 -- widgets stay in the bar lanes but draw nothing (see lib/look.luau).
+-- Settings (widgets/controls/settings.luau): mainLayout.
 
 local look = require("../lib/look")
 local audio = require("../lib/audio")
@@ -18,9 +22,13 @@ interval = 2
 -- blink when a value hovers around one point; from `hot` it turns red.
 local ALERTS = {
     { key = "cpu", symbol = "cpu", show = 70, hide = 50, hot = 90, unit = "%", label = "CPU" },
-    { key = "memory", symbol = "memorychip", show = 85, hide = 75, hot = 95, unit = "%", label = "Memory" },
     { key = "thermal", symbol = "thermometer.medium", show = 95, hide = 88, hot = 100, unit = "°", label = "CPU temperature" },
 }
+
+-- Which alerts are showing, per display (bar monitor ID), for the
+-- hysteresis above. A plain module table: it is bookkeeping, not view
+-- state, so keeping it here never asks OmniShell to draw again.
+local shownAlerts = {}
 
 -- Next meeting: a chip from this many minutes before it starts until this
 -- many minutes after; orange in the last SOON_HOT minutes.
@@ -29,8 +37,8 @@ local SOON_HOT = 5
 local LATE = 5
 
 -- The keyboard layout you normally type in; any other shows a chip.
--- widgets.controls.mainLayout in shell.luau names it by input source ID (such
--- as "com.apple.keylayout.US"). Without it, the first layout in System
+-- The mainLayout setting names it by input source ID (such as
+-- "com.apple.keylayout.US"). Left empty, the first layout in System
 -- Settings > Keyboard > Input Sources is the main one. A configured layout
 -- that is not enabled shows no chip, since clicking it could not switch back.
 local function mainLayout(ctx, layout)
@@ -74,7 +82,7 @@ end
 
 local function alertValue(ctx, key: string): number?
     if key == "thermal" then
-        return ctx.data.thermal and ctx.data.thermal.cpu
+        return ctx.select("thermal", "cpu")
     end
     return ctx.data[key]
 end
@@ -111,8 +119,12 @@ function render(ctx)
     end
 
     -- Alerts: only while a value is high; each opens system stats.
-    local shown = ctx.state.alerts or {}
-    ctx.state.alerts = shown
+    local display = ctx.data.bar.monitorId
+    local shown = shownAlerts[display]
+    if not shown then
+        shown = {}
+        shownAlerts[display] = shown
+    end
     for _, alert in ALERTS do
         local value = alertValue(ctx, alert.key)
         if value then
@@ -124,6 +136,18 @@ function render(ctx)
             items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
                 { key = alert.key, onClick = "toggle-system-stats", help = omniwm.l10n(alert.label) .. " " .. text })
         end
+    end
+
+    -- Memory pressure, as macOS reports it, rather than how full memory is:
+    -- macOS keeps memory full on purpose, so only pressure means trouble.
+    local pressure = ctx.select("system", "memory", "pressure")
+    if pressure == "warning" or pressure == "critical" then
+        local used = ctx.data.memory
+        local text = if used then tostring(math.round(used)) .. "%" else "!"
+        items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text,
+            if pressure == "critical" then "red" else "orange",
+            { key = "memory", onClick = "toggle-system-stats",
+              help = omniwm.l10n("Memory pressure: %@", omniwm.l10n(if pressure == "critical" then "Critical" else "Warning")) })
     end
 
     -- Next meeting: from SOON minutes before until LATE minutes after it starts.
@@ -155,22 +179,24 @@ function render(ctx)
 
     -- Camera in use: green camera, like macOS. The microphone has its own
     -- button with mute (widgets/mic).
-    local privacy = ctx.data.privacy
-    if privacy and privacy.camera then
+    if ctx.select("privacy", "camera") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "green" }),
             { key = "privacy", help = omniwm.l10n("Camera in use") })
     end
 
-    -- Wi-Fi off or not connected: a grey slashed Wi-Fi; click for Wi-Fi settings.
+    -- Wi-Fi off or not connected while nothing else (such as Ethernet)
+    -- connects the Mac: a grey slashed Wi-Fi; click for Wi-Fi settings.
     local wifi = ctx.data.wifi
-    if wifi and (not wifi.power or not wifi.connected) then
+    local link = ctx.select("connection", "kind")
+    local otherLink = link ~= nil and link ~= "wifi" and link ~= "none"
+    if wifi and (not wifi.power or not wifi.connected) and not otherLink then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "mutedForeground" }),
             { key = "wifi", onClick = "wifi settings",
               help = if wifi.power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
     end
 
     -- Keep Awake (OmniWM menu > Keep Awake): a cup while sleep is blocked.
-    if ctx.data.awake and ctx.data.awake.on then
+    if ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "orange" }),
             { key = "awake", help = omniwm.l10n("Keep Awake is on") })
     end
@@ -179,11 +205,7 @@ function render(ctx)
     -- panel. Bluetooth headphones show their own symbol and battery instead;
     -- AirPods move to the AirPods pill above.
     local volume = audio.state(ctx)
-    local volumeProps = { key = "volume", help = omniwm.l10n("Volume"),
-        onClick = function(_, event)
-            omniwm.run(if event.button == "middle" then "volume mute" else "shell toggle volume")
-        end,
-        onScroll = function(next, event) audio.scroll(next, event, devices.VOLUME_STEP) end }
+    local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") })
     local output
     for _, device in ctx.data.outputs or {} do
         if device.default then
@@ -213,15 +235,16 @@ function render(ctx)
 
     local playing = media.state(ctx)
     if playing then
-        local data = ctx.data.media
+        -- Single fields, so playback-position updates do not redraw the pill.
+        local artwork = ctx.select("media", "artwork")
         -- Artwork a little smaller than the column, so it weighs about as much
         -- as an app icon; it recedes while paused.
         local cover = size - 4
-        local art = if data and data.artwork
-            then ui.image{ image = data.artwork, w = cover, h = cover, radius = 6,
+        local art = if artwork
+            then ui.image{ image = artwork, w = cover, h = cover, radius = 6,
                 opacity = if playing.playing then 1 else 0.6, animate = 0.2 }
             else ui.stack{ w = cover, h = cover, radius = 6, fill = "foreground/0.06",
-                ui.icon{ app = data and data.bundle or nil, w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
+                ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
         items[#items + 1] = ui.column{ key = "media", w = size, gap = 4, center = true, radius = look.tileRadius,
             hover = look.controlHover, animate = 0.15,
             onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,

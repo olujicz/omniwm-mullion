@@ -195,6 +195,7 @@ local function model(ctx: Context)
     return m
 end
 
+-- Local change: an optional glyph colour, so the network rows match the graph.
 local function line(symbol: string, label: string, value: string, inner: number, color: string?)
     return ui.row{ w = inner, gap = 8,
         look.glyph{ name = symbol, w = 16, h = 16, color = color or "secondaryForeground" },
@@ -238,6 +239,7 @@ local function metrics(m, width: number, inner: number)
     return look.group(group)
 end
 
+-- Local change: named graph colours, shared by the lines, legend and rows.
 local DOWN_COLOR, UP_COLOR = "accent", "secondaryForeground"
 
 local function network(m, width: number, inner: number)
@@ -253,7 +255,7 @@ local function network(m, width: number, inner: number)
         ui.row{ w = inner, gap = 8,
             look.glyph{ name = "network", w = 16, h = 16, color = "secondaryForeground" },
             look.text{ text = omniwm.l10n("Network"), size = 13, weight = "semibold", grow = 1 },
-            -- Key for the graph: blue line = download, grey line = upload.
+            -- Local change: a key for the graph, blue line = download, grey line = upload.
             ui.row{ gap = 4, center = true,
                 ui.box{ w = 10, h = 2, radius = 1, fill = DOWN_COLOR },
                 look.text{ text = omniwm.l10n("Down"), size = 11, color = "secondaryForeground" },
@@ -261,7 +263,7 @@ local function network(m, width: number, inner: number)
                 ui.box{ w = 10, h = 2, radius = 1, fill = UP_COLOR },
                 look.text{ text = omniwm.l10n("Up"), size = 11, color = "secondaryForeground" } } },
         ui.stack(graph),
-        -- Arrows in the graph's colours, so the rows double as its key.
+        -- Local change: arrows in the graph's colours, so the rows double as its key.
         line("arrow.down", omniwm.l10n("Download"), m.network.down, inner, DOWN_COLOR),
         line("arrow.up", omniwm.l10n("Upload"), m.network.up, inner, UP_COLOR),
         line("arrow.up.arrow.down", omniwm.l10n("Total"), m.network.total, inner) }

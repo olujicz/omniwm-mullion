@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- AirPods pill, above the controls pill while AirPods are connected: the
 -- AirPods themselves (battery, volume) with their noise-control modes below.
 -- The provider (provider.zsh) runs pods-control for the modes.
@@ -18,6 +21,8 @@ local MODES = {
     { id = "off", name = omniwm.l10n("Off"), symbol = "person.fill" },
 }
 
+-- Sends a provider action for one pair of AirPods; the provider remembers the
+-- name, which picks the right pair when more than one is connected.
 local function send(instance, args)
     instance.state.pending = args.mode
     instance.state.failed = nil
@@ -41,44 +46,6 @@ local function airpodsOutput(ctx)
     return nil
 end
 
--- Refresh bookkeeping per instance ID, in a plain module table rather than
--- instance.state: writing instance.state redraws every view, so doing it while
--- drawing could redraw again and again. Nothing here is shown on screen.
-local REFRESH_FIRST, REFRESH_MAX = 5, 60
-local watch = {}
-
--- Ask the provider for a fresh reading when the AirPods appear (its own poll
--- can be 10-30 s old), then retry with growing gaps while it still reports
--- no modes. Stops retrying when pods-control is not installed.
-local function refreshIfNeeded(instance, now: number, hasModes: boolean)
-    local entry = watch[instance.id]
-    if not entry then
-        entry = { asked = -math.huge, gap = REFRESH_FIRST }
-        watch[instance.id] = entry
-    end
-    local mode = instance.provider.state.mode
-    local missing = type(mode) == "table" and mode.error == "not-installed"
-    local due = if not entry.present then true
-        elseif hasModes or missing then false
-        else now >= entry.asked + entry.gap
-    if not due then
-        if hasModes then
-            entry.gap = REFRESH_FIRST
-        end
-        return
-    end
-    if entry.present then
-        entry.gap = math.min(REFRESH_MAX, entry.gap * 2)
-    end
-    entry.present = true
-    entry.asked = now
-    omniwm.provider.send("refresh", {})
-end
-
-local function forget(instance)
-    watch[instance.id] = nil
-end
-
 -- Kept in instance.state: unlike ctx.state, changing it redraws the pill
 -- right away.
 local function toggleModes(instance)
@@ -86,7 +53,6 @@ local function toggleModes(instance)
 end
 
 return {
-    deinit = forget,
     views = {
         bar = function(ctx)
             local style = ctx.data.bar.style
@@ -102,20 +68,17 @@ return {
             local state = provider.state.mode
             local hasModes = provider.status == "running" and state ~= nil
                 and type(state.error) ~= "string" and type(state.mode) == "string"
-            -- The whole pill follows the AirPods audio device, so it disappears
-            -- the moment they disconnect (the provider only polls every 10-30 s).
+            -- The whole pill follows the AirPods audio device, so it appears and
+            -- disappears with them; the provider re-reads the modes within
+            -- seconds of a connection on its own.
             local output = airpodsOutput(ctx)
             if not output then
-                local entry = watch[instance.id]
-                if entry then
-                    entry.present = false
-                    entry.gap = REFRESH_FIRST
-                end
                 return ui.box{ w = 0, h = 0 }
             end
-            if provider.status == "running" then
-                refreshIfNeeded(instance, ctx.data.seconds, hasModes)
-            end
+            -- Modes unread although the provider runs (for example with two
+            -- pairs connected): right-click asks again for this pair.
+            local canRetry = provider.status == "running" and not hasModes
+                and not (state and (state.error == "not-installed" or state.error == "no-device"))
             local items = { gap = 4, center = true }
 
             -- The AirPods: symbol with battery underneath.
@@ -128,7 +91,13 @@ return {
                     elseif level and level <= 20 then "orange" else look.controlTint
                 local props = { key = "airpods", w = size, gap = 1, center = true, radius = look.tileRadius,
                     hover = look.controlHover, animate = 0.15, opacity = if active then 1 else 0.55,
-                    onRightClick = function() toggleModes(instance) end,
+                    onRightClick = function()
+                        if hasModes then
+                            toggleModes(instance)
+                        elseif canRetry then
+                            omniwm.provider.send("refresh", { device = output.name })
+                        end
+                    end,
                     ui.box{ w = 1, h = 2 },
                     look.barGlyph(ctx, { name = if muted then "speaker.slash.fill" else devices.HEADPHONES[output.kind],
                         size = glyph, color = color }) }
@@ -139,11 +108,10 @@ return {
                 props[#props + 1] = ui.box{ w = 1, h = 2 }
                 local name = output.name .. (if level then " " .. tostring(math.round(level)) .. "%" else "")
                 if active then
-                    props.help = omniwm.l10n("%@ (right-click for noise control)", name)
-                    props.onClick = function(_, event)
-                        omniwm.run(if event.button == "middle" then "volume mute" else "shell toggle volume")
-                    end
-                    props.onScroll = function(next, event) audio.scroll(next, event, devices.VOLUME_STEP) end
+                    props.help = if hasModes then omniwm.l10n("%@ (right-click for noise control)", name)
+                        elseif canRetry then omniwm.l10n("%@ (right-click to read noise control)", name)
+                        else name
+                    devices.volumeControls(props)
                 else
                     props.help = omniwm.l10n("%@ (click to play sound through them)", name)
                     props.onClick = "volume output " .. output.id
@@ -172,7 +140,7 @@ return {
                             help = if current and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
                             onClick = function()
                                 if instance.state.open and not current then
-                                    send(instance, { mode = mode.id })
+                                    send(instance, { mode = mode.id, device = output.name })
                                 end
                                 toggleModes(instance)
                             end,

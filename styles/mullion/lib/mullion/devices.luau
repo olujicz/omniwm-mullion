@@ -1,10 +1,26 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- Audio devices shared by the controls and AirPods pills.
+
+local audio = require("../audio")
 
 local devices = {}
 
--- Percent per scroll step over a volume button, like widgets.volume.step in
--- shell.luau.
+-- Percent per scroll step over a volume button in Mullion's pills.
 devices.VOLUME_STEP = 2
+
+-- Adds the volume button behaviour to a pill's props: scroll changes the
+-- volume, middle click mutes or unmutes, click opens the sound panel.
+function devices.volumeControls(props)
+    props.onClick = function(_, event)
+        omniwm.run(if event.button == "middle" then "volume mute" else "shell toggle volume")
+    end
+    props.onScroll = function(next, event)
+        audio.scroll(next, event, devices.VOLUME_STEP)
+    end
+    return props
+end
 
 -- SF Symbols for headphone outputs, by output kind.
 devices.HEADPHONES = table.freeze({ airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax",

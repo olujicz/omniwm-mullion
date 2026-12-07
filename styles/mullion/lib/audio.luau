@@ -68,7 +68,7 @@ function audio.state(ctx)
         muteSymbol = if muted then "speaker.wave.2" else "speaker.slash" }
 end
 
--- Local override: pick the symbol from what the device is before how it is
+-- Local change: pick the symbol from what the device is before how it is
 -- connected, so a Mac mini's headphone jack and speakers no longer show a laptop.
 local function outputSymbol(device): string
     local name = string.lower(device.name or "")
@@ -121,6 +121,8 @@ function audio.model(ctx)
     return m
 end
 
+-- Local change: the optional width gets its own name, so the type checker
+-- sees a plain number after the default is applied (also in audio.content).
 function audio.level(ctx, requested: number?, m)
     local width: number = requested or look.width
     m = m or audio.state(ctx)

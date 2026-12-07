@@ -1,11 +1,13 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- Vertical workspace bar on the left of every display. Look: lib/look.luau.
 return {
     theme = "native",
     widgets = {
         workspaces = { occupiedBackground = true, showColumnGroups = true, compact = false },
-        volume = { step = 2 },
-        -- Main keyboard layout for the layout chip; defaults to the first
-        -- input source. controls = { mainLayout = "com.apple.keylayout.US" },
+        -- The controls pill's settings (main keyboard layout) are declared in
+        -- widgets/controls/settings.luau and edited in Settings.
     },
     leading = {
         "workspaces",

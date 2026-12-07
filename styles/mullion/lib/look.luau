@@ -13,7 +13,8 @@ local WORKSPACES = require("./mullion/workspaces")
 -- name is one. nil keeps the default label.
 local function workspaceLabel(name: string)
     local info = WORKSPACES[name]
-    if info then
+    -- An entry needs a symbol (or text); anything else keeps the default label.
+    if type(info) == "table" and (type(info.symbol) == "string" or type(info.text) == "string") then
         return info
     end
     if string.match(name, "^%d+$") then
@@ -101,6 +102,9 @@ end
 -- Trackpad points per workspace step; a mouse wheel notch is one step.
 local SCROLL_POINTS = 30
 
+-- Scrolling steps through this bar's own workspaces, in bar order, and
+-- stops at either end. It names the target workspace, so it works on the
+-- display under the pointer, not only the one with keyboard focus.
 local function scrollWorkspaces(ctx, event)
     local delta = if event.precise then event.dy / SCROLL_POINTS else event.dy
     local total = ctx.state.workspaceScroll or 0
@@ -110,15 +114,58 @@ local function scrollWorkspaces(ctx, event)
     total += delta
     local steps = if total >= 0 then math.floor(total) else math.ceil(total)
     ctx.state.workspaceScroll = total - steps
-    for _ = 1, math.abs(steps) do
-        omniwm.run(if steps > 0 then "switch-workspace prev" else "switch-workspace next")
+    if steps == 0 then
+        return
+    end
+    local list = ctx.data.bar.workspaces
+    local current
+    for index, workspace in list do
+        if workspace.focused then
+            current = index
+        end
+    end
+    if not current then
+        return
+    end
+    -- Up (positive) goes to the previous workspace, down to the next.
+    local target = list[math.clamp(current - steps, 1, #list)]
+    if target and not target.focused then
+        omniwm.run("switch-workspace " .. target.id)
     end
 end
 
 -- Active workspaces whose display does not have keyboard focus, by
--- workspace ID. Set by workspaceMarker, which runs before workspacePill for
--- each group; keyed by workspace so displays never see each other's state.
+-- workspace ID. workspaceMarker works this out (it gets ctx) and runs before
+-- workspacePill for each group, which does not; this table hands it over.
+-- Keyed by workspace so displays never see each other's state, and pruned of
+-- workspaces that no longer exist. A plain module table, so writing it while
+-- drawing never asks OmniShell to draw again.
 local unfocusedDisplay = {}
+
+local function rememberFocus(ctx, workspace)
+    local displayFocused = true
+    if workspace.focused then
+        displayFocused = false
+        for _, entry in ctx.data.workspaces or {} do
+            if entry.id == workspace.id and entry.focused then
+                displayFocused = true
+            end
+        end
+    end
+    unfocusedDisplay[workspace.id] = if displayFocused then nil else true
+    if not displayFocused then
+        local live = {}
+        for _, entry in ctx.data.workspaces or {} do
+            live[entry.id] = true
+        end
+        for id in unfocusedDisplay do
+            if not live[id] then
+                unfocusedDisplay[id] = nil
+            end
+        end
+    end
+    return displayFocused
+end
 
 -- Window mode / prefix / paused chip, shaped like a workspace tile: a faint
 -- green (amber when paused) tile with the symbol. Drawn by the controls pill.
@@ -209,16 +256,7 @@ L = require("./skin")({
         if not style.vertical then
             return nil
         end
-        local displayFocused = true
-        if workspace.focused then
-            displayFocused = false
-            for _, entry in ctx.data.workspaces or {} do
-                if entry.id == workspace.id and entry.focused then
-                    displayFocused = true
-                end
-            end
-        end
-        unfocusedDisplay[workspace.id] = if displayFocused then nil else true
+        local displayFocused = rememberFocus(ctx, workspace)
         local info = workspaceLabel(workspace.name)
         if not info then
             return nil

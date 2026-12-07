@@ -11,9 +11,9 @@ In OmniWM, open **Settings > Styles & Widgets > Get Styles > Add from GitHub…*
 The style lives in `styles/mullion/`; only that folder is installed.
 
 ```sh
-make check      # type-check the style against the installed OmniWM (needs luau-lsp)
+make check      # type-check the style and its strings against the installed OmniWM (needs luau-lsp)
 make install    # copy the style to ~/.config/omniwm/shell/mullion
-make uninstall  # move it to ~/.config/omniwm/shell/.backups
+make uninstall  # move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 ```
 
 `make install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`. Raise `version` in `styles/mullion/style.luau` to offer gallery users an update.
