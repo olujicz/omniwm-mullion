@@ -167,14 +167,24 @@ function render(ctx)
             { key = "calendar-access", onClick = "calendar authorize", help = omniwm.l10n("Allow calendar access for meeting reminders") })
     end
 
-    -- Keyboard layout other than the main one: its short name; click goes back.
+    -- Keyboard layout, while more than one is enabled: its short name, always
+    -- shown; a click switches to the next layout, so the chip stays put.
     local layout = ctx.data.inputSource
-    local main = layout and mainLayout(ctx, layout)
-    if layout and main and layout.id ~= main.id then
-        -- Amber like the other alerts: another layout is a warning, not a selection.
-        items[#items + 1] = slot(size, ui.text{ text = layout.short, size = 11, weight = "bold", color = "orange" },
-            { key = "layout", onClick = "input-source select " .. main.id,
-              help = omniwm.l10n("%@ (click for %@)", layout.name, main.name) })
+    if layout and #layout.sources > 1 then
+        local main = mainLayout(ctx, layout)
+        local nextSource = layout.sources[1]
+        for index, entry in layout.sources do
+            if entry.id == layout.id then
+                nextSource = layout.sources[index % #layout.sources + 1]
+                break
+            end
+        end
+        -- Amber like the other alerts away from the main layout; grey on it.
+        local away = main ~= nil and layout.id ~= main.id
+        items[#items + 1] = slot(size, ui.text{ text = layout.short, size = 11, weight = "bold",
+                color = if away then "orange" else "secondaryForeground" },
+            { key = "layout", onClick = "input-source select " .. nextSource.id,
+              help = omniwm.l10n("%@ (click for %@)", layout.name, nextSource.name) })
     end
 
     -- Camera in use: green camera, like macOS. The microphone has its own

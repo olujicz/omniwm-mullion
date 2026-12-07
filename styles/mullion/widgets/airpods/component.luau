@@ -3,7 +3,8 @@
 --
 -- AirPods pill, above the controls pill while AirPods are connected: the
 -- AirPods themselves (battery, volume) with their noise-control modes below.
--- The provider (provider.zsh) runs pods-control for the modes.
+-- The provider (provider.zsh) runs pods-control for the modes. pods-control
+-- is optional: without it the pill shows the AirPods without their modes.
 --
 --   AirPods icon: scroll = volume, middle click = mute, click = sound panel,
 --                 right click = show or hide the modes. When the AirPods are
@@ -79,6 +80,9 @@ return {
             -- pairs connected): right-click asks again for this pair.
             local canRetry = provider.status == "running" and not hasModes
                 and not (state and (state.error == "not-installed" or state.error == "no-device"))
+            -- pods-control is optional: without it the pill keeps battery and
+            -- volume, and only its tooltip says how to add noise control.
+            local missingTool = state ~= nil and state.error == "not-installed"
             local items = { gap = 4, center = true }
 
             -- The AirPods: symbol with battery underneath.
@@ -110,6 +114,7 @@ return {
                 if active then
                     props.help = if hasModes then omniwm.l10n("%@ (right-click for noise control)", name)
                         elseif canRetry then omniwm.l10n("%@ (right-click to read noise control)", name)
+                        elseif missingTool then omniwm.l10n("%@ (noise control needs pods-control: brew install raulgg/tap/pods-control)", name)
                         else name
                     devices.volumeControls(props)
                 else

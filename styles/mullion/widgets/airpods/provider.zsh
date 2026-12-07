@@ -17,6 +17,7 @@ typeset -F SECONDS
 JQ=/usr/bin/jq
 POLL=10
 IDLE_POLL=5
+MISSING_POLL=30 # pods-control not installed: only look for it now and then
 TOOL_TIMEOUT=5
 wait=$POLL
 state='{}'
@@ -24,18 +25,28 @@ device=
 OUTPUT=$(mktemp -t mullion-airpods) || exit 1
 trap 'rm -f $OUTPUT' EXIT
 
+# pods-control is optional: without it the AirPods pill still shows battery
+# and volume, and the modes stay hidden. It is looked up again on every read
+# while missing, so installing it later works without restarting OmniWM.
 TOOL=
-for candidate in /opt/homebrew/bin/pods-control /usr/local/bin/pods-control; do
-    if [[ -x $candidate ]]; then
-        TOOL=$candidate
-        break
-    fi
-done
+find_tool() {
+    [[ -n $TOOL && -x $TOOL ]] && return
+    TOOL=
+    local candidate
+    for candidate in /opt/homebrew/bin/pods-control /usr/local/bin/pods-control \
+        $HOME/.local/bin/pods-control ${commands[pods-control]:-}; do
+        if [[ -x $candidate ]]; then
+            TOOL=$candidate
+            return
+        fi
+    done
+}
 
 # Run pods-control with --json for the remembered device; always print one
 # JSON object. A run that takes over TOOL_TIMEOUT seconds is stopped, so a
 # hung Bluetooth query cannot stall the provider.
 run_tool() {
+    find_tool
     if [[ -z $TOOL ]]; then
         print -r -- '{"result":"error","error":"not-installed"}'
         return
@@ -61,11 +72,11 @@ refresh() {
     state=$($JQ -c '{device, mode: .listeningMode, modes: (.supportedListeningModes // []),
         error: (if .result == "ok" then null else (.error // "failed") end)}' <<<"$data")
     $JQ -cn --argjson s "$state" '["state", "mode", $s]'
-    if [[ -z $($JQ -r '.error // empty' <<<"$state") ]]; then
-        wait=$POLL
-    else
-        wait=$IDLE_POLL
-    fi
+    case $($JQ -r '.error // empty' <<<"$state") in
+        '') wait=$POLL ;;
+        not-installed) wait=$MISSING_POLL ;;
+        *) wait=$IDLE_POLL ;;
+    esac
 }
 
 # result <id> <true|false> <json value>

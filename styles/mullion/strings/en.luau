@@ -9,6 +9,7 @@ return {
     ["%@ (click for %@)"] = "%@ (click for %@)",
     ["%@ (click to change)"] = "%@ (click to change)",
     ["%@ (click to play sound through them)"] = "%@ (click to play sound through them)",
+    ["%@ (noise control needs pods-control: brew install raulgg/tap/pods-control)"] = "%@ (noise control needs pods-control: brew install raulgg/tap/pods-control)",
     ["%@ (right-click for noise control)"] = "%@ (right-click for noise control)",
     ["%@ (right-click to read noise control)"] = "%@ (right-click to read noise control)",
     ["0 KB/s"] = "0 KB/s",

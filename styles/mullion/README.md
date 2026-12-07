@@ -14,14 +14,28 @@ A full-height bar on the left of every display, reserved so windows tile beside 
 
 - Scroll over the workspace capsule to step through that display's workspaces.
 - Click the volume button for the sound panel with its per-app mixer, and the artwork for now playing; scroll over the volume button to change the volume, middle-click it to mute. Click an alert to open system stats.
-- The **AirPods** capsule appears while AirPods are connected, with battery and volume: scroll for volume, click for the sound panel, middle-click to mute, right-click for noise control. Noise-control modes need [pods-control](https://github.com/raulgg/pods-control) (`brew install raulgg/tap/pods-control`); approve the AirPods helper in **Settings > Network & Permissions > Programs**.
+- The **AirPods** capsule appears while AirPods are connected, with battery and volume: scroll for volume, click for the sound panel, middle-click to mute, right-click for noise control. Noise-control modes need [pods-control](https://github.com/raulgg/pods-control) (`brew install raulgg/tap/pods-control`), which is optional: without it the capsule shows the AirPods without their modes. Approve the AirPods helper in **Settings > Network & Permissions > Programs**.
 - The **Microphone** capsule appears while an app records; click it to mute or unmute the default input, through OmniWM's own microphone control. Inputs without a mute control show the capsule without a click action.
-- The bottom capsule shows a chip while you type in a keyboard layout other than your main one; click it to switch back. The main layout is the first one in **System Settings > Keyboard > Input Sources**. To choose another, set the controls widget's **Main keyboard layout** to an input source ID, or add it to your settings for this style in `~/.config/omniwm/shell/shell.luau`:
+- With more than one keyboard layout enabled, the bottom capsule shows the current one: grey on your main layout, amber on any other. Click it to switch to the next layout. The main layout is the first one in **System Settings > Keyboard > Input Sources**. To choose another, set the controls widget's **Main keyboard layout** to an input source ID, or add it to your settings for this style in `~/.config/omniwm/shell/shell.luau`:
 
   ```lua
   profiles = { mullion = { widgets = { controls = { mainLayout = "com.apple.keylayout.US" } } } },
   ```
 - **Timer** and **World Clock** are island components. Mullion keeps OmniWM's default island, which does not show components; they appear with an island root that mounts them.
+
+### Bar size per display
+
+The bar is 40 pt wide, and everything on it scales with that width. That suits Retina displays; on a non-Retina display such as a 1080p monitor, 48 pt reads better. Set the width per display in `~/.config/omniwm/shell/shell.luau`. The `id` must be a UUID, or OmniWM ignores the entry:
+
+```lua
+profiles = { mullion = { monitorBarOverrides = {
+    -- id: uuidgen; monitorName and monitorDisplayUUID: omniwmctl query displays
+    { id = "6C3A0A5B-0FF9-498E-8B84-CD94D52225F7", monitorName = "DELL S2723HC (1)",
+      monitorDisplayUUID = "51875B87-0007-4258-BA55-20D445818FB2", height = 48 },
+} } },
+```
+
+Mullion can't choose this width itself. OmniWM sets the bar's size from the settings before the style draws, and it doesn't tell styles a display's pixel density or Retina scale: the bar context has only the monitor's name and ID, and `system.displays` only its size and refresh rate. Automatic sizing would need OmniWM to pass the display's scale to styles, or to let a style set the bar width per display.
 
 ### Workspace labels
 
