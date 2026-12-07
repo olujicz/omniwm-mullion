@@ -1,10 +1,10 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- iPhone and iPad batteries through libimobiledevice (brew install
+-- iPhone, iPad and Apple Watch batteries through libimobiledevice (brew install
 -- libimobiledevice), for the batteries panel. Draws nothing in the bar.
 return {
-    title = "iPhone and iPad batteries",
+    title = "iPhone, iPad and Apple Watch batteries",
     icon = "iphone",
     views = { "bar" },
     capabilities = {

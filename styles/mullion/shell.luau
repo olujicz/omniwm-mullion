@@ -20,7 +20,7 @@ return {
         "system-stats",
         -- Batteries panel (Mac and Bluetooth devices), opened from the controls pill.
         "batteries",
-        -- iPhone and iPad batteries for that panel (libimobiledevice, optional).
+        -- iPhone, iPad and Apple Watch batteries for that panel (libimobiledevice, optional).
         "idevices",
         -- Logitech batteries for that panel (OpenLogi, optional).
         "logitech",

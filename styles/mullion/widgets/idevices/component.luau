@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- iPhone and iPad batteries. The provider (provider.zsh) reads them with
+-- iPhone, iPad and Apple Watch batteries. The provider (provider.zsh) reads them with
 -- libimobiledevice, which is optional: without it no devices are listed.
 -- It publishes each reading as the shell value "mullion.idevices" (JSON),
 -- which lib/mullion/power.luau reads for the controls pill and the batteries

@@ -3,7 +3,8 @@
 --
 -- Batteries of connected devices, shared by the controls pill and the
 -- batteries panel: Bluetooth devices from OmniWM; iPhones and iPads from the
--- idevices component (libimobiledevice, optional); Logitech devices from the
+-- idevices component (libimobiledevice, optional; Apple Watches through
+-- their iPhone); Logitech devices from the
 -- logitech component (OpenLogi, optional). Only devices that
 -- report a level are listed; macOS does not report some (such as Logitech
 -- mice outside Apple's protocol).
@@ -20,7 +21,7 @@ local SYMBOLS = table.freeze({ keyboard = "keyboard", mouse = "computermouse", g
 -- symbol for each device they list.
 local SOURCES = {
     { key = "mullion.idevices", symbol = function(device): string
-        return if device.kind == "ipad" then "ipad" else "iphone"
+        return if device.kind == "ipad" then "ipad" elseif device.kind == "watch" then "applewatch" else "iphone"
     end },
     { key = "mullion.logitech", symbol = function(device): string
         return SYMBOLS[device.kind] or "computermouse"
@@ -42,8 +43,8 @@ local function symbol(device): string
 end
 
 -- Connected devices with a battery level, lowest first: { name, symbol,
--- level, detail? }. AirPods count by their lower bud and list both buds and
--- the case as the detail.
+-- level, charging, detail? }. AirPods count by their lower bud and list
+-- both buds and the case as the detail.
 function power.devices(ctx)
     local result = {}
     local bt = ctx.data.bluetooth
@@ -66,7 +67,8 @@ function power.devices(ctx)
                 detail = table.concat(parts, " · ")
             end
             if level then
-                result[#result + 1] = { name = device.name, symbol = symbol(device), level = level, detail = detail }
+                result[#result + 1] = { name = device.name, symbol = symbol(device), level = level, detail = detail,
+                    charging = false }
             end
         end
     end
@@ -86,7 +88,8 @@ function power.devices(ctx)
                     listed[device.name] = true
                     result[#result + 1] = { name = device.name, level = device.level,
                         symbol = source.symbol(device),
-                        detail = if device.charging == true then omniwm.l10n("Charging") else nil }
+                        detail = if device.charging == true then omniwm.l10n("Charging") else nil,
+                        charging = device.charging == true }
                 end
             end
         end

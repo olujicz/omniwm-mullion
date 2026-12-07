@@ -5,7 +5,7 @@ Mullion needs nothing besides OmniWM. A few extras light up only when you have t
 | You have | Install | You get |
 | --- | --- | --- |
 | AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise-control modes in the AirPods capsule |
-| iPhone or iPad | [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
+| iPhone, iPad or Apple Watch | [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
 
 Each one runs through a small helper that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**. Without the tool, its helper stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within 30 seconds for pods-control, a minute for the others), with no restart.
@@ -18,13 +18,15 @@ brew install raulgg/tap/pods-control
 
 Approve the **airpods** helper. The AirPods capsule shows battery and volume without it; with it, it also switches noise control (Noise Cancellation, Adaptive, Transparency, Off). Without pods-control the tooltip says what to install.
 
-## iPhone and iPad batteries (libimobiledevice)
+## iPhone, iPad and Apple Watch batteries (libimobiledevice)
 
 ```sh
 brew install libimobiledevice
 ```
 
-Connect the iPhone by USB once and tap **Trust**. To read it without the cable, also turn on **Show this iPhone when on Wi-Fi** for it in Finder. Approve the **idevices** helper. The Apple Watch isn't listed: libimobiledevice has no tool for it.
+Connect the iPhone by USB once and tap **Trust**. To read it without the cable, also turn on **Show this iPhone when on Wi-Fi** for it in Finder. Approve the **idevices** helper.
+
+An Apple Watch is read through the iPhone it is paired with, so it shows while that iPhone is reachable over USB or Wi-Fi (Bluetooth alone isn't enough), with the level the Watch last reported to it. libimobiledevice has no command for this, so the helper builds a small reader, `widgets/idevices/watch-battery.c`, into `~/Library/Caches/mullion/` the first time it runs. That needs the Xcode Command Line Tools (`xcode-select --install`); without them the iPhone still shows, the Watch doesn't.
 
 ## Logitech batteries (OpenLogi)
 
