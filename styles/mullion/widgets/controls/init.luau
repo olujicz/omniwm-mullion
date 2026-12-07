@@ -10,7 +10,8 @@
 -- and now playing. Each button
 -- opens the panel of the widget it stands for; those widgets stay in the bar
 -- lanes but draw nothing (see lib/look.luau).
--- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent.
+-- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent,
+-- cpuAlert, temperatureAlert, memoryAlert, meetingMinutes, wifiAlert, keepAwake.
 
 local look = require("../lib/look")
 local audio = require("../lib/audio")
@@ -22,20 +23,30 @@ local power = require("../lib/mullion/power")
 -- Refresh every 2 s so the alerts follow the load.
 interval = 2
 
--- Each alert shows from `show` and hides again below `hide`, so it does not
--- blink when a value hovers around one point; from `hot` it turns red.
+-- Each alert shows from `show` and hides again below `show - margin`, so it
+-- does not blink when a value hovers around one point; from `hot` (or from
+-- `show`, if that is higher) it turns red. `option` names the setting that
+-- moves `show`; 0 turns the alert off.
 local ALERTS = {
-    { key = "cpu", symbol = "cpu", show = 70, hide = 50, hot = 90, unit = "%", label = "CPU" },
-    { key = "thermal", symbol = "thermometer.medium", show = 95, hide = 88, hot = 100, unit = "°", label = "CPU temperature" },
+    { key = "cpu", option = "cpuAlert", symbol = "cpu", show = 70, margin = 20, hot = 90, unit = "%", label = "CPU" },
+    { key = "thermal", option = "temperatureAlert", symbol = "thermometer.medium", show = 95, margin = 7, hot = 100,
+      unit = "°", label = "CPU temperature" },
 }
+
+-- A setting's value, or `default` when it is unset or of the wrong type.
+local function setting(ctx, key: string, default: any): any
+    local value = (ctx.data.settings or {})[key]
+    return if type(value) == type(default) then value else default
+end
 
 -- Which alerts are showing, per display (bar monitor ID), for the
 -- hysteresis above. A plain module table: it is bookkeeping, not view
 -- state, so keeping it here never asks OmniShell to draw again.
 local shownAlerts = {}
 
--- Next meeting: a chip from this many minutes before it starts until this
--- many minutes after; orange in the last SOON_HOT minutes.
+-- Next meeting: a chip from SOON minutes before it starts (the
+-- meetingMinutes setting; 0 turns it off) until LATE minutes after; orange
+-- in the last SOON_HOT minutes.
 local SOON = 15
 local SOON_HOT = 5
 local LATE = 5
@@ -102,12 +113,13 @@ end
 -- The next timed calendar event within the chip window, if any.
 local function nextMeeting(ctx)
     local data = ctx.data.calendar
-    if not data or data.access ~= "full" then
+    local soon = setting(ctx, "meetingMinutes", SOON)
+    if not data or data.access ~= "full" or soon <= 0 then
         return nil
     end
     local now = ctx.data.seconds
     for _, event in data.events do
-        if not event.allDay and event.start - now <= SOON * 60 and now - event.start < LATE * 60
+        if not event.allDay and event.start - now <= soon * 60 and now - event.start < LATE * 60
             and event["end"] > now then
             return event
         end
@@ -138,12 +150,15 @@ function render(ctx)
         shownAlerts[display] = shown
     end
     for _, alert in ALERTS do
-        local value = alertValue(ctx, alert.key)
-        if value then
-            shown[alert.key] = if shown[alert.key] then value >= alert.hide else value >= alert.show
+        local show = setting(ctx, alert.option, alert.show)
+        local value = if show > 0 then alertValue(ctx, alert.key) else nil
+        if show <= 0 then
+            shown[alert.key] = nil
+        elseif value then
+            shown[alert.key] = if shown[alert.key] then value >= show - alert.margin else value >= show
         end
         if shown[alert.key] and value then
-            local color = if value >= alert.hot then "red" else "orange"
+            local color = if value >= math.max(alert.hot, show) then "red" else "orange"
             local text = tostring(math.round(value)) .. alert.unit
             items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
                 { key = alert.key, onClick = "toggle-system-stats", help = omniwm.l10n(alert.label) .. " " .. text })
@@ -153,7 +168,7 @@ function render(ctx)
     -- Memory pressure, as macOS reports it, rather than how full memory is:
     -- macOS keeps memory full on purpose, so only pressure means trouble.
     local pressure = ctx.select("system", "memory", "pressure")
-    if pressure == "warning" or pressure == "critical" then
+    if setting(ctx, "memoryAlert", true) and (pressure == "warning" or pressure == "critical") then
         local used = ctx.data.memory
         local text = if used then tostring(math.round(used)) .. "%" else "!"
         items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text,
@@ -204,14 +219,14 @@ function render(ctx)
     local wifi = ctx.data.wifi
     local link = ctx.select("connection", "kind")
     local otherLink = link ~= nil and link ~= "wifi" and link ~= "none"
-    if wifi and (not wifi.power or not wifi.connected) and not otherLink then
+    if setting(ctx, "wifiAlert", true) and wifi and (not wifi.power or not wifi.connected) and not otherLink then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "mutedForeground" }),
             { key = "wifi", onClick = "wifi settings",
               help = if wifi.power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
     end
 
     -- Keep Awake (OmniWM menu > Keep Awake): a cup while sleep is blocked.
-    if ctx.select("awake", "on") == true then
+    if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "orange" }),
             { key = "awake", help = omniwm.l10n("Keep Awake is on") })
     end
@@ -222,7 +237,7 @@ function render(ctx)
     -- show their battery on their own button). Each opens the batteries panel.
     -- The batteryPercent setting (default on) puts the level under each
     -- battery symbol; off, the symbols stand alone and the tooltips keep it.
-    local showPercent = (ctx.data.settings or {}).batteryPercent ~= false
+    local showPercent = setting(ctx, "batteryPercent", true)
     local function caption(text: string): string?
         return if showPercent then text else nil
     end

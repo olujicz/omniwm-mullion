@@ -15,4 +15,16 @@ return {
     provider = {
         command = { "provider.zsh" },
     },
+    options = {
+        batteryPercent = {
+            type = "boolean",
+            title = "Show battery percentage",
+            default = true,
+        },
+        noiseControl = {
+            type = "boolean",
+            title = "Show noise control",
+            default = true,
+        },
+    },
 }

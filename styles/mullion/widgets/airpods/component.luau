@@ -66,7 +66,10 @@ return {
             local glyph = look.controlGlyph * look.scale(ctx)
             local row = math.round(size * 0.8)
 
-            local state = provider.state.mode
+            -- Settings (component.manifest.luau): batteryPercent, noiseControl.
+            local options = instance.options or {}
+            local showNoise = options.noiseControl ~= false
+            local state = if showNoise then provider.state.mode else nil
             local hasModes = provider.status == "running" and state ~= nil
                 and type(state.error) ~= "string" and type(state.mode) == "string"
             -- The whole pill follows the AirPods audio device, so it appears and
@@ -78,7 +81,7 @@ return {
             end
             -- Modes unread although the provider runs (for example with two
             -- pairs connected): right-click asks again for this pair.
-            local canRetry = provider.status == "running" and not hasModes
+            local canRetry = showNoise and provider.status == "running" and not hasModes
                 and not (state and (state.error == "not-installed" or state.error == "no-device"))
             -- pods-control is optional: without it the pill keeps battery and
             -- volume, and only its tooltip says how to add noise control.
@@ -105,7 +108,7 @@ return {
                     ui.box{ w = 1, h = 2 },
                     look.barGlyph(ctx, { name = if muted then "speaker.slash.fill" else devices.HEADPHONES[output.kind],
                         size = glyph, color = color }) }
-                if level then
+                if level and options.batteryPercent ~= false then
                     props[#props + 1] = ui.text{ text = tostring(math.round(level)) .. "%", size = 9, weight = "bold",
                         color = color }
                 end
@@ -125,7 +128,9 @@ return {
             end
 
             -- Noise control: the current mode, or all modes while open.
-            if provider.status == "not_approved" then
+            if not showNoise then
+                -- Noise control turned off in Settings: battery and volume only.
+            elseif provider.status == "not_approved" then
                 items[#items + 1] = ui.stack{ w = size, h = row, radius = look.tileRadius,
                     help = omniwm.l10n("Approve the AirPods helper in OmniWM Settings > Network & Permissions > Programs"),
                     look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph, color = "orange" }) }
