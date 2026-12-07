@@ -149,10 +149,24 @@ local function paintGroup(node, active, style)
     pressable(node, 0.96)
 end
 
--- Sections (look.group) by the hairline wrapper around them, so a panel can
--- drop the line above its first section. Weak keys: entries go with the
--- render that made them.
-local sectionBody = setmetatable({}, { __mode = "k" })
+-- Sections and footer action rows, which look.panel treats specially.
+local marks = require("./mullion/marks")
+local sectionBody = marks.sections
+local SEPARATOR = "foreground/0.16"
+
+-- One hairline above each run of footer action rows (lib/actions.luau) that
+-- follows other content, as macOS sets its settings rows apart.
+local function separateActions(column)
+    local index = 2
+    while column[index] ~= nil do
+        local width = marks.actions[column[index]]
+        if width and not marks.actions[column[index - 1]] then
+            table.insert(column, index, ui.box{ w = width, h = 1, fill = SEPARATOR })
+            index += 1
+        end
+        index += 1
+    end
+end
 
 -- Pop-up panel motion: open and close times in seconds, and the stagger of
 -- its first sections, as fractions of the open time.
@@ -408,6 +422,7 @@ L = require("./skin")(palette.add({
         -- panel's content wraps its sections in a column (audio, Wi-Fi).
         local parent = props
         for _ = 1, 3 do
+            separateActions(parent)
             local first = parent[1]
             if type(first) ~= "table" then
                 break
@@ -445,7 +460,7 @@ L = require("./skin")(palette.add({
             return body
         end
         local section = ui.column{ w = props.w, gap = 10, center = false,
-            ui.box{ w = props.w, h = 1, fill = "foreground/0.16" }, body }
+            ui.box{ w = props.w, h = 1, fill = SEPARATOR }, body }
         sectionBody[section] = body
         return section
     end,
