@@ -8,24 +8,85 @@
 
 local look = require("../lib/look")
 local battery = require("../lib/battery")
+local stats = require("../lib/stats")
 local power = require("../lib/mullion/power")
 
-local TRACK = "foreground/0.1"
+local RING = 34 -- device rows
+local HERO = 56 -- the Mac
+local PERCENT = 48 -- room for "100%" and a charging bolt
 
-local function row(symbol: string, name: string, level: number, inner: number, detail: string?)
-    local low = level <= 20
-    local column = { w = inner, gap = 4, center = false,
-        ui.row{ w = inner, gap = 8,
-            look.glyph{ name = symbol, w = 16, h = 16, color = "secondaryForeground" },
-            look.text{ text = name, size = 13, grow = 1, maxWidth = inner - 80 },
-            look.text{ text = tostring(math.round(level)) .. "%", size = 13, weight = "medium",
-                color = if low then "warning" else nil } },
-        ui.progress{ value = level, w = inner, h = 4, radius = 2, fill = TRACK,
-            color = if low then "warning" else "accent" } }
-    if detail then
-        column[#column + 1] = look.text{ text = detail, size = 11, color = "secondaryForeground", maxWidth = inner }
+-- One colour per battery, as in the bar: green while charging, red at 10 %
+-- and below, orange to 20 %, the accent colour otherwise.
+local function tint(level: number, charging: boolean): string
+    if charging then
+        return "success"
+    elseif level <= 10 then
+        return "error"
+    elseif level <= 20 then
+        return "warning"
     end
-    return ui.column(column)
+    return "accent"
+end
+
+-- A ring filled to the level, with the device's symbol inside.
+local function ring(symbol: string, level: number, color: string, size: number)
+    -- The ring stacks its centre at the leading edge: equal spacers on both
+    -- sides centre the symbol, whatever its own width.
+    return stats.gauge(level, size, color,
+        ui.row{ w = size, h = size,
+            ui.box{ grow = 1 },
+            look.glyph{ name = symbol, size = size * 0.42, color = "secondaryForeground" },
+            ui.box{ grow = 1 } })
+end
+
+local function percent(level: number, charging: boolean, color: string, size: number)
+    local items = { gap = 2 }
+    if charging then
+        items[#items + 1] = look.glyph{ name = "bolt.fill", size = size * 0.8, color = "success" }
+    end
+    items[#items + 1] = look.text{ text = tostring(math.round(level)) .. "%", size = size, weight = "semibold",
+        color = if color == "accent" then nil else color }
+    return ui.row(items)
+end
+
+local function row(device, inner: number)
+    local color = tint(device.level, device.charging)
+    local text = inner - RING - PERCENT - 20
+    local labels = { gap = 1, grow = 1, center = false,
+        look.text{ text = device.name, size = 13, weight = "medium", maxWidth = text } }
+    if device.detail then
+        labels[#labels + 1] = look.text{ text = device.detail, size = 11, color = "secondaryForeground",
+            maxWidth = text }
+    end
+    return ui.row{ w = inner, gap = 10,
+        ring(device.symbol, device.level, color, RING),
+        ui.column(labels),
+        percent(device.level, device.charging, color, 13) }
+end
+
+-- The Mac on top, larger, with how long the charge lasts or takes.
+local function hero(ctx, mac, width: number, inner: number)
+    local charging = mac.charging == true
+    local color = tint(mac.level, charging)
+    local lines = { gap = 2, grow = 1, center = false,
+        look.text{ text = omniwm.l10n("This Mac"), size = 12, color = "secondaryForeground" },
+        percent(mac.level, charging, color, 22),
+        look.text{ text = mac.status, size = 11, color = "secondaryForeground", maxWidth = inner - HERO - 12 } }
+    -- Fully charged, macOS still reports a time left of 0 minutes: skip it.
+    local charged = (ctx.data.power or {}).charged == true
+    for _, detail in mac.details or {} do
+        if charged then
+            break
+        end
+        if detail.label == omniwm.l10n("Time Remaining") or detail.label == omniwm.l10n("Time to Full") then
+            lines[#lines + 1] = look.text{ text = detail.label .. " " .. detail.value, size = 11,
+                color = "secondaryForeground", maxWidth = inner - HERO - 12 }
+        end
+    end
+    return look.group{ w = width, onClick = mac.settings, hover = look.controlHover,
+        ui.row{ w = inner, gap = 12,
+            ring("laptopcomputer", mac.level, color, HERO),
+            ui.column(lines) } }
 end
 
 function render(_ctx)
@@ -40,13 +101,12 @@ function popout(ctx)
 
     local mac = battery.model(ctx)
     if mac then
-        props[#props + 1] = look.group{ w = width,
-            row(mac.symbol, omniwm.l10n("This Mac"), mac.level, inner, mac.status) }
+        props[#props + 1] = hero(ctx, mac, width, inner)
     end
 
     local list = { w = width, gap = 10 }
     for _, device in power.devices(ctx) do
-        list[#list + 1] = row(device.symbol, device.name, device.level, inner, device.detail)
+        list[#list + 1] = row(device, inner)
     end
     -- Without Bluetooth access OmniWM lists no devices: offer to ask.
     local bt = ctx.data.bluetooth
