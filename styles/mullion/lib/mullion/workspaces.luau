@@ -1,0 +1,16 @@
+-- Workspace labels for Mullion's sidebar, keyed by workspace name.
+--
+-- Each entry gives an SF Symbol, plus an optional short hint shown beside it
+-- (such as the number of the shortcut that switches to the workspace) and an
+-- optional shortcut named in the tooltip:
+--
+--     ["💬"] = { symbol = "bubble.left.and.bubble.right.fill", hint = "1", shortcut = "Hyper+1" },
+--     Web = { symbol = "globe", hint = "2" },
+--
+-- Workspaces named with a number show that number. Any other workspace keeps
+-- the default label.
+--
+-- To use your own labels, copy this file to
+-- ~/.config/omniwm/shell/lib/mullion/workspaces.luau and edit the copy: files
+-- in your shell folder's lib/ win over the style's, and updates leave them alone.
+return {}

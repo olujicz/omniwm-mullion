@@ -1,0 +1,400 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
+-- Copyright (C) 2026 olujicz
+--
+-- Mullion: the vertical workspace bar on Liquid Glass capsules. Built on the
+-- Default skin; the hooks must be passed into skin() because the table it
+-- returns is read-only.
+
+-- Workspace labels by name; see lib/mullion/workspaces.luau to customize them.
+local WORKSPACES = require("./mullion/workspaces")
+
+-- The label for a workspace: its configured symbol, or its number when the
+-- name is one. nil keeps the default label.
+local function workspaceLabel(name: string)
+    local info = WORKSPACES[name]
+    if info then
+        return info
+    end
+    if string.match(name, "^%d+$") then
+        return { text = name }
+    end
+    return nil
+end
+
+-- How a symbol label shows its hint: "corner", "row" or "symbol" (hint in the tooltip only).
+local MARKER = "row"
+
+-- Liquid Glass, like the macOS 26 Dock: the bar itself is transparent
+-- (transparentBackground in shell.luau), and the workspaces and the bottom
+-- controls each sit on a dark-tinted glass capsule with a faint light rim and
+-- a soft shadow. With no square bar behind them, the rounded shapes no longer
+-- clash with square corners.
+-- Dark enough (70%) that bright or busy wallpapers stay in the background.
+local GLASS_TINT = "background/0.7"
+-- Hints in secondary grey: muted grey was too faint at 10 pt on dark glass.
+local IDLE_SYMBOL, IDLE_HINT = "secondaryForeground", "secondaryForeground"
+
+local function glassProps(items)
+    items.material = "glass"
+    items.fill = GLASS_TINT
+    items.radius = 12 -- rounded rectangle like the windows beside it, not a full pill
+    items.pad = 3
+    items.border = "foreground/0.24"
+    items.borderWidth = 0.5
+    items.shadow = "#00000059"
+    items.shadowRadius = 8
+    return items
+end
+
+-- The bar is 40 pt wide and the default item 36 pt. Tiles are 28 pt, exactly
+-- the icon slot; with the capsule's 3 pt padding the glass is 34 pt wide.
+local INSET = 8
+local function inner(m) return m.item - INSET end
+
+-- Inner width of the bottom pills, from the bar width like the workspace
+-- metrics (item = bar width - 4), so the pills line up with the workspace tiles.
+local function pillWidth(ctx)
+    return math.max(16, ctx.data.bar.style.height - 4) - INSET
+end
+
+-- Tile corners: 9 = the capsule's 12 minus its 3 pt padding, so tiles follow
+-- the capsule's curve.
+local RADIUS = 9
+
+-- Selection like a glass button: the active workspace is blue-tinted glass
+-- with a white symbol and number; the focused app sits on a lighter plate.
+-- Other groups stay bare until hovered; hover is strong enough to read on glass.
+local HOVER, SELECTED, FOCUSED = "foreground/0.16", "accent/0.45", "accentForeground/0.25"
+local SEL_SYMBOL, SEL_HINT = "accentForeground", "accentForeground"
+
+-- Column shared by the workspaces and scratchpads: one glass capsule.
+local function panelProps(items)
+    items.pad = 0
+    glassProps(items)
+    -- Darker than the bottom capsule: it is tall and crosses more of the
+    -- wallpaper, so bright streaks behind it showed through at 70%.
+    items.fill = "background/0.85"
+    return items
+end
+
+local function panel(items)
+    return ui.column(panelProps(items))
+end
+
+-- Group look shared by workspaces and scratchpads: tinted glass with a light
+-- rim when active, bare otherwise.
+local function paintGroup(node, active)
+    node.radius = RADIUS
+    if active then
+        node.material = "glass"
+        node.fill = SELECTED
+        node.border = "foreground/0.28"
+        node.borderWidth = 0.5
+    end
+    -- Hover: frosted glass, bright enough to read on the glass capsule.
+    node.hover = HOVER
+    node.hoverMaterial = "glass"
+    node.animate = 0.2
+end
+
+-- Trackpad points per workspace step; a mouse wheel notch is one step.
+local SCROLL_POINTS = 30
+
+local function scrollWorkspaces(ctx, event)
+    local delta = if event.precise then event.dy / SCROLL_POINTS else event.dy
+    local total = ctx.state.workspaceScroll or 0
+    if total * delta < 0 then
+        total = 0
+    end
+    total += delta
+    local steps = if total >= 0 then math.floor(total) else math.ceil(total)
+    ctx.state.workspaceScroll = total - steps
+    for _ = 1, math.abs(steps) do
+        omniwm.run(if steps > 0 then "switch-workspace prev" else "switch-workspace next")
+    end
+end
+
+-- Whether this bar's display has keyboard focus. Set by workspaceMarker,
+-- which runs before workspacePill for each group.
+local displayFocused = true
+
+-- Window mode / prefix / paused chip, shaped like a workspace tile: a faint
+-- green (amber when paused) tile with the symbol. Drawn by the controls pill.
+local function modeChip(style, w: number)
+    local mode = style.keyboardMode
+    if mode == nil or mode == "normal" then
+        return nil
+    end
+    local tint = if mode == "paused" then "warning" else "success"
+    local help = if mode == "paused" then omniwm.l10n("OmniWM shortcuts are paused.")
+        elseif mode == "prefix" then omniwm.l10n("Prefix: the next key runs an OmniWM command. Escape cancels.")
+        elseif mode == "named" then omniwm.l10n("Key mode: its keys run their commands until you press Escape.")
+        else omniwm.l10n("Window mode: keys run OmniWM commands until you press Escape.")
+    return ui.stack{ key = "mode", w = w, h = math.round(w * 0.8), radius = RADIUS, fill = tint .. "/0.18",
+        help = help,
+        ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
+            weight = "semibold", color = tint } }
+end
+
+-- Filled in below; hooks reach the finished look helpers through it.
+local L
+L = require("./skin")({
+    -- Status glyphs in the bottom pills (before the bar scale): 15 pt on the
+    -- bar, a step above the 13.6 pt workspace symbols, and secondary like them
+    -- so nothing at rest outshines the selection.
+    controlGlyph = 12,
+    controlTint = IDLE_SYMBOL,
+    capsules = true,
+    -- Hover for buttons in the bottom pills, the same as the workspace tiles.
+    controlHover = HOVER,
+    -- Corner radius for tiles and buttons inside the capsules (concentric).
+    tileRadius = RADIUS,
+    modeChip = modeChip,
+    -- Pop-up panels on the same dark glass as the bar capsules (rim, shadow),
+    -- so they read as part of the bar; sections sit on faint tiles.
+    panel = function(_ctx, props)
+        props.pad = props.pad or 14
+        props.gap = props.gap or 12
+        props.center = false
+        props.radius = 16 -- same curve as the windows; inner tiles (12) stay concentric
+        props.material = "glass"
+        props.fill = "background/0.85"
+        props.border = "foreground/0.24"
+        props.borderWidth = 0.5
+        props.shadow = "#00000066"
+        props.shadowRadius = 16
+        return ui.column(props)
+    end,
+    group = function(props)
+        props.pad = props.pad or 12
+        props.gap = props.gap or 8
+        props.radius = 12
+        props.fill = props.fill or "foreground/0.05"
+        props.center = false
+        return ui.column(props)
+    end,
+    -- Bar scale is 1.25 (40 / 32): slot 22.4 -> 28 pt, exactly the inner width of
+    -- the panels (see inner()), so icons and their hover/focus growth stay inside.
+    -- Icon 18.4 -> 23 pt leaves 2.5 pt around each glyph.
+    size = { icon = 18.4, slot = 22.4 },
+
+    workspaceGroup = function(_ctx, pills, _cells, style, m)
+        if not m.vertical then
+            return nil
+        end
+        pills.gap = 4
+        -- Scroll over the panel to step through this display's workspaces:
+        -- up for the previous one, down for the next.
+        pills.onScroll = scrollWorkspaces
+        return panel(pills)
+    end,
+
+    pillWidth = pillWidth,
+
+    -- Shared column for the bottom pills (controls, AirPods, mic).
+    pill = function(items, ctx)
+        -- Same footprint as a workspace group, on its own glass capsule like
+        -- the workspaces.
+        items.w = pillWidth(ctx)
+        table.insert(items, 1, ui.box{ w = 1, h = 2 })
+        items[#items + 1] = ui.box{ w = 1, h = 2 }
+        return ui.column(glassProps{ ui.column(items) })
+    end,
+
+    -- SF Symbols instead of emoji for workspace labels (HIG: sidebars use
+    -- familiar SF Symbols, tinted with the accent color when selected).
+    workspaceMarker = function(ctx, workspace, style, m, occupied)
+        if not style.vertical then
+            return nil
+        end
+        if workspace.focused then
+            displayFocused = false
+            for _, entry in ctx.data.workspaces or {} do
+                if entry.id == workspace.id and entry.focused then
+                    displayFocused = true
+                end
+            end
+        end
+        local info = workspaceLabel(workspace.name)
+        if not info then
+            return nil
+        end
+        -- Active workspace on a display without keyboard focus: grey, like a
+        -- Finder selection in an inactive window, so blue means "keys go here".
+        local soft = workspace.focused and not displayFocused
+        -- Empty workspaces get a compact row so they take less room.
+        local compact = not occupied and not workspace.focused
+        local size = math.round(m.icon * (if compact then 0.5 else 0.7))
+        local color = if workspace.focused then SEL_SYMBOL else IDLE_SYMBOL
+        local hint = if workspace.focused and not soft then SEL_HINT
+            elseif soft then "secondaryForeground" else IDLE_HINT
+        local weight = if workspace.focused then "semibold" else "medium"
+        local h = if compact then math.round(m.icon * 0.55) else math.round(m.icon * 0.8)
+        local help = omniwm.l10n("Focus workspace %@", workspace.name)
+        if info.shortcut then
+            help ..= " (" .. info.shortcut .. ")"
+        end
+        local frame = { w = inner(m), h = h, target = "workspace " .. workspace.id, help = help }
+        if info.text then
+            -- A numbered workspace: its number, sized like a symbol.
+            frame[1] = ui.text{ text = info.text, size = size, weight = weight, color = color }
+        elseif MARKER == "row" and info.hint then
+            -- Symbol and hint side by side, centred together.
+            frame[1] = ui.row{ gap = 2, center = true,
+                ui.symbol{ name = info.symbol, size = size * 0.85, weight = weight, color = color },
+                ui.text{ text = info.hint, size = if compact then 8 else 10, weight = "semibold", color = hint } }
+        elseif MARKER == "corner" and info.hint then
+            -- Symbol, with the hint tucked into the corner clear of it.
+            frame[1] = ui.symbol{ name = info.symbol, size = size * 0.85, weight = weight, color = color, dx = -3 }
+            frame[2] = ui.text{ text = info.hint, size = if compact then 7 else 8, weight = "bold",
+                align = "topTrailing", dx = -1, dy = 0, color = hint }
+        else
+            frame[1] = ui.symbol{ name = info.symbol, size = size, weight = weight, color = color }
+        end
+        return ui.stack(frame)
+    end,
+
+    -- No hairlines between the workspace label and its app icons.
+    workspaceMetrics = function(_ctx, style, _m)
+        if style.vertical then
+            -- "pills" pads each group 6 pt top and bottom, room for the focus
+            -- zoom; focusCue skips its accent border (paintGroup draws the look).
+            return { separator = false, indicator = "pills", focusCue = true }
+        end
+        return nil
+    end,
+
+    workspacePill = function(pill, workspace, style, m, occupied)
+        if style.vertical then
+            pill.w = inner(m)
+        end
+        paintGroup(pill, workspace.focused)
+        if style.vertical and workspace.focused and not displayFocused then
+            pill.fill = "foreground/0.14"
+            pill.border = nil
+        end
+        if style.vertical and not workspace.focused then
+            pill.fill = nil -- idle groups bare: a grey fill made them look disabled
+        end
+        pill.gap = 4
+        -- Empty workspaces stay in place but recede.
+        pill.opacity = if occupied or workspace.focused then 1 else 0.45
+    end,
+
+    -- Scratchpads: same panel, group shape and symbol style as the workspaces.
+    scratchpadGroup = function(_ctx, items, style, _m)
+        if not style.vertical or #items == 0 then
+            return nil -- no empty frame when nothing is in a scratchpad
+        end
+        items.gap = 4
+        return panel(items)
+    end,
+
+    scratchpadPill = function(node, scratchpad, style, m)
+        if not style.vertical then
+            return
+        end
+        node.w = inner(m)
+        paintGroup(node, scratchpad.revealed or scratchpad.focused)
+    end,
+
+    scratchpadLabel = function(scratchpad, style, m, _text, _width)
+        if not style.vertical then
+            return nil
+        end
+        local active = scratchpad.revealed or scratchpad.focused
+        return ui.stack{ w = inner(m), h = math.round(m.icon * 0.8),
+            ui.symbol{ name = "tray.fill", size = math.round(m.icon * 0.6),
+                weight = if active then "semibold" else "medium",
+                -- White on the blue tile when open, like the active workspace symbol.
+                color = if active then SEL_SYMBOL else "secondaryForeground" } }
+    end,
+
+    -- Media, volume and stats are drawn by the shared controls pill
+    -- (widgets/controls) on the vertical bar; these empty slots only
+    -- anchor each widget's own panel.
+    mediaBar = function(ctx, _state)
+        if not ctx.data.bar.style.vertical then
+            return nil
+        end
+        return ui.box{ w = 1, h = 1 }
+    end,
+
+    volumeBar = function(ctx, _m)
+        if not ctx.data.bar.style.vertical then
+            return nil
+        end
+        return ui.box{ w = 1, h = 1 }
+    end,
+
+    systemStatsButton = function(ctx, _glyph)
+        if not ctx.data.bar.style.vertical then
+            return nil
+        end
+        return { w = 1, h = 1, opacity = 0 } -- frame for the widget's own glyph
+    end,
+
+    -- App badges (unread etc.) sit inside the icon's top-right corner like the
+    -- Dock, ringed in the glass capsule's dark tint so they read against any icon.
+    notificationBadge = function(item, mode, m)
+        local ring = "background"
+        if mode == "dot" then
+            local size = math.max(7, math.round(m.icon * 0.32))
+            -- 2 pt in from the corner, so the dot stays inside the workspace tile.
+            return ui.box{ align = "topTrailing", dx = -2, dy = 2, w = size, h = size, radius = size / 2, fill = "badge",
+                border = ring, borderWidth = 1.5 }
+        end
+        local height = math.max(12, math.round(m.icon * 0.5))
+        return ui.row{ align = "topTrailing", dy = -2, h = height, radius = height / 2, fill = "badge",
+            border = ring, borderWidth = 1,
+            ui.box{ w = 3, h = 1 },
+            ui.text{ text = item.badge, size = 9, weight = "bold", color = "#FFFFFFFF", maxWidth = m.slot - 6 },
+            ui.box{ w = 3, h = 1 } }
+    end,
+
+    -- Window-count badge as a small grey capsule: it is information, not an
+    -- alert, so it stays neutral and leaves the accent to the active workspace.
+    countBadge = function(text, m)
+        local size = math.max(12, math.round(m.icon * 0.5))
+        -- Bottom-right, so it never covers an app badge (top-right).
+        return ui.row{ align = "bottomTrailing", dx = 1, dy = 1, h = size, radius = size / 2,
+            fill = "secondaryForeground", border = "background", borderWidth = 1,
+            ui.box{ w = 3, h = 1 },
+            ui.text{ text = text, size = 9, weight = "bold", color = "background" },
+            ui.box{ w = 3, h = 1 } }
+    end,
+
+    -- Floating windows: a small, quiet marker instead of a full-size glyph and tray.
+    floatingGroup = function(icons, style, m)
+        if not style.vertical then
+            return nil
+        end
+        local symbol = math.max(9, math.round(m.icon * 0.42))
+        local group = { gap = 3, w = inner(m),
+            ui.box{ w = 1, h = 2 },
+            ui.symbol{ name = "macwindow.on.rectangle", size = symbol, weight = "regular",
+                color = "mutedForeground", help = omniwm.l10n("Floating windows") } }
+        for _, icon in ipairs(icons) do
+            group[#group + 1] = icon
+        end
+        group[#group + 1] = ui.box{ w = 1, h = 2 }
+        return ui.column(group), 4 + symbol + #icons * m.slot + (#icons + 2) * 3
+    end,
+
+    -- Dock-like hover growth; the focused app sits on a grey selection tile,
+    -- 2 pt smaller than the slot so the focus zoom (1.1x) stays in the group.
+-- Radius 8: 1 pt inside the 9 pt group corner, so the two stay concentric.
+    windowIcon = function(icon, _glyph, item, style, m)
+        icon.hoverScale = 1.14
+        icon.hoverAnimate = 0.12
+        icon.radius = 8
+        if style.vertical and item.focused then
+            icon.w = m.slot - 2
+            icon.h = m.slot - 2
+            icon.fill = FOCUSED
+        end
+    end,
+})
+
+return L
