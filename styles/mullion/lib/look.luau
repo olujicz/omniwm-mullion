@@ -352,7 +352,7 @@ L = require("./skin")({
                 color = if active then SEL_SYMBOL else "secondaryForeground" } }
     end,
 
-    -- Media, volume, battery and stats are drawn by the shared controls pill
+    -- Media, volume and stats are drawn by the shared controls pill
     -- (widgets/controls) on the vertical bar; these empty slots only
     -- anchor each widget's own panel.
     mediaBar = function(ctx, _state)
@@ -363,13 +363,6 @@ L = require("./skin")({
     end,
 
     volumeBar = function(ctx, _m)
-        if not ctx.data.bar.style.vertical then
-            return nil
-        end
-        return ui.box{ w = 1, h = 1 }
-    end,
-
-    batteryDetailsBar = function(ctx, _state)
         if not ctx.data.bar.style.vertical then
             return nil
         end

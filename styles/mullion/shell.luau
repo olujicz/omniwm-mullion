@@ -18,8 +18,8 @@ return {
         -- Hidden anchors for the controls pill's panels; listed first so
         -- their spacing sits above the pill, not under it.
         "system-stats",
-        -- Battery panel, opened from the controls pill (draws nothing).
-        "battery-details",
+        -- Batteries panel (Mac and Bluetooth devices), opened from the controls pill.
+        "batteries",
         "volume",
         "media",
         -- AirPods (battery, volume, noise control): a pill above the

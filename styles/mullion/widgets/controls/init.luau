@@ -6,7 +6,7 @@
 -- only when they matter (a meeting soon, another keyboard layout, heavy CPU,
 -- memory pressure, hot CPU, no network over Wi-Fi, Keep Awake on; the
 -- camera sits with the microphone, see widgets/mic); below them sit the
--- battery (on Macs with one), volume (headphones with battery when connected)
+-- batteries (see widgets/batteries), volume (headphones with battery when connected)
 -- and now playing. Each button
 -- opens the panel of the widget it stands for; those widgets stay in the bar
 -- lanes but draw nothing (see lib/look.luau).
@@ -17,6 +17,7 @@ local audio = require("../lib/audio")
 local media = require("../lib/media")
 local devices = require("../lib/mullion/devices")
 local battery = require("../lib/battery")
+local power = require("../lib/mullion/power")
 
 -- Refresh every 2 s so the alerts follow the load.
 interval = 2
@@ -207,16 +208,35 @@ function render(ctx)
             { key = "awake", help = omniwm.l10n("Keep Awake is on") })
     end
 
-    -- Battery, only on a Mac that has one: level under its symbol; click for
-    -- the battery panel. Green while charging, orange from 20 %, red from 10 %.
-    local power = battery.state(ctx)
-    if power then
-        local color = if power.charging then "green"
-            elseif power.level <= 10 then "red"
-            elseif power.low then "orange"
+    -- Batteries: the Mac's own, on Macs with one, coloured when charging or
+    -- low; on a Mac without one, the lowest connected device instead. Any
+    -- other device at power.LOW or below adds an orange alert (headphones
+    -- show their battery on their own button). Each opens the batteries panel.
+    local mac = battery.state(ctx)
+    local others = power.devices(ctx)
+    local shownDevice = nil
+    if mac then
+        local color = if mac.charging then "green"
+            elseif mac.level <= 10 then "red"
+            elseif mac.low then "orange"
             else nil
-        items[#items + 1] = captioned(ctx, size, glyph, power.symbol, power.text .. "%", color,
-            { key = "battery", onClick = "shell toggle battery-details", help = power.percent })
+        items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, mac.text .. "%", color,
+            { key = "battery", onClick = "shell toggle batteries", help = mac.percent })
+    elseif others[1] then
+        shownDevice = others[1]
+        local level = math.round(shownDevice.level)
+        items[#items + 1] = captioned(ctx, size, glyph, shownDevice.symbol, tostring(level) .. "%",
+            if level <= power.LOW then "orange" else nil,
+            { key = "battery", onClick = "shell toggle batteries", help = shownDevice.name .. " " .. tostring(level) .. "%" })
+    end
+    for index, device in others do
+        if device ~= shownDevice and device.level <= power.LOW and device.symbol ~= "headphones"
+            and not string.find(device.symbol, "airpods", 1, true) then
+            local level = tostring(math.round(device.level)) .. "%"
+            items[#items + 1] = captioned(ctx, size, glyph, device.symbol, level, "orange",
+                { key = "battery-low-" .. tostring(index), onClick = "shell toggle batteries",
+                  help = device.name .. " " .. level })
+        end
     end
 
     -- Volume: scroll changes it, middle click mutes or unmutes, click opens the
