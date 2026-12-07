@@ -42,8 +42,9 @@
 #   start, finish: Unix seconds, as OmniWM's calendar events give them. A
 #   minute before each one starts, the helper shows Signpost's alert, a
 #   large card with Join in the middle of every display (needs Signpost
-#   0.8: github.com/olujicz/omniwm-signpost), or without Signpost a macOS
-#   notification (click to join with terminal-notifier). url: the first
+#   0.8: github.com/olujicz/omniwm-signpost), or without it a macOS
+#   notification (click to join with terminal-notifier). The card shows one
+#   meeting: others starting at the same time get a notification. url: the first
 #   Google Meet, Zoom or Teams link in the event's conference link, URL,
 #   location or notes; meetings without one are left out.
 #
@@ -69,7 +70,8 @@ ID_OUTPUT=$(mktemp -t mullion-idevices) || exit 1
 LG_OUTPUT=$(mktemp -t mullion-logitech) || exit 1
 trap 'rm -f $ID_OUTPUT $LG_OUTPUT' EXIT
 CTL=/Applications/OmniWM.app/Contents/MacOS/omniwmctl
-NOTIFIER=${commands[terminal-notifier]:-/opt/homebrew/bin/terminal-notifier}
+SIGNPOST_VERSION=$HOME/.config/omniwm/shell/widgets/signpost/version.luau
+autoload -Uz is-at-least
 [[ -x $CTL ]] || CTL=${commands[omniwmctl]:-omniwmctl}
 SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
@@ -313,20 +315,39 @@ meetings_refresh() {
     meeting_reading=$reading
 }
 
-# Show Signpost's alert once per meeting, from ALERT_BEFORE seconds before a
-# meeting with a call until a minute after it starts. Signpost counts down to
-# the start, opens the call from Join, and drops the alert when it ends.
+# Whether the installed Signpost has the alert (0.8 and later). An older one
+# answers the trigger as done without showing anything, so its exit code
+# cannot tell.
+signpost_alerts() {
+    [[ -r $SIGNPOST_VERSION && $(<$SIGNPOST_VERSION) =~ 'return "([0-9.]+)"' ]] || return 1
+    is-at-least 0.8.0 $match[1]
+}
+
+# Alert once per meeting, from ALERT_BEFORE seconds before a meeting with a
+# call until a minute after it starts. alerted is keyed by start and link, so
+# meetings starting at the same time each get one. Signpost's card holds one
+# meeting: the first gets it, the others a notification.
 meetings_alert() {
-    local meeting start finish
-    meeting=$($JQ -c --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
-        'first(.meetings[] | select(.start - $now <= $before and $now - .start <= 60)) // empty' \
-        <<<"$meeting_reading" 2>/dev/null) || return
-    [[ -n $meeting ]] || return
+    local meeting key card=1
+    for meeting in ${(f)"$($JQ -c --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
+        '.meetings[] | select(.start - $now <= $before and $now - .start <= 60)' \
+        <<<"$meeting_reading" 2>/dev/null)"}; do
+        key=$($JQ -r '"\(.start) \(.url)"' <<<"$meeting") || continue
+        [[ ${alerted[$key]:-} == 1 ]] && { card=0; continue }
+        meeting_alert "$meeting" "$key" $card
+        card=0
+    done
+}
+
+# One meeting's alert ($1: meeting, $2: its alerted key, $3: 1 to use
+# Signpost's card). Signpost counts down to the start, opens the call from
+# Join, and drops the alert when it ends.
+meeting_alert() {
+    local meeting=$1 key=$2 start finish
     start=$($JQ -r '.start' <<<"$meeting")
     finish=$($JQ -r '.finish' <<<"$meeting")
     [[ $start == <-> && $finish == <-> ]] || return
-    [[ -n ${alerted[$start]:-} ]] && return
-    alerted[$start]=1
+    alerted[$key]=1
     (( finish > start )) || finish=$(( start + 600 ))
     local detail service
     detail="$(strftime %H:%M $start)–$(strftime %H:%M $finish)"
@@ -337,21 +358,56 @@ meetings_alert() {
         *) service= ;;
     esac
     [[ -n $service ]] && detail+=" · $service"
-    "$CTL" shell trigger signpost alert "$($JQ -c --arg detail "$detail" --argjson until $finish \
-        '{title: (if .title == "" then "Meeting" else .title end), detail: $detail, url, button: "Join",
-          symbol: "video.fill", start, until: $until}' <<<"$meeting")" >/dev/null 2>&1 && return
+    if (( $3 )) && signpost_alerts; then
+        local err
+        err=$("$CTL" shell trigger signpost alert "$($JQ -c --arg detail "$detail" --argjson until $finish \
+            '{title: (if .title == "" then "Meeting" else .title end), detail: $detail, url, button: "Join",
+              symbol: "video.fill", start, until: $until}' <<<"$meeting")" 2>&1 >/dev/null) && return
+        # Signpost not loaded: notify. Any other failure (OmniWM busy, a
+        # timeout) may still have shown the card, so try Signpost again on
+        # the next pass instead of notifying as well.
+        if [[ $err != *not_found* ]]; then
+            alerted[$key]=0
+            return
+        fi
+    fi
     meetings_notify "$meeting" "$detail"
+}
+
+# terminal-notifier, looked up on every use so installing it later works
+# without restarting OmniWM.
+find_notifier() {
+    local candidate
+    for candidate in /opt/homebrew/bin/terminal-notifier /usr/local/bin/terminal-notifier \
+        $HOME/.local/bin/terminal-notifier ${commands[terminal-notifier]:-}; do
+        if [[ -x $candidate ]]; then
+            print -r -- $candidate
+            return
+        fi
+    done
+    return 1
+}
+
+# terminal-notifier reads its arguments as macOS defaults, which take a value
+# starting with one of these as a list, a dictionary or a flag: a backslash
+# keeps it text.
+notifier_text() {
+    if [[ $1 == [\[\(\{\<\"-]* ]]; then
+        print -r -- "\\$1"
+    else
+        print -r -- "$1"
+    fi
 }
 
 # Without Signpost, a macOS notification instead. With terminal-notifier
 # installed, clicking it opens the call; otherwise it only tells.
 meetings_notify() {
-    local title url
+    local title url notifier
     title=$($JQ -r 'if .title == "" then "Meeting" else .title end' <<<"$1")
     url=$($JQ -r '.url' <<<"$1")
-    if [[ -x $NOTIFIER ]]; then
-        "$NOTIFIER" -title "$title" -message "$2" -open "$url" -sound default \
-            -group "mullion.meeting" >/dev/null 2>&1 &!
+    if notifier=$(find_notifier); then
+        "$notifier" -title "$(notifier_text "$title")" -message "$(notifier_text "$2")" \
+            -open "$url" -sound default -group "mullion.meeting.$url" >/dev/null 2>&1 &!
     else
         osascript - "$title" "$2" >/dev/null 2>&1 <<'APPLESCRIPT' &!
 on run argv
