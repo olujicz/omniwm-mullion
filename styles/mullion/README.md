@@ -4,7 +4,7 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## Previews
 
-Previews are on the way.
+![Mullion on a MacBook display: the workspace capsule at the top, the scratchpad below it, and the AirPods and controls capsules at the bottom](previews/bar.png)
 
 ## What it changes
 
