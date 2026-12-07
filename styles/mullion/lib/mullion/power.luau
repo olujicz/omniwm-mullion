@@ -2,8 +2,9 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Batteries of connected devices, shared by the controls pill and the
--- batteries panel: Bluetooth devices from OmniWM, and iPhones and iPads from
--- the idevices component (libimobiledevice, optional). Only devices that
+-- batteries panel: Bluetooth devices from OmniWM; iPhones and iPads from the
+-- idevices component (libimobiledevice, optional); Logitech devices from the
+-- logitech component (OpenLogi, optional). Only devices that
 -- report a level are listed; macOS does not report some (such as Logitech
 -- mice outside Apple's protocol).
 
@@ -14,6 +15,17 @@ power.LOW = 20
 
 local SYMBOLS = table.freeze({ keyboard = "keyboard", mouse = "computermouse", gamepad = "gamecontroller",
     headphones = "headphones", phone = "iphone", computer = "laptopcomputer" })
+
+-- Optional providers that hand on devices as shell values (JSON), with the
+-- symbol for each device they list.
+local SOURCES = {
+    { key = "mullion.idevices", symbol = function(device): string
+        return if device.kind == "ipad" then "ipad" else "iphone"
+    end },
+    { key = "mullion.logitech", symbol = function(device): string
+        return SYMBOLS[device.kind] or "computermouse"
+    end },
+}
 
 local function symbol(device): string
     local name = string.lower(device.name)
@@ -58,15 +70,24 @@ function power.devices(ctx)
             end
         end
     end
-    -- iPhones and iPads, handed on by widgets/idevices as a shell value.
-    local text = ctx.data.vars["mullion.idevices"]
-    local reading = if text then json.decode(text) else nil
-    if type(reading) == "table" and type(reading.devices) == "table" then
-        for _, device in reading.devices do
-            if type(device.level) == "number" and type(device.name) == "string" then
-                result[#result + 1] = { name = device.name, level = device.level,
-                    symbol = if device.kind == "ipad" then "ipad" else "iphone",
-                    detail = if device.charging == true then omniwm.l10n("Charging") else nil }
+    -- Devices handed on as shell values by the optional providers:
+    -- widgets/idevices (iPhone, iPad) and widgets/logitech (OpenLogi). A
+    -- device Bluetooth already lists under the same name is not listed twice.
+    local listed = {}
+    for _, entry in result do
+        listed[entry.name] = true
+    end
+    for _, source in SOURCES do
+        local text = ctx.data.vars[source.key]
+        local reading = if text then json.decode(text) else nil
+        if type(reading) == "table" and type(reading.devices) == "table" then
+            for _, device in reading.devices do
+                if type(device.level) == "number" and type(device.name) == "string" and not listed[device.name] then
+                    listed[device.name] = true
+                    result[#result + 1] = { name = device.name, level = device.level,
+                        symbol = source.symbol(device),
+                        detail = if device.charging == true then omniwm.l10n("Charging") else nil }
+                end
             end
         end
     end

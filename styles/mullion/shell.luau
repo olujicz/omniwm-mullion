@@ -22,6 +22,8 @@ return {
         "batteries",
         -- iPhone and iPad batteries for that panel (libimobiledevice, optional).
         "idevices",
+        -- Logitech batteries for that panel (OpenLogi, optional).
+        "logitech",
         "volume",
         "media",
         -- AirPods (battery, volume, noise control): a pill above the
