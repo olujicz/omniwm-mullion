@@ -8,14 +8,14 @@ Previews are on the way.
 
 ## What it changes
 
-A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, the camera in use, no network while Wi-Fi is off or disconnected, or Keep Awake on. Colours follow the macOS appearance and your accent colour.
+A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, no network while Wi-Fi is off or disconnected, or Keep Awake on. Colours follow the macOS appearance and your accent colour.
 
 ## Controls and commands
 
 - Scroll over the workspace capsule to step through that display's workspaces.
 - Click the volume button for the sound panel with its per-app mixer, and the artwork for now playing; scroll over the volume button to change the volume, middle-click it to mute. Click an alert to open system stats.
 - The **AirPods** capsule appears while AirPods are connected, with battery and volume: scroll for volume, click for the sound panel, middle-click to mute, right-click for noise control. Noise-control modes need [pods-control](https://github.com/raulgg/pods-control) (`brew install raulgg/tap/pods-control`), which is optional: without it the capsule shows the AirPods without their modes. Approve the AirPods helper in **Settings > Network & Permissions > Programs**.
-- The **Microphone** capsule appears while an app records; click it to mute or unmute the default input, through OmniWM's own microphone control. Inputs without a mute control show the capsule without a click action.
+- The **Microphone and camera** capsule appears while an app records or uses the camera, so a call shows as one group: a green camera, and the mic in orange, or red when muted. Click the mic to mute or unmute the default input, through OmniWM's own microphone control. Inputs without a mute control show the mic without a click action.
 - With more than one keyboard layout enabled, the bottom capsule shows the current one: grey on your main layout, amber on any other. Click it to switch to the next layout. The main layout is the first one in **System Settings > Keyboard > Input Sources**. To choose another, set the controls widget's **Main keyboard layout** to an input source ID, or add it to your settings for this style in `~/.config/omniwm/shell/shell.luau`:
 
   ```lua

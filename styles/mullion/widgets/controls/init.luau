@@ -4,10 +4,11 @@
 -- One pill at the bottom of the vertical bar: a bare column, see look.pill
 -- (AirPods get their own pill above it, see widgets/airpods). Alerts show
 -- only when they matter (a meeting soon, another keyboard layout, heavy CPU,
--- memory pressure, hot CPU, camera in use, no network over Wi-Fi, Keep Awake
--- on); below them sit volume (headphones with battery when connected) and now
--- playing. Each button opens the panel of the widget it stands for; those
--- widgets stay in the bar lanes but draw nothing (see lib/look.luau).
+-- memory pressure, hot CPU, no network over Wi-Fi, Keep Awake on; the
+-- camera sits with the microphone, see widgets/mic); below them sit volume
+-- (headphones with battery when connected) and now playing. Each button
+-- opens the panel of the widget it stands for; those widgets stay in the bar
+-- lanes but draw nothing (see lib/look.luau).
 -- Settings (widgets/controls/settings.luau): mainLayout.
 
 local look = require("../lib/look")
@@ -185,13 +186,6 @@ function render(ctx)
                 color = if away then "orange" else "secondaryForeground" },
             { key = "layout", onClick = "input-source select " .. nextSource.id,
               help = omniwm.l10n("%@ (click for %@)", layout.name, nextSource.name) })
-    end
-
-    -- Camera in use: green camera, like macOS. The microphone has its own
-    -- button with mute (widgets/mic).
-    if ctx.select("privacy", "camera") == true then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "green" }),
-            { key = "privacy", help = omniwm.l10n("Camera in use") })
     end
 
     -- Wi-Fi off or not connected while nothing else (such as Ethernet)
