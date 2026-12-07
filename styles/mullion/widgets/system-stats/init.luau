@@ -80,8 +80,8 @@ end
 
 -- Local change: rates never drop to bytes, so Download and Upload always share
 -- a unit (KB/s or larger) instead of mixing "0 bytes/s" with "1 KB/s".
-local function speed(ctx: Context, bytes: number?): string
-    bytes = bytes or 0
+local function speed(ctx: Context, rate: number?): string
+    local bytes: number = rate or 0
     if bytes <= 0 then
         return omniwm.l10n("0 KB/s")
     elseif bytes < 1000 then

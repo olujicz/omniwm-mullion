@@ -11,10 +11,6 @@ local look = require("../lib/look")
 local audio = require("../lib/audio")
 local devices = require("../lib/mullion/devices")
 
-local VOLUME_STEP = 2 -- same as the controls pill
-
-local AIRPODS = { airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax" }
-
 local MODES = {
     { id = "noise-cancellation", name = omniwm.l10n("Noise Cancellation"), symbol = "person.and.background.dotted" },
     { id = "adaptive", name = omniwm.l10n("Adaptive"), symbol = "sparkles" },
@@ -38,7 +34,7 @@ end
 -- The AirPods audio device, if connected (default output or not).
 local function airpodsOutput(ctx)
     for _, device in ctx.data.outputs or {} do
-        if device.transport == "bluetooth" and AIRPODS[device.kind] then
+        if devices.isAirPods(device) then
             return device
         end
     end
@@ -134,7 +130,7 @@ return {
                     hover = look.controlHover, animate = 0.15, opacity = if active then 1 else 0.55,
                     onRightClick = function() toggleModes(instance) end,
                     ui.box{ w = 1, h = 2 },
-                    look.barGlyph(ctx, { name = if muted then "speaker.slash.fill" else AIRPODS[output.kind],
+                    look.barGlyph(ctx, { name = if muted then "speaker.slash.fill" else devices.HEADPHONES[output.kind],
                         size = glyph, color = color }) }
                 if level then
                     props[#props + 1] = ui.text{ text = tostring(math.round(level)) .. "%", size = 9, weight = "bold",
@@ -147,7 +143,7 @@ return {
                     props.onClick = function(_, event)
                         omniwm.run(if event.button == "middle" then "volume mute" else "shell toggle volume")
                     end
-                    props.onScroll = function(next, event) audio.scroll(next, event, VOLUME_STEP) end
+                    props.onScroll = function(next, event) audio.scroll(next, event, devices.VOLUME_STEP) end
                 else
                     props.help = omniwm.l10n("%@ (click to play sound through them)", name)
                     props.onClick = "volume output " .. output.id

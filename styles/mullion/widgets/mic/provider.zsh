@@ -13,6 +13,8 @@ POLL=3
 DIR=${0:A:h}
 MIC=$DIR/mic
 state='{}'
+# The state topic's shape, from ./mic's output.
+SHAPE='{muted: (.muted // null), device: (.device // null), error: (.error // null)}'
 
 if [[ ! -x $MIC || $DIR/mic.swift -nt $MIC ]]; then
     /usr/bin/swiftc -O $DIR/mic.swift -o $MIC >/dev/null 2>&1
@@ -29,7 +31,7 @@ run_mic() {
 }
 
 emit() {
-    state=$($JQ -c '{muted: (.muted // null), device: (.device // null), error: (.error // null)}' <<<"$1")
+    state=$($JQ -c "$SHAPE" <<<"$1")
     $JQ -cn --argjson s "$state" '["state", "mic", $s]'
 }
 
@@ -72,6 +74,6 @@ while true; do
         local before=$state
         local now
         now=$(run_mic get)
-        [[ $($JQ -c '{muted: (.muted // null), device: (.device // null), error: (.error // null)}' <<<"$now") == $before ]] || emit "$now"
+        [[ $($JQ -c "$SHAPE" <<<"$now") == "$before" ]] || emit "$now"
     fi
 done

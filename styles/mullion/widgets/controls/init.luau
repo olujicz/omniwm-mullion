@@ -14,8 +14,6 @@ local devices = require("../lib/mullion/devices")
 -- Refresh every 2 s so the alerts follow the load.
 interval = 2
 
-local VOLUME_STEP = 2 -- percent per scroll step, like widgets.volume.step
-
 -- Each alert shows from `show` and hides again below `hide`, so it does not
 -- blink when a value hovers around one point; from `hot` it turns red.
 local ALERTS = {
@@ -47,10 +45,6 @@ local function mainLayout(ctx, layout)
     end
     return nil
 end
-
-local AIRPODS = { airpods = true, airpodspro = true, airpodsmax = true }
-local DEVICE = { airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax",
-    beats = "beats.headphones", headphones = "headphones" }
 
 local function slot(size: number, child, props)
     props = props or {}
@@ -189,7 +183,7 @@ function render(ctx)
         onClick = function(_, event)
             omniwm.run(if event.button == "middle" then "volume mute" else "shell toggle volume")
         end,
-        onScroll = function(next, event) audio.scroll(next, event, VOLUME_STEP) end }
+        onScroll = function(next, event) audio.scroll(next, event, devices.VOLUME_STEP) end }
     local output
     for _, device in ctx.data.outputs or {} do
         if device.default then
@@ -197,11 +191,11 @@ function render(ctx)
         end
     end
     local battery = devices.battery(ctx, output)
-    if output and output.transport == "bluetooth" and AIRPODS[output.kind] then
+    if devices.isAirPods(output) then
         -- AirPods: drawn by the AirPods pill (widgets/airpods) together
         -- with their noise control.
     elseif output and output.transport == "bluetooth" and not volume.muted then
-        local symbol = DEVICE[output.kind] or "headphones"
+        local symbol = devices.HEADPHONES[output.kind] or "headphones"
         volumeProps.help = output.name
         if battery then
             local low = battery <= 20

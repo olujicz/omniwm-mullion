@@ -121,8 +121,8 @@ function audio.model(ctx)
     return m
 end
 
-function audio.level(ctx, width: number?, m)
-    width = width or look.width
+function audio.level(ctx, requested: number?, m)
+    local width: number = requested or look.width
     m = m or audio.state(ctx)
     local inner = width - 24
     if not m.volume then
@@ -139,8 +139,8 @@ function audio.level(ctx, width: number?, m)
             look.button(m.muteSymbol, m.mute) } }
 end
 
-function audio.content(ctx, width: number?, m)
-    width = width or look.width
+function audio.content(ctx, requested: number?, m)
+    local width: number = requested or look.width
     m = m or audio.model(ctx)
     local inner = width - 24
     local rows = { w = width, gap = 12, center = false, audio.level(ctx, width, m) }

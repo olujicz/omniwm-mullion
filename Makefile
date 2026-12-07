@@ -7,9 +7,9 @@ KEEP    := 5
 
 .PHONY: check install uninstall
 
-# Syntax check only: OmniShell resolves ../lib requires through the shell
-# folder, the style and default/, which a static checker cannot follow. After
-# installing, read `omniwmctl query shell-widgets` for load errors.
+# Type-checks the style laid over the installed OmniWM default style (see
+# tools/check.sh). After installing, read `omniwmctl query shell-widgets` for
+# load errors.
 check:
 	@sh tools/check.sh $(SRC)
 

@@ -14,9 +14,10 @@ end
 
 local function duration(text)
     if type(text) ~= "string" or #text > 7 then return nil end
-    local minutes, seconds = string.match(text, "^(%d+):(%d%d)$")
-    if not minutes or tonumber(seconds) > 59 then return nil end
-    local value = tonumber(minutes) * 60 + tonumber(seconds)
+    local m, s = string.match(text, "^(%d+):(%d%d)$")
+    local minutes, seconds = tonumber(m), tonumber(s)
+    if not minutes or not seconds or seconds > 59 then return nil end
+    local value = minutes * 60 + seconds
     return number(value, 1, maximum) and value or nil
 end
 
