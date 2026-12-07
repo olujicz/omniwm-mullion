@@ -24,6 +24,8 @@ return {
     ["Alert on memory pressure"] = "Alert on memory pressure",
     ["Alert when Wi-Fi is off or not connected"] = "Alert when Wi-Fi is off or not connected",
     ["Show volume while AirPods are connected"] = "Show volume while AirPods are connected",
+    ["Next meeting"] = "Next meeting",
+    ["Join"] = "Join",
     ["Allow calendar access for meeting reminders"] = "Allow calendar access for meeting reminders",
     ["Approve the AirPods helper in OmniWM Settings > Network & Permissions > Programs"] = "Approve the AirPods helper in OmniWM Settings > Network & Permissions > Programs",
     ["Batteries"] = "Batteries",

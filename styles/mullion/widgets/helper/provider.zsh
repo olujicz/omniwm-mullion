@@ -3,7 +3,7 @@
 # Copyright (C) 2026 olujicz
 #
 # OmniShell provider for the helper component: one program, so Mullion asks
-# for one approval. It publishes three readings as shell values (omniwmctl
+# for one approval. It publishes four readings as shell values (omniwmctl
 # shell set), which widgets read from ctx.data.vars, since a component's
 # provider state is not visible to them:
 #
@@ -34,6 +34,15 @@
 # (openlogi api devices); the OpenLogi app must be running:
 #   {"error": null | "not-installed" | "not-running", "devices": [{name, kind, level, charging}]}
 #
+# mullion.meetings, every MEETING_POLL seconds: the video-call link of each
+# meeting from 15 minutes ago to 36 hours ahead, read from macOS Calendar's
+# database (OmniWM's Full Disk Access covers this helper), for the calendar
+# panel's Join buttons:
+#   {"at": seconds, "meetings": [{start, title, url}]}
+#   start: Unix seconds, as OmniWM's calendar events give it. url: the first
+#   Google Meet, Zoom or Teams link in the event's conference link, URL,
+#   location or notes; meetings without one are left out.
+#
 # libimobiledevice and OpenLogi are optional and looked up again now and then
 # while missing, so installing them later works without restarting OmniWM.
 # Protocol: JSON Lines over stdin/stdout, built and parsed with macOS's jq.
@@ -47,6 +56,8 @@ MENU_POLL=3
 DEVICE_POLL=60
 MISSING_POLL=60 # a tool not installed or not running: look again now and then
 TOOL_TIMEOUT=8
+MEETING_POLL=60
+CALENDAR_DB="$HOME/Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb"
 ID_OUTPUT=$(mktemp -t mullion-idevices) || exit 1
 LG_OUTPUT=$(mktemp -t mullion-logitech) || exit 1
 trap 'rm -f $ID_OUTPUT $LG_OUTPUT' EXIT
@@ -64,6 +75,7 @@ modes=$($JQ -c 'objects | with_entries(select(.value == "auto" or .value == "alw
 [[ -n $modes ]] || modes='{}'
 next_idevices=0
 next_logitech=0
+next_meetings=0
 
 # Publish a reading ($1: shell value name) for the widgets, and as the
 # provider's state under its last name part.
@@ -261,6 +273,35 @@ logitech_refresh() {
     publish mullion.logitech "$reading"
 }
 
+# ---- Meeting links (macOS Calendar) ----
+
+# Core Data dates count from 2001-01-01.
+APPLE_EPOCH=978307200
+
+meetings_refresh() {
+    next_meetings=$(( SECONDS + MEETING_POLL ))
+    [[ -r $CALENDAR_DB ]] || { publish mullion.meetings "{\"at\":$EPOCHSECONDS,\"meetings\":[]}"; return }
+    local from=$(( EPOCHSECONDS - 900 - APPLE_EPOCH )) to=$(( EPOCHSECONDS + 36 * 3600 - APPLE_EPOCH ))
+    # Occurrences, so repeating meetings count too, with the text a link can
+    # be in. Read-only: Calendar keeps writing the database meanwhile.
+    local rows
+    rows=$(/usr/bin/sqlite3 -readonly -json "file:$CALENDAR_DB?mode=ro" "
+        select cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH as integer) as start,
+            ci.summary as title,
+            coalesce(ci.conference_url, '') || ' ' || coalesce(ci.conference_url_detected, '') || ' ' ||
+            coalesce(ci.url, '') || ' ' || coalesce(l.title, '') || ' ' || coalesce(ci.description, '') as text
+        from OccurrenceCache oc
+        join CalendarItem ci on ci.ROWID = oc.event_id
+        left join Location l on l.ROWID = ci.location_id
+        where coalesce(oc.occurrence_start_date, oc.occurrence_date) between $from and $to" 2>/dev/null) || return
+    local reading
+    reading=$($JQ -c --argjson at $EPOCHSECONDS '{at: $at, meetings: ([(. // [])[]
+        | {start, title: (.title // ""),
+           url: ([(.text // "") | scan("https://(?:meet\\.google\\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z0-9.-]*zoom\\.us/j/[^\\s<>\"]+|teams\\.microsoft\\.com/l/meetup-join/[^\\s<>\"]+)")][0])}
+        | select(.url != null)] | unique_by([.start, .title]) | sort_by(.start))}' <<<"${rows:-[]}") || return
+    publish mullion.meetings "$reading"
+}
+
 # An action from the component, ["action", id, name, value]: any asks for
 # every reading now.
 handle() {
@@ -269,6 +310,7 @@ handle() {
     [[ -n $id ]] || return
     next_idevices=0
     next_logitech=0
+    next_meetings=0
     refresh
     $JQ -cn --arg id "$id" '["result", $id, true, null]'
 }
@@ -278,6 +320,7 @@ refresh() {
     menubar_refresh
     (( SECONDS >= next_idevices )) && idevices_refresh
     (( SECONDS >= next_logitech )) && logitech_refresh
+    (( SECONDS >= next_meetings )) && meetings_refresh
 }
 
 # Stopping: tell the widgets, so tiles do not stay hidden on a stale reading.
