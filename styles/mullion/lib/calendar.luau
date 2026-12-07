@@ -119,9 +119,13 @@ function calendar.model(ctx, compact: boolean?)
         local limit = tonumber((ctx.data.settings or {}).agendaEvents) or AGENDA
         local links = meetings.list(ctx)
         local today = dayKey(ctx, now)
-        local tomorrow = dayKey(ctx, now + 86400)
+        -- Tomorrow from today's noon, so a day of 23 or 25 hours (a clock
+        -- change) cannot skip to the day after or stay on today.
+        local noon = os.date("*t", math.floor(now))
+        noon.hour, noon.min, noon.sec = 12, 0, 0
+        local tomorrow = dayKey(ctx, os.time(noon) + 86400)
         m.agenda = {}
-        local past, upcoming = {}, 0
+        local past, later, upcoming = {}, {}, 0
         for _, event in data.events do
             local key = dayKey(ctx, event.start)
             local over = event["end"] <= now
@@ -134,33 +138,29 @@ function calendar.model(ctx, compact: boolean?)
                     countdown = if event.allDay or over then nil else countdown(now, event),
                     join = if event.allDay or over then nil else meetings.link(links, event),
                     open = "calendar open " .. event.id }
+                -- Finished events are collected from the whole list, not only
+                -- before the first upcoming one: an event that started earlier
+                -- and is still on (a working day, say) comes before them.
                 if over then
                     past[#past + 1] = entry
                     if #past > PAST then
                         table.remove(past, 1)
                     end
-                else
-                    if upcoming == 0 then
-                        for _, done in past do
-                            m.agenda[#m.agenda + 1] = done
-                        end
-                    end
+                elseif upcoming < limit then
                     upcoming += 1
-                    m.agenda[#m.agenda + 1] = entry
+                    later[#later + 1] = entry
                     if m.upcoming == nil and not event.allDay and event.start - now < SOON then
                         m.upcoming = entry
                         entry.soon = event.start - now <= JOIN_BEFORE
                     end
-                    if upcoming >= limit then
-                        break
-                    end
                 end
             end
         end
-        if upcoming == 0 then
-            for _, done in past do
-                m.agenda[#m.agenda + 1] = done
-            end
+        for _, done in past do
+            m.agenda[#m.agenda + 1] = done
+        end
+        for _, entry in later do
+            m.agenda[#m.agenda + 1] = entry
         end
     elseif data.access == "notDetermined" then
         m.action = { symbol = "calendar.badge.plus", text = omniwm.l10n("Allow Calendar Access"),

@@ -71,5 +71,13 @@ return {
             default = "auto",
             choices = { "auto", "always", "never" },
         },
+        -- Meetings in these calendars keep their Join button but get no
+        -- alert (Signpost's card or a notification).
+        quietCalendars = {
+            type = "string",
+            title = "Calendars without meeting alerts (comma-separated)",
+            default = "",
+            maxLength = 200,
+        },
     },
 }

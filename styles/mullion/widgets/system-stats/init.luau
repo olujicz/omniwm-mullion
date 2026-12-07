@@ -100,6 +100,11 @@ local function batteryStatus(ctx: Context): string
     end
     local remaining = power and power.remaining
     if not remaining then
+        -- On the adapter without charging (Optimized Charging holding the
+        -- level, say) there is no time left to show.
+        if power and power.source == "ac" then
+            return omniwm.l10n("Not charging")
+        end
         return "…"
     end
     return if remaining >= 60 then omniwm.l10n("%lldh %lldm", remaining // 60, remaining % 60)

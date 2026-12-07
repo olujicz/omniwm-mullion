@@ -13,6 +13,7 @@
 
 setopt no_unset pipe_fail
 typeset -F SECONDS
+zmodload zsh/zselect
 
 JQ=/usr/bin/jq
 POLL=10
@@ -44,7 +45,8 @@ find_tool() {
 
 # Run pods-control with --json for the remembered device; always print one
 # JSON object. A run that takes over TOOL_TIMEOUT seconds is stopped, so a
-# hung Bluetooth query cannot stall the provider.
+# hung Bluetooth query cannot stall the provider. Waits by polling instead
+# of a sleeping watchdog, so no stray sleep is left behind.
 run_tool() {
     find_tool
     if [[ -z $TOOL ]]; then
@@ -54,11 +56,15 @@ run_tool() {
     local -a target=()
     [[ -n $device ]] && target=(--device "$device")
     "$TOOL" "${target[@]}" "$@" --json >|$OUTPUT 2>/dev/null &
-    local pid=$!
-    { sleep $TOOL_TIMEOUT; kill $pid; } >/dev/null 2>&1 &
-    local killer=$!
+    local pid=$! deadline=$(( SECONDS + TOOL_TIMEOUT ))
+    while kill -0 $pid 2>/dev/null; do
+        if (( SECONDS >= deadline )); then
+            kill $pid 2>/dev/null
+            break
+        fi
+        zselect -t 5
+    done
     wait $pid 2>/dev/null
-    kill $killer 2>/dev/null
     local out=$(<$OUTPUT)
     if ! $JQ -e 'type == "object"' <<<"$out" >/dev/null 2>&1; then
         out='{"result":"error","error":"bad-output"}'

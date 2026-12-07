@@ -1,0 +1,25 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    # macOS 15 and later ship /usr/bin/jq, which the providers use.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install luau and luau-lsp
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/luau.zip" https://github.com/luau-lang/luau/releases/download/0.748/luau-macos.zip
+          curl -fsSL -o "$RUNNER_TEMP/luau-lsp.zip" https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-macos.zip
+          unzip -oq "$RUNNER_TEMP/luau.zip" -d "$RUNNER_TEMP/bin"
+          unzip -oq "$RUNNER_TEMP/luau-lsp.zip" -d "$RUNNER_TEMP/bin"
+          chmod +x "$RUNNER_TEMP/bin/"*
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # Without OmniWM installed, check.sh checks zsh and Luau syntax only.
+      - run: make check
+      - run: make test

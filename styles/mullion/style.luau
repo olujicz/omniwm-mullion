@@ -1,7 +1,7 @@
 return {
     format = 1,
     name = "mullion",
-    version = "0.5.5",
+    version = "0.5.6",
     api = 1,
     minOmniWM = "0.9.0",
     author = "olujicz",

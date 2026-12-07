@@ -251,8 +251,10 @@ function render(ctx)
 
     -- Batteries: the Mac's own, on Macs with one, coloured when charging or
     -- low; on a Mac without one, the lowest connected device instead. Any
-    -- other device at power.LOW or below adds an orange alert (headphones
-    -- show their battery on their own button). Each opens the batteries panel.
+    -- other device at power.LOW or below adds an orange alert, except AirPods
+    -- (their pill shows their battery while they are connected) and the
+    -- headphones the volume button below shows with their battery (the sound
+    -- output, not muted). Each opens the batteries panel.
     -- The batteryPercent setting (default on) puts the level under each
     -- battery symbol; off, the symbols stand alone and the tooltips keep it.
     local showPercent = setting(ctx, "batteryPercent", true)
@@ -262,6 +264,16 @@ function render(ctx)
     local mac = battery.state(ctx)
     local others = power.devices(ctx)
     local shownDevice = nil
+    -- The headphones whose battery the volume button shows, by name.
+    local soundOutput
+    for _, device in ctx.data.outputs or {} do
+        if device.default then
+            soundOutput = device
+        end
+    end
+    local headphonesShown = soundOutput and soundOutput.transport == "bluetooth"
+        and not devices.isAirPods(soundOutput) and not audio.state(ctx).muted
+        and devices.battery(ctx, soundOutput) ~= nil and soundOutput.name or nil
     if mac then
         local color = if mac.charging then "green"
             elseif mac.level <= 10 then "red"
@@ -276,12 +288,13 @@ function render(ctx)
             if level <= power.LOW then "orange" else nil,
             { key = "battery", onClick = "shell toggle batteries", help = shownDevice.name .. " " .. tostring(level) .. "%" })
     end
-    for index, device in others do
-        if device ~= shownDevice and device.level <= power.LOW and device.symbol ~= "headphones"
+    for _, device in others do
+        if device ~= shownDevice and device.level <= power.LOW and device.name ~= headphonesShown
             and not string.find(device.symbol, "airpods", 1, true) then
             local level = tostring(math.round(device.level)) .. "%"
+            -- Keyed by name, so each alert keeps its spring when the order changes.
             items[#items + 1] = captioned(ctx, size, glyph, device.symbol, caption(level), "orange",
-                { key = "battery-low-" .. tostring(index), onClick = "shell toggle batteries",
+                { key = "battery-low-" .. device.name, onClick = "shell toggle batteries",
                   help = device.name .. " " .. level })
         end
     end

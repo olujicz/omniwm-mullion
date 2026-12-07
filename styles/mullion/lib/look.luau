@@ -208,13 +208,23 @@ local function scrollWorkspaces(ctx, event)
     end
 end
 
--- Active workspaces whose display does not have keyboard focus, by
--- workspace ID. workspaceMarker works this out (it gets ctx) and runs before
--- workspacePill for each group, which does not; this table hands it over.
--- Keyed by workspace so displays never see each other's state, and pruned of
--- workspaces that no longer exist. A plain module table, so writing it while
--- drawing never asks OmniShell to draw again.
-local unfocusedDisplay = {}
+-- Whether a workspace's display has keyboard focus. The bar marks each
+-- display's active workspace focused; ctx.data.workspaces marks only the one
+-- that has keyboard focus. Worked out afresh wherever it is needed (both
+-- callers get ctx), so it is never stale: OmniWM calls workspaceMarker only
+-- for some workspaces (labels on, or no window icons), so state handed over
+-- from it went stale with labels off.
+local function displayHasFocus(ctx, workspace): boolean
+    if not workspace.focused then
+        return true
+    end
+    for _, entry in ctx.data.workspaces or {} do
+        if entry.id == workspace.id and entry.focused then
+            return true
+        end
+    end
+    return false
+end
 
 -- The active workspace's glass as one shape behind the groups, which glides
 -- (and stretches a little) to the next active workspace instead of fading
@@ -226,7 +236,7 @@ local FOCUSED_SHRINK = 2
 
 local SLIDE = table.freeze({ response = 0.36, bounce = 0.14 })
 
-local function slidingSelection(cells, pills, style, m)
+local function slidingSelection(ctx, cells, pills, style, m)
     local offset, active, activeIndex, measured = 0, nil, nil, true
     for index, cell in cells do
         local length = cell.length
@@ -240,7 +250,7 @@ local function slidingSelection(cells, pills, style, m)
             end
         end
         if cell.workspace.focused then
-            active = { start = offset, length = length, id = cell.workspace.id }
+            active = { start = offset, length = length, away = not displayHasFocus(ctx, cell.workspace) }
             activeIndex = index
         end
         if length == nil then
@@ -263,7 +273,7 @@ local function slidingSelection(cells, pills, style, m)
     end
     -- The active workspace of a display without keyboard focus: a plain
     -- frost, so only one display shows the accent.
-    local away = unfocusedDisplay[active.id] == true
+    local away = active.away
     return ui.box{ key = "selection", align = "top", dy = active.start, w = inner(m), h = active.length,
         radius = RADIUS, material = "glass", fill = if away then "foreground/0.14" else SELECTED,
         border = if away then nil else "foreground/0.28", borderWidth = if away then nil else hairline(style),
@@ -292,31 +302,6 @@ local function findBackgroundTabs(ctx)
             end
         end
     end
-end
-
-local function rememberFocus(ctx, workspace)
-    local displayFocused = true
-    if workspace.focused then
-        displayFocused = false
-        for _, entry in ctx.data.workspaces or {} do
-            if entry.id == workspace.id and entry.focused then
-                displayFocused = true
-            end
-        end
-    end
-    unfocusedDisplay[workspace.id] = if displayFocused then nil else true
-    if not displayFocused then
-        local live = {}
-        for _, entry in ctx.data.workspaces or {} do
-            live[entry.id] = true
-        end
-        for id in unfocusedDisplay do
-            if not live[id] then
-                unfocusedDisplay[id] = nil
-            end
-        end
-    end
-    return displayFocused
 end
 
 -- Window mode / prefix / paused chip, shaped like a workspace tile: a faint
@@ -513,7 +498,7 @@ L = require("./skin")(palette.add({
         return barButton(ctx, props)
     end,
 
-    workspaceGroup = function(_ctx, pills, cells, style, m)
+    workspaceGroup = function(ctx, pills, cells, style, m)
         if not m.vertical then
             return nil
         end
@@ -521,7 +506,7 @@ L = require("./skin")(palette.add({
         -- Scroll over the panel to step through this display's workspaces:
         -- up for the previous one, down for the next.
         pills.onScroll = scrollWorkspaces
-        local selection = slidingSelection(cells, pills, style, m)
+        local selection = slidingSelection(ctx, cells, pills, style, m)
         if not selection then
             return panel(pills, style)
         end
@@ -551,7 +536,7 @@ L = require("./skin")(palette.add({
         if not style.vertical then
             return nil
         end
-        local displayFocused = rememberFocus(ctx, workspace)
+        local displayFocused = displayHasFocus(ctx, workspace)
         local info = workspaceLabel(workspace.name)
         if not info then
             return nil
@@ -733,7 +718,7 @@ L = require("./skin")(palette.add({
         local symbol = math.max(9, math.round(m.icon * 0.42))
         local group = { gap = 3, w = inner(m),
             ui.box{ w = 1, h = 2 },
-            ui.symbol{ name = "macwindow.on.rectangle", size = symbol, weight = "regular",
+            ui.symbol{ name = "macwindow.on.rectangle", size = symbol, w = symbol, h = symbol, weight = "regular",
                 color = "mutedForeground", help = omniwm.l10n("Floating windows") } }
         for _, icon in ipairs(icons) do
             group[#group + 1] = icon

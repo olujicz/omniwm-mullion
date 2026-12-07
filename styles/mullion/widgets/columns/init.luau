@@ -66,7 +66,9 @@ local function cell(column, w: number)
         end
     end
     local fill = if focused then "accent" else "foreground/0.35"
-    local segments = if tabbed then 1 else #column.items
+    -- At most 7 segments: more would leave each under a point (or below
+    -- zero from 15 on); the tooltip still names every window.
+    local segments = if tabbed then 1 else math.min(#column.items, 7)
     local h = (CELL_HEIGHT - (segments - 1)) / segments
     local names = {}
     for _, item in column.items do

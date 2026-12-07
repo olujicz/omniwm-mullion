@@ -1,0 +1,216 @@
+#!/bin/zsh
+# Tests for the helper provider (styles/mullion/widgets/helper): call links
+# (meetings.jq), the statusBar.showIcon parser (status-icon.awk), the
+# Calendar query against a small database laid out like macOS Calendar's,
+# and when meeting alerts go out. Run: zsh tests/helper.test.zsh
+# Needs /usr/bin/jq and /usr/bin/sqlite3 (macOS 15 and later).
+
+setopt no_unset pipe_fail
+ROOT=${0:A:h:h}
+HELPER_DIR=$ROOT/styles/mullion/widgets/helper
+WORK=$(mktemp -d -t mullion-test) || exit 1
+trap 'rm -rf $WORK' EXIT
+failures=0
+
+check() { # name got want
+    if [[ $2 != $3 ]]; then
+        (( failures++ ))
+        print -r -- "FAIL $1: got [$2], want [$3]"
+    fi
+}
+
+# ---- meetings.jq: call links ----
+
+link_of() {
+    /usr/bin/jq -r --argjson at 0 -f $HELPER_DIR/meetings.jq \
+        <<<"$(/usr/bin/jq -cn --arg t "$1" '[{start: 1, finish: 2, title: "m", text: $t}]')" \
+        | /usr/bin/jq -r '.meetings[0].url // "none"'
+}
+
+check "meet" "$(link_of 'see https://meet.google.com/abc-defg-hij now')" "https://meet.google.com/abc-defg-hij"
+check "zoom" "$(link_of 'https://zoom.us/j/123?pwd=x')" "https://zoom.us/j/123?pwd=x"
+check "zoom subdomain" "$(link_of 'https://acme.zoom.us/j/123')" "https://acme.zoom.us/j/123"
+check "zoom personal room" "$(link_of 'https://zoom.us/my/someone')" "https://zoom.us/my/someone"
+check "zoom lookalike" "$(link_of 'https://evilzoom.us/j/123')" "none"
+check "zoom suffix lookalike" "$(link_of 'https://zoom.us.evil.com/j/123')" "none"
+check "zoom after lookalike" "$(link_of 'https://evilzoom.us/j/1 https://zoom.us/j/2')" "https://zoom.us/j/2"
+check "teams classic" "$(link_of 'https://teams.microsoft.com/l/meetup-join/19%3a/0?context=x')" \
+    "https://teams.microsoft.com/l/meetup-join/19%3a/0?context=x"
+check "teams meet" "$(link_of 'https://teams.microsoft.com/meet/123?p=abc')" "https://teams.microsoft.com/meet/123?p=abc"
+check "teams live" "$(link_of 'https://teams.live.com/meet/9876')" "https://teams.live.com/meet/9876"
+check "html escapes" "$(link_of '<a href="https://zoom.us/j/1?a=1&amp;b=2">join</a>')" "https://zoom.us/j/1?a=1&b=2"
+check "trailing punctuation" "$(link_of 'Join (https://zoom.us/j/1).')" "https://zoom.us/j/1"
+check "no link" "$(link_of 'Lunch at the usual place')" "none"
+
+# ---- status-icon.awk: statusBar.showIcon ----
+
+icon_of() {
+    print -r -- "$1" >|$WORK/settings.luau
+    awk -f $HELPER_DIR/status-icon.awk $WORK/settings.luau
+}
+
+check "icon default" "$(icon_of 'return { gaps = 4 }')" "true"
+check "icon multi-line" "$(icon_of $'statusBar = {\n    showIcon = false,\n}')" "false"
+check "icon one line" "$(icon_of $'return {\n  statusBar = { showIcon = false },\n}')" "false"
+check "icon nested" "$(icon_of $'statusBar = {\n  menu = { showIcon = false },\n  showIcon = true,\n}')" "true"
+check "icon after nested" "$(icon_of $'statusBar = {\n  menu = { a = 1 },\n  showIcon = false,\n}')" "false"
+check "icon comment" "$(icon_of $'statusBar = {\n  -- showIcon = false,\n}')" "true"
+check "icon other table" "$(icon_of $'statusBar = { showIcon = true }\nother = { showIcon = false }')" "true"
+
+# ---- The provider itself, sourced ----
+
+export HOME=$WORK/home
+mkdir -p $HOME
+OMNIWM_PROVIDER_OPTIONS='{}'
+source $HELPER_DIR/provider.zsh
+[[ $HERE == $HELPER_DIR ]] || { print "FAIL sourcing: HERE is $HERE"; exit 1 }
+
+# omniwmctl stand-in: records what it is asked.
+CALLS=$WORK/calls
+print -r -- '#!/bin/sh
+printf "%s\n" "$*" >> '$CALLS > $WORK/omniwmctl
+chmod +x $WORK/omniwmctl
+CTL=$WORK/omniwmctl
+
+# Calendar database, as macOS lays it out (the tables and columns used).
+calendar_db() { # $1: file, $2: "full" or "old" (no status, all_day or attendees)
+    local extra=''
+    [[ $2 == full ]] && extra=', all_day integer, status integer, self_attendee_id integer, calendar_id integer'
+    /usr/bin/sqlite3 $1 "
+        create table CalendarItem (ROWID integer primary key, summary text, start_date real, end_date real,
+            conference_url text, conference_url_detected text, url text, description text, location_id integer$extra);
+        create table OccurrenceCache (event_id integer, occurrence_date real, occurrence_start_date real);
+        create table Location (ROWID integer primary key, title text);
+        create table Participant (ROWID integer primary key, status integer);
+        create table Calendar (ROWID integer primary key, title text);"
+}
+
+now=$EPOCHSECONDS
+soon=$(( now + 30 - APPLE_EPOCH )) # starts in 30 s, Core Data time
+add_event() { # db id title text extra-columns extra-values
+    /usr/bin/sqlite3 $1 "insert into CalendarItem (ROWID, summary, start_date, end_date, description$5)
+        values ($2, '$3', $soon, $soon + 1800, '$4'$6);
+        insert into OccurrenceCache values ($2, $soon, $soon);"
+}
+
+DB=$WORK/full.sqlitedb
+calendar_db $DB full
+/usr/bin/sqlite3 $DB "insert into Participant values (1, 3), (2, 2);
+    insert into Calendar values (1, 'Work'), (2, 'Holidays');"
+add_event $DB 1 'Standup' 'https://zoom.us/j/1' ', status, calendar_id' ', 1, 1'
+add_event $DB 2 'Cancelled' 'https://zoom.us/j/2' ', status' ', 3'
+add_event $DB 3 'Declined' 'https://zoom.us/j/3' ', self_attendee_id' ', 1'
+add_event $DB 4 'Accepted' 'https://zoom.us/j/4' ', self_attendee_id' ', 2'
+add_event $DB 5 'Holiday' 'https://zoom.us/j/5' ', all_day' ', 1'
+add_event $DB 6 'Phish' 'https://evilzoom.us/j/6' '' ''
+add_event $DB 7 'Standup' 'https://zoom.us/j/7' ', calendar_id' ', 2'
+
+CALENDAR_DB=$DB
+calendar_checked=
+: >|$CALLS
+meetings_refresh >/dev/null
+check "meetings kept" "$($JQ -r '[.meetings[] | "\(.title)@\(.calendar)"] | sort | join(",")' <<<"$meeting_reading")" \
+    "Accepted@,Standup@Holidays,Standup@Work"
+check "meetings published" "$(grep -c 'shell set mullion.meetings' $CALLS)" "1"
+
+# An older database without those columns still reads.
+OLD=$WORK/old.sqlitedb
+calendar_db $OLD old
+add_event $OLD 1 'Standup' 'https://zoom.us/j/1' '' ''
+CALENDAR_DB=$OLD
+calendar_checked=
+meetings_refresh >/dev/null
+check "old database" "$($JQ -r '[.meetings[].title] | join(",")' <<<"$meeting_reading")" "Standup"
+
+# Alerts: once per meeting; Signpost's card for the first, a notification
+# for others at the same time, and a notification when Signpost is missing.
+CALENDAR_DB=$DB
+calendar_checked=
+meetings_refresh >/dev/null
+NOTES=$WORK/notes
+meetings_notify() { print -r -- "notify $($JQ -r .title <<<"$1")" >>$NOTES }
+signpost_alerts() { return 0 }
+reset_alerts() { alerted=(); alerted_loaded=1; rm -f $ALERTED }
+reset_alerts
+: >|$CALLS
+: >|$NOTES
+meetings_alert
+meetings_alert
+check "card once" "$(grep -c 'shell trigger signpost alert' $CALLS)" "1"
+check "notification once" "$(wc -l <$NOTES | tr -d ' ')" "2"
+
+signpost_alerts() { return 1 }
+reset_alerts
+: >|$NOTES
+meetings_alert
+check "notify without Signpost" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup,notify Standup"
+
+# Quiet calendars: no alert, but the meeting stays for its Join button.
+quiet='["holidays"]'
+reset_alerts
+: >|$NOTES
+meetings_alert
+check "quiet calendar" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup"
+quiet='[]'
+
+# Alerts survive a restart: a fresh provider reads them back.
+check "alerted saved" "$(wc -l <$ALERTED | tr -d ' ')" "2"
+alerted=()
+alerted_loaded=
+: >|$NOTES
+meetings_alert
+check "no alert after restart" "$(grep -c 'notify Accepted' $NOTES)" "0"
+check "quiet meeting still due" "$(sort $NOTES | paste -sd, -)" "notify Standup"
+print -r -- "1 https://zoom.us/j/old" >>$ALERTED
+alerted=()
+alerted_load
+check "old alerts dropped" "${alerted[1 https://zoom.us/j/old]:-none}" "none"
+
+# No meeting in the alert window: nothing happens, and jq is not run.
+meeting_starts=($(( now + 3600 )))
+alerted=()
+: >|$NOTES
+JQ=/nonexistent meetings_alert
+check "quiet outside the window" "$(wc -l <$NOTES | tr -d ' ')" "0"
+
+# ---- Menu bar reading ----
+
+check "cc flag on" "$(cc_flag $'    "NSStatusItem VisibleCC WiFi" = 1;' WiFi false)" "true"
+check "cc flag off" "$(cc_flag $'    "NSStatusItem VisibleCC WiFi" = 0;' WiFi true)" "false"
+check "cc flag missing" "$(cc_flag '' Bluetooth false)" "false"
+
+# ---- Background jobs ----
+
+slow_read() { print -r -- '{"error":null,"devices":[]}' }
+: >|$CALLS
+start_job idevices slow_read
+wait
+collect_jobs >/dev/null
+check "job published" "$(grep -c 'shell set mullion.idevices' $CALLS)" "1"
+collect_jobs >/dev/null
+check "job published once" "$(grep -c 'shell set mullion.idevices' $CALLS)" "1"
+
+# A stopping provider ends the tool a background reading is waiting on.
+hung_read() { timed $WORK/hung sleep 7 }
+start_job idevices hung_read
+zselect -t 30
+( stop ) # in a subshell: stop exits
+zselect -t 20
+check "stop ends tools" "$(ps -axo pgid=,command= | awk -v g=$(ps -o pgid= -p $$ | tr -d ' ') '$1 == g && $2 == "sleep" && $3 == "7"' | wc -l | tr -d ' ')" "0"
+
+# ---- Timeouts ----
+
+TOOL_TIMEOUT=1
+typeset -F started=$SECONDS
+timed $WORK/out sleep 5
+check "timeout stops the tool" "$(( SECONDS - started < 2 ))" "1"
+# The old watchdog left its sleep running, adopted by launchd but still in
+# this process group.
+group=$(ps -o pgid= -p $$ | tr -d ' ')
+check "no stray sleep" "$(ps -axo pgid=,command= | awk -v g=$group '$1 == g && $2 == "sleep" && $3 == "5"' | wc -l | tr -d ' ')" "0"
+
+if (( failures )); then
+    print -r -- "helper: $failures failed"
+    exit 1
+fi
+print "helper: ok"

@@ -18,7 +18,8 @@
 #   provider when they change); widgets cannot read a component's options
 #   either. at: when it was read (Unix seconds); widgets treat a reading over
 #   150 s old as gone. When the provider stops it publishes {"off": true},
-#   so every tile shows again.
+#   so every tile shows again. This runs every few seconds, so it starts
+#   only two processes (defaults) and reads settings.luau only when it changed.
 #
 # mullion.idevices, every DEVICE_POLL seconds: the battery of every iPhone
 # and iPad that libimobiledevice reaches (brew install libimobiledevice), over
@@ -27,12 +28,16 @@
 #   A device must have trusted this Mac once over USB; for Wi-Fi, also turn
 #   on "Show this iPhone when on Wi-Fi" in Finder. Apple Watches are read
 #   through their paired iPhone (kind "watch") with watch-battery.c, built on
-#   first use when the Xcode Command Line Tools are installed.
+#   first use when the Xcode Command Line Tools are installed, and built again
+#   when the source or the libimobiledevice it links changes.
 #
 # mullion.logitech, every DEVICE_POLL seconds: the batteries of the Logitech
 # devices OpenLogi (brew install --cask openlogi) sees, through its JSON API
 # (openlogi api devices); the OpenLogi app must be running:
 #   {"error": null | "not-installed" | "not-running", "devices": [{name, kind, level, charging}]}
+#
+# Both device readings run in the background (start_job), so a device that
+# drops off Wi-Fi delays neither the menu bar, meeting alerts nor actions.
 #
 # mullion.meetings, every MEETING_POLL seconds: the video-call link of each
 # meeting from 15 minutes ago to 36 hours ahead, read from macOS Calendar's
@@ -44,31 +49,46 @@
 #   large card with Join in the middle of every display (needs Signpost
 #   0.8: github.com/olujicz/omniwm-signpost), or without it a macOS
 #   notification (click to join with terminal-notifier). The card shows one
-#   meeting: others starting at the same time get a notification. url: the first
-#   Google Meet, Zoom or Teams link in the event's conference link, URL,
-#   location or notes; meetings without one are left out.
+#   meeting: others starting at the same time get a notification. url: see
+#   meetings.jq. Cancelled and all-day events, and meetings you declined, are
+#   left out (see calendar_filters). calendar: the calendar's name; meetings
+#   in the calendars named in the quietCalendars option (comma-separated,
+#   any case) keep their Join button but get no alert. Meetings already
+#   alerted are remembered in $CACHE/alerted for a day, so a restart of the
+#   provider (OmniWM restarts it when an option changes) does not alert again.
 #
 # libimobiledevice and OpenLogi are optional and looked up again now and then
 # while missing, so installing them later works without restarting OmniWM.
 # Protocol: JSON Lines over stdin/stdout, built and parsed with macOS's jq.
+#
+# tests/helper.test.zsh sources this file: the loop at the end runs only when
+# it is run as a program.
 
 setopt no_unset pipe_fail
 typeset -F SECONDS
 zmodload zsh/datetime
+zmodload zsh/zselect
+zmodload -F zsh/stat b:zstat
 
 JQ=/usr/bin/jq
 MENU_POLL=3
-DEVICE_POLL=60
-MISSING_POLL=60 # a tool not installed or not running: look again now and then
+DEVICE_POLL=60 # also how often a missing tool is looked for again
 TOOL_TIMEOUT=8
 MEETING_POLL=60
 ALERT_BEFORE=60
+ALERT_AFTER=60
 meeting_reading='{"meetings":[]}'
-typeset -A alerted
+typeset -a meeting_starts
+typeset -A alerted job_pid
 CALENDAR_DB="$HOME/Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb"
-ID_OUTPUT=$(mktemp -t mullion-idevices) || exit 1
-LG_OUTPUT=$(mktemp -t mullion-logitech) || exit 1
-trap 'rm -f $ID_OUTPUT $LG_OUTPUT' EXIT
+calendar_where=
+calendar_join=
+calendar_name="''"
+calendar_checked=
+JOBS=$(mktemp -d -t mullion-helper) || exit 1
+trap 'rm -rf $JOBS' EXIT
+ID_OUTPUT=$JOBS/idevices.out
+LG_OUTPUT=$JOBS/logitech.out
 CTL=/Applications/OmniWM.app/Contents/MacOS/omniwmctl
 SIGNPOST_VERSION=$HOME/.config/omniwm/shell/widgets/signpost/version.luau
 autoload -Uz is-at-least
@@ -83,6 +103,12 @@ menubar_at=0
 modes=$($JQ -c 'objects | with_entries(select(.value == "auto" or .value == "always" or .value == "never"))' \
     <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
 [[ -n $modes ]] || modes='{}'
+# Calendars without meeting alerts, lower case, from the quietCalendars
+# option: a JSON array of names.
+quiet=$($JQ -c '[(objects | .quietCalendars | strings) // "" | split(",")[]
+    | gsub("^\\s+|\\s+$"; "") | ascii_downcase | select(. != "")]' \
+    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
+[[ -n $quiet ]] || quiet='[]'
 next_idevices=0
 next_logitech=0
 next_meetings=0
@@ -94,38 +120,91 @@ publish() {
     $JQ -cn --arg k ${1#mullion.} --argjson v "$2" '["state", $k, $v]'
 }
 
-# ---- Menu bar ----
-
-# A defaults value as true or false; missing counts as the given default.
-flag() {
-    local value
-    value=$(defaults read "$1" "$2" 2>/dev/null) || { print -r -- $3; return }
-    [[ $value == 1 || $value == true ]] && print true || print false
+# Run a command with its output in a file ($1), stopping it after
+# TOOL_TIMEOUT seconds. Waits by polling instead of a sleeping watchdog, so
+# no stray sleep is left behind when the command ends first.
+timed() {
+    local out=$1
+    shift
+    "$@" >|$out 2>/dev/null &
+    local pid=$! deadline=$(( SECONDS + TOOL_TIMEOUT ))
+    # In a background reading, note the tool so stop() can end it too.
+    [[ -n ${JOB_NAME:-} ]] && print -r -- $pid >|$JOBS/$JOB_NAME.child
+    while kill -0 $pid 2>/dev/null; do
+        if (( SECONDS >= deadline )); then
+            kill $pid 2>/dev/null
+            break
+        fi
+        zselect -t 5
+    done
+    wait $pid 2>/dev/null
 }
 
-# OmniWM's statusBar.showIcon, true unless set to false.
+# ---- Background readings ----
+
+# Start a reading ($1: idevices or logitech) in the background with the
+# function that prints it ($2), unless one is still running. The reading is
+# written to a file and renamed, so collect_jobs sees it whole or not at all.
+start_job() {
+    local name=$1 fn=$2
+    [[ -n ${job_pid[$name]:-} ]] && kill -0 ${job_pid[$name]} 2>/dev/null && return
+    { JOB_NAME=$name; $fn >|$JOBS/$name.tmp && mv -f $JOBS/$name.tmp $JOBS/$name.json } &
+    job_pid[$name]=$!
+}
+
+# Publish the background readings that are done.
+collect_jobs() {
+    local name reading
+    for name in idevices logitech; do
+        [[ -s $JOBS/$name.json ]] || continue
+        reading=$(<$JOBS/$name.json)
+        rm -f $JOBS/$name.json
+        $JQ -e 'type == "object"' <<<"$reading" >/dev/null 2>&1 && publish mullion.$name "$reading"
+    done
+}
+
+# ---- Menu bar ----
+
+# Whether the Control Center defaults ($1, as `defaults read` prints them)
+# show an item ($2); missing counts as the given default ($3).
+cc_flag() {
+    local line=${(M)${(f)1}:#*\"NSStatusItem VisibleCC $2\" = *}
+    if [[ -z $line ]]; then
+        print -r -- $3
+    elif [[ $line == *'= 1;'* || $line == *'= true;'* ]]; then
+        print true
+    else
+        print false
+    fi
+}
+
+# OmniWM's statusBar.showIcon, true unless set to false. Reads the statusBar
+# table by brace depth, so a one-line table and nested tables both count;
+# comments are ignored. Cached until settings.luau changes.
+icon_mtime=
+icon_value=true
 omniwm_icon() {
-    [[ -r $SETTINGS ]] || { print true; return }
-    awk '/^[[:space:]]*statusBar[[:space:]]*=[[:space:]]*\{/ { inside = 1; next }
-         inside && /^[[:space:]]*\}/ { exit }
-         inside && /showIcon[[:space:]]*=[[:space:]]*false/ { hidden = 1 }
-         END { print (hidden ? "false" : "true") }' "$SETTINGS"
+    local mtime
+    mtime=$(zstat +mtime $SETTINGS 2>/dev/null) || { icon_mtime=; icon_value=true; print true; return }
+    if [[ $mtime != $icon_mtime ]]; then
+        icon_value=$(awk -f $HERE/status-icon.awk $SETTINGS 2>/dev/null)
+        [[ $icon_value == (true|false) ]] || icon_value=true
+        icon_mtime=$mtime
+    fi
+    print -r -- $icon_value
 }
 
 menubar_refresh() {
-    local reading
-    reading=$($JQ -cn \
-        --argjson autohide $(flag NSGlobalDomain _HIHideMenuBar false) \
-        --argjson wifi $(flag com.apple.controlcenter "NSStatusItem VisibleCC WiFi" true) \
-        --argjson bluetooth $(flag com.apple.controlcenter "NSStatusItem VisibleCC Bluetooth" false) \
-        --argjson omniwm $(omniwm_icon) \
-        --argjson modes "$modes" \
-        '{autohide: $autohide, items: {wifi: $wifi, bluetooth: $bluetooth, omniwm: $omniwm}, modes: $modes}') || return
+    local cc autohide reading
+    cc=$(defaults read com.apple.controlcenter 2>/dev/null)
+    autohide=$(defaults read -g _HIHideMenuBar 2>/dev/null)
+    [[ $autohide == (1|true) ]] && autohide=true || autohide=false
+    reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$(cc_flag "$cc" WiFi true),\"bluetooth\":$(cc_flag "$cc" Bluetooth false),\"omniwm\":$(omniwm_icon)},\"modes\":$modes}"
     # Unchanged readings go out once a minute too, in case the value was cleared.
     [[ $reading == $last_menubar ]] && (( SECONDS - menubar_at < 60 )) && return
     last_menubar=$reading
     menubar_at=$SECONDS
-    publish mullion.menubar "$($JQ -c --argjson at $EPOCHSECONDS '. + {at: $at}' <<<"$reading")"
+    publish mullion.menubar "${reading%\}},\"at\":$EPOCHSECONDS}"
 }
 
 # ---- iPhone, iPad and Apple Watch (libimobiledevice) ----
@@ -145,23 +224,30 @@ find_tools() {
     done
 }
 
-# Build the watch helper against the libimobiledevice found, again whenever
-# its source changes. A failed build is tried once per provider run, so
-# installing the Command Line Tools later works after OmniWM restarts.
-HELPER_TRIED=
+# Build the watch helper against the libimobiledevice found. It is built
+# again when its source or either library changes (an upgrade moves them to
+# a new Cellar path): the build records what it was built from in
+# $HELPER.key. A failed build is not retried for the same key until the
+# provider restarts, so installing the Command Line Tools later works after
+# OmniWM restarts.
 watch_helper() {
     local src=$HERE/watch-battery.c prefix=${BIN:h}
-    [[ -x $HELPER && ! $src -nt $HELPER ]] && return 0
-    [[ -z $HELPER_TRIED ]] || return 1
-    HELPER_TRIED=1
+    local imd=$prefix/lib/libimobiledevice-1.0.dylib plist=$prefix/lib/libplist-2.0.dylib
+    [[ -r $src && -e $imd && -e $plist && -r $prefix/include/libimobiledevice/companion_proxy.h ]] || return 1
+    local key="$(zstat +mtime $src) ${imd:A} ${plist:A}"
+    [[ -x $HELPER && -r $HELPER.key && "$(<$HELPER.key)" == $key ]] && return 0
+    [[ -r $JOBS/watch-battery.failed && "$(<$JOBS/watch-battery.failed)" == $key ]] && return 1
     # Without the Command Line Tools, /usr/bin/clang would offer to install
     # them in a dialog: check first.
     xcode-select -p >/dev/null 2>&1 || return 1
-    [[ -r $src && -r $prefix/include/libimobiledevice/companion_proxy.h ]] || return 1
     mkdir -p $CACHE || return 1
-    /usr/bin/clang -O2 -I$prefix/include -L$prefix/lib -limobiledevice-1.0 -lplist-2.0 \
-        -o $HELPER.new $src >/dev/null 2>&1 && mv -f $HELPER.new $HELPER && return 0
+    if /usr/bin/clang -O2 -I$prefix/include -L$prefix/lib -limobiledevice-1.0 -lplist-2.0 \
+        -o $HELPER.new $src >/dev/null 2>&1 && mv -f $HELPER.new $HELPER; then
+        print -r -- $key >|$HELPER.key
+        return 0
+    fi
     rm -f $HELPER.new
+    print -r -- $key >|$JOBS/watch-battery.failed
     return 1
 }
 
@@ -179,15 +265,10 @@ watches() {
     done <<<"$out"
 }
 
-# Run a libimobiledevice tool; a run over TOOL_TIMEOUT seconds is stopped,
-# so an iPhone that drops off Wi-Fi cannot stall the provider.
+# Run a libimobiledevice tool and print its output; a run over TOOL_TIMEOUT
+# seconds is stopped, so an iPhone that drops off Wi-Fi cannot stall the read.
 run() {
-    "$BIN/$1" "${@:2}" >|$ID_OUTPUT 2>/dev/null &
-    local pid=$!
-    { sleep $TOOL_TIMEOUT; kill $pid; } >/dev/null 2>&1 &
-    local killer=$!
-    wait $pid 2>/dev/null
-    kill $killer 2>/dev/null
+    timed $ID_OUTPUT "$BIN/$1" "${@:2}"
     print -r -- "$(<$ID_OUTPUT)"
 }
 
@@ -207,14 +288,13 @@ device() {
         '{id: $id, name: $name, kind: ($kind | ascii_downcase), level: $level, charging: $charging}'
 }
 
-idevices_refresh() {
+# The idevices reading (runs in the background, see start_job).
+idevices_read() {
     find_tools
     if [[ -z $BIN ]]; then
-        next_idevices=$(( SECONDS + MISSING_POLL ))
-        publish mullion.idevices '{"error":"not-installed","devices":[]}'
+        print -r -- '{"error":"not-installed","devices":[]}'
         return
     fi
-    next_idevices=$(( SECONDS + DEVICE_POLL ))
     local -A seen
     local -a found
     local id line paired=
@@ -230,7 +310,7 @@ idevices_refresh() {
         line=$(device $id -n) && [[ -n $line ]] && { found+=$line; seen[$id]=1 } || continue
         [[ -n $paired && $line == *'"kind":"iphone"'* ]] && found+=(${(f)"$(watches $id -n)"})
     done
-    publish mullion.idevices "$(print -rl -- $found | $JQ -cs '{error: null, devices: .}')"
+    print -rl -- $found | $JQ -cs '{error: null, devices: .}'
 }
 
 # ---- Logitech (OpenLogi) ----
@@ -251,19 +331,14 @@ find_tool() {
     done
 }
 
-logitech_refresh() {
+# The logitech reading (runs in the background, see start_job).
+logitech_read() {
     find_tool
     if [[ -z $TOOL ]]; then
-        next_logitech=$(( SECONDS + MISSING_POLL ))
-        publish mullion.logitech '{"error":"not-installed","devices":[]}'
+        print -r -- '{"error":"not-installed","devices":[]}'
         return
     fi
-    "$TOOL" api devices >|$LG_OUTPUT 2>/dev/null &
-    local pid=$!
-    { sleep $TOOL_TIMEOUT; kill $pid; } >/dev/null 2>&1 &
-    local killer=$!
-    wait $pid 2>/dev/null
-    kill $killer 2>/dev/null
+    timed $LG_OUTPUT "$TOOL" api devices
     # Online devices with a battery. Without a percentage, the coarse level
     # stands in for one.
     local reading
@@ -275,12 +350,7 @@ logitech_refresh() {
             | select(.level != null)]}
         else {error: "not-running", devices: []} end' <$LG_OUTPUT 2>/dev/null)
     [[ -n $reading ]] || reading='{"error":"not-running","devices":[]}'
-    if [[ $($JQ -r '.error // empty' <<<"$reading") == not-running ]]; then
-        next_logitech=$(( SECONDS + MISSING_POLL ))
-    else
-        next_logitech=$(( SECONDS + DEVICE_POLL ))
-    fi
-    publish mullion.logitech "$reading"
+    print -r -- $reading
 }
 
 # ---- Meeting links (macOS Calendar) ----
@@ -288,75 +358,152 @@ logitech_refresh() {
 # Core Data dates count from 2001-01-01.
 APPLE_EPOCH=978307200
 
+# Query Calendar's database read-only ($1: SQL; the rest: sqlite3 options).
+calendar_sql() {
+    local sql=$1
+    shift
+    /usr/bin/sqlite3 -readonly "$@" "file:$CALENDAR_DB?mode=ro" "$sql"
+}
+
+# The conditions that leave out cancelled and all-day events and meetings
+# you declined, for the columns this Calendar database has (Apple does not
+# document it): CalendarItem.status 3 is cancelled and Participant.status 3
+# is declined, as EKEventStatus and EKParticipantStatus number them. Read
+# once per provider run.
+calendar_filters() {
+    local item participant calendar
+    item=" $(calendar_sql "select group_concat(name, ' ') from pragma_table_info('CalendarItem')" 2>/dev/null) "
+    participant=" $(calendar_sql "select group_concat(name, ' ') from pragma_table_info('Participant')" 2>/dev/null) "
+    calendar=" $(calendar_sql "select group_concat(name, ' ') from pragma_table_info('Calendar')" 2>/dev/null) "
+    calendar_where=
+    calendar_join=
+    calendar_name="''"
+    if [[ $item == *' calendar_id '* && $calendar == *' title '* ]]; then
+        calendar_join="left join Calendar cal on cal.ROWID = ci.calendar_id"
+        calendar_name="coalesce(cal.title, '')"
+    fi
+    [[ $item == *' all_day '* ]] && calendar_where+=" and coalesce(ci.all_day, 0) = 0"
+    [[ $item == *' status '* ]] && calendar_where+=" and coalesce(ci.status, 0) != 3"
+    if [[ $item == *' self_attendee_id '* && $participant == *' status '* ]]; then
+        calendar_where+=" and not exists (select 1 from Participant p where p.ROWID = ci.self_attendee_id and p.status = 3)"
+    fi
+    calendar_checked=1
+}
+
 meetings_refresh() {
     next_meetings=$(( SECONDS + MEETING_POLL ))
-    [[ -r $CALENDAR_DB ]] || { publish mullion.meetings "{\"at\":$EPOCHSECONDS,\"meetings\":[]}"; return }
+    if [[ ! -r $CALENDAR_DB ]]; then
+        meeting_reading="{\"at\":$EPOCHSECONDS,\"meetings\":[]}"
+        meeting_starts=()
+        publish mullion.meetings "$meeting_reading"
+        return
+    fi
+    [[ -n $calendar_checked ]] || calendar_filters
     local from=$(( EPOCHSECONDS - 900 - APPLE_EPOCH )) to=$(( EPOCHSECONDS + 36 * 3600 - APPLE_EPOCH ))
     # Occurrences, so repeating meetings count too, with the text a link can
     # be in. Read-only: Calendar keeps writing the database meanwhile.
     local rows
-    rows=$(/usr/bin/sqlite3 -readonly -json "file:$CALENDAR_DB?mode=ro" "
+    rows=$(calendar_sql "
         select cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH as integer) as start,
             cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH
                 + coalesce(ci.end_date - ci.start_date, 0) as integer) as finish,
             ci.summary as title,
+            $calendar_name as calendar,
             coalesce(ci.conference_url, '') || ' ' || coalesce(ci.conference_url_detected, '') || ' ' ||
             coalesce(ci.url, '') || ' ' || coalesce(l.title, '') || ' ' || coalesce(ci.description, '') as text
         from OccurrenceCache oc
         join CalendarItem ci on ci.ROWID = oc.event_id
         left join Location l on l.ROWID = ci.location_id
-        where coalesce(oc.occurrence_start_date, oc.occurrence_date) between $from and $to" 2>/dev/null) || return
+        $calendar_join
+        where coalesce(oc.occurrence_start_date, oc.occurrence_date) between $from and $to$calendar_where" -json 2>/dev/null) || return
     local reading
-    reading=$($JQ -c --argjson at $EPOCHSECONDS '{at: $at, meetings: ([(. // [])[]
-        | {start, finish, title: (.title // ""),
-           url: ([(.text // "") | scan("https://(?:meet\\.google\\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}|[a-z0-9.-]*zoom\\.us/j/[^\\s<>\"]+|teams\\.microsoft\\.com/l/meetup-join/[^\\s<>\"]+)")][0])}
-        | select(.url != null)] | unique_by([.start, .title]) | sort_by(.start))}' <<<"${rows:-[]}") || return
+    reading=$($JQ -c --argjson at $EPOCHSECONDS -f $HERE/meetings.jq <<<"${rows:-[]}") || return
     publish mullion.meetings "$reading"
     meeting_reading=$reading
+    meeting_starts=(${(f)"$($JQ -r '.meetings[].start' <<<"$reading")"})
 }
 
 # Whether the installed Signpost has the alert (0.8 and later). An older one
 # answers the trigger as done without showing anything, so its exit code
-# cannot tell.
+# cannot tell. The version is the first quoted version number in the file.
 signpost_alerts() {
-    [[ -r $SIGNPOST_VERSION && $(<$SIGNPOST_VERSION) =~ 'return "([0-9.]+)"' ]] || return 1
+    [[ -r $SIGNPOST_VERSION && $(<$SIGNPOST_VERSION) =~ "[\"']([0-9]+(\.[0-9]+)*)[\"']" ]] || return 1
     is-at-least 0.8.0 $match[1]
 }
 
 # Alert once per meeting, from ALERT_BEFORE seconds before a meeting with a
-# call until a minute after it starts. alerted is keyed by start and link, so
-# meetings starting at the same time each get one. Signpost's card holds one
-# meeting: the first gets it, the others a notification.
+# call until ALERT_AFTER seconds after it starts. alerted is keyed by start
+# and link, so meetings starting at the same time each get one. Signpost's
+# card holds one meeting: the first gets it, the others a notification. jq
+# runs only when a meeting is in that window.
 meetings_alert() {
-    local meeting key card=1
+    local start due=
+    [[ -n $alerted_loaded ]] || alerted_load
+    for start in $meeting_starts; do
+        [[ $start == <-> ]] || continue
+        (( start - EPOCHSECONDS <= ALERT_BEFORE && EPOCHSECONDS - start <= ALERT_AFTER )) && { due=1; break }
+    done
+    [[ -n $due ]] || return 0
+    local meeting key card=1 changed=
     for meeting in ${(f)"$($JQ -c --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
-        '.meetings[] | select(.start - $now <= $before and $now - .start <= 60)' \
+        --argjson after $ALERT_AFTER --argjson quiet "$quiet" \
+        '.meetings[] | select(.start - $now <= $before and $now - .start <= $after)
+            | select((.calendar // "" | ascii_downcase) as $c | $quiet | index($c) | not)' \
         <<<"$meeting_reading" 2>/dev/null)"}; do
         key=$($JQ -r '"\(.start) \(.url)"' <<<"$meeting") || continue
         [[ ${alerted[$key]:-} == 1 ]] && { card=0; continue }
         meeting_alert "$meeting" "$key" $card
+        [[ ${alerted[$key]:-} == 1 ]] && changed=1
         card=0
     done
+    [[ -n $changed ]] && alerted_save
+}
+
+# Meetings already alerted, kept in a file for a day: "<start> <url>" lines.
+ALERTED=$CACHE/alerted
+alerted_loaded=
+alerted_load() {
+    alerted_loaded=1
+    [[ -r $ALERTED ]] || return 0
+    local line
+    for line in ${(f)"$(<$ALERTED)"}; do
+        [[ ${line%% *} == <-> ]] && (( EPOCHSECONDS - ${line%% *} < 86400 )) && alerted[$line]=1
+    done
+}
+
+alerted_save() {
+    local key
+    local -a keep
+    for key in ${(k)alerted}; do
+        [[ ${alerted[$key]} == 1 && ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < 86400 )) && keep+=$key
+    done
+    mkdir -p $CACHE 2>/dev/null && print -rl -- $keep >|$ALERTED.new && mv -f $ALERTED.new $ALERTED
+}
+
+# The video service of a call link, by its host (as links.luau does).
+call_service() {
+    local host=${${1#https://}%%[/?#]*}
+    case ${host:l} in
+        meet.google.com) print -r -- "Google Meet" ;;
+        zoom.us|*.zoom.us) print -r -- "Zoom" ;;
+        teams.microsoft.com|teams.live.com) print -r -- "Microsoft Teams" ;;
+    esac
 }
 
 # One meeting's alert ($1: meeting, $2: its alerted key, $3: 1 to use
 # Signpost's card). Signpost counts down to the start, opens the call from
 # Join, and drops the alert when it ends.
 meeting_alert() {
-    local meeting=$1 key=$2 start finish
+    local meeting=$1 key=$2 start finish url
     start=$($JQ -r '.start' <<<"$meeting")
     finish=$($JQ -r '.finish' <<<"$meeting")
+    url=$($JQ -r '.url' <<<"$meeting")
     [[ $start == <-> && $finish == <-> ]] || return
     alerted[$key]=1
     (( finish > start )) || finish=$(( start + 600 ))
     local detail service
     detail="$(strftime %H:%M $start)–$(strftime %H:%M $finish)"
-    case $meeting in
-        *meet.google.com*) service="Google Meet" ;;
-        *zoom.us*) service="Zoom" ;;
-        *teams.microsoft.com*) service="Microsoft Teams" ;;
-        *) service= ;;
-    esac
+    service=$(call_service $url)
     [[ -n $service ]] && detail+=" · $service"
     if (( $3 )) && signpost_alerts; then
         local err
@@ -418,7 +565,7 @@ APPLESCRIPT
 }
 
 # An action from the component, ["action", id, name, value]: any asks for
-# every reading now.
+# every reading now. The device readings arrive when they are done.
 handle() {
     local id
     id=$($JQ -r 'select(type == "array" and .[0] == "action") | .[1] | tostring' <<<"$1" 2>/dev/null) || return
@@ -432,9 +579,16 @@ handle() {
 
 # Every reading that is due.
 refresh() {
+    collect_jobs
     menubar_refresh
-    (( SECONDS >= next_idevices )) && idevices_refresh
-    (( SECONDS >= next_logitech )) && logitech_refresh
+    if (( SECONDS >= next_idevices )); then
+        next_idevices=$(( SECONDS + DEVICE_POLL ))
+        start_job idevices idevices_read
+    fi
+    if (( SECONDS >= next_logitech )); then
+        next_logitech=$(( SECONDS + DEVICE_POLL ))
+        start_job logitech logitech_read
+    fi
     (( SECONDS >= next_meetings )) && meetings_refresh
     meetings_alert
 }
@@ -442,22 +596,33 @@ refresh() {
 # Stopping: tell the widgets, so tiles do not stay hidden on a stale reading.
 # OmniWM closes stdin, then sends SIGTERM: either way, say so first.
 stop() {
+    local child
+    (( ${#job_pid} )) && kill ${(v)job_pid} 2>/dev/null
+    for child in $JOBS/*.child(N); do
+        kill $(<$child) 2>/dev/null
+    done
     "$CTL" shell set mullion.menubar '{"off":true}' >/dev/null 2>&1
     exit 0
 }
-trap stop TERM HUP INT
 
-# The menu bar first, so tiles settle before the slower battery reads.
-menubar_refresh
-refresh
-while true; do
-    local line=
-    local started=$SECONDS
-    if read -r -t $MENU_POLL line; then
-        handle "$line"
-    elif (( SECONDS - started < MENU_POLL - 0.5 )); then
-        stop # stdin closed: OmniShell stopped the provider
-    else
-        refresh
-    fi
-done
+main() {
+    trap stop TERM HUP INT
+    # The menu bar first, so tiles settle before the slower battery reads.
+    menubar_refresh
+    refresh
+    local line started
+    while true; do
+        line=
+        started=$SECONDS
+        if read -r -t $MENU_POLL line; then
+            handle "$line"
+            collect_jobs
+        elif (( SECONDS - started < MENU_POLL - 0.5 )); then
+            stop # stdin closed: OmniShell stopped the provider
+        else
+            refresh
+        fi
+    done
+}
+
+[[ $ZSH_EVAL_CONTEXT == toplevel ]] && main

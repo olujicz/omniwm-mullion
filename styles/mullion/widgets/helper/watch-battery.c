@@ -60,7 +60,10 @@ int main(int argc, char **argv) {
 
     companion_proxy_client_t client = NULL;
     plist_t watches = NULL;
-    if (companion_proxy_client_start_service(device, &client, "mullion") != COMPANION_PROXY_E_SUCCESS) return 2;
+    if (companion_proxy_client_start_service(device, &client, "mullion") != COMPANION_PROXY_E_SUCCESS) {
+        idevice_free(device);
+        return 2;
+    }
     companion_proxy_get_device_registry(client, &watches);
     companion_proxy_client_free(client);
 

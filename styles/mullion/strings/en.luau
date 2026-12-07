@@ -100,6 +100,7 @@ return {
     ["Sleep"] = "Sleep",
     -- Mullion helper: when each menu bar tile shows; the choices are its option values.
     ["Bluetooth tile"] = "Bluetooth tile",
+    ["Calendars without meeting alerts (comma-separated)"] = "Calendars without meeting alerts (comma-separated)",
     ["Clock tile"] = "Clock tile",
     ["Control Center tile"] = "Control Center tile",
     ["Hidden menu bar items tile"] = "Hidden menu bar items tile",

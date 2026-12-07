@@ -6,16 +6,13 @@
 -- the calendar panel and the meeting alert share.
 
 local look = require("../look")
+local links = require("./links")
 
 local meetings = {}
 
 -- A reading older than 10 minutes counts as gone (the helper stopped).
 local STALE = 600
 local SPRING = table.freeze({ response = 0.3, bounce = 0.3 })
-
-local function trim(text: string): string
-    return (string.gsub(text, "^%s*(.-)%s*$", "%1"))
-end
 
 -- The helper's meetings, [{start, finish, title, url}], or nil.
 function meetings.list(ctx)
@@ -33,37 +30,11 @@ function meetings.list(ctx)
     return value.meetings
 end
 
--- The call link for one of OmniWM's calendar events: the meeting with the
--- same start, and the same title when two start together. https only.
-function meetings.link(list, event): string?
-    if not list then
-        return nil
-    end
-    local found, count = nil, 0
-    for _, meeting in list do
-        if meeting.start == event.start and type(meeting.url) == "string"
-            and string.sub(meeting.url, 1, 8) == "https://" then
-            count += 1
-            found = found or meeting.url
-            if trim(meeting.title or "") == trim(event.title) then
-                return meeting.url
-            end
-        end
-    end
-    return if count == 1 then found else nil
-end
+-- The call link for one of OmniWM's calendar events (see links.luau).
+meetings.link = links.link
 
--- The video service of a call link: "Google Meet", "Zoom" or "Microsoft Teams".
-function meetings.service(url: string): string?
-    if string.find(url, "meet.google.com", 1, true) then
-        return "Google Meet"
-    elseif string.find(url, "zoom.us", 1, true) then
-        return "Zoom"
-    elseif string.find(url, "teams.microsoft.com", 1, true) then
-        return "Microsoft Teams"
-    end
-    return nil
-end
+-- The video service of a call link (see links.luau).
+meetings.service = links.service
 
 -- A capsule with a camera, like the Join buttons of macOS meeting apps,
 -- that opens the call in the browser.

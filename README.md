@@ -34,6 +34,7 @@ The style lives in `styles/mullion/`; only that folder is installed.
 
 ```sh
 make check      # type-check the style and its strings against the installed OmniWM (needs luau-lsp)
+make test       # unit tests for the helper and call links (needs luau)
 make install    # copy the style to ~/.config/omniwm/shell/mullion
 make uninstall  # move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 ```
