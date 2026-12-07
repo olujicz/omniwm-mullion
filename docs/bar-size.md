@@ -11,3 +11,5 @@ profiles = { mullion = { monitorBarOverrides = {
 ```
 
 Mullion can't choose this width itself. OmniWM sets the bar's size from the settings before the style draws, and it doesn't tell styles a display's pixel density or Retina scale: the bar context has only the monitor's name and ID, and `system.displays` only its size and refresh rate. Automatic sizing would need OmniWM to pass the display's scale to styles, or to let a style set the bar width per display.
+
+A bar wider than 40 pt also draws the capsule and panel rims 1 pt wide instead of 0.5 pt. On a 1x display 0.5 pt is half a pixel, which blurs the rims into faint, broken edges.

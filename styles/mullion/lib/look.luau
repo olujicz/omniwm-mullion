@@ -36,13 +36,22 @@ local GLASS_TINT = "background/0.7"
 -- Hints in secondary grey: muted grey was too faint at 10 pt on dark glass.
 local IDLE_SYMBOL, IDLE_HINT = "secondaryForeground", "secondaryForeground"
 
-local function glassProps(items)
+-- Rim width for a bar this wide. 0.5 pt is one pixel on Retina, but half a
+-- pixel on a 1x display such as a 1080p monitor, where it blurs into a faint,
+-- broken edge. OmniWM doesn't tell styles the display's scale, so the bar width
+-- stands in for it: a bar wider than the 40 pt default is the larger width for
+-- a 1x display (docs/bar-size.md) and gets a 1 pt rim, one pixel there too.
+local function hairline(style): number
+    return if style and (style.height or 40) > 40 then 1 else 0.5
+end
+
+local function glassProps(items, style)
     items.material = "glass"
     items.fill = GLASS_TINT
     items.radius = 12 -- rounded rectangle like the windows beside it, not a full pill
     items.pad = 3
     items.border = "foreground/0.24"
-    items.borderWidth = 0.5
+    items.borderWidth = hairline(style)
     items.shadow = "#00000059"
     items.shadowRadius = 8
     return items
@@ -70,28 +79,28 @@ local HOVER, SELECTED, FOCUSED = "foreground/0.16", "accent/0.45", "accentForegr
 local SEL_SYMBOL, SEL_HINT = "accentForeground", "accentForeground"
 
 -- Column shared by the workspaces and scratchpads: one glass capsule.
-local function panelProps(items)
+local function panelProps(items, style)
     items.pad = 0
-    glassProps(items)
+    glassProps(items, style)
     -- Darker than the bottom capsule: it is tall and crosses more of the
     -- wallpaper, so bright streaks behind it showed through at 70%.
     items.fill = "background/0.85"
     return items
 end
 
-local function panel(items)
-    return ui.column(panelProps(items))
+local function panel(items, style)
+    return ui.column(panelProps(items, style))
 end
 
 -- Group look shared by workspaces and scratchpads: tinted glass with a light
 -- rim when active, bare otherwise.
-local function paintGroup(node, active)
+local function paintGroup(node, active, style)
     node.radius = RADIUS
     if active then
         node.material = "glass"
         node.fill = SELECTED
         node.border = "foreground/0.28"
-        node.borderWidth = 0.5
+        node.borderWidth = hairline(style)
     end
     -- Hover: frosted glass, bright enough to read on the glass capsule.
     node.hover = HOVER
@@ -201,7 +210,7 @@ L = require("./skin")({
     modeChip = modeChip,
     -- Pop-up panels on the same dark glass as the bar capsules (rim, shadow),
     -- so they read as part of the bar; sections sit on faint tiles.
-    panel = function(_ctx, props)
+    panel = function(ctx, props)
         props.pad = props.pad or 14
         props.gap = props.gap or 12
         props.center = false
@@ -209,7 +218,7 @@ L = require("./skin")({
         props.material = "glass"
         props.fill = "background/0.85"
         props.border = "foreground/0.24"
-        props.borderWidth = 0.5
+        props.borderWidth = hairline(ctx.data.bar and ctx.data.bar.style)
         props.shadow = "#00000066"
         props.shadowRadius = 16
         return ui.column(props)
@@ -235,7 +244,7 @@ L = require("./skin")({
         -- Scroll over the panel to step through this display's workspaces:
         -- up for the previous one, down for the next.
         pills.onScroll = scrollWorkspaces
-        return panel(pills)
+        return panel(pills, style)
     end,
 
     pillWidth = pillWidth,
@@ -247,7 +256,7 @@ L = require("./skin")({
         items.w = pillWidth(ctx)
         table.insert(items, 1, ui.box{ w = 1, h = 2 })
         items[#items + 1] = ui.box{ w = 1, h = 2 }
-        return ui.column(glassProps{ ui.column(items) })
+        return ui.column(glassProps({ ui.column(items) }, ctx.data.bar.style))
     end,
 
     -- SF Symbols instead of emoji for workspace labels (HIG: sidebars use
@@ -310,7 +319,7 @@ L = require("./skin")({
         if style.vertical then
             pill.w = inner(m)
         end
-        paintGroup(pill, workspace.focused)
+        paintGroup(pill, workspace.focused, style)
         if style.vertical and workspace.focused and unfocusedDisplay[workspace.id] then
             pill.fill = "foreground/0.14"
             pill.border = nil
@@ -329,7 +338,7 @@ L = require("./skin")({
             return nil -- no empty frame when nothing is in a scratchpad
         end
         items.gap = 4
-        return panel(items)
+        return panel(items, style)
     end,
 
     scratchpadPill = function(node, scratchpad, style, m)
@@ -337,7 +346,7 @@ L = require("./skin")({
             return
         end
         node.w = inner(m)
-        paintGroup(node, scratchpad.revealed or scratchpad.focused)
+        paintGroup(node, scratchpad.revealed or scratchpad.focused, style)
     end,
 
     scratchpadLabel = function(scratchpad, style, m, _text, _width)
