@@ -26,13 +26,14 @@ end
 -- How a symbol label shows its hint: "corner", "row" or "symbol" (hint in the tooltip only).
 local MARKER = "row"
 
--- Liquid Glass, like the macOS 26 Dock: the bar itself is transparent
--- (transparentBackground in shell.luau), and the workspaces and the bottom
+-- Liquid Glass, like the macOS 26 Dock: the bar itself is only a faint frost
+-- (backgroundOpacity in shell.luau), and the workspaces and the bottom
 -- controls each sit on a dark-tinted glass capsule with a faint light rim and
--- a soft shadow. With no square bar behind them, the rounded shapes no longer
--- clash with square corners.
--- Dark enough (70%) that bright or busy wallpapers stay in the background.
-local GLASS_TINT = "background/0.7"
+-- a soft shadow. The frost is too faint to show the bar's square corners, so
+-- they don't clash with the rounded shapes.
+-- A light tint (40%), like the Dock: the glass blur keeps busy wallpapers
+-- in the background, and the wallpaper's colour still shows through.
+local GLASS_TINT = "background/0.4"
 -- Hints in secondary grey: muted grey was too faint at 10 pt on dark glass.
 local IDLE_SYMBOL, IDLE_HINT = "secondaryForeground", "secondaryForeground"
 
@@ -82,9 +83,9 @@ local SEL_SYMBOL, SEL_HINT = "accentForeground", "accentForeground"
 local function panelProps(items, style)
     items.pad = 0
     glassProps(items, style)
-    -- Darker than the bottom capsule: it is tall and crosses more of the
-    -- wallpaper, so bright streaks behind it showed through at 70%.
-    items.fill = "background/0.85"
+    -- Darker than the bottom capsules (55%): it is tall and crosses more of
+    -- the wallpaper, and holds the most small symbols and hints.
+    items.fill = "background/0.55"
     return items
 end
 
