@@ -25,9 +25,9 @@ return {
             local items = { gap = 4, center = true }
 
             if cameraOn then
-                items[#items + 1] = ui.stack{ key = "camera", w = size, h = math.round(size * 0.8),
-                    radius = look.tileRadius, help = omniwm.l10n("Camera in use"),
-                    look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "green" }) }
+                items[#items + 1] = look.tile(size,
+                    look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "green" }),
+                    { key = "camera", help = omniwm.l10n("Camera in use") })
             end
 
             if micOn then
@@ -37,11 +37,10 @@ return {
                 local help = if not canMute then omniwm.l10n("Microphone in use; it has no mute control")
                     elseif muted then omniwm.l10n("Microphone muted · click to unmute")
                     else omniwm.l10n("Microphone in use · click to mute")
-                items[#items + 1] = ui.stack{ key = "mic", w = size, h = math.round(size * 0.8),
-                    radius = look.tileRadius, hover = if canMute then look.controlHover else nil,
-                    animate = 0.15, pressScale = 0.92, pressAnimate = look.spring, help = help, onClick = if canMute then "microphone mute" else nil,
+                items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
-                        color = if muted then "red" else "orange" }) }
+                        color = if muted then "red" else "orange" }),
+                    { key = "mic", animate = 0.15, help = help, onClick = if canMute then "microphone mute" else nil })
             end
 
             return look.pill(items, ctx)

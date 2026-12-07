@@ -16,9 +16,9 @@ app=${OMNIWM_APP:-/Applications/OmniWM.app}
 tools=$(dirname "$0")
 status=0
 
-for script in $(find "$style" -name '*.zsh'); do
-    zsh -n "$script" || status=1
-done
+# find fails when the check fails for any of them; paths may hold spaces.
+# shellcheck disable=SC2016 # $f and $s belong to the inner sh
+find "$style" -name '*.zsh' -exec sh -c 's=0; for f; do zsh -n "$f" || s=1; done; exit $s' sh {} + || status=1
 
 # Strings: only with OmniWM's own strings to compare against. python3 is
 # probed with xcode-select so a Mac without developer tools gets no prompt.

@@ -30,11 +30,6 @@ return {
         "system-stats",
         -- Batteries panel (Mac and Bluetooth devices), opened from the controls pill.
         "batteries",
-        -- Mullion's helper, one approval: what the macOS menu bar shows, so
-        -- tiles that repeat it show only while it doesn't (its options set
-        -- each to auto, always or never), and the iPhone, iPad, Apple Watch
-        -- (libimobiledevice) and Logitech (OpenLogi) batteries for that panel.
-        "helper",
         -- Hidden menu bar items, while OmniWM's Hidden Bar is on.
         "tray",
         "wifi",
@@ -43,9 +38,13 @@ return {
         "notifications",
         "volume",
         "media",
-        -- AirPods (battery, volume, noise control): a pill above the
-        -- controls pill while AirPods are connected.
-        "airpods",
+        -- Mullion's helper, one approval. It draws the AirPods pill (battery,
+        -- volume, noise control) above the controls pill while AirPods are
+        -- connected, and reads what the macOS menu bar shows, so tiles that
+        -- repeat it show only while it doesn't (its options set each to
+        -- auto, always or never), and the iPhone, iPad, Apple Watch
+        -- (libimobiledevice) and Logitech (OpenLogi) batteries.
+        "helper",
         -- Microphone in use, with mute: a pill while an app records.
         "mic",
         "controls",
@@ -61,7 +60,7 @@ return {
         "clock",
         "scratchpads",
         "mic",
-        "airpods",
+        "helper",
         "omniwm",
         "notifications",
         "power",

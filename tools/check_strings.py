@@ -24,8 +24,12 @@ resources = pathlib.Path(sys.argv[2])
 def strings_file(path):
     if not path.exists():
         return {}
-    out = subprocess.run(["plutil", "-convert", "json", "-o", "-", str(path)],
-                         capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(
+        ["plutil", "-convert", "json", "-o", "-", str(path)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
     return json.loads(out)
 
 
@@ -40,23 +44,42 @@ for folder in resources.glob("*.lproj"):
         translated.update(strings_file(folder / "Shell.strings"))
 
 en_source = (style / "strings" / "en.luau").read_text()
-listed = set(luau_string(k) for k in re.findall(r'^\s*\["((?:[^"\\]|\\.)*)"\]\s*=', en_source, re.M))
-listed.update(re.findall(r"^\s*([A-Za-z_]\w*)\s*=", en_source, re.M))
+listed = {
+    luau_string(k)
+    for k in re.findall(r'^\s*\["((?:[^"\\]|\\.)*)"\]\s*=', en_source, re.MULTILINE)
+}
+listed.update(re.findall(r"^\s*([A-Za-z_]\w*)\s*=", en_source, re.MULTILINE))
 
-used = set()      # keys that must resolve somewhere
+used = set()  # keys that must resolve somewhere
 literals = set()  # every string literal and option name in the style
 for file in style.rglob("*.luau"):
     if file.parent.name == "strings":
         continue
     source = file.read_text()
-    used.update(luau_string(k) for k in re.findall(r'omniwm\.l10n\(\s*"((?:[^"\\]|\\.)*)"', source))
+    used.update(
+        luau_string(k)
+        for k in re.findall(r'omniwm\.l10n\(\s*"((?:[^"\\]|\\.)*)"', source)
+    )
     literals.update(luau_string(k) for k in re.findall(r'"((?:[^"\\]|\\.)*)"', source))
     if file.name.endswith(".manifest.luau") or file.name == "settings.luau":
-        used.update(luau_string(k) for k in re.findall(r'\btitle\s*=\s*"((?:[^"\\]|\\.)*)"', source))
-        options = re.search(r"\boptions\s*=\s*\{(.*)\}", source, re.S)
+        used.update(
+            luau_string(k)
+            for k in re.findall(r'\btitle\s*=\s*"((?:[^"\\]|\\.)*)"', source)
+        )
+        options = re.search(r"\boptions\s*=\s*\{(.*)\}", source, re.DOTALL)
         if options:
-            names = set(re.findall(r"^\s{8}([A-Za-z_]\w*)\s*=\s*\{", options.group(1), re.M))
-            titled = set(re.findall(r"^\s{8}([A-Za-z_]\w*)\s*=\s*\{[^}]*\btitle\s*=", options.group(1), re.M | re.S))
+            names = set(
+                re.findall(
+                    r"^\s{8}([A-Za-z_]\w*)\s*=\s*\{", options.group(1), re.MULTILINE
+                )
+            )
+            titled = set(
+                re.findall(
+                    r"^\s{8}([A-Za-z_]\w*)\s*=\s*\{[^}]*\btitle\s*=",
+                    options.group(1),
+                    re.MULTILINE | re.DOTALL,
+                )
+            )
             literals.update(names)
             used.update(names - titled)
 
@@ -64,7 +87,9 @@ problems = []
 for key in sorted(used - listed - set(english)):
     problems.append(f"strings/en.luau: missing {key!r}")
 for key in sorted(listed & translated):
-    problems.append(f"strings/en.luau: {key!r} is translated by OmniWM; remove it so its translations apply")
+    problems.append(
+        f"strings/en.luau: {key!r} is translated by OmniWM; remove it so its translations apply"
+    )
 for key in sorted(listed - used - literals):
     problems.append(f"strings/en.luau: {key!r} is not used")
 

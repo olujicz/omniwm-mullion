@@ -6,12 +6,15 @@
 -- lib/mullion/menubar.luau), "mullion.idevices" and "mullion.logitech" (read
 -- by lib/mullion/power.luau), since widgets cannot read a component's
 -- provider or options; it gets the options from OmniWM when it starts, and
--- OmniWM restarts it when they change. The bar view draws nothing.
+-- OmniWM restarts it when they change. The bar view is the AirPods pill
+-- (lib/mullion/airpods.luau), the one view that talks to the provider: a
+-- component can only reach its own provider, so the pill lives here and
+-- everything shares one approval.
+
+local airpods = require("../lib/mullion/airpods")
 
 return {
     views = {
-        bar = function(_ctx)
-            return ui.box{ w = 0, h = 0 }
-        end,
+        bar = airpods.pill,
     },
 }

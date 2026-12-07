@@ -15,17 +15,10 @@ local RING = 34 -- device rows
 local HERO = 56 -- the Mac
 local PERCENT = 48 -- room for "100%" and a charging bolt
 
--- One colour per battery, as in the bar: green while charging, red at 10 %
--- and below, orange to 20 %, the accent colour otherwise.
+-- One colour per battery, as in the bar (see power.tint); the accent colour
+-- while neither charging nor low.
 local function tint(level: number, charging: boolean): string
-    if charging then
-        return "success"
-    elseif level <= 10 then
-        return "error"
-    elseif level <= 20 then
-        return "warning"
-    end
-    return "accent"
+    return power.tint(level, charging) or "accent"
 end
 
 -- A ring filled to the level, with the device's symbol inside.

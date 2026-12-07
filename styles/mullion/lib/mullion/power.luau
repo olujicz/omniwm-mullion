@@ -8,10 +8,31 @@
 -- report a level are listed; macOS does not report some (such as Logitech
 -- mice outside Apple's protocol).
 
+local vars = require("./vars")
+
 local power = {}
 
--- Below this level a device shows an alert in the controls pill.
+-- At or below LOW a battery shows orange, and a device adds an alert to the
+-- controls pill; at or below CRITICAL it shows red.
 power.LOW = 20
+power.CRITICAL = 10
+
+-- A helper reading older than this counts as gone (the helper reads devices
+-- every minute; a slow iPhone over Wi-Fi can take a while longer).
+local STALE = 300
+
+-- The colour of a battery, as OmniWM's own battery widget picks it: green
+-- while charging, red at CRITICAL and below, orange to LOW; nil otherwise.
+function power.tint(level: number, charging: boolean?): string?
+    if charging then
+        return "success"
+    elseif level <= power.CRITICAL then
+        return "error"
+    elseif level <= power.LOW then
+        return "warning"
+    end
+    return nil
+end
 
 local SYMBOLS = table.freeze({ keyboard = "keyboard", mouse = "computermouse", gamepad = "gamecontroller",
     headphones = "headphones", phone = "iphone", computer = "laptopcomputer" })
@@ -27,22 +48,28 @@ local SOURCES = {
     end },
 }
 
-local function symbol(device): string
-    local name = string.lower(device.name)
-    if string.find(name, "trackpad", 1, true) then
-        return "rectangle.and.hand.point.up.left"
-    elseif string.find(name, "airpods max", 1, true) then
+-- The AirPods symbol for a Bluetooth device's name, or nil for other devices.
+local function airpodsSymbol(name: string): string?
+    if string.find(name, "airpods max", 1, true) then
         return "airpodsmax"
     elseif string.find(name, "airpods pro", 1, true) then
         return "airpodspro"
     elseif string.find(name, "airpods", 1, true) then
         return "airpods"
     end
-    return SYMBOLS[device.kind] or "dot.radiowaves.left.and.right"
+    return nil
+end
+
+local function symbol(device): string
+    local name = string.lower(device.name)
+    if string.find(name, "trackpad", 1, true) then
+        return "rectangle.and.hand.point.up.left"
+    end
+    return airpodsSymbol(name) or SYMBOLS[device.kind] or "dot.radiowaves.left.and.right"
 end
 
 -- Connected devices with a battery level, lowest first: { name, symbol,
--- level, charging, detail? }. AirPods count by their lower bud and list
+-- level, charging, airpods, detail? }. AirPods count by their lower bud and list
 -- both buds and the case as the detail.
 function power.devices(ctx)
     local result = {}
@@ -67,7 +94,7 @@ function power.devices(ctx)
             end
             if level then
                 result[#result + 1] = { name = device.name, symbol = symbol(device), level = level, detail = detail,
-                    charging = false }
+                    charging = false, airpods = airpodsSymbol(string.lower(device.name)) ~= nil }
             end
         end
     end
@@ -79,8 +106,7 @@ function power.devices(ctx)
         listed[entry.name] = true
     end
     for _, source in SOURCES do
-        local text = ctx.data.vars[source.key]
-        local reading = if text then json.decode(text) else nil
+        local reading = vars.read(ctx, source.key, STALE)
         if type(reading) == "table" and type(reading.devices) == "table" then
             for _, device in reading.devices do
                 if type(device.level) == "number" and type(device.name) == "string" and not listed[device.name] then
@@ -88,7 +114,7 @@ function power.devices(ctx)
                     result[#result + 1] = { name = device.name, level = device.level,
                         symbol = source.symbol(device),
                         detail = if device.charging == true then omniwm.l10n("Charging") else nil,
-                        charging = device.charging == true }
+                        charging = device.charging == true, airpods = false }
                 end
             end
         end

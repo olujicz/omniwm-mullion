@@ -226,14 +226,14 @@ local function displayHasFocus(ctx, workspace): boolean
     return false
 end
 
+-- How much smaller than its slot windowIcon draws the focused window.
+local FOCUSED_SHRINK = 2
+
 -- The active workspace's glass as one shape behind the groups, which glides
 -- (and stretches a little) to the next active workspace instead of fading
 -- out on one group and in on another. cells gives each group's length along
 -- the bar; gap is the space between groups. Calmer than SPRING, as a jump
 -- from the first workspace to the last crosses most of the bar.
--- How much smaller than its slot windowIcon draws the focused window.
-local FOCUSED_SHRINK = 2
-
 local SLIDE = table.freeze({ response = 0.36, bounce = 0.14 })
 
 local function slidingSelection(ctx, cells, pills, style, m)
@@ -304,6 +304,11 @@ local function findBackgroundTabs(ctx)
     end
 end
 
+-- Height of a one-symbol tile in the bottom pills (see widgets/controls).
+local function tileHeight(w: number): number
+    return math.round(w * 0.8)
+end
+
 -- Window mode / prefix / paused chip, shaped like a workspace tile: a faint
 -- green (amber when paused) tile with the symbol. Drawn by the controls pill.
 local function modeChip(style, w: number)
@@ -316,19 +321,84 @@ local function modeChip(style, w: number)
         elseif mode == "prefix" then omniwm.l10n("Prefix: the next key runs an OmniWM command. Escape cancels.")
         elseif mode == "named" then omniwm.l10n("Key mode: its keys run their commands until you press Escape.")
         else omniwm.l10n("Window mode: keys run OmniWM commands until you press Escape.")
-    return ui.stack{ key = "mode", w = w, h = math.round(w * 0.8), radius = RADIUS, fill = tint .. "/0.18",
+    return ui.stack{ key = "mode", w = w, h = tileHeight(w), radius = RADIUS, fill = tint .. "/0.18",
         help = help,
         ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
             weight = "semibold", color = tint } }
 end
 
--- Height of a one-symbol tile in the bottom pills (see widgets/controls).
-local function tileHeight(w: number): number
-    return math.round(w * 0.8)
-end
-
 -- Filled in below; hooks reach the finished look helpers through it.
 local L
+
+-- Content on its own glass capsule in the vertical bar, with `space` points
+-- above and below; it grows in and fades out as it comes and goes.
+local function capsule(column, space: number, style)
+    table.insert(column, 1, ui.box{ w = 1, h = space })
+    column[#column + 1] = ui.box{ w = 1, h = space }
+    return ui.column(presence(glassProps({ ui.column(column) }, style)))
+end
+
+-- A tile in the bottom pills (see widgets/controls): `size` wide, one symbol
+-- tall, with the hover and press motion of a button when it is one.
+local function tile(size: number, child, props)
+    props = props or {}
+    props.w = size
+    props.h = props.h or tileHeight(size)
+    props.radius = RADIUS
+    if props.onClick or props.onRightClick or props.onScroll then
+        props.hover = props.hover or HOVER
+        pressable(props)
+    end
+    props[1] = child
+    return ui.stack(props)
+end
+
+-- Symbol over a small caption, as the alerts, batteries and headphones in
+-- the bottom pills show them. text nil: the symbol alone, larger, centred
+-- in a plain tile (the room the caption took goes to the symbol).
+local CAPTIONLESS = 1.3
+
+local function captionedTile(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
+    if not text then
+        return tile(size, L.barGlyph(ctx, { name = symbol, size = glyph * CAPTIONLESS,
+            color = color or IDLE_SYMBOL }), props)
+    end
+    props = props or {}
+    props.w = size
+    props.gap = 1
+    props.center = true
+    props.radius = RADIUS
+    if props.onClick or props.onRightClick or props.onScroll then
+        props.hover = props.hover or HOVER
+        pressable(props)
+    end
+    props[1] = ui.box{ w = 1, h = 2 }
+    props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
+    props[3] = ui.text{ text = text, size = 9, weight = "bold", color = color or "secondaryForeground" }
+    props[4] = ui.box{ w = 1, h = 2 }
+    return ui.column(props)
+end
+
+-- Hook for an OmniWM bar widget that repeats a menu bar item: on the
+-- vertical bar it draws nothing while the helper's option for `key` hides
+-- it (lib/mullion/menubar), otherwise OmniWM's own button.
+local function hiddenUnless(key: string)
+    return function(ctx, _state)
+        if ctx.data.bar.style.vertical and not menubar.shows(ctx, key) then
+            return ui.box{ w = 0, h = 0 }
+        end
+        return nil
+    end
+end
+
+-- Hook for a widget the controls pill draws on the vertical bar: an empty
+-- slot that only anchors the widget's own panel.
+local function anchor(ctx, _state)
+    if not ctx.data.bar.style.vertical then
+        return nil
+    end
+    return ui.box{ w = 1, h = 1 }
+end
 
 -- Bar button of any OmniWM widget (clock, Wi-Fi, Bluetooth, weather,
 -- notifications, Control Center…) on the vertical bar: one tile on its own
@@ -367,9 +437,7 @@ local function barButton(ctx, props)
         props.h = props.h or tileHeight(w)
         return ui.column(presence(glassProps({ ui.stack(props) }, style)))
     end
-    table.insert(props, 1, ui.box{ w = 1, h = 3 })
-    props[#props + 1] = ui.box{ w = 1, h = 3 }
-    return ui.column(presence(glassProps({ ui.column(props) }, style)))
+    return capsule({ ui.column(props) }, 3, style)
 end
 
 L = require("./skin")(palette.add({
@@ -522,10 +590,10 @@ L = require("./skin")(palette.add({
         -- Same footprint as a workspace group, on its own glass capsule like
         -- the workspaces.
         items.w = pillWidth(ctx)
-        table.insert(items, 1, ui.box{ w = 1, h = 2 })
-        items[#items + 1] = ui.box{ w = 1, h = 2 }
-        return ui.column(presence(glassProps({ ui.column(items) }, ctx.data.bar.style)))
+        return capsule(items, 2, ctx.data.bar.style)
     end,
+    tile = tile,
+    captionedTile = captionedTile,
     pressable = pressable,
     presence = presence,
     spring = SPRING,
@@ -635,43 +703,15 @@ L = require("./skin")(palette.add({
 
     -- Wi-Fi, Bluetooth and Control Center: OmniWM's own buttons on a glass
     -- tile (bar above), shown as the helper's options say (lib/mullion/menubar).
-    wifiBar = function(ctx, _state)
-        if ctx.data.bar.style.vertical and not menubar.shows(ctx, "wifi") then
-            return ui.box{ w = 0, h = 0 }
-        end
-        return nil
-    end,
-
-    bluetoothBar = function(ctx, _state)
-        if ctx.data.bar.style.vertical and not menubar.shows(ctx, "bluetooth") then
-            return ui.box{ w = 0, h = 0 }
-        end
-        return nil
-    end,
-
-    controlCenterBar = function(ctx, _state)
-        if ctx.data.bar.style.vertical and not menubar.shows(ctx, "controlCenter") then
-            return ui.box{ w = 0, h = 0 }
-        end
-        return nil
-    end,
+    wifiBar = hiddenUnless("wifi"),
+    bluetoothBar = hiddenUnless("bluetooth"),
+    controlCenterBar = hiddenUnless("controlCenter"),
 
     -- Media, volume and stats are drawn by the shared controls pill
     -- (widgets/controls) on the vertical bar; these empty slots only
     -- anchor each widget's own panel.
-    mediaBar = function(ctx, _state)
-        if not ctx.data.bar.style.vertical then
-            return nil
-        end
-        return ui.box{ w = 1, h = 1 }
-    end,
-
-    volumeBar = function(ctx, _m)
-        if not ctx.data.bar.style.vertical then
-            return nil
-        end
-        return ui.box{ w = 1, h = 1 }
-    end,
+    mediaBar = anchor,
+    volumeBar = anchor,
 
     systemStatsButton = function(ctx, _glyph)
         if not ctx.data.bar.style.vertical then

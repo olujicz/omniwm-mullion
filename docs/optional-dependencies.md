@@ -9,7 +9,7 @@ Mullion needs nothing besides OmniWM. A few extras light up only when you have t
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
 | Meetings with a call link | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | Click the meeting notification to join (only without Signpost) |
 
-Mullion has two helpers that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**: **Mullion helper**, which reads the iPhone and Logitech batteries and what the menu bar shows (see [Menu bar tiles](../styles/mullion/README.md#menu-bar-tiles)), and **airpods**, for noise control. Without a tool, its part stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within 30 seconds for pods-control, a minute for the others), with no restart.
+Mullion has one helper that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**: **Mullion helper**, which reads the iPhone and Logitech batteries and what the menu bar shows (see [Menu bar tiles](../styles/mullion/README.md#menu-bar-tiles)), and runs AirPods noise control. Without a tool, its part stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within 30 seconds for pods-control, a minute for the others), with no restart.
 
 ## AirPods noise control (pods-control)
 
@@ -17,7 +17,7 @@ Mullion has two helpers that OmniWM asks you to approve once, under **Settings >
 brew install raulgg/tap/pods-control
 ```
 
-Approve the **airpods** helper. The AirPods capsule shows battery and volume without it; with it, it also switches noise control (Noise Cancellation, Adaptive, Transparency, Off). Without pods-control the tooltip says what to install.
+Approve **Mullion helper**, which draws the AirPods capsule; its options can hide the capsule, its battery percentage or its noise control. The AirPods capsule shows battery and volume without it; with it, it also switches noise control (Noise Cancellation, Adaptive, Transparency, Off). Without pods-control the tooltip says what to install.
 
 ## iPhone, iPad and Apple Watch batteries (libimobiledevice)
 

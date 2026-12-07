@@ -2,7 +2,8 @@
 # Tests for the helper provider (styles/mullion/widgets/helper): call links
 # (meetings.jq), the statusBar.showIcon parser (status-icon.awk), the
 # Calendar query against a small database laid out like macOS Calendar's,
-# and when meeting alerts go out. Run: zsh tests/helper.test.zsh
+# when meeting alerts go out, call services, the device readings, background
+# jobs and timeouts. Run: zsh tests/helper.test.zsh
 # Needs /usr/bin/jq and /usr/bin/sqlite3 (macOS 15 and later).
 
 setopt no_unset pipe_fail
@@ -128,7 +129,7 @@ CALENDAR_DB=$DB
 calendar_checked=
 meetings_refresh >/dev/null
 NOTES=$WORK/notes
-meetings_notify() { print -r -- "notify $($JQ -r .title <<<"$1")" >>$NOTES }
+meetings_notify() { print -r -- "notify $1" >>$NOTES }
 signpost_alerts() { return 0 }
 reset_alerts() { alerted=(); alerted_loaded=1; rm -f $ALERTED }
 reset_alerts
@@ -144,6 +145,31 @@ reset_alerts
 : >|$NOTES
 meetings_alert
 check "notify without Signpost" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup,notify Standup"
+
+# Signpost loaded but not answering "not_found" (an old OmniWM): notify.
+CTL=$WORK/omniwmctl-missing
+print -r -- '#!/bin/sh
+echo "error: not_found" >&2
+exit 1' >|$CTL
+chmod +x $CTL
+signpost_alerts() { return 0 }
+reset_alerts
+: >|$NOTES
+meetings_alert
+check "signpost missing: notify" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup,notify Standup"
+
+# Any other failure: the card's meeting gets no notification, and its card
+# is tried again on the next pass.
+print -r -- '#!/bin/sh
+echo "error: timeout" >&2
+exit 1' >|$CTL
+reset_alerts
+: >|$NOTES
+meetings_alert
+check "signpost busy: no notification" "$(sort $NOTES | paste -sd, -)" "notify Standup,notify Standup"
+check "signpost busy: tried again" "${alerted[$(( soon + APPLE_EPOCH )) https://zoom.us/j/4]:-none}" "0"
+CTL=$WORK/omniwmctl
+signpost_alerts() { return 1 }
 
 # Quiet calendars: no alert, but the meeting stays for its Join button.
 quiet='["holidays"]'
@@ -173,6 +199,53 @@ alerted=()
 JQ=/nonexistent meetings_alert
 check "quiet outside the window" "$(wc -l <$NOTES | tr -d ' ')" "0"
 
+# ---- Call services: the same hosts as links.luau (tests/links.test.luau) ----
+
+check "service meet" "$(call_service https://meet.google.com/abc-defg-hij)" "Google Meet"
+check "service zoom" "$(call_service https://zoom.us/j/1)" "Zoom"
+check "service zoom subdomain" "$(call_service 'https://acme.zoom.us/j/1?pwd=x')" "Zoom"
+check "service zoom upper" "$(call_service https://ACME.ZOOM.US/j/1)" "Zoom"
+check "service teams" "$(call_service https://teams.microsoft.com/l/meetup-join/x)" "Microsoft Teams"
+check "service teams live" "$(call_service https://teams.live.com/meet/1)" "Microsoft Teams"
+check "service lookalike prefix" "$(call_service https://evilzoom.us/j/1)" ""
+check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1)" ""
+
+# ---- Device readings ----
+
+# libimobiledevice stand-ins: ideviceinfo answers for two devices, the watch
+# helper lists one watch.
+BIN=$WORK/bin
+mkdir -p $BIN
+print -r -- '#!/bin/sh
+case "$*" in
+    *"-u phone -q com.apple.mobile.battery"*) printf "BatteryCurrentCapacity: 42\nBatteryIsCharging: true\n" ;;
+    *"-u phone -k DeviceName"*) echo "My iPhone" ;;
+    *"-u phone -k DeviceClass"*) echo "iPhone" ;;
+    *"-u gone"*) exit 1 ;;
+esac' >|$BIN/ideviceinfo
+print -r -- '#!/bin/sh
+printf "w1\tMy Watch\t77\t1\nbad\tline\n"' >|$BIN/watch-battery
+chmod +x $BIN/ideviceinfo $BIN/watch-battery
+CACHE=$BIN
+check "device" "$(device phone '')" '{"id":"phone","name":"My iPhone","kind":"iphone","level":42,"charging":true}'
+check "device gone" "$(device gone '')" ""
+check "watches" "$(watches phone '')" '{"id":"w1","name":"My Watch","kind":"watch","level":77,"charging":true}'
+
+# OpenLogi's answer, as its api devices command prints it.
+OPENLOGI=$WORK/openlogi
+print -r -- '#!/bin/sh
+echo "{\"ok\":true,\"data\":{\"devices\":[
+  {\"name\":\"MX Master\",\"kind\":\"mouse\",\"online\":true,\"battery\":{\"percentage\":55,\"status\":\"charging\"}},
+  {\"name\":\"MX Keys\",\"online\":true,\"battery\":{\"level\":\"low\"}},
+  {\"name\":\"Old\",\"online\":false,\"battery\":{\"percentage\":10}},
+  {\"name\":\"Odd\",\"online\":true,\"battery\":{\"level\":\"strange\"}}]}}"' >|$OPENLOGI
+chmod +x $OPENLOGI
+check "logitech" "$(logitech_read)" \
+    '{"error":null,"devices":[{"name":"MX Master","kind":"mouse","level":55,"charging":true},{"name":"MX Keys","kind":"other","level":15,"charging":false}]}'
+print -r -- '#!/bin/sh
+echo "{\"ok\":false}"' >|$OPENLOGI
+check "logitech not running" "$(logitech_read)" '{"error":"not-running","devices":[]}'
+
 # ---- Menu bar reading ----
 
 check "cc flag on" "$(cc_flag $'    "NSStatusItem VisibleCC WiFi" = 1;' WiFi false)" "true"
@@ -189,6 +262,7 @@ collect_jobs >/dev/null
 check "job published" "$(grep -c 'shell set mullion.idevices' $CALLS)" "1"
 collect_jobs >/dev/null
 check "job published once" "$(grep -c 'shell set mullion.idevices' $CALLS)" "1"
+check "job stamped" "$(grep 'shell set mullion.idevices' $CALLS | grep -c '"at":')" "1"
 
 # A stopping provider ends the tool a background reading is waiting on.
 hung_read() { timed $WORK/hung sleep 7 }
@@ -197,6 +271,9 @@ zselect -t 30
 ( stop ) # in a subshell: stop exits
 zselect -t 20
 check "stop ends tools" "$(ps -axo pgid=,command= | awk -v g=$(ps -o pgid= -p $$ | tr -d ' ') '$1 == g && $2 == "sleep" && $3 == "7"' | wc -l | tr -d ' ')" "0"
+: >|$CALLS
+( stop )
+check "stop clears devices" "$(grep -c 'shell set mullion.\(idevices\|logitech\) {"devices":\[\]}' $CALLS)" "2"
 
 # ---- Timeouts ----
 
@@ -208,6 +285,20 @@ check "timeout stops the tool" "$(( SECONDS - started < 2 ))" "1"
 # this process group.
 group=$(ps -o pgid= -p $$ | tr -d ' ')
 check "no stray sleep" "$(ps -axo pgid=,command= | awk -v g=$group '$1 == g && $2 == "sleep" && $3 == "5"' | wc -l | tr -d ' ')" "0"
+
+# A tool that ignores SIGTERM is killed a second later.
+print -r -- '#!/bin/zsh
+trap "" TERM
+exec sleep 6' >|$WORK/stubborn
+chmod +x $WORK/stubborn
+started=$SECONDS
+timed $WORK/out $WORK/stubborn
+check "stubborn tool killed" "$(( SECONDS - started < 3 ))" "1"
+
+# A background reading's tool note is gone once the tool ends, so stop()
+# never signals a pid the system has handed out again.
+JOB_NAME=done timed $WORK/out true
+check "tool note removed" "$(print -r -- $JOBS/done.child(N))" ""
 
 if (( failures )); then
     print -r -- "helper: $failures failed"

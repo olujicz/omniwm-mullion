@@ -7,6 +7,7 @@
 
 local look = require("../look")
 local links = require("./links")
+local vars = require("./vars")
 
 local meetings = {}
 
@@ -16,18 +17,8 @@ local SPRING = table.freeze({ response = 0.3, bounce = 0.3 })
 
 -- The helper's meetings, [{start, finish, title, url}], or nil.
 function meetings.list(ctx)
-    local text = (ctx.data.vars or {})["mullion.meetings"]
-    if type(text) ~= "string" then
-        return nil
-    end
-    local ok, value = pcall(json.decode, text)
-    if not ok or type(value) ~= "table" or type(value.meetings) ~= "table" then
-        return nil
-    end
-    if type(value.at) == "number" and ctx.data.seconds - value.at > STALE then
-        return nil
-    end
-    return value.meetings
+    local value = vars.read(ctx, "mullion.meetings", STALE)
+    return if value and type(value.meetings) == "table" then value.meetings else nil
 end
 
 -- The call link for one of OmniWM's calendar events (see links.luau).

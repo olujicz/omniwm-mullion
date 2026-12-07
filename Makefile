@@ -9,21 +9,31 @@ PREFIX  := make-$(STYLE)-
 STAMP   := $(shell date +%Y-%m-%d-%H%M%S)
 KEEP    := 5
 
-.PHONY: check test install uninstall
+.PHONY: check lint test install uninstall
 
 # Type-checks the style laid over the installed OmniWM default style and
 # checks its strings (see tools/check.sh). After installing, read
 # `omniwmctl query shell-widgets` for load errors.
-check:
+check: lint
 	@sh tools/check.sh $(SRC)
 
-# Unit tests: the helper provider (call links, the statusBar parser, the
-# Calendar query, meeting alerts, background reads, timeouts) and the Luau
-# call-link matching, skipped with a warning without luau (mise install
-# reads the version from mise.toml).
+# The tools' own scripts: shellcheck and ruff, each skipped with a warning
+# when it is not installed.
+lint:
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck tools/*.sh; \
+	else echo "lint: shell skipped (shellcheck not installed)"; fi
+	@if command -v ruff >/dev/null 2>&1; then ruff check -q tools && ruff format -q --check tools; \
+	else echo "lint: Python skipped (ruff not installed)"; fi
+
+# Unit tests: the providers (tests/*.test.zsh: call links, the statusBar
+# parser, the Calendar query, meeting alerts, device readings, AirPods
+# actions, background reads, timeouts) and the Luau libraries
+# (tests/*.test.luau: call links, shell values, batteries, menu bar tiles),
+# those skipped with a warning without luau (mise install reads the version
+# from mise.toml).
 test:
-	@zsh tests/helper.test.zsh
-	@if luau -h >/dev/null 2>&1; then luau tests/links.test.luau; \
+	@for t in tests/*.test.zsh; do zsh $$t || exit 1; done
+	@if luau -h >/dev/null 2>&1; then for t in tests/*.test.luau; do luau $$t || exit 1; done; \
 	else echo "test: Luau tests skipped (luau not installed)"; fi
 
 # Backs up the installed copy, then updates it in place: only changed files

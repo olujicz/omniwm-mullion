@@ -16,6 +16,7 @@ failed() {
         'any(.. | objects | .error? | strings; startswith("No component named"))' >/dev/null 2>&1
 }
 
+# shellcheck disable=SC2016 # $p is a jq variable
 omniwmctl query shell-widgets 2>/dev/null | "$jq" -e --arg p "$profile" \
     '.result.payload.profile == $p' >/dev/null 2>&1 || exit 0
 sleep 2 # let OmniShell pick up the changed files first

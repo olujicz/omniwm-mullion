@@ -20,6 +20,9 @@ jobs:
           unzip -oq "$RUNNER_TEMP/luau-lsp.zip" -d "$RUNNER_TEMP/bin"
           chmod +x "$RUNNER_TEMP/bin/"*
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # shellcheck and ruff for make lint (part of make check).
+      - name: Install shellcheck and ruff
+        run: brew install shellcheck ruff
       # Without OmniWM installed, check.sh checks zsh and Luau syntax only.
       - run: make check
       - run: make test

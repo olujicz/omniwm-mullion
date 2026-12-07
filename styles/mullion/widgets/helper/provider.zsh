@@ -57,7 +57,19 @@
 #   alerted are remembered in $CACHE/alerted for a day, so a restart of the
 #   provider (OmniWM restarts it when an option changes) does not alert again.
 #
-# libimobiledevice and OpenLogi are optional and looked up again now and then
+# AirPods noise control, for the AirPods pill this component draws: not a
+# shell value but the provider's own "mode" state, which only this component
+# reads. pods-control (brew install raulgg/tap/pods-control) is read every
+# AIRPODS_POLL seconds while AirPods are connected, AIRPODS_IDLE_POLL while
+# not, and AIRPODS_MISSING_POLL while it is not installed, in the background
+# like the device readings:
+#   {"device": name, "mode": id, "modes": [id], "error": null | "not-installed" | ...}
+# Actions: airpods-refresh {device?} reads it now, airpods-set {mode, device?}
+# switches the mode. The device name is remembered and passed on, which
+# matters when more than one pair is connected. Turned off (no pods-control
+# runs) when the pill or its noise control is off in the options.
+#
+# libimobiledevice, OpenLogi and pods-control are optional and looked up again now and then
 # while missing, so installing them later works without restarting OmniWM.
 # Protocol: JSON Lines over stdin/stdout, built and parsed with macOS's jq.
 #
@@ -112,6 +124,16 @@ quiet=$($JQ -c '[(objects | .quietCalendars | strings) // "" | split(",")[]
 next_idevices=0
 next_logitech=0
 next_meetings=0
+next_airpods=0
+AIRPODS_POLL=10
+AIRPODS_IDLE_POLL=5
+AIRPODS_MISSING_POLL=30
+AIRPODS_TIMEOUT=5
+AP_OUTPUT=$JOBS/airpods.out
+airpods_device=
+# Noise control runs unless the airpods or noiseControl option is false.
+airpods_enabled=$($JQ -r 'if (objects | (.airpods == false or .noiseControl == false)) then "" else "1" end' \
+    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
 
 # Publish a reading ($1: shell value name) for the widgets, and as the
 # provider's state under its last name part.
@@ -120,24 +142,49 @@ publish() {
     $JQ -cn --arg k ${1#mullion.} --argjson v "$2" '["state", $k, $v]'
 }
 
+# The first executable among the paths given, printed; 1 when none is.
+# Empty paths (an unset ${commands[...]}) are skipped.
+find_bin() {
+    local candidate
+    for candidate in "$@"; do
+        if [[ -n $candidate && -x $candidate ]]; then
+            print -r -- $candidate
+            return 0
+        fi
+    done
+    return 1
+}
+
 # Run a command with its output in a file ($1), stopping it after
-# TOOL_TIMEOUT seconds. Waits by polling instead of a sleeping watchdog, so
-# no stray sleep is left behind when the command ends first.
+# TOOL_TIMEOUT seconds: SIGTERM, then SIGKILL a second later if it ignores
+# that. Waits by polling instead of a sleeping watchdog, so no stray sleep
+# is left behind when the command ends first. Returns the command's status.
+# With JOB_NAME set (a background reading in widgets/helper), the tool's pid
+# is noted in $JOBS/$JOB_NAME.child while it runs, so the provider's stop()
+# can end it too.
 timed() {
-    local out=$1
+    local out=$1 child=
     shift
     "$@" >|$out 2>/dev/null &
-    local pid=$! deadline=$(( SECONDS + TOOL_TIMEOUT ))
-    # In a background reading, note the tool so stop() can end it too.
-    [[ -n ${JOB_NAME:-} ]] && print -r -- $pid >|$JOBS/$JOB_NAME.child
+    local pid=$! deadline=$(( SECONDS + TOOL_TIMEOUT )) signal=TERM
+    if [[ -n ${JOB_NAME:-} ]]; then
+        child=$JOBS/$JOB_NAME.child
+        print -r -- $pid >|$child
+    fi
     while kill -0 $pid 2>/dev/null; do
         if (( SECONDS >= deadline )); then
-            kill $pid 2>/dev/null
-            break
+            kill -$signal $pid 2>/dev/null
+            [[ $signal == KILL ]] && break
+            signal=KILL
+            deadline=$(( SECONDS + 1 ))
         fi
         zselect -t 5
     done
     wait $pid 2>/dev/null
+    local result=$?
+    # Gone, so stop() must not signal a pid the system may hand out again.
+    [[ -n $child ]] && rm -f $child
+    return $result
 }
 
 # ---- Background readings ----
@@ -152,14 +199,20 @@ start_job() {
     job_pid[$name]=$!
 }
 
-# Publish the background readings that are done.
+# Publish the background readings that are done, stamped with the time, so
+# the widgets drop a reading the helper stopped renewing (see power.luau).
 collect_jobs() {
     local name reading
+    if [[ -s $JOBS/airpods.json ]]; then
+        reading=$(<$JOBS/airpods.json)
+        rm -f $JOBS/airpods.json
+        airpods_apply "$reading"
+    fi
     for name in idevices logitech; do
         [[ -s $JOBS/$name.json ]] || continue
-        reading=$(<$JOBS/$name.json)
+        reading=$($JQ -c --argjson at $EPOCHSECONDS 'objects | .at = $at' <$JOBS/$name.json 2>/dev/null)
         rm -f $JOBS/$name.json
-        $JQ -e 'type == "object"' <<<"$reading" >/dev/null 2>&1 && publish mullion.$name "$reading"
+        [[ -n $reading ]] && publish mullion.$name "$reading"
     done
 }
 
@@ -213,15 +266,12 @@ menubar_refresh() {
 # missing, so installing it later works without restarting OmniWM.
 BIN=
 find_tools() {
-    [[ -n $BIN && -x $BIN/ideviceinfo ]] && return
+    [[ -n $BIN && -x $BIN/ideviceinfo && -x $BIN/idevice_id ]] && return
+    local tool
     BIN=
-    local dir
-    for dir in /opt/homebrew/bin /usr/local/bin $HOME/.local/bin ${${commands[ideviceinfo]:-}:h}; do
-        if [[ -x $dir/ideviceinfo && -x $dir/idevice_id ]]; then
-            BIN=$dir
-            return
-        fi
-    done
+    tool=$(find_bin /opt/homebrew/bin/ideviceinfo /usr/local/bin/ideviceinfo $HOME/.local/bin/ideviceinfo \
+        ${commands[ideviceinfo]:-}) || return
+    [[ -x ${tool:h}/idevice_id ]] && BIN=${tool:h}
 }
 
 # Build the watch helper against the libimobiledevice found. It is built
@@ -317,28 +367,21 @@ idevices_read() {
 
 # OpenLogi is optional and looked up again on every read while missing, so
 # installing it later works without restarting OmniWM.
-TOOL=
-find_tool() {
-    [[ -n $TOOL && -x $TOOL ]] && return
-    TOOL=
-    local candidate
-    for candidate in /opt/homebrew/bin/openlogi /usr/local/bin/openlogi \
-        /Applications/OpenLogi.app/Contents/MacOS/openlogi ${commands[openlogi]:-}; do
-        if [[ -x $candidate ]]; then
-            TOOL=$candidate
-            return
-        fi
-    done
+OPENLOGI=
+find_openlogi() {
+    [[ -n $OPENLOGI && -x $OPENLOGI ]] && return
+    OPENLOGI=$(find_bin /opt/homebrew/bin/openlogi /usr/local/bin/openlogi \
+        /Applications/OpenLogi.app/Contents/MacOS/openlogi ${commands[openlogi]:-}) || OPENLOGI=
 }
 
 # The logitech reading (runs in the background, see start_job).
 logitech_read() {
-    find_tool
-    if [[ -z $TOOL ]]; then
+    find_openlogi
+    if [[ -z $OPENLOGI ]]; then
         print -r -- '{"error":"not-installed","devices":[]}'
         return
     fi
-    timed $LG_OUTPUT "$TOOL" api devices
+    timed $LG_OUTPUT "$OPENLOGI" api devices
     # Online devices with a battery. Without a percentage, the coarse level
     # stands in for one.
     local reading
@@ -351,6 +394,102 @@ logitech_read() {
         else {error: "not-running", devices: []} end' <$LG_OUTPUT 2>/dev/null)
     [[ -n $reading ]] || reading='{"error":"not-running","devices":[]}'
     print -r -- $reading
+}
+
+# ---- AirPods noise control (pods-control) ----
+
+PODS=
+find_pods() {
+    [[ -n $PODS && -x $PODS ]] && return
+    PODS=$(find_bin /opt/homebrew/bin/pods-control /usr/local/bin/pods-control \
+        $HOME/.local/bin/pods-control ${commands[pods-control]:-}) || PODS=
+}
+
+# Run pods-control with --json for the remembered pair; always print one
+# JSON object. A run over AIRPODS_TIMEOUT seconds is stopped (see timed), so
+# a hung Bluetooth query cannot stall the reading.
+pods() {
+    find_pods
+    if [[ -z $PODS ]]; then
+        print -r -- '{"result":"error","error":"not-installed"}'
+        return
+    fi
+    local -a target=()
+    [[ -n $airpods_device ]] && target=(--device "$airpods_device")
+    TOOL_TIMEOUT=$AIRPODS_TIMEOUT timed $AP_OUTPUT "$PODS" "${target[@]}" "$@" --json
+    local out=$(<$AP_OUTPUT)
+    if ! $JQ -e 'type == "object"' <<<"$out" >/dev/null 2>&1; then
+        out='{"result":"error","error":"bad-output"}'
+    fi
+    print -r -- "$out"
+}
+
+# The mode reading, from pods-control's listening-mode list.
+airpods_read() {
+    $JQ -c '{device, mode: .listeningMode, modes: (.supportedListeningModes // []),
+        error: (if .result == "ok" then null else (.error // "failed") end)}' <<<"$(pods listening-mode list)"
+}
+
+# Hand a mode reading ($1) to the component, and plan the next one.
+airpods_state='{}'
+airpods_apply() {
+    $JQ -e 'type == "object"' <<<"$1" >/dev/null 2>&1 || return
+    airpods_state=$1
+    $JQ -cn --argjson s "$1" '["state", "mode", $s]'
+    local wait
+    case $($JQ -r '.error // empty' <<<"$1") in
+        '') wait=$AIRPODS_POLL ;;
+        not-installed) wait=$AIRPODS_MISSING_POLL ;;
+        *) wait=$AIRPODS_IDLE_POLL ;;
+    esac
+    next_airpods=$(( SECONDS + wait ))
+}
+
+# An AirPods action ($1: id, $2: name, $3: mode, $4: device). A background
+# reading still running is stopped first, so it cannot hand on an older mode
+# after this one.
+airpods_action() {
+    local id=$1 name=$2 mode=$3
+    [[ -n $4 ]] && airpods_device=$4
+    if [[ -n ${job_pid[airpods]:-} ]]; then
+        kill ${job_pid[airpods]} 2>/dev/null
+        [[ -r $JOBS/airpods.child ]] && kill $(<$JOBS/airpods.child) 2>/dev/null
+        rm -f $JOBS/airpods.json $JOBS/airpods.child
+        unset 'job_pid[airpods]'
+    fi
+    case $name in
+        airpods-refresh)
+            airpods_apply "$(airpods_read)"
+            result "$id" true "$airpods_state"
+            ;;
+        airpods-set)
+            case $mode in
+                off|transparency|adaptive|noise-cancellation) ;;
+                *)
+                    result "$id" false "$(text "Unknown mode: $mode")"
+                    return
+                    ;;
+            esac
+            local data
+            data=$(pods listening-mode set "$mode")
+            airpods_apply "$(airpods_read)"
+            if [[ $($JQ -r '.result' <<<"$data") == ok ]]; then
+                result "$id" true "$airpods_state"
+            else
+                result "$id" false "$(text "$($JQ -r '.error // "Could not change the mode"' <<<"$data")")"
+            fi
+            ;;
+    esac
+}
+
+# result <id> <true|false> <json value>
+result() {
+    $JQ -cn --arg id "$1" --argjson ok "$2" --argjson value "$3" '["result", $id, $ok, $value]'
+}
+
+# A JSON string.
+text() {
+    $JQ -cn --arg text "$1" '$text'
 }
 
 # ---- Meeting links (macOS Calendar) ----
@@ -435,7 +574,8 @@ signpost_alerts() {
 # call until ALERT_AFTER seconds after it starts. alerted is keyed by start
 # and link, so meetings starting at the same time each get one. Signpost's
 # card holds one meeting: the first gets it, the others a notification. jq
-# runs only when a meeting is in that window.
+# runs only when a meeting is in that window, once for all due meetings: four
+# lines each (start, finish, link, title on one line).
 meetings_alert() {
     local start due=
     [[ -n $alerted_loaded ]] || alerted_load
@@ -444,15 +584,21 @@ meetings_alert() {
         (( start - EPOCHSECONDS <= ALERT_BEFORE && EPOCHSECONDS - start <= ALERT_AFTER )) && { due=1; break }
     done
     [[ -n $due ]] || return 0
-    local meeting key card=1 changed=
-    for meeting in ${(f)"$($JQ -c --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
+    local finish url title key card=1 changed=
+    local -a fields
+    fields=("${(@f)$($JQ -r --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
         --argjson after $ALERT_AFTER --argjson quiet "$quiet" \
         '.meetings[] | select(.start - $now <= $before and $now - .start <= $after)
-            | select((.calendar // "" | ascii_downcase) as $c | $quiet | index($c) | not)' \
-        <<<"$meeting_reading" 2>/dev/null)"}; do
-        key=$($JQ -r '"\(.start) \(.url)"' <<<"$meeting") || continue
+            | select((.calendar // "" | ascii_downcase) as $c | $quiet | index($c) | not)
+            | .start, .finish, (.url // ""),
+              (if (.title // "") == "" then "Meeting" else .title end | gsub("[\\r\\n\\t]"; " "))' \
+        <<<"$meeting_reading" 2>/dev/null)}")
+    while (( ${#fields} >= 4 )); do
+        start=$fields[1] finish=$fields[2] url=$fields[3] title=$fields[4]
+        fields=("${(@)fields[5,-1]}")
+        key="$start $url"
         [[ ${alerted[$key]:-} == 1 ]] && { card=0; continue }
-        meeting_alert "$meeting" "$key" $card
+        meeting_alert $start $finish "$url" "$title" $card
         [[ ${alerted[$key]:-} == 1 ]] && changed=1
         card=0
     done
@@ -490,26 +636,25 @@ call_service() {
     esac
 }
 
-# One meeting's alert ($1: meeting, $2: its alerted key, $3: 1 to use
-# Signpost's card). Signpost counts down to the start, opens the call from
-# Join, and drops the alert when it ends.
+# One meeting's alert ($1: start, $2: finish, $3: link, $4: title, $5: 1 to
+# use Signpost's card). Signpost counts down to the start, opens the call
+# from Join, and drops the alert when it ends.
 meeting_alert() {
-    local meeting=$1 key=$2 start finish url
-    start=$($JQ -r '.start' <<<"$meeting")
-    finish=$($JQ -r '.finish' <<<"$meeting")
-    url=$($JQ -r '.url' <<<"$meeting")
+    local start=$1 finish=$2 url=$3 title=$4
     [[ $start == <-> && $finish == <-> ]] || return
+    local key="$start $url"
     alerted[$key]=1
     (( finish > start )) || finish=$(( start + 600 ))
     local detail service
     detail="$(strftime %H:%M $start)–$(strftime %H:%M $finish)"
     service=$(call_service $url)
     [[ -n $service ]] && detail+=" · $service"
-    if (( $3 )) && signpost_alerts; then
+    if (( $5 )) && signpost_alerts; then
         local err
-        err=$("$CTL" shell trigger signpost alert "$($JQ -c --arg detail "$detail" --argjson until $finish \
-            '{title: (if .title == "" then "Meeting" else .title end), detail: $detail, url, button: "Join",
-              symbol: "video.fill", start, until: $until}' <<<"$meeting")" 2>&1 >/dev/null) && return
+        err=$("$CTL" shell trigger signpost alert "$($JQ -cn --arg title "$title" --arg detail "$detail" \
+            --arg url "$url" --argjson start $start --argjson until $finish \
+            '{title: $title, detail: $detail, url: $url, button: "Join", symbol: "video.fill",
+              start: $start, until: $until}')" 2>&1 >/dev/null) && return
         # Signpost not loaded: notify. Any other failure (OmniWM busy, a
         # timeout) may still have shown the card, so try Signpost again on
         # the next pass instead of notifying as well.
@@ -518,21 +663,14 @@ meeting_alert() {
             return
         fi
     fi
-    meetings_notify "$meeting" "$detail"
+    meetings_notify "$title" "$url" "$detail"
 }
 
 # terminal-notifier, looked up on every use so installing it later works
 # without restarting OmniWM.
 find_notifier() {
-    local candidate
-    for candidate in /opt/homebrew/bin/terminal-notifier /usr/local/bin/terminal-notifier \
-        $HOME/.local/bin/terminal-notifier ${commands[terminal-notifier]:-}; do
-        if [[ -x $candidate ]]; then
-            print -r -- $candidate
-            return
-        fi
-    done
-    return 1
+    find_bin /opt/homebrew/bin/terminal-notifier /usr/local/bin/terminal-notifier \
+        $HOME/.local/bin/terminal-notifier ${commands[terminal-notifier]:-}
 }
 
 # terminal-notifier reads its arguments as macOS defaults, which take a value
@@ -546,17 +684,16 @@ notifier_text() {
     fi
 }
 
-# Without Signpost, a macOS notification instead. With terminal-notifier
-# installed, clicking it opens the call; otherwise it only tells.
+# Without Signpost, a macOS notification instead ($1: title, $2: link, $3:
+# detail). With terminal-notifier installed, clicking it opens the call;
+# otherwise it only tells.
 meetings_notify() {
-    local title url notifier
-    title=$($JQ -r 'if .title == "" then "Meeting" else .title end' <<<"$1")
-    url=$($JQ -r '.url' <<<"$1")
+    local title=$1 url=$2 notifier
     if notifier=$(find_notifier); then
-        "$notifier" -title "$(notifier_text "$title")" -message "$(notifier_text "$2")" \
+        "$notifier" -title "$(notifier_text "$title")" -message "$(notifier_text "$3")" \
             -open "$url" -sound default -group "mullion.meeting.$url" >/dev/null 2>&1 &!
     else
-        osascript - "$title" "$2" >/dev/null 2>&1 <<'APPLESCRIPT' &!
+        osascript - "$title" "$3" >/dev/null 2>&1 <<'APPLESCRIPT' &!
 on run argv
     display notification (item 2 of argv) with title (item 1 of argv) sound name "default"
 end run
@@ -564,17 +701,35 @@ APPLESCRIPT
     fi
 }
 
-# An action from the component, ["action", id, name, value]: any asks for
-# every reading now. The device readings arrive when they are done.
+# An action from the component, ["action", id, name, value]: the AirPods
+# actions (see airpods_action); any other asks for every reading now, and the
+# device readings arrive when they are done.
 handle() {
-    local id
-    id=$($JQ -r 'select(type == "array" and .[0] == "action") | .[1] | tostring' <<<"$1" 2>/dev/null) || return
+    local id= name= mode= target=
+    {
+        read -r id
+        read -r name
+        read -r mode
+        read -r target
+    } < <($JQ -r 'select(type == "array" and .[0] == "action") | (.[1] | tostring), (.[2] | tostring),
+        ((.[3] | objects | .mode | strings) // ""), ((.[3] | objects | .device | strings) // "")' <<<"$1" 2>/dev/null)
     [[ -n $id ]] || return
+    case $name in
+        airpods-refresh|airpods-set)
+            if [[ -n $airpods_enabled ]]; then
+                airpods_action "$id" "$name" "$mode" "$target"
+            else
+                result "$id" false "$(text "Noise control is turned off")"
+            fi
+            return
+            ;;
+    esac
     next_idevices=0
     next_logitech=0
     next_meetings=0
+    next_airpods=0
     refresh
-    $JQ -cn --arg id "$id" '["result", $id, true, null]'
+    result "$id" true null
 }
 
 # Every reading that is due.
@@ -589,6 +744,11 @@ refresh() {
         next_logitech=$(( SECONDS + DEVICE_POLL ))
         start_job logitech logitech_read
     fi
+    if [[ -n $airpods_enabled ]] && (( SECONDS >= next_airpods )); then
+        # Until the reading arrives; airpods_apply plans the next one.
+        next_airpods=$(( SECONDS + AIRPODS_POLL ))
+        start_job airpods airpods_read
+    fi
     (( SECONDS >= next_meetings )) && meetings_refresh
     meetings_alert
 }
@@ -602,6 +762,9 @@ stop() {
         kill $(<$child) 2>/dev/null
     done
     "$CTL" shell set mullion.menubar '{"off":true}' >/dev/null 2>&1
+    # Device batteries the helper no longer renews go too.
+    "$CTL" shell set mullion.idevices '{"devices":[]}' >/dev/null 2>&1
+    "$CTL" shell set mullion.logitech '{"devices":[]}' >/dev/null 2>&1
     exit 0
 }
 

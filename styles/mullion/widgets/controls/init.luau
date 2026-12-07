@@ -73,45 +73,13 @@ local function mainLayout(ctx, layout)
     return nil
 end
 
+-- Tiles in this pill come and go with a spring (alerts, batteries).
 local function slot(size: number, child, props)
-    props = props or {}
-    props.w = size
-    props.h = math.round(size * 0.8)
-    props.radius = look.tileRadius
-    props.hover = look.controlHover
-    -- Alerts come and go with a spring; buttons dip when pressed.
-    look.presence(props)
-    if props.onClick then
-        look.pressable(props)
-    end
-    props[1] = child
-    return ui.stack(props)
+    return look.tile(size, child, look.presence(props or {}))
 end
 
--- Symbol over a small caption, used by the alerts and the headphones.
--- text nil: the symbol alone, larger, centred in a plain slot (the room the
--- caption took goes to the symbol).
-local CAPTIONLESS = 1.3
-
 local function captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
-    if not text then
-        return slot(size, look.barGlyph(ctx, { name = symbol, size = glyph * CAPTIONLESS,
-            color = color or look.controlTint }), props)
-    end
-    props.w = size
-    props.gap = 1
-    props.center = true
-    props.radius = look.tileRadius
-    props.hover = look.controlHover
-    look.presence(props)
-    if props.onClick then
-        look.pressable(props)
-    end
-    props[1] = ui.box{ w = 1, h = 2 }
-    props[2] = look.barGlyph(ctx, { name = symbol, size = glyph, color = color or look.controlTint })
-    props[3] = ui.text{ text = text, size = 9, weight = "bold", color = color or "secondaryForeground" }
-    props[4] = ui.box{ w = 1, h = 2 }
-    return ui.column(props)
+    return look.captionedTile(ctx, size, glyph, symbol, text, color, look.presence(props))
 end
 
 local function alertValue(ctx, key: string): number?
@@ -138,22 +106,20 @@ local function nextMeeting(ctx)
     return nil
 end
 
-function render(ctx)
-    local style = ctx.data.bar.style
-    if not style.vertical then
-        return ui.box{ w = 0, h = 0 }
+-- The default sound output, if any.
+local function defaultOutput(ctx)
+    local output = nil
+    for _, device in ctx.data.outputs or {} do
+        if device.default then
+            output = device
+        end
     end
-    local size = look.pillWidth(ctx) -- same inner width as the other panels
-    local glyph = look.controlGlyph * look.scale(ctx)
-    local items = { gap = 4, center = true }
+    return output
+end
 
-    -- Window mode / prefix / paused: a tile at the top of the pill.
-    local chip = look.modeChip(style, size)
-    if chip then
-        items[#items + 1] = chip
-    end
-
-    -- Alerts: only while a value is high; each opens system stats.
+-- Alerts: CPU, temperature and disk while high (with hysteresis), memory
+-- pressure, the next meeting and calendar access.
+local function addAlerts(ctx, items, size: number, glyph: number)
     local display = ctx.data.bar.monitorId
     local shown = shownAlerts[display]
     if not shown then
@@ -204,7 +170,10 @@ function render(ctx)
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
             { key = "calendar-access", onClick = "calendar authorize", help = omniwm.l10n("Allow calendar access for meeting reminders") })
     end
+end
 
+-- Status chips: keyboard layout, Wi-Fi, Keep Awake and Secure Input.
+local function addStatus(ctx, items, size: number, glyph: number)
     -- Keyboard layout, while more than one is enabled: its short name, always
     -- shown; a click switches to the next layout, so the chip stays put.
     local layout = ctx.data.inputSource
@@ -244,73 +213,57 @@ function render(ctx)
 
     -- Secure Input (a password field or an app that holds it): OmniWM's
     -- Option shortcuts are paused until it ends, so say why keys do nothing.
-    if setting(ctx, "secureInput", true) and style.secureInput then
+    if setting(ctx, "secureInput", true) and ctx.data.bar.style.secureInput then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "orange" }),
             { key = "secure-input", help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
     end
+end
 
-    -- Batteries: the Mac's own, on Macs with one, coloured when charging or
-    -- low; on a Mac without one, the lowest connected device instead. Any
-    -- other device at power.LOW or below adds an orange alert, except AirPods
-    -- (their pill shows their battery while they are connected) and the
-    -- headphones the volume button below shows with their battery (the sound
-    -- output, not muted). Each opens the batteries panel.
-    -- The batteryPercent setting (default on) puts the level under each
-    -- battery symbol; off, the symbols stand alone and the tooltips keep it.
-    local showPercent = setting(ctx, "batteryPercent", true)
-    local function caption(text: string): string?
-        return if showPercent then text else nil
-    end
+-- Batteries: the Mac's own, on Macs with one, coloured when charging or
+-- low; on a Mac without one, the lowest connected device instead. Any
+-- other device at power.LOW or below adds an alert, except AirPods
+-- (their pill shows their battery while they are connected) and the
+-- headphones the volume button shows with their battery (the sound
+-- output, not muted). Each opens the batteries panel.
+-- The batteryPercent setting (default on) puts the level under each
+-- battery symbol; off, the symbols stand alone and the tooltips keep it.
+local function addBatteries(ctx, items, size: number, glyph: number, caption, output, muted: boolean)
     local mac = battery.state(ctx)
     local others = power.devices(ctx)
     local shownDevice = nil
     -- The headphones whose battery the volume button shows, by name.
-    local soundOutput
-    for _, device in ctx.data.outputs or {} do
-        if device.default then
-            soundOutput = device
-        end
-    end
-    local headphonesShown = soundOutput and soundOutput.transport == "bluetooth"
-        and not devices.isAirPods(soundOutput) and not audio.state(ctx).muted
-        and devices.battery(ctx, soundOutput) ~= nil and soundOutput.name or nil
+    local headphonesShown = output and output.transport == "bluetooth"
+        and not devices.isAirPods(output) and not muted
+        and devices.battery(ctx, output) ~= nil and output.name or nil
     if mac then
-        local color = if mac.charging then "green"
-            elseif mac.level <= 10 then "red"
-            elseif mac.low then "orange"
-            else nil
-        items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.text .. "%"), color,
+        items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.text .. "%"),
+            power.tint(mac.level, mac.charging),
             { key = "battery", onClick = "shell toggle batteries", help = mac.percent })
     elseif others[1] then
         shownDevice = others[1]
         local level = math.round(shownDevice.level)
         items[#items + 1] = captioned(ctx, size, glyph, shownDevice.symbol, caption(tostring(level) .. "%"),
-            if level <= power.LOW then "orange" else nil,
+            power.tint(level, shownDevice.charging),
             { key = "battery", onClick = "shell toggle batteries", help = shownDevice.name .. " " .. tostring(level) .. "%" })
     end
     for _, device in others do
         if device ~= shownDevice and device.level <= power.LOW and device.name ~= headphonesShown
-            and not string.find(device.symbol, "airpods", 1, true) then
+            and not device.airpods then
             local level = tostring(math.round(device.level)) .. "%"
             -- Keyed by name, so each alert keeps its spring when the order changes.
-            items[#items + 1] = captioned(ctx, size, glyph, device.symbol, caption(level), "orange",
+            items[#items + 1] = captioned(ctx, size, glyph, device.symbol, caption(level),
+                power.tint(device.level, device.charging),
                 { key = "battery-low-" .. device.name, onClick = "shell toggle batteries",
                   help = device.name .. " " .. level })
         end
     end
+end
 
-    -- Volume: scroll changes it, middle click mutes or unmutes, click opens the
-    -- panel. Bluetooth headphones show their own symbol and battery instead;
-    -- AirPods keep the speaker here (volumeWithAirPods) and add their pill above.
-    local volume = audio.state(ctx)
+-- Volume: scroll changes it, middle click mutes or unmutes, click opens the
+-- panel. Bluetooth headphones show their own symbol and battery instead;
+-- AirPods keep the speaker here (volumeWithAirPods) and add their pill above.
+local function addVolume(ctx, items, size: number, glyph: number, caption, output, volume)
     local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") })
-    local output
-    for _, device in ctx.data.outputs or {} do
-        if device.default then
-            output = device
-        end
-    end
-    local battery = devices.battery(ctx, output)
     if devices.isAirPods(output) then
         -- AirPods: their battery and noise control are in the AirPods pill
         -- (widgets/airpods); the volume stays here unless turned off.
@@ -321,12 +274,12 @@ function render(ctx)
         end
     elseif output and output.transport == "bluetooth" and not volume.muted then
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
+        local level = devices.battery(ctx, output)
         volumeProps.help = output.name
-        if battery then
-            local low = battery <= 20
-            volumeProps.help = output.name .. " " .. tostring(math.round(battery)) .. "%"
-            items[#items + 1] = captioned(ctx, size, glyph, symbol, caption(tostring(math.round(battery)) .. "%"),
-                if low then "orange" else nil, volumeProps)
+        if level then
+            local percent = tostring(math.round(level)) .. "%"
+            volumeProps.help = output.name .. " " .. percent
+            items[#items + 1] = captioned(ctx, size, glyph, symbol, caption(percent), power.tint(level), volumeProps)
         else
             items[#items + 1] = slot(size, look.barGlyph(ctx, { name = symbol, size = glyph, color = look.controlTint }),
                 volumeProps)
@@ -335,32 +288,65 @@ function render(ctx)
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = volume.symbol, size = glyph,
             color = if volume.muted then "mutedForeground" else look.controlTint }), volumeProps)
     end
+end
 
+-- Now playing: the artwork, with the play state on its corner.
+local function addMedia(ctx, items, size: number)
     local playing = media.state(ctx)
-    if playing then
-        -- Single fields, so playback-position updates do not redraw the pill.
-        local artwork = ctx.select("media", "artwork")
-        -- Artwork a little smaller than the column, so it weighs about as much
-        -- as an app icon; it recedes while paused.
-        local cover = size - 4
-        local art = if artwork
-            then ui.image{ image = artwork, w = cover, h = cover, radius = 6,
-                opacity = if playing.playing then 1 else 0.6, animate = 0.2 }
-            else ui.stack{ w = cover, h = cover, radius = 6, fill = "foreground/0.06",
-                ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
-        items[#items + 1] = ui.column{ key = "media", w = size, gap = 4, center = true, radius = look.tileRadius,
-            hover = look.controlHover, pressScale = 0.92, pressAnimate = look.spring,
-            onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,
-            ui.box{ w = 1, h = 2 },
-            -- Play state as a small dark disc on the artwork's corner, so the
-            -- pill keeps even space above and below.
-            ui.stack{ w = cover, h = cover, art,
-                ui.stack{ align = "bottomTrailing", dx = 2, dy = 2, w = 13, h = 13, radius = 6.5,
-                    fill = "background/0.85", border = "foreground/0.24", borderWidth = 0.5,
-                    ui.symbol{ name = if playing.playing then "pause.fill" else "play.fill",
-                        size = 6, color = "foreground" } } },
-            ui.box{ w = 1, h = 2 } }
+    if not playing then
+        return
     end
+    -- Single fields, so playback-position updates do not redraw the pill.
+    local artwork = ctx.select("media", "artwork")
+    -- Artwork a little smaller than the column, so it weighs about as much
+    -- as an app icon; it recedes while paused.
+    local cover = size - 4
+    local art = if artwork
+        then ui.image{ image = artwork, w = cover, h = cover, radius = 6,
+            opacity = if playing.playing then 1 else 0.6, animate = 0.2 }
+        else ui.stack{ w = cover, h = cover, radius = 6, fill = "foreground/0.06",
+            ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
+    items[#items + 1] = look.pressable(ui.column{ key = "media", w = size, gap = 4, center = true,
+        radius = look.tileRadius, hover = look.controlHover,
+        onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,
+        ui.box{ w = 1, h = 2 },
+        -- Play state as a small dark disc on the artwork's corner, so the
+        -- pill keeps even space above and below.
+        ui.stack{ w = cover, h = cover, art,
+            ui.stack{ align = "bottomTrailing", dx = 2, dy = 2, w = 13, h = 13, radius = 6.5,
+                fill = "background/0.85", border = "foreground/0.24", borderWidth = 0.5,
+                ui.symbol{ name = if playing.playing then "pause.fill" else "play.fill",
+                    size = 6, color = "foreground" } } },
+        ui.box{ w = 1, h = 2 } })
+end
+
+function render(ctx)
+    local style = ctx.data.bar.style
+    if not style.vertical then
+        return ui.box{ w = 0, h = 0 }
+    end
+    local size = look.pillWidth(ctx) -- same inner width as the other panels
+    local glyph = look.controlGlyph * look.scale(ctx)
+    local items = { gap = 4, center = true }
+
+    -- Window mode / prefix / paused: a tile at the top of the pill.
+    local chip = look.modeChip(style, size)
+    if chip then
+        items[#items + 1] = chip
+    end
+
+    addAlerts(ctx, items, size, glyph)
+    addStatus(ctx, items, size, glyph)
+
+    local showPercent = setting(ctx, "batteryPercent", true)
+    local function caption(text: string): string?
+        return if showPercent then text else nil
+    end
+    local output = defaultOutput(ctx)
+    local volume = audio.state(ctx)
+    addBatteries(ctx, items, size, glyph, caption, output, volume.muted)
+    addVolume(ctx, items, size, glyph, caption, output, volume)
+    addMedia(ctx, items, size)
 
     return look.pill(items, ctx)
 end

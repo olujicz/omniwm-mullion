@@ -13,6 +13,8 @@
 -- a reading older than STALE seconds counts as off too, in case the helper
 -- died without saying so (it republishes once a minute).
 
+local vars = require("./vars")
+
 local menubar = {}
 
 -- Defaults, as in widgets/helper/component.manifest.luau.
@@ -47,18 +49,8 @@ end
 local STALE = 150
 
 local function reading(ctx)
-    local text = (ctx.data.vars or {})["mullion.menubar"]
-    if not text then
-        return nil
-    end
-    local ok, value = pcall(json.decode, text)
-    if not ok or type(value) ~= "table" then
-        return nil
-    end
-    if type(value.at) == "number" and ctx.data.seconds - value.at > STALE then
-        return { off = true }
-    end
-    return value
+    local value, old = vars.read(ctx, "mullion.menubar", STALE)
+    return if old then { off = true } else value
 end
 
 -- Whether the tile for `key` (a helper option name) shows on this bar.

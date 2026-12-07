@@ -1,0 +1,155 @@
+-- Tests for styles/mullion/lib/mullion/vars.luau, power.luau and
+-- menubar.luau. Run: luau tests/power.test.luau
+--
+-- OmniShell's json and omniwm globals are stood in for (the CLI's globals
+-- are read-only, so the functions under test get them as their environment):
+-- json.decode looks the text up in DECODED (anything else is malformed and
+-- throws, as a bad value would), and omniwm.l10n formats the English text.
+
+local vars = require("../styles/mullion/lib/mullion/vars")
+local power = require("../styles/mullion/lib/mullion/power")
+local menubar = require("../styles/mullion/lib/mullion/menubar")
+
+local DECODED = {}
+
+local function value(text: string, decoded)
+    DECODED[text] = decoded
+    return text
+end
+
+local env = setmetatable({
+    json = {
+        decode = function(text)
+            local decoded = DECODED[text]
+            if decoded == nil then
+                error("malformed JSON: " .. text)
+            end
+            return decoded
+        end,
+    },
+    omniwm = {
+        l10n = function(format: string, ...)
+            return string.format((string.gsub(format, "%%@", "%%s")), ...)
+        end,
+    },
+}, { __index = getfenv(1) })
+setfenv(vars.read, env)
+setfenv(power.devices, env)
+
+local failures = 0
+local function check(name: string, got, want)
+    if got ~= want then
+        failures += 1
+        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
+    end
+end
+
+local NOW = 1000000
+
+local function context(values, bluetooth)
+    return { data = { vars = values, seconds = NOW, bluetooth = bluetooth } }
+end
+
+-- ---- vars.read ----
+
+local fresh = value("fresh", { at = NOW - 10, x = 1 })
+local old = value("old", { at = NOW - 1000, x = 1 })
+local list = value("list", "not a table")
+do
+    local got, stale = vars.read(context({ k = fresh }), "k", 60)
+    check("read fresh", got and got.x, 1)
+    check("read fresh not stale", stale, false)
+    got, stale = vars.read(context({ k = old }), "k", 60)
+    check("read old", got, nil)
+    check("read old is stale", stale, true)
+    check("read old without stale", (vars.read(context({ k = old }), "k")), DECODED.old)
+    check("read malformed", (vars.read(context({ k = "{oops" }), "k")), nil)
+    check("read not a table", (vars.read(context({ k = list }), "k")), nil)
+    check("read unset", (vars.read(context({}), "k")), nil)
+    check("read no vars", (vars.read({ data = { seconds = NOW } }, "k")), nil)
+end
+
+-- ---- power.tint ----
+
+check("tint charging", power.tint(5, true), "success")
+check("tint critical", power.tint(10), "error")
+check("tint low", power.tint(20, false), "warning")
+check("tint fine", power.tint(21), nil)
+
+-- ---- power.devices ----
+
+local bluetooth = {
+    devices = {
+        { name = "AirPods Pro", kind = "headphones", connected = true, left = 40, right = 30, case = 80 },
+        { name = "Magic Trackpad", kind = "mouse", connected = true, battery = 55 },
+        { name = "Keyboard", kind = "keyboard", connected = false, battery = 5 },
+        { name = "Speaker", kind = "headphones", connected = true },
+    },
+}
+local phones = value("phones", { at = NOW - 30, devices = {
+    { name = "iPhone", kind = "iphone", level = 90, charging = true },
+    { name = "Watch", kind = "watch", level = 15 },
+    { name = "Magic Trackpad", kind = "iphone", level = 1 }, -- Bluetooth lists it already
+    { name = "No level", kind = "ipad" },
+} })
+local mice = value("mice", { at = NOW - 30, devices = { { name = "MX Master", kind = "mouse", level = 60 } } })
+
+do
+    local devices = power.devices(context({ ["mullion.idevices"] = phones, ["mullion.logitech"] = mice }, bluetooth))
+    local names = {}
+    for _, device in devices do
+        names[#names + 1] = device.name
+    end
+    check("devices lowest first", table.concat(names, ","), "Watch,AirPods Pro,Magic Trackpad,MX Master,iPhone")
+    check("airpods by lower bud", devices[2].level, 30)
+    check("airpods flagged", devices[2].airpods, true)
+    check("airpods symbol", devices[2].symbol, "airpodspro")
+    check("airpods detail", devices[2].detail, "L 40% · R 30% · Case 80%")
+    check("trackpad symbol", devices[3].symbol, "rectangle.and.hand.point.up.left")
+    check("trackpad not airpods", devices[3].airpods, false)
+    check("watch symbol", devices[1].symbol, "applewatch")
+    check("logitech symbol", devices[4].symbol, "computermouse")
+    check("iphone charging", devices[5].charging, true)
+    check("iphone detail", devices[5].detail, "Charging")
+end
+
+do
+    local stale = value("stale phones", { at = NOW - 3600, devices = { { name = "iPhone", kind = "iphone", level = 5 } } })
+    local devices = power.devices(context({ ["mullion.idevices"] = stale, ["mullion.logitech"] = "{oops" }))
+    check("stale and malformed readings dropped", #devices, 0)
+    check("no vars at all", #power.devices({ data = { seconds = NOW } }), 0)
+end
+
+-- ---- menubar.shows ----
+
+local function shows(reading, key: string, hiddenBar): boolean
+    local ctx = context({ ["mullion.menubar"] = reading })
+    ctx.data.hiddenBar = hiddenBar
+    return menubar.shows(ctx, key)
+end
+
+local wifiShown = value("wifi shown", { at = NOW, items = { wifi = true, bluetooth = false }, modes = {} })
+local autohide = value("autohide", { at = NOW, autohide = true, items = { wifi = true }, modes = {} })
+local modes = value("modes", { at = NOW, items = { wifi = true }, modes = { wifi = "always", clock = "never",
+    bluetooth = "bogus" } })
+local off = value("off", { off = true, modes = { clock = "never" } })
+local stale = value("stale menubar", { at = NOW - 1000, items = { wifi = true }, modes = { clock = "never" } })
+
+check("no reading: clock always", shows(nil, "clock"), true)
+check("no reading: auto hides", shows(nil, "wifi"), false)
+check("auto, menu bar shows it", shows(wifiShown, "wifi"), false)
+check("auto, menu bar hides it", shows(wifiShown, "bluetooth"), true)
+check("auto, menu bar autohides", shows(autohide, "wifi"), true)
+check("mode always", shows(modes, "wifi"), true)
+check("mode never", shows(modes, "clock"), false)
+check("unknown mode: default", shows(modes, "bluetooth"), false)
+check("helper off: all show", shows(off, "clock"), true)
+check("stale reading: all show", shows(stale, "clock"), true)
+check("malformed reading: defaults", shows("{oops", "clock"), true)
+check("concealed by Hidden Bar", shows(wifiShown, "wifi", { enabled = true, items = { { name = "Wi-Fi" } } }), true)
+check("Hidden Bar off", shows(wifiShown, "wifi", { enabled = false, items = { { name = "Wi-Fi" } } }), false)
+
+if failures > 0 then
+    error(string.format("%d power test(s) failed", failures))
+end
+print("power: ok")
