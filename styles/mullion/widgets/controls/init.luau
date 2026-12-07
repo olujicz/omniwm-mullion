@@ -5,8 +5,9 @@
 -- (AirPods get their own pill above it, see widgets/airpods). Alerts show
 -- only when they matter (a meeting soon, another keyboard layout, heavy CPU,
 -- memory pressure, hot CPU, no network over Wi-Fi, Keep Awake on; the
--- camera sits with the microphone, see widgets/mic); below them sit volume
--- (headphones with battery when connected) and now playing. Each button
+-- camera sits with the microphone, see widgets/mic); below them sit the
+-- battery (on Macs with one), volume (headphones with battery when connected)
+-- and now playing. Each button
 -- opens the panel of the widget it stands for; those widgets stay in the bar
 -- lanes but draw nothing (see lib/look.luau).
 -- Settings (widgets/controls/settings.luau): mainLayout.
@@ -15,6 +16,7 @@ local look = require("../lib/look")
 local audio = require("../lib/audio")
 local media = require("../lib/media")
 local devices = require("../lib/mullion/devices")
+local battery = require("../lib/battery")
 
 -- Refresh every 2 s so the alerts follow the load.
 interval = 2
@@ -203,6 +205,18 @@ function render(ctx)
     if ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "orange" }),
             { key = "awake", help = omniwm.l10n("Keep Awake is on") })
+    end
+
+    -- Battery, only on a Mac that has one: level under its symbol; click for
+    -- the battery panel. Green while charging, orange from 20 %, red from 10 %.
+    local power = battery.state(ctx)
+    if power then
+        local color = if power.charging then "green"
+            elseif power.level <= 10 then "red"
+            elseif power.low then "orange"
+            else nil
+        items[#items + 1] = captioned(ctx, size, glyph, power.symbol, power.text .. "%", color,
+            { key = "battery", onClick = "shell toggle battery-details", help = power.percent })
     end
 
     -- Volume: scroll changes it, middle click mutes or unmutes, click opens the
