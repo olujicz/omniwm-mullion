@@ -1,0 +1,13 @@
+# Bar size per display
+
+The bar is 40 pt wide, and everything on it scales with that width. That suits Retina displays; on a non-Retina display such as a 1080p monitor, 48 pt reads better. Set the width per display in `~/.config/omniwm/shell/shell.luau`. The `id` must be a UUID, or OmniWM ignores the entry:
+
+```lua
+profiles = { mullion = { monitorBarOverrides = {
+    -- id: uuidgen; monitorName and monitorDisplayUUID: omniwmctl query displays
+    { id = "6C3A0A5B-0FF9-498E-8B84-CD94D52225F7", monitorName = "DELL S2723HC (1)",
+      monitorDisplayUUID = "51875B87-0007-4258-BA55-20D445818FB2", height = 48 },
+} } },
+```
+
+Mullion can't choose this width itself. OmniWM sets the bar's size from the settings before the style draws, and it doesn't tell styles a display's pixel density or Retina scale: the bar context has only the monitor's name and ID, and `system.displays` only its size and refresh rate. Automatic sizing would need OmniWM to pass the display's scale to styles, or to let a style set the bar width per display.

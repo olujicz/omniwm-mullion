@@ -13,7 +13,7 @@ A full-height bar on the left of every display, reserved so windows tile beside 
 ## Controls and commands
 
 - Scroll over the workspace capsule to step through that display's workspaces.
-- Batteries: on a Mac with a battery, the bottom capsule shows its level: green while charging, orange from 20 %, red from 10 %. On a Mac without one, such as a Mac mini, it shows the lowest connected Bluetooth device instead, and nothing when none reports a level. A keyboard, mouse or other device at 20 % or below adds an orange alert. Click any of them for the **Batteries** panel: the Mac, every connected device that reports its battery (AirPods per bud and case), iPhones and iPads with [libimobiledevice](https://libimobiledevice.org), and Logitech mice and keyboards with [OpenLogi](https://github.com/AprilNEA/OpenLogi). Both are optional; see **Optional dependencies** in the repository README. OmniWM needs Bluetooth access to list devices; the panel offers to ask for it. Devices that report their battery neither to macOS nor through these tools aren't listed.
+- The bottom capsule shows the Mac's battery, or on a Mac without one the lowest connected device; low keyboards and mice add an alert. Click it for the **Batteries** panel with the Mac, Bluetooth devices and, with optional tools, iPhones, iPads and Logitech devices. See [Batteries](https://github.com/olujicz/omniwm-mullion/blob/main/docs/batteries.md).
 - Click the volume button for the sound panel with its per-app mixer, and the artwork for now playing; scroll over the volume button to change the volume, middle-click it to mute. Click an alert to open system stats.
 - The **AirPods** capsule appears while AirPods are connected, with battery and volume: scroll for volume, click for the sound panel, middle-click to mute, right-click for noise control. Noise-control modes need [pods-control](https://github.com/raulgg/pods-control) (`brew install raulgg/tap/pods-control`), which is optional: without it the capsule shows the AirPods without their modes. Approve the AirPods helper in **Settings > Network & Permissions > Programs**.
 - The **Microphone and camera** capsule appears while an app records or uses the camera, so a call shows as one group: a green camera, and the mic in orange, or red when muted. Click the mic to mute or unmute the default input, through OmniWM's own microphone control. Inputs without a mute control show the mic without a click action.
@@ -24,19 +24,7 @@ A full-height bar on the left of every display, reserved so windows tile beside 
   ```
 - **Timer** and **World Clock** are island components. Mullion keeps OmniWM's default island, which does not show components; they appear with an island root that mounts them.
 
-### Bar size per display
-
-The bar is 40 pt wide, and everything on it scales with that width. That suits Retina displays; on a non-Retina display such as a 1080p monitor, 48 pt reads better. Set the width per display in `~/.config/omniwm/shell/shell.luau`. The `id` must be a UUID, or OmniWM ignores the entry:
-
-```lua
-profiles = { mullion = { monitorBarOverrides = {
-    -- id: uuidgen; monitorName and monitorDisplayUUID: omniwmctl query displays
-    { id = "6C3A0A5B-0FF9-498E-8B84-CD94D52225F7", monitorName = "DELL S2723HC (1)",
-      monitorDisplayUUID = "51875B87-0007-4258-BA55-20D445818FB2", height = 48 },
-} } },
-```
-
-Mullion can't choose this width itself. OmniWM sets the bar's size from the settings before the style draws, and it doesn't tell styles a display's pixel density or Retina scale: the bar context has only the monitor's name and ID, and `system.displays` only its size and refresh rate. Automatic sizing would need OmniWM to pass the display's scale to styles, or to let a style set the bar width per display.
+- On a non-Retina display the bar can be made wider for that display only; see [Bar size per display](https://github.com/olujicz/omniwm-mullion/blob/main/docs/bar-size.md).
 
 ### Workspace labels
 
@@ -51,9 +39,9 @@ return {
 
 Your copy wins over the style's and survives updates.
 
-## Known issues
+## More
 
-- **Microphone capsule stays on after a call.** After a Google Meet call in Chrome, the capsule can stay orange after the call ends, even once the tab is closed. Nothing is recording then: macOS shows no orange dot, and Core Audio reports no process using an input. Mullion only shows OmniWM's `privacy.microphone`; OmniWM (`PrivacyMonitor`) updates it when Core Audio notifies a change and seems to miss the notice when Chrome ends its audio process while it is still recording. Restarting OmniWM clears it. Seen with OmniWM 0.9.0; not yet reported upstream.
+[Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md) · [Batteries](https://github.com/olujicz/omniwm-mullion/blob/main/docs/batteries.md) · [Bar size per display](https://github.com/olujicz/omniwm-mullion/blob/main/docs/bar-size.md) · [Known issues](https://github.com/olujicz/omniwm-mullion/blob/main/docs/known-issues.md)
 
 ## Credits and licences
 
@@ -65,4 +53,4 @@ Parts come from [OmniWM](https://github.com/OmniNull/OmniWM) (GPL-2.0-only, © O
 - `lib/audio.luau` and `widgets/system-stats/` are OmniWM's Default versions with local changes, marked in their comments.
 - The Timer and World Clock components and `lib/lake/` come from OmniWM's Lake style 2.0.0, with their text made translatable.
 
-Noise control uses [pods-control](https://github.com/raulgg/pods-control), installed separately; Mullion does not include it.
+Optional extras use [pods-control](https://github.com/raulgg/pods-control), [libimobiledevice](https://libimobiledevice.org) and [OpenLogi](https://github.com/AprilNEA/OpenLogi), each installed separately; Mullion includes none of them.
