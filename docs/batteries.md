@@ -9,6 +9,14 @@ The bottom capsule shows one battery:
 
 A keyboard, mouse or other device at 20 % or below adds an orange alert to the capsule. Headphones show their battery on their own button instead.
 
+The percentage sits under each battery symbol. To show the symbols alone, turn off the controls widget's **Show battery percentage**, or set it in `~/.config/omniwm/shell/shell.luau`:
+
+```lua
+profiles = { mullion = { widgets = { controls = { batteryPercent = false } } } },
+```
+
+The colours still warn, and the tooltip and the Batteries panel keep the level.
+
 ## Batteries panel
 
 Click the battery, or a low-battery alert, for the **Batteries** panel. It lists the Mac and every connected device that reports a level, lowest first; AirPods show each bud and the case.
@@ -16,7 +24,7 @@ Click the battery, or a low-battery alert, for the **Batteries** panel. It lists
 | Devices | Source |
 | --- | --- |
 | Bluetooth keyboards, mice, headphones | OmniWM, once it has Bluetooth access (the panel offers to ask) |
-| iPhone, iPad | [libimobiledevice](optional-dependencies.md#iphone-and-ipad-batteries-libimobiledevice), optional |
+| iPhone, iPad, Apple Watch (through its iPhone) | [libimobiledevice](optional-dependencies.md#iphone-and-ipad-batteries-libimobiledevice), optional |
 | Logitech mice and keyboards | [OpenLogi](optional-dependencies.md#logitech-batteries-openlogi), optional |
 
-A device Bluetooth already lists isn't listed twice. Devices that report their battery neither to macOS nor through these tools, such as the Apple Watch, aren't listed.
+A device Bluetooth already lists isn't listed twice. Devices that report their battery neither to macOS nor through these tools, aren't listed.

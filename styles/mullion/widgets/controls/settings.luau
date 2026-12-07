@@ -10,5 +10,10 @@ return {
             default = "",
             maxLength = 200,
         },
+        batteryPercent = {
+            type = "boolean",
+            title = "Show battery percentage",
+            default = true,
+        },
     },
 }

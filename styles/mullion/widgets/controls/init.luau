@@ -10,7 +10,7 @@
 -- and now playing. Each button
 -- opens the panel of the widget it stands for; those widgets stay in the bar
 -- lanes but draw nothing (see lib/look.luau).
--- Settings (widgets/controls/settings.luau): mainLayout.
+-- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent.
 
 local look = require("../lib/look")
 local audio = require("../lib/audio")
@@ -70,7 +70,15 @@ local function slot(size: number, child, props)
 end
 
 -- Symbol over a small caption, used by the alerts and the headphones.
-local function captioned(ctx, size: number, glyph: number, symbol: string, text: string, color: string?, props)
+-- text nil: the symbol alone, larger, centred in a plain slot (the room the
+-- caption took goes to the symbol).
+local CAPTIONLESS = 1.3
+
+local function captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
+    if not text then
+        return slot(size, look.barGlyph(ctx, { name = symbol, size = glyph * CAPTIONLESS,
+            color = color or look.controlTint }), props)
+    end
     props.w = size
     props.gap = 1
     props.center = true
@@ -212,6 +220,12 @@ function render(ctx)
     -- low; on a Mac without one, the lowest connected device instead. Any
     -- other device at power.LOW or below adds an orange alert (headphones
     -- show their battery on their own button). Each opens the batteries panel.
+    -- The batteryPercent setting (default on) puts the level under each
+    -- battery symbol; off, the symbols stand alone and the tooltips keep it.
+    local showPercent = (ctx.data.settings or {}).batteryPercent ~= false
+    local function caption(text: string): string?
+        return if showPercent then text else nil
+    end
     local mac = battery.state(ctx)
     local others = power.devices(ctx)
     local shownDevice = nil
@@ -220,12 +234,12 @@ function render(ctx)
             elseif mac.level <= 10 then "red"
             elseif mac.low then "orange"
             else nil
-        items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, mac.text .. "%", color,
+        items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.text .. "%"), color,
             { key = "battery", onClick = "shell toggle batteries", help = mac.percent })
     elseif others[1] then
         shownDevice = others[1]
         local level = math.round(shownDevice.level)
-        items[#items + 1] = captioned(ctx, size, glyph, shownDevice.symbol, tostring(level) .. "%",
+        items[#items + 1] = captioned(ctx, size, glyph, shownDevice.symbol, caption(tostring(level) .. "%"),
             if level <= power.LOW then "orange" else nil,
             { key = "battery", onClick = "shell toggle batteries", help = shownDevice.name .. " " .. tostring(level) .. "%" })
     end
@@ -233,7 +247,7 @@ function render(ctx)
         if device ~= shownDevice and device.level <= power.LOW and device.symbol ~= "headphones"
             and not string.find(device.symbol, "airpods", 1, true) then
             local level = tostring(math.round(device.level)) .. "%"
-            items[#items + 1] = captioned(ctx, size, glyph, device.symbol, level, "orange",
+            items[#items + 1] = captioned(ctx, size, glyph, device.symbol, caption(level), "orange",
                 { key = "battery-low-" .. tostring(index), onClick = "shell toggle batteries",
                   help = device.name .. " " .. level })
         end
@@ -260,7 +274,7 @@ function render(ctx)
         if battery then
             local low = battery <= 20
             volumeProps.help = output.name .. " " .. tostring(math.round(battery)) .. "%"
-            items[#items + 1] = captioned(ctx, size, glyph, symbol, tostring(math.round(battery)) .. "%",
+            items[#items + 1] = captioned(ctx, size, glyph, symbol, caption(tostring(math.round(battery)) .. "%"),
                 if low then "orange" else nil, volumeProps)
         else
             items[#items + 1] = slot(size, look.barGlyph(ctx, { name = symbol, size = glyph, color = look.controlTint }),

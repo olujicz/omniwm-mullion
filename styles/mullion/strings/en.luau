@@ -50,6 +50,7 @@ return {
     ["Not saved: %@"] = "Not saved: %@",
     ["R %@"] = "R %@",
     ["Retry"] = "Retry",
+    ["Show battery percentage"] = "Show battery percentage",
     ["This Mac"] = "This Mac",
     ["Timer"] = "Timer",
     ["Timer complete"] = "Timer complete",
