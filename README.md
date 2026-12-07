@@ -16,6 +16,16 @@ brew install raulgg/tap/pods-control
 
 Then approve the **airpods** helper in OmniWM **Settings > Network & Permissions > Programs**. Without AirPods, or without pods-control, nothing else changes: the capsule hides its modes, and its tooltip says what to install. Mullion picks pods-control up within 30 seconds of installing it, with no restart.
 
+### Optional: iPhone and iPad batteries
+
+The Batteries panel lists the Mac and its Bluetooth devices on its own. To add iPhones and iPads, install [libimobiledevice](https://libimobiledevice.org):
+
+```sh
+brew install libimobiledevice
+```
+
+Connect the iPhone by USB once and tap **Trust**. To read it without the cable, also turn on **Show this iPhone when on Wi-Fi** for it in Finder. Then approve the **idevices** helper in OmniWM **Settings > Network & Permissions > Programs**. Without libimobiledevice nothing else changes, and Mullion picks it up within a minute of installing it. The Apple Watch isn't listed: libimobiledevice has no tool for it.
+
 ## Develop
 
 The style lives in `styles/mullion/`; only that folder is installed.

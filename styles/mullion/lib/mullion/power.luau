@@ -1,9 +1,11 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Batteries of connected Bluetooth devices, shared by the controls pill and
--- the batteries panel. Only devices that report a level are listed; macOS
--- does not report some (such as Logitech mice outside Apple's protocol).
+-- Batteries of connected devices, shared by the controls pill and the
+-- batteries panel: Bluetooth devices from OmniWM, and iPhones and iPads from
+-- the idevices component (libimobiledevice, optional). Only devices that
+-- report a level are listed; macOS does not report some (such as Logitech
+-- mice outside Apple's protocol).
 
 local power = {}
 
@@ -53,6 +55,18 @@ function power.devices(ctx)
             end
             if level then
                 result[#result + 1] = { name = device.name, symbol = symbol(device), level = level, detail = detail }
+            end
+        end
+    end
+    -- iPhones and iPads, handed on by widgets/idevices as a shell value.
+    local text = ctx.data.vars["mullion.idevices"]
+    local reading = if text then json.decode(text) else nil
+    if type(reading) == "table" and type(reading.devices) == "table" then
+        for _, device in reading.devices do
+            if type(device.level) == "number" and type(device.name) == "string" then
+                result[#result + 1] = { name = device.name, level = device.level,
+                    symbol = if device.kind == "ipad" then "ipad" else "iphone",
+                    detail = if device.charging == true then omniwm.l10n("Charging") else nil }
             end
         end
     end

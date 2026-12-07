@@ -60,4 +60,5 @@ return {
     ["Wi-Fi is off"] = "Wi-Fi is off",
     ["Wi-Fi not connected"] = "Wi-Fi not connected",
     ["now"] = "now",
+    ["iPhone and iPad batteries"] = "iPhone and iPad batteries",
 }

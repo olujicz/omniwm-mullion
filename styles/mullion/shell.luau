@@ -20,6 +20,8 @@ return {
         "system-stats",
         -- Batteries panel (Mac and Bluetooth devices), opened from the controls pill.
         "batteries",
+        -- iPhone and iPad batteries for that panel (libimobiledevice, optional).
+        "idevices",
         "volume",
         "media",
         -- AirPods (battery, volume, noise control): a pill above the
