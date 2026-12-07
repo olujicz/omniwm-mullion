@@ -56,7 +56,8 @@ cp -R "$style/." "$tree/"
 [ -e "$tree/widgets/lib" ] || ln -s ../lib "$tree/widgets/lib"
 
 output=$(cd "$tree" && printf '%s\n' "$files" \
-    | xargs luau-lsp analyze --platform=standard --definitions=@omniwm="$shell/omniwm.d.luau" 2>&1)
+    | xargs luau-lsp analyze --platform=standard --flag:LuauSolverV2=true \
+        --definitions=@omniwm="$shell/omniwm.d.luau" 2>&1)
 
 # luau-lsp exits non-zero for any diagnostic, including ones in OmniWM's own
 # default files, so its status cannot tell a crash from a finding. Instead
@@ -74,10 +75,12 @@ if [ -n "$unexpected" ]; then
 fi
 
 # Report only the style's own files, and not the widget entry points
-# (render, popout) that OmniShell calls but nothing in the file does.
+# (render, popout) that OmniShell calls but nothing in the file does, nor
+# writes to the widget globals omniwm.d.luau declares (interval, spanIslands).
 report=$(printf '%s\n' "$output" \
     | grep -E "^($(printf '%s\n' "$files" | sed 's/[.]/[.]/g' | paste -sd '|' -))\(" \
-    | grep -vE "FunctionUnused: Function '(render|popout)' is never used")
+    | grep -vE "FunctionUnused: Function '(render|popout)' is never used" \
+    | grep -vE "BuiltinGlobalWrite: Built-in global '(interval|spanIslands)' is overwritten")
 if [ -n "$report" ]; then
     printf '%s\n' "$report"
     exit 1
