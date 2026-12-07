@@ -13,7 +13,7 @@
 -- lanes but draw nothing (see lib/look.luau).
 -- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent,
 -- cpuAlert, temperatureAlert, diskAlert, memoryAlert, meetingMinutes, wifiAlert,
--- keepAwake, secureInput.
+-- volumeWithAirPods, keepAwake, secureInput.
 
 local look = require("../lib/look")
 local audio = require("../lib/audio")
@@ -288,7 +288,7 @@ function render(ctx)
 
     -- Volume: scroll changes it, middle click mutes or unmutes, click opens the
     -- panel. Bluetooth headphones show their own symbol and battery instead;
-    -- AirPods move to the AirPods pill above.
+    -- AirPods keep the speaker here (volumeWithAirPods) and add their pill above.
     local volume = audio.state(ctx)
     local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") })
     local output
@@ -299,8 +299,13 @@ function render(ctx)
     end
     local battery = devices.battery(ctx, output)
     if devices.isAirPods(output) then
-        -- AirPods: drawn by the AirPods pill (widgets/airpods) together
-        -- with their noise control.
+        -- AirPods: their battery and noise control are in the AirPods pill
+        -- (widgets/airpods); the volume stays here unless turned off.
+        if setting(ctx, "volumeWithAirPods", true) then
+            -- A speaker with the level in its waves, not a second AirPods glyph.
+            items[#items + 1] = slot(size, look.barGlyph(ctx, { name = audio.symbol(volume.volume, volume.muted), size = glyph,
+                color = if volume.muted then "mutedForeground" else look.controlTint }), volumeProps)
+        end
     elseif output and output.transport == "bluetooth" and not volume.muted then
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
         volumeProps.help = output.name

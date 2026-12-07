@@ -8,7 +8,7 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A full-height bar on the left of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass and the focused app sits on a lighter plate. Empty workspaces recede. Windows that share a column are outlined together, and in a tabbed column the tabs behind the active one are dimmed until you hover them. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts. The command palette is plain Liquid Glass with round corners, and the selected row is in your accent colour like Spotlight. Buttons dip when pressed and alerts and pills grow in and out with a spring. Colours follow the macOS appearance and your accent colour.
+A full-height bar on the left (or right) of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow; the active workspace is accent-tinted glass that glides to the next one when you switch, and the focused app sits on a lighter plate. Empty workspaces recede. Windows that share a column are outlined together, and in a tabbed column the tabs behind the active one are dimmed until you hover them. At the bottom, one capsule holds volume, now playing and alerts that show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts. The command palette is plain Liquid Glass with round corners, and the selected row is in your accent colour like Spotlight. Buttons dip when pressed, alerts and pills grow in and out with a spring, and panels open with their sections fading in one after another. Colours follow the macOS appearance and your accent colour.
 
 Around them, each on its own small glass tile: a clock at the very end, and tiles for what the macOS menu bar shows (OmniWM, hidden items, Wi-Fi, Bluetooth, Control Center, notifications, power) that appear when the menu bar doesn't show them.
 
@@ -60,7 +60,7 @@ Approve **Mullion helper** once under **Settings > Network & Permissions > Progr
 
 ### Workspace labels
 
-Workspaces named with a number show that number; others keep their default label. To give them SF Symbols, copy `lib/mullion/workspaces.luau` to `~/.config/omniwm/shell/lib/mullion/workspaces.luau` and fill it in:
+Workspaces show their name as text: a number or a short name in full, a longer name smaller and cut to fit (hover for all of it). A text colour set in Settings > Bar applies to idle labels. To give them SF Symbols, copy `lib/mullion/workspaces.luau` to `~/.config/omniwm/shell/lib/mullion/workspaces.luau` and fill it in:
 
 ```lua
 return {
@@ -70,6 +70,14 @@ return {
 ```
 
 Your copy wins over the style's and survives updates.
+
+### Bar on the right
+
+The bar sits on the left. For the right edge, set the position in your profile in `~/.config/omniwm/shell/shell.luau`; panels then open to the left of the bar:
+
+```lua
+profiles = { mullion = { workspaceBar = { position = "right" } } },
+```
 
 ## More
 

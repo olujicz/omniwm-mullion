@@ -13,8 +13,8 @@ local menubar = require("./mullion/menubar")
 -- The command palette in the same glass (lib/mullion/palette.luau).
 local palette = require("./mullion/palette")
 
--- The label for a workspace: its configured symbol, or its number when the
--- name is one. nil keeps the default label.
+-- The label for a workspace: its configured symbol, or else its name as text
+-- (a number, or a name). nil keeps the default label.
 local function workspaceLabel(name: string)
     local info = WORKSPACES[name]
     -- An entry needs a symbol (or text); anything else keeps the default label.
@@ -23,6 +23,11 @@ local function workspaceLabel(name: string)
     end
     if string.match(name, "^%d+$") then
         return { text = name }
+    end
+    -- Any other name as text: short ones in full at the label size, longer
+    -- ones smaller and cut to the group's width (the tooltip has it all).
+    if name ~= "" then
+        return { text = name, long = utf8.len(name) ~= nil and utf8.len(name) > 3 }
     end
     return nil
 end
@@ -144,6 +149,11 @@ local function paintGroup(node, active, style)
     pressable(node, 0.96)
 end
 
+-- Pop-up panel motion: open and close times in seconds, and the stagger of
+-- its first sections, as fractions of the open time.
+local PANEL_OPEN, PANEL_CLOSE = 0.3, 0.16
+local PANEL_STEP, PANEL_STAGGERED = 0.07, 6
+
 -- Trackpad points per workspace step; a mouse wheel notch is one step.
 local SCROLL_POINTS = 30
 
@@ -186,6 +196,60 @@ end
 -- workspaces that no longer exist. A plain module table, so writing it while
 -- drawing never asks OmniShell to draw again.
 local unfocusedDisplay = {}
+
+-- The active workspace's glass as one shape behind the groups, which glides
+-- (and stretches a little) to the next active workspace instead of fading
+-- out on one group and in on another. cells gives each group's length along
+-- the bar; gap is the space between groups. Calmer than SPRING, as a jump
+-- from the first workspace to the last crosses most of the bar.
+-- How much smaller than its slot windowIcon draws the focused window.
+local FOCUSED_SHRINK = 2
+
+local SLIDE = table.freeze({ response = 0.36, bounce = 0.14 })
+
+local function slidingSelection(cells, pills, style, m)
+    local offset, active, activeIndex, measured = 0, nil, nil, true
+    for index, cell in cells do
+        local length = cell.length
+        if length then
+            -- windowIcon draws a focused window 2 pt shorter than the slot
+            -- OmniWM counted for it.
+            for _, item in cell.workspace.windows do
+                if item.focused and not m.compact then
+                    length -= FOCUSED_SHRINK
+                end
+            end
+        end
+        if cell.workspace.focused then
+            active = { start = offset, length = length, id = cell.workspace.id }
+            activeIndex = index
+        end
+        if length == nil then
+            measured = false
+        else
+            offset += length + pills.gap
+        end
+    end
+    if not measured then
+        active = nil
+    end
+    if not active then
+        -- No lengths (or no active workspace here): the group carries the
+        -- glass itself, without the slide.
+        local pill = activeIndex and pills[activeIndex]
+        if pill then
+            paintGroup(pill, true, style)
+        end
+        return nil
+    end
+    -- The active workspace of a display without keyboard focus: a plain
+    -- frost, so only one display shows the accent.
+    local away = unfocusedDisplay[active.id] == true
+    return ui.box{ key = "selection", align = "top", dy = active.start, w = inner(m), h = active.length,
+        radius = RADIUS, material = "glass", fill = if away then "foreground/0.14" else SELECTED,
+        border = if away then nil else "foreground/0.28", borderWidth = if away then nil else hairline(style),
+        animate = SLIDE, trail = true }
+end
 
 -- Background tabs: windows of a tabbed column other than its active tab, by
 -- window ID. A column is tabbed when one of its windows is the active tab.
@@ -316,28 +380,53 @@ L = require("./skin")(palette.add({
     -- Corner radius for tiles and buttons inside the capsules (concentric).
     tileRadius = RADIUS,
     modeChip = modeChip,
-    -- Pop-up panels on the same dark glass as the bar capsules (rim, shadow),
-    -- so they read as part of the bar; sections sit on faint tiles.
+    -- Pop-up panels like macOS menu bar panels: lighter, clearer glass with a
+    -- faint rim and soft shadow. Sections are flat, split by hairlines, not
+    -- set on tiles.
     panel = function(ctx, props)
         props.pad = props.pad or 14
-        props.gap = props.gap or 12
+        props.gap = props.gap or 10
         props.center = false
-        props.radius = 16 -- same curve as the windows; inner tiles (12) stay concentric
+        props.radius = 16 -- same curve as the windows
         props.material = "glass"
-        props.fill = "background/0.85"
-        props.border = "foreground/0.24"
+        props.fill = "background/0.45"
+        props.border = "foreground/0.16"
         props.borderWidth = hairline(ctx.data.bar and ctx.data.bar.style)
-        props.shadow = "#00000066"
+        props.shadow = "#00000059"
         props.shadowRadius = 16
+        -- Opens a little slower than it closes, and its sections come in one
+        -- after another, drifting out from the bar.
+        props.open = props.open or PANEL_OPEN
+        props.close = props.close or PANEL_CLOSE
+        local style = ctx.data.bar and ctx.data.bar.style
+        local drift = if style and style.position == "right" then 8 else -8
+        for index, child in ipairs(props) do
+            if index > PANEL_STAGGERED then
+                break
+            end
+            if type(child) == "table" and child.enter == nil then
+                local start = (index - 1) * PANEL_STEP
+                child.enter = { opacity = 0, dx = drift, from = start, to = math.min(1, 0.55 + start),
+                    curve = "fastSpatial" }
+            end
+        end
         return ui.column(props)
     end,
+    -- A section: flat and flush with the panel's title, under a hairline.
+    -- One that is clickable as a whole keeps a little padding so its hover
+    -- highlight has room.
     group = function(props)
-        props.pad = props.pad or 12
+        local clickable = props.onClick ~= nil or props.hover ~= nil
+        props.pad = props.pad or (if clickable then 6 else 0)
         props.gap = props.gap or 8
-        props.radius = 12
-        props.fill = props.fill or "foreground/0.05"
+        props.radius = 10
         props.center = false
-        return ui.column(props)
+        local body = ui.column(props)
+        if not props.w then
+            return body
+        end
+        return ui.column{ w = props.w, gap = 10, center = false,
+            ui.box{ w = props.w, h = 1, fill = "foreground/0.16" }, body }
     end,
     -- Bar scale is 1.375 at the default 44 pt (44 / 32): slot 22.4 -> 30.8 pt,
     -- within the 32 pt inner width of the panels (see inner()), so icons and
@@ -388,7 +477,7 @@ L = require("./skin")(palette.add({
         return barButton(ctx, props)
     end,
 
-    workspaceGroup = function(_ctx, pills, _cells, style, m)
+    workspaceGroup = function(_ctx, pills, cells, style, m)
         if not m.vertical then
             return nil
         end
@@ -396,7 +485,13 @@ L = require("./skin")(palette.add({
         -- Scroll over the panel to step through this display's workspaces:
         -- up for the previous one, down for the next.
         pills.onScroll = scrollWorkspaces
-        return panel(pills, style)
+        local selection = slidingSelection(cells, pills, style, m)
+        if not selection then
+            return panel(pills, style)
+        end
+        local column = { onScroll = scrollWorkspaces,
+            ui.stack{ align = "top", selection, ui.column(pills) } }
+        return panel(column, style)
     end,
 
     pillWidth = pillWidth,
@@ -431,9 +526,11 @@ L = require("./skin")(palette.add({
         -- Empty workspaces get a compact row so they take less room.
         local compact = not occupied and not workspace.focused
         local size = math.round(m.icon * (if compact then 0.5 else 0.7))
-        local color = if workspace.focused then SEL_SYMBOL else IDLE_SYMBOL
+        -- A text colour chosen in Settings > Bar replaces the idle grey.
+        local idle = if style.textColor ~= nil then "foreground" else IDLE_SYMBOL
+        local color = if workspace.focused then SEL_SYMBOL else idle
         local hint = if workspace.focused and not soft then SEL_HINT
-            elseif soft then "secondaryForeground" else IDLE_HINT
+            elseif soft then "secondaryForeground" elseif style.textColor ~= nil then "foreground" else IDLE_HINT
         local weight = if workspace.focused then "semibold" else "medium"
         local h = if compact then math.round(m.icon * 0.55) else math.round(m.icon * 0.8)
         local help = omniwm.l10n("Focus workspace %@", workspace.name)
@@ -442,8 +539,11 @@ L = require("./skin")(palette.add({
         end
         local frame = { w = inner(m), h = h, target = "workspace " .. workspace.id, help = help }
         if info.text then
-            -- A numbered workspace: its number, sized like a symbol.
-            frame[1] = ui.text{ text = info.text, size = size, weight = weight, color = color }
+            -- A number or a short name, sized like a symbol; a longer name
+            -- smaller, cut to fit.
+            frame[1] = ui.text{ text = info.text, weight = weight, color = color,
+                size = if info.long then math.max(9, math.round(size * 0.6)) else size,
+                maxWidth = inner(m) - 4 }
         elseif MARKER == "row" and info.hint then
             -- Symbol and hint side by side, centred together.
             frame[1] = ui.row{ gap = 2, center = true,
@@ -475,14 +575,9 @@ L = require("./skin")(palette.add({
         if style.vertical then
             pill.w = inner(m)
         end
-        paintGroup(pill, workspace.focused, style)
-        if style.vertical and workspace.focused and unfocusedDisplay[workspace.id] then
-            pill.fill = "foreground/0.14"
-            pill.border = nil
-        end
-        if style.vertical and not workspace.focused then
-            pill.fill = nil -- idle groups bare: a grey fill made them look disabled
-        end
+        -- On the vertical bar the active workspace's glass is the sliding
+        -- selection behind the groups (slidingSelection), not the group's own.
+        paintGroup(pill, workspace.focused and not style.vertical, style)
         pill.gap = 4
         -- Empty workspaces stay in place but recede.
         pill.opacity = if occupied or workspace.focused then 1 else 0.45
@@ -621,8 +716,8 @@ L = require("./skin")(palette.add({
         icon.pressAnimate = SPRING
         icon.radius = 8
         if style.vertical and item.focused then
-            icon.w = m.slot - 2
-            icon.h = m.slot - 2
+            icon.w = m.slot - FOCUSED_SHRINK
+            icon.h = m.slot - FOCUSED_SHRINK
             icon.fill = FOCUSED
         end
         -- A tab behind the active one recedes, so a tabbed column reads apart

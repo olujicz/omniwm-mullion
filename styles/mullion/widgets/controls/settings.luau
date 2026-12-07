@@ -57,6 +57,11 @@ return {
             title = "Alert when Wi-Fi is off or not connected",
             default = true,
         },
+        volumeWithAirPods = {
+            type = "boolean",
+            title = "Show volume while AirPods are connected",
+            default = true,
+        },
         keepAwake = {
             type = "boolean",
             title = "Show when Keep Awake is on",

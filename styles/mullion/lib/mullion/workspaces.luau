@@ -10,8 +10,8 @@
 --     ["💬"] = { symbol = "bubble.left.and.bubble.right.fill", hint = "1", shortcut = "Hyper+1" },
 --     Web = { symbol = "globe", hint = "2" },
 --
--- Workspaces named with a number show that number. Any other workspace keeps
--- the default label.
+-- Workspaces named with a number show that number; any other name shows as
+-- text, smaller and cut to fit when it is longer than three characters.
 --
 -- To use your own labels, copy this file to
 -- ~/.config/omniwm/shell/lib/mullion/workspaces.luau and edit the copy: files
