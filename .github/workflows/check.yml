@@ -10,12 +10,17 @@ jobs:
     # macOS 15 and later ship /usr/bin/jq, which the providers use.
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install luau and luau-lsp
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
           curl -fsSL -o "$RUNNER_TEMP/luau.zip" https://github.com/luau-lang/luau/releases/download/0.748/luau-macos.zip
           curl -fsSL -o "$RUNNER_TEMP/luau-lsp.zip" https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-macos.zip
+          # Checksums of these exact releases, so a changed download fails the job.
+          shasum -a 256 -c - <<EOF
+          1f9f958573901cf24c2149124ace9322d5ec590e041f12833176a940888c399f  $RUNNER_TEMP/luau.zip
+          7d3936e8dec6dc77547abd061d2e950da392562a5f94858b880f23dba50d84cd  $RUNNER_TEMP/luau-lsp.zip
+          EOF
           unzip -oq "$RUNNER_TEMP/luau.zip" -d "$RUNNER_TEMP/bin"
           unzip -oq "$RUNNER_TEMP/luau-lsp.zip" -d "$RUNNER_TEMP/bin"
           chmod +x "$RUNNER_TEMP/bin/"*
