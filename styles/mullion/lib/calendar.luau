@@ -6,6 +6,9 @@
 -- * the next timed event within 12 hours sits on an accent card at the top;
 -- * the agenda is grouped under day headers ("Today (Mon, 7 Dec)"), each
 --   event shows its start and end, and today's finished events stay greyed;
+-- * the agenda covers today and tomorrow, up to the "Upcoming events shown"
+--   option; with nothing left in those two days it shows the next few
+--   events of the week instead, so it is never empty while some are coming;
 -- * an event's countdown ("In 15 min") follows its times under the title,
 --   where a long title can't cut it off;
 -- * the next meeting names its Google Meet, Zoom or Teams call (links read
@@ -19,6 +22,9 @@ local meetings = require("./mullion/meetings")
 local calendar = {}
 local SOON = 12 * 3600
 local AGENDA = 6
+-- Events from later in the week the agenda shows when today and tomorrow
+-- have none left.
+local FALLBACK = 3
 local PRECISE_POINTS_PER_STEP = 12
 local PREVIOUS = "calendar month previous"
 local NEXT = "calendar month next"
@@ -127,7 +133,7 @@ function calendar.model(ctx, compact: boolean?)
         noon.hour, noon.min, noon.sec = 12, 0, 0
         local tomorrow = dayKey(ctx, os.time(noon) + 86400)
         m.agenda = {}
-        local past, later, upcoming = {}, {}, 0
+        local past, later, beyond, upcoming = {}, {}, {}, 0
         for _, event in data.events do
             local key = dayKey(ctx, event.start)
             local over = event["end"] <= now
@@ -148,6 +154,11 @@ function calendar.model(ctx, compact: boolean?)
                     if #past > PAST then
                         table.remove(past, 1)
                     end
+                elseif key > tomorrow then
+                    -- Day keys sort as text (yyyyMMdd); events come in order.
+                    if #beyond < FALLBACK then
+                        beyond[#beyond + 1] = entry
+                    end
                 elseif upcoming < limit then
                     upcoming += 1
                     later[#later + 1] = entry
@@ -161,7 +172,7 @@ function calendar.model(ctx, compact: boolean?)
         for _, done in past do
             m.agenda[#m.agenda + 1] = done
         end
-        for _, entry in later do
+        for _, entry in if #later > 0 then later else beyond do
             m.agenda[#m.agenda + 1] = entry
         end
     elseif data.access == "notDetermined" then
