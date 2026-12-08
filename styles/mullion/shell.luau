@@ -8,7 +8,7 @@ return {
         workspaces = { occupiedBackground = true, showColumnGroups = true, compact = false },
         -- The controls pill's settings (alerts, main keyboard layout) are
         -- declared in widgets/controls/settings.luau and edited in Settings,
-        -- like those of the clock, power, brightness, tray and column map.
+        -- like those of power, brightness, tray and the column map.
     },
     -- Every entry is its own widget: remove, add or reorder them in Settings >
     -- Styles & Widgets > Bar, or right-click one on the bar. Also there to

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   # The OmniWM release Mullion is checked against (v0.9.0, as minOmniWM in
   # styles/mullion/style.luau): its omniwm.d.luau, default style and strings.
@@ -54,5 +59,16 @@ jobs:
       - run: actionlint
       # The headers for compiling the Apple Watch helper in make check.
       - run: brew install libimobiledevice
-      - run: make check
-      - run: make test
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      # Locally a missing tool only skips its check; here every check must run.
+      - name: Check and test
+        shell: bash
+        run: |
+          set -o pipefail
+          make check test 2>&1 | tee "$RUNNER_TEMP/check.log"
+          if grep -E 'skipped|Luau syntax only' "$RUNNER_TEMP/check.log"; then
+            echo "::error::A check was skipped: a tool or OmniWM's files are missing"
+            exit 1
+          fi

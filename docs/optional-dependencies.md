@@ -9,7 +9,7 @@ Mullion needs nothing besides OmniWM. A few extras light up only when you have t
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
 | Meetings with a call link | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | Click the meeting notification to join (only without Signpost) |
 
-Mullion has one helper that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**: **Mullion helper**, which reads the iPhone and Logitech batteries and what the menu bar shows (see [Menu bar tiles](../styles/mullion/README.md#menu-bar-tiles)), and runs AirPods noise control. Without a tool, its part stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within five minutes for pods-control, a minute for the others), with no restart.
+Mullion has one helper that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**: **Mullion helper**, which reads what the menu bar shows (see [Menu bar tiles](../styles/mullion/README.md#menu-bar-tiles)), meetings' call links from macOS Calendar, and the iPhone, iPad, Apple Watch and Logitech batteries, and runs AirPods noise control. Without a tool, its part stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within five minutes for pods-control, a minute for the others), with no restart.
 
 ## AirPods noise control (pods-control)
 

@@ -30,9 +30,9 @@ On the bar from the start:
 - **Notifications**: a bell with the count. Click it for the list, with reply, dismiss and Clear All.
 - **Wi-Fi**, **Bluetooth** and **Control Center**: click for their panels (networks, devices, sound, displays, Night Shift, Dark Mode).
 - **OmniWM** button: the OmniWM menu, with the layout (Niri or Dwindle) under the logo while **Show Layout** is on.
-- **Hidden menu bar items** (`tray`): opens OmniWM's Hidden Bar panel while the Hidden Bar is on (**Settings > Menu Bar**; needs macOS 27 and Full Disk Access).
+- **Hidden menu bar items** (`tray`): opens OmniWM's Hidden Bar panel while the Hidden Bar is on (**Settings > Menu Bar**; needs macOS 27 and Full Disk Access). Option: **Show how many items are hidden**.
 - **Power**: Lock Screen, Sleep, Log Out, Restart and Shut Down; each can be hidden in its options.
-- The controls pill's alerts each have a switch or threshold in its options, including the disk and Secure Input alerts.
+- The controls pill's alerts each have a switch or threshold in its options, including the disk and Secure Input alerts, and **Show volume while AirPods are connected**.
 
 To add in **Add Widget…**, on the same glass tile:
 
@@ -57,7 +57,7 @@ Approve **Mullion helper** once under **Settings > Network & Permissions > Progr
 - The bottom capsule shows the Mac's battery, or on a Mac without one the lowest connected device; low keyboards and mice add an alert. Click it for the **Batteries** panel with the Mac, Bluetooth devices and, with optional tools, iPhones, iPads, Apple Watches and Logitech devices. Under the Mac, cells show the battery's health, charge cycles, temperature and power draw (or the adapter's watts), and Low Power Mode while it is on, as far as the Mac reports them. See [Batteries](https://github.com/olujicz/omniwm-mullion/blob/main/docs/batteries.md).
 - Click the volume button for the sound panel with the microphone (mute and input level), and its per-app mixer, and the artwork for now playing; scroll over the volume button to change the volume, middle-click it to mute. Click an alert to open system stats.
 - The **AirPods** capsule appears while AirPods are connected, with battery and volume: scroll for volume, click for the sound panel, middle-click to mute, right-click for noise control. Noise-control modes need [pods-control](https://github.com/raulgg/pods-control) (`brew install raulgg/tap/pods-control`), which is optional: without it the capsule shows the AirPods without their modes. The capsule is drawn by **Mullion helper** (approve it in **Settings > Network & Permissions > Programs**), whose options can hide it, its battery percentage or its noise control. If your own `shell.luau` lists the bar's widgets, list `helper` just above `mic`: the AirPods capsule shows where the helper sits. Remove an `airpods` entry left from older versions: that widget no longer exists.
-- The **Microphone and camera** capsule appears while an app records or uses the camera, so a call shows as one group: a green camera, and the mic in orange, or red when muted. Click the mic to mute or unmute the default input, through OmniWM's own microphone control. Inputs without a mute control show the mic without a click action.
+- The **Microphone and camera** capsule appears while an app records or uses the camera, so a call shows as one group: a green camera, and the mic in orange, or red when muted. Click the mic to mute or unmute the default input, through OmniWM's own microphone control. Inputs without a mute control show the mic without a click action. Its option **Show the camera while it is in use** hides the camera when off.
 - With more than one keyboard layout enabled, the bottom capsule shows the current one: grey on your main layout, amber on any other. Click it to switch to the next layout. The main layout is the first one in **System Settings > Keyboard > Input Sources**. To choose another, set the controls widget's **Main keyboard layout** to an input source ID, or add it to your settings for this style in `~/.config/omniwm/shell/shell.luau`:
 
   ```lua

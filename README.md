@@ -37,7 +37,7 @@ The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, ruff, ac
 
 ```sh
 make check      # type-check the style, and OmniWM's widgets against the libs it replaces; strings, C helper, lint
-make test       # unit tests for the helper and call links (needs luau)
+make test       # unit tests: the helper (zsh), and the Luau libs: call links, batteries, menu bar tiles, slider drags (needs luau)
 make install    # copy the style to ~/.config/omniwm/shell/mullion
 make uninstall  # move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 ```
