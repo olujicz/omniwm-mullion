@@ -38,4 +38,22 @@ function util.defaultOutput(ctx)
     return nil
 end
 
+-- When each trigger last ran, by name (see util.once).
+local ran: { [string]: number } = {}
+
+-- True the first time `name` is asked for within `seconds`. A widget's
+-- trigger hook runs once per display, so a command that acts on the Mac
+-- (open a call, mute the microphone) uses this to act only once. os.time()
+-- counts whole seconds, so `seconds` must be 2 or more for the displays'
+-- calls, a moment apart, to land within it.
+function util.once(name: string, seconds: number): boolean
+    local now = os.time()
+    local last = ran[name]
+    if last and now - last < seconds then
+        return false
+    end
+    ran[name] = now
+    return true
+end
+
 return table.freeze(util)

@@ -17,6 +17,8 @@ A vertical bar of Liquid Glass capsules floating over the wallpaper along the le
 - The bottom capsule's alerts show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts.
 - The command palette is plain Liquid Glass with round corners, and the selected row is in your accent colour like Spotlight.
 - Buttons dip when pressed, alerts and pills grow in and out with a spring, and panels open cleanly as a single Liquid Glass sheet.
+- The clock's digits roll to the next minute like an odometer.
+- The Wi-Fi tile turns amber on a weak signal, and holds its bars while the signal sits on the edge between two levels, so it does not flicker.
 
 ## Choose what the bar shows
 
@@ -52,8 +54,8 @@ Approve **Mullion helper** once under **Settings > Network & Permissions > Progr
 
 - Scroll over the workspace capsule to step through that display's workspaces.
 - Click the clock for the calendar: the next meeting on a card (with a **Join** button from 30 minutes before a Google Meet, Zoom or Teams call), then the month and the coming events by day, each with its start and end. The Mullion helper reads the call links from macOS Calendar, through OmniWM's Full Disk Access; when it cannot, the panel says so under the events. With [Signpost](https://github.com/olujicz/omniwm-signpost) 0.8 or later installed, a large alert with **Join** fills the middle of every display a minute before each call. Without Signpost, a macOS notification comes instead; with [terminal-notifier](https://github.com/julienXX/terminal-notifier) installed, clicking it joins the call. Cancelled and all-day events and meetings you declined get no alert. To silence a whole calendar (a shared team calendar, say), list it under **Calendars without meeting alerts** in the Mullion helper's options; its meetings keep their **Join** button.
-- The bottom capsule shows the Mac's battery, or on a Mac without one the lowest connected device; low keyboards and mice add an alert. Click it for the **Batteries** panel with the Mac, Bluetooth devices and, with optional tools, iPhones, iPads, Apple Watches and Logitech devices. See [Batteries](https://github.com/olujicz/omniwm-mullion/blob/main/docs/batteries.md).
-- Click the volume button for the sound panel with its per-app mixer, and the artwork for now playing; scroll over the volume button to change the volume, middle-click it to mute. Click an alert to open system stats.
+- The bottom capsule shows the Mac's battery, or on a Mac without one the lowest connected device; low keyboards and mice add an alert. Click it for the **Batteries** panel with the Mac, Bluetooth devices and, with optional tools, iPhones, iPads, Apple Watches and Logitech devices. Under the Mac, cells show the battery's health, charge cycles, temperature and power draw (or the adapter's watts), and Low Power Mode while it is on, as far as the Mac reports them. See [Batteries](https://github.com/olujicz/omniwm-mullion/blob/main/docs/batteries.md).
+- Click the volume button for the sound panel with the microphone (mute and input level), and its per-app mixer, and the artwork for now playing; scroll over the volume button to change the volume, middle-click it to mute. Click an alert to open system stats.
 - The **AirPods** capsule appears while AirPods are connected, with battery and volume: scroll for volume, click for the sound panel, middle-click to mute, right-click for noise control. Noise-control modes need [pods-control](https://github.com/raulgg/pods-control) (`brew install raulgg/tap/pods-control`), which is optional: without it the capsule shows the AirPods without their modes. The capsule is drawn by **Mullion helper** (approve it in **Settings > Network & Permissions > Programs**), whose options can hide it, its battery percentage or its noise control. If your own `shell.luau` lists the bar's widgets, list `helper` just above `mic`: the AirPods capsule shows where the helper sits. Remove an `airpods` entry left from older versions: that widget no longer exists.
 - The **Microphone and camera** capsule appears while an app records or uses the camera, so a call shows as one group: a green camera, and the mic in orange, or red when muted. Click the mic to mute or unmute the default input, through OmniWM's own microphone control. Inputs without a mute control show the mic without a click action.
 - With more than one keyboard layout enabled, the bottom capsule shows the current one: grey on your main layout, amber on any other. Click it to switch to the next layout. The main layout is the first one in **System Settings > Keyboard > Input Sources**. To choose another, set the controls widget's **Main keyboard layout** to an input source ID, or add it to your settings for this style in `~/.config/omniwm/shell/shell.luau`:
@@ -62,6 +64,17 @@ Approve **Mullion helper** once under **Settings > Network & Permissions > Progr
   profiles = { mullion = { widgets = { controls = { mainLayout = "com.apple.keylayout.US" } } } },
   ```
 - On a non-Retina display the bar can be made wider for that display only; see [Bar size per display](https://github.com/olujicz/omniwm-mullion/blob/main/docs/bar-size.md).
+
+### Commands for shortcuts
+
+Bind these to keys (in `init.luau` or a launcher such as Raycast), or run them from a script:
+
+```sh
+omniwmctl shell trigger controls join       # join the meeting running now or starting within 30 minutes
+omniwmctl shell trigger controls mic-mute   # mute or unmute the microphone
+```
+
+`join` opens the same call link as the calendar's **Join** button, so it needs the Mullion helper. Each runs once, however many displays show the bar.
 
 ### Workspace labels
 

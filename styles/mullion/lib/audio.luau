@@ -135,6 +135,41 @@ function audio.level(ctx, requested: number?, m)
         soundSliderRow(ctx, inner, m) }
 end
 
+-- Local change: the default input under the sound slider, as in Control
+-- Center's Sound module: a mic button that mutes, and the input level while
+-- the device has one (OmniWM's microphone feed; either control is nil when
+-- the device lacks it, and with neither the section is left out).
+local function microphoneRow(ctx, width: number)
+    local mic = ctx.data.microphone
+    if not mic or (mic.volume == nil and mic.muted == nil) then
+        return nil
+    end
+    local muted = mic.muted == true
+    local row = { w = width, gap = 8 }
+    if mic.muted ~= nil then
+        row[#row + 1] = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
+            { w = 18, h = 22, radius = 9, size = 12, fill = if muted then "error/0.18" else nil,
+              color = if muted then "error" else "secondaryForeground",
+              help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute") })
+    else
+        row[#row + 1] = look.glyph{ name = "mic.fill", size = 12, w = 18, h = 22, color = "secondaryForeground" }
+    end
+    if mic.volume then
+        row[#row + 1] = look.slider(ctx, { w = math.max(80, width - 64), h = 24, trackH = 4, thumbW = 20, thumbH = 16,
+            value = drag.level(ctx.state, "micDrag", mic.volume / 100), muted = muted,
+            dragging = drag.active(ctx.state, "micDrag"),
+            onChange = drag.handler("micDrag", drag.setPercent("microphone"), true) })
+        row[#row + 1] = look.text{ text = ctx.format.percent(mic.volume / 100), size = 11, w = 30,
+            color = "secondaryForeground", reserve = ctx.format.percent(1) }
+    else
+        row[#row + 1] = look.text{ text = if muted then omniwm.l10n("Muted") else omniwm.l10n("On"), size = 12,
+            grow = 1, color = "secondaryForeground" }
+    end
+    return ui.column{ w = width, gap = 4, center = false,
+        look.text{ text = omniwm.l10n("Microphone"), size = 12, weight = "semibold", color = "secondaryForeground" },
+        ui.row(row) }
+end
+
 function audio.content(ctx, requested: number?, m)
     local width: number = requested or look.width
     m = m or audio.model(ctx)
@@ -142,6 +177,11 @@ function audio.content(ctx, requested: number?, m)
         ui.column{ w = width, gap = 4, center = false,
             look.text{ text = omniwm.l10n("Sound"), size = 13, weight = "semibold", maxWidth = width },
             soundSliderRow(ctx, width, m) } }
+
+    local microphone = microphoneRow(ctx, width)
+    if microphone then
+        rows[#rows + 1] = microphone
+    end
 
     if #m.outputs > 0 then
         rows[#rows + 1] = look.divider(ctx, width)

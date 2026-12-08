@@ -97,6 +97,15 @@ return {
     ["Show when Secure Input pauses shortcuts"] = "Show when Secure Input pauses shortcuts",
     ["Shut Down…"] = "Shut Down…",
     ["Sleep"] = "Sleep",
+    -- Batteries panel: the Mac's battery health cells.
+    ["Adapter"] = "Adapter",
+    ["Cycles"] = "Cycles",
+    ["Draw"] = "Draw",
+    ["Health"] = "Health",
+    ["Low Power"] = "Low Power",
+    -- Sound panel: the microphone without an input level.
+    ["Muted"] = "Muted",
+    ["Temperature"] = "Temperature",
     -- Mullion helper: when each menu bar tile shows; the choices are its option values.
     ["Bluetooth tile"] = "Bluetooth tile",
     ["Calendars without meeting alerts"] = "Calendars without meeting alerts",

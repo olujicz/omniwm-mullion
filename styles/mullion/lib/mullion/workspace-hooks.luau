@@ -123,7 +123,9 @@ local function slidingSelection(ctx, cells, pills, m)
     -- where keys don't go (workspaceMarker), so only one display shows accent.
     return ui.box{ key = "selection", align = "top", dy = active.start, w = inner(m), h = active.length,
         radius = RADIUS, fill = glass.sidebarSelectionFill(ctx),
-        animate = SLIDE, trail = true }
+        animate = SLIDE, trail = true,
+        -- Only paint: the pointer goes through to the workspace under it.
+        decorative = true }
 end
 
 -- Background tabs: windows of a tabbed column other than its active tab, by
@@ -410,7 +412,7 @@ function hooks.windowIcon(icon, _glyph, item, style, _m)
         -- display with keyboard focus.
         local dotColor = if currentDisplayFocused then "foreground/0.7" else "foreground/0.45"
         icon[#icon + 1] = ui.box{ align = if right then "trailing" else "leading",
-            dx = if right then -2.5 else 2.5, w = 4, h = 4, radius = 2, fill = dotColor }
+            dx = if right then -2.5 else 2.5, w = 4, h = 4, radius = 2, fill = dotColor, decorative = true }
     end
     -- A tab behind the active one recedes, so a tabbed column reads apart
     -- from a stacked one; hovering brings it back, as clicking shows it.

@@ -86,6 +86,58 @@ local function timeLine(ctx, charging: boolean): string?
     return label .. " " .. omniwm.l10n("%lldh %lldm", minutes // 60, minutes % 60)
 end
 
+-- Health, cycles, temperature and power under the Mac, as small cells
+-- like the stats in System Information: only what OmniWM reads on this
+-- Mac (desktop Macs and some models report none of them). Health turns
+-- amber under 80 % and red under 70 %, where macOS recommends service.
+local function healthCells(ctx, width: number)
+    local reading = ctx.data.power
+    if not reading then
+        return nil
+    end
+    local cells = {}
+    local function cell(symbol: string, value: string, label: string, color: string?)
+        cells[#cells + 1] = { symbol = symbol, value = value, label = label, color = color }
+    end
+    if reading.health then
+        local health = reading.health
+        cell("heart.fill", ctx.format.percent(health / 100), omniwm.l10n("Health"),
+            if health < 70 then "error" elseif health < 80 then "warning" else nil)
+    end
+    if reading.cycles then
+        cell("arrow.triangle.2.circlepath", ctx.format.number(reading.cycles, 0), omniwm.l10n("Cycles"))
+    end
+    if reading.temperature then
+        cell("thermometer.medium", ctx.format.number(math.round(reading.temperature), 0) .. "°",
+            omniwm.l10n("Temperature"), if reading.temperature >= 40 then "warning" else nil)
+    end
+    -- watts: what the battery takes (positive) or gives (negative); on the
+    -- adapter without a reading, the adapter's own rating instead.
+    if reading.watts and reading.watts ~= 0 then
+        cell(if reading.watts > 0 then "bolt.fill" else "bolt", ctx.format.number(math.abs(reading.watts), 1) .. " W",
+            if reading.watts > 0 then omniwm.l10n("Charging") else omniwm.l10n("Draw"))
+    elseif reading.adapter and reading.source == "ac" then
+        cell("powerplug.fill", ctx.format.number(reading.adapter, 0) .. " W", omniwm.l10n("Adapter"))
+    end
+    if reading.lowPower then
+        cell("leaf.fill", omniwm.l10n("On"), omniwm.l10n("Low Power"), "warning")
+    end
+    if #cells == 0 then
+        return nil
+    end
+    local gap = 6
+    local cellWidth = math.floor((width - gap * (#cells - 1)) / #cells)
+    local row = { w = width, gap = gap }
+    for _, entry in cells do
+        row[#row + 1] = ui.column{ w = cellWidth, gap = 2, pad = 6, radius = 10, fill = "foreground/0.05",
+            look.glyph{ name = entry.symbol, size = 12, color = entry.color or "secondaryForeground" },
+            look.text{ text = entry.value, size = 13, weight = "semibold", style = "rounded",
+                color = entry.color, maxWidth = cellWidth - 8 },
+            look.text{ text = entry.label, size = 10, color = "secondaryForeground", maxWidth = cellWidth - 8 } }
+    end
+    return ui.row(row)
+end
+
 -- The Mac on top, larger, with how long the charge lasts or takes.
 local function hero(ctx, mac, width: number)
     local charging = mac.charging == true
@@ -121,6 +173,10 @@ function batteries.panel(ctx)
     local mac = battery.model(ctx)
     if mac then
         props[#props + 1] = hero(ctx, mac, width)
+        local health = healthCells(ctx, width)
+        if health then
+            props[#props + 1] = health
+        end
     end
 
     local devices = power.devices(ctx)

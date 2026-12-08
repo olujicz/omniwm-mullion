@@ -23,6 +23,7 @@ local battery = require("../lib/battery")
 local power = require("../lib/mullion/power")
 local util = require("../lib/mullion/util")
 local batteriesPanel = require("../lib/mullion/batteries-panel")
+local meetings = require("../lib/mullion/meetings")
 
 -- Refresh every 2 s so the alerts follow the load.
 interval = 2
@@ -99,7 +100,12 @@ local function nextMeeting(ctx)
     if not data or data.access ~= "full" or soon <= 0 then
         return nil
     end
-    local now = ctx.data.seconds
+    -- os.time(), not ctx.data.seconds: reading that feed would redraw the
+    -- whole pill on every timed update. The clock text changes once a
+    -- minute, so reading it redraws the pill as often as the chip's
+    -- minutes change, even with every timed alert turned off.
+    local _ = ctx.data.clock
+    local now = os.time()
     for _, event in data.events do
         if not event.allDay and event.start - now <= soon * 60 and now - event.start < LATE * 60
             and event["end"] > now then
@@ -154,7 +160,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
     -- Next meeting: from SOON minutes before until LATE minutes after it starts.
     local event = nextMeeting(ctx)
     if event then
-        local minutes = math.ceil((event.start - ctx.data.seconds) / 60)
+        local minutes = math.ceil((event.start - os.time()) / 60)
         local text = if minutes <= 0 then omniwm.l10n("now") else omniwm.l10n("%lldm", minutes)
         local hot = minutes <= SOON_HOT
         items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
@@ -367,7 +373,8 @@ function render(ctx)
 
     if statusCount > 0 and #items > statusCount then
         table.insert(items, statusCount + 1,
-            ui.box{ key = "controls-divider", w = size - 10, h = look.hairlineFor(ctx), fill = look.separator })
+            ui.box{ key = "controls-divider", w = size - 10, h = look.hairlineFor(ctx), fill = look.separator,
+                decorative = true })
     end
 
     if #items == 0 then
@@ -416,4 +423,31 @@ function popout(ctx)
             or look.panel(ctx, { w = look.width + 28, look.heading(omniwm.l10n("Media")), media.content(ctx, false, nil, m) })
     end
     return layoutMenu(ctx)
+end
+
+-- Commands for keyboard shortcuts and scripts, run with
+-- "omniwmctl shell trigger controls <name>":
+--   join      opens the call link of the meeting running now or starting
+--             within 30 minutes (the closest start), as Join does
+--   mic-mute  mutes or unmutes the default input, as the mic tile does
+-- The hook runs once per display, so each acts once (util.once).
+function trigger(ctx, event)
+    if event.source == "host" then
+        return
+    end
+    if event.name == "join" then
+        if not util.once("join", 3) then
+            return
+        end
+        local meeting = meetings.current(ctx)
+        if meeting then
+            omniwm.open(meeting.url)
+        else
+            omniwm.log("mullion: no meeting with a call link to join")
+        end
+    elseif event.name == "mic-mute" then
+        if util.once("mic-mute", 2) then
+            omniwm.run("microphone mute")
+        end
+    end
 end

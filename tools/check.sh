@@ -65,6 +65,19 @@ else
     echo "check: strings skipped (needs $app or OMNIWM_STRINGS, and python3)"
 fi
 
+# The seconds feed redraws whatever reads it on every timed update, so the
+# bar's tiles and pills take the time from os.time() instead (or read
+# ctx.data.clock to redraw once a minute). Only lib/calendar.luau, OmniWM's
+# copy whose bar widget is OmniWM's own, may read it. Comments do not count.
+seconds=$(cd "$style" && grep -rn --include='*.luau' 'ctx[.]data[.]seconds' . \
+    | grep -v '^\./lib/calendar[.]luau:' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*--' \
+    | grep -vE -- '--.*ctx[.]data[.]seconds')
+if [ -n "$seconds" ]; then
+    printf '%s\n' "$seconds"
+    echo "check: read os.time() or ctx.data.clock instead of ctx.data.seconds (it redraws on every tick)"
+    status=1
+fi
+
 if ! command -v luau-lsp >/dev/null 2>&1; then
     echo "check: Luau skipped (luau-lsp not installed)"
     exit $status
@@ -123,7 +136,7 @@ ran_cleanly "$output" '[INFO] Loading definitions file' || exit 1
 # writes to the widget globals omniwm.d.luau declares (interval, spanIslands).
 report=$(printf '%s\n' "$output" \
     | grep -E "^($(alternatives "$files"))\(" \
-    | grep -vE "FunctionUnused: Function '(render|popout)' is never used" \
+    | grep -vE "FunctionUnused: Function '(render|popout|trigger)' is never used" \
     | grep -vE "BuiltinGlobalWrite: Built-in global '(interval|spanIslands)' is overwritten")
 if [ -n "$report" ]; then
     printf '%s\n' "$report"

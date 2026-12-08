@@ -64,7 +64,7 @@ glass.SEPARATOR = "foreground/0.12"
 
 -- A divider across a panel section: one hairline, as wide as the bar allows.
 function glass.divider(ctx, width: number)
-    return ui.box{ w = width, h = glass.hairlineFor(ctx), fill = glass.SEPARATOR }
+    return ui.box{ w = width, h = glass.hairlineFor(ctx), fill = glass.SEPARATOR, decorative = true }
 end
 
 -- The 26 pt round badge behind a panel row's icon: filled when on (accent,

@@ -34,6 +34,31 @@ function meetings.problem(ctx): string?
     return nil
 end
 
+-- Join opens from JOIN_BEFORE seconds before a meeting until it ends, as
+-- the calendar panel's Join button does.
+local JOIN_BEFORE = 30 * 60
+
+-- The meeting to join now: of those with a call link that run now or start
+-- within JOIN_BEFORE, the one whose start is closest. nil when none.
+function meetings.current(ctx)
+    local list = meetings.list(ctx)
+    if not list then
+        return nil
+    end
+    local now = os.time()
+    local best, distance = nil, math.huge
+    for _, meeting in list do
+        if type(meeting.url) == "string" and type(meeting.start) == "number" and type(meeting.finish) == "number"
+            and meeting.start - JOIN_BEFORE <= now and now < meeting.finish then
+            local away = math.abs(meeting.start - now)
+            if away < distance then
+                best, distance = meeting, away
+            end
+        end
+    end
+    return best
+end
+
 -- The call link for one of OmniWM's calendar events (see links.luau).
 meetings.link = links.link
 

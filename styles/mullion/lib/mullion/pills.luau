@@ -110,11 +110,47 @@ local function menuBarTile(ctx, key: string, child)
     return pills.barButton(ctx, { hover = HOVER, child })
 end
 
+-- OmniWM's Wi-Fi bars: 3 from -60 dBm, 2 from -70, 1 from -80, else 0.
+local function wifiBars(rssi: number): number
+    return if rssi >= -60 then 3 elseif rssi >= -70 then 2 elseif rssi >= -80 then 1 else 0
+end
+
+-- The fan keeps its bars until the signal is WIFI_MARGIN dBm past an edge,
+-- so a signal on the edge between two levels does not flicker between them.
+local WIFI_MARGIN = 3
+
+local function steadyWifiLevel(ctx, state): number
+    local rssi = state.rssi
+    if not state.connected or type(rssi) ~= "number" then
+        ctx.state.wifiLevel = nil
+        return state.level
+    end
+    local previous = ctx.state.wifiLevel
+    local level = wifiBars(rssi)
+    if type(previous) == "number" and previous >= wifiBars(rssi - WIFI_MARGIN)
+        and previous <= wifiBars(rssi + WIFI_MARGIN) then
+        level = previous
+    end
+    -- Set during render, so it asks for no extra redraw.
+    ctx.state.wifiLevel = level
+    return level
+end
+
+-- A weak signal (no bar past the first) turns the fan amber, as the
+-- controls pill's alerts do, since that is when calls start to break up.
 function pills.wifiBar(ctx, state)
     local glyph = L.controlGlyph * L.scale(ctx)
-    local icon = if state.wired then L.barGlyph(ctx, { name = "network", size = glyph * 1.25, color = IDLE_SYMBOL })
-        elseif not state.power then L.barGlyph(ctx, { name = "wifi.slash", size = glyph * 1.25, color = IDLE_HINT })
-        else glass.wifiFan(state.level, glyph * 1.25, IDLE_SYMBOL)
+    local icon
+    if state.wired then
+        icon = L.barGlyph(ctx, { name = "network", size = glyph * 1.25, color = IDLE_SYMBOL })
+    elseif not state.power then
+        icon = L.barGlyph(ctx, { name = "wifi.slash", size = glyph * 1.25, color = IDLE_HINT })
+    else
+        local level = steadyWifiLevel(ctx, state)
+        local weak = state.connected and level == 0
+        icon = glass.wifiFan(level, glyph * 1.25, if weak then "warning" else IDLE_SYMBOL,
+            if weak then "warning/0.3" else nil)
+    end
     return menuBarTile(ctx, "wifi", icon)
 end
 
@@ -218,6 +254,44 @@ end
 -- Clock on the vertical bar: hours over minutes, then the weekday and day
 -- when the clock's "Show date" option is on. Click opens the calendar
 -- (month, events and reminders).
+-- Clock digits that roll: each digit is a column of 0 to 9 behind a mask,
+-- slid to its value with a soft spring when the minute turns, like an
+-- odometer. Keyed from the right, so a ones digit keeps its column when
+-- the hour gains a digit; other characters (a 12-hour clock's "AM") are
+-- plain text. The cell is a fixed width so the column never jitters.
+local ROLL = table.freeze({ response = 0.42, bounce = 0.08 })
+
+local function rolling(key: string, text: string, label: { [string]: any })
+    local size = label.size
+    local width = math.ceil(size * 0.64)
+    local height = math.ceil(size * 1.22)
+    local count = utf8.len(text) or 0
+    local row = { key = key, gap = 0 }
+    local index = 0
+    for _, code in utf8.codes(text) do
+        index += 1
+        local place = tostring(count - index)
+        if code >= 48 and code <= 57 then
+            local strip = { key = "strip", w = width, gap = 0, align = "topLeading",
+                dy = -(code - 48) * height, animate = ROLL, appear = { animate = "none" } }
+            for digit = 0, 9 do
+                local props = table.clone(label)
+                props.text = tostring(digit)
+                strip[#strip + 1] = ui.box{ key = tostring(digit), w = width, h = height, ui.text(props) }
+            end
+            row[#row + 1] = ui.stack{ key = "digit:" .. place, w = width, h = height, decorative = true,
+                ui.path{ key = "clip", d = "M0 0 H1 V1 H0 Z", viewBox = { 0, 0, 1, 1 },
+                    w = width, h = height, mask = true },
+                ui.column(strip) }
+        else
+            local props = table.clone(label)
+            props.text = utf8.char(code)
+            row[#row + 1] = ui.box{ key = "literal:" .. place, h = height, ui.text(props) }
+        end
+    end
+    return ui.row(row)
+end
+
 function pills.clockBar(ctx, m)
     if not ctx.select("bar", "style", "vertical") then
         return nil
@@ -245,10 +319,10 @@ function pills.clockBar(ctx, m)
     local shadow = if dark then TEXT_SHADOW else nil
     local shadowRadius = if dark then 2 else nil
     local shadowOffset = if dark then TEXT_LIFT else nil
-    props[#props + 1] = ui.text{ text = m.hour, size = hourSize, weight = "bold", style = "rounded",
-        shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
-    props[#props + 1] = ui.text{ text = m.minute, size = minuteSize, weight = "medium", style = "rounded",
-        color = "foreground/0.8", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
+    props[#props + 1] = rolling("hour", m.hour, { size = hourSize, weight = "bold", style = "rounded",
+        shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset })
+    props[#props + 1] = rolling("minute", m.minute, { size = minuteSize, weight = "medium", style = "rounded",
+        color = "foreground/0.8", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset })
     if m.meridiem then
         props[#props + 1] = ui.text{ text = m.meridiem, size = smallSize, weight = "semibold", color = IDLE_HINT,
             maxWidth = w - 2 }
