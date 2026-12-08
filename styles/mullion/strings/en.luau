@@ -28,6 +28,7 @@ return {
     ["Join"] = "Join",
     ["Allow calendar access for meeting reminders"] = "Allow calendar access for meeting reminders",
     ["Approve the Mullion helper in OmniWM Settings > Network & Permissions > Programs"] = "Approve the Mullion helper in OmniWM Settings > Network & Permissions > Programs",
+    ["The Mullion helper stopped: turn it off and on again in Settings > Styles & Widgets"] = "The Mullion helper stopped: turn it off and on again in Settings > Styles & Widgets",
     ["Batteries"] = "Batteries",
     ["CPU alert from (%; 0: off)"] = "CPU alert from (%; 0: off)",
     ["CPU temperature alert from (°C; 0: off)"] = "CPU temperature alert from (°C; 0: off)",

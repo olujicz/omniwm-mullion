@@ -32,17 +32,19 @@ local MODES = {
 }
 
 -- Sends a provider action for one pair of AirPods; the provider remembers the
--- name, which picks the right pair when more than one is connected.
-local function send(instance, args)
+-- name, which picks the right pair when more than one is connected. A
+-- request OmniShell refuses at once (admission) and one that fails later
+-- both leave their error in instance.state.failed, shown under the modes.
+local function send(instance, name: string, args)
     instance.state.pending = args.mode
     instance.state.failed = nil
-    local handle, err = omniwm.provider.send("airpods-set", args, nil, function(result)
+    local handle, err = omniwm.provider.send(name, args, nil, function(result)
         instance.state.pending = nil
         instance.state.failed = if result.ok then nil else result.error
     end)
     if not handle then
         instance.state.pending = nil
-        instance.state.failed = err
+        instance.state.failed = err or "refused"
     end
 end
 
@@ -56,10 +58,29 @@ local function airpodsOutput(ctx)
     return nil
 end
 
--- Kept in instance.state: unlike ctx.state, changing it redraws the pill
--- right away.
-local function toggleModes(instance)
-    instance.state.open = not instance.state.open
+-- Whether the modes are open is kept per display in ctx.state (OmniShell
+-- redraws after a callback that changes it), so right-clicking on one
+-- display does not open them on every other display too. Callbacks get the
+-- current context as their first argument.
+local function toggleModes(next)
+    next.state.airpodsOpen = not next.state.airpodsOpen
+end
+
+-- Asks the helper to read the modes once each time a pair connects or
+-- becomes the sound output, so the helper can poll slowly while none is
+-- connected. Kept per instance, so one display's render asks for all.
+local function refreshOnChange(instance, output)
+    local seen = output.id .. (if output.default then ":default" else "")
+    if instance.state.seenOutput == seen then
+        return
+    end
+    instance.state.seenOutput = seen
+    send(instance, "airpods-refresh", { device = output.name })
+end
+
+local function warning(ctx, size: number, glyph: number, help: string)
+    return look.tile(size, look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph, color = "orange" }),
+        { help = help })
 end
 
 -- The pill, or an empty box while no AirPods are connected (or the pill is
@@ -80,11 +101,14 @@ function airpods.pill(ctx)
     local hasModes = provider.status == "running" and state ~= nil
         and type(state.error) ~= "string" and type(state.mode) == "string"
     -- The whole pill follows the AirPods audio device, so it appears and
-    -- disappears with them; the provider re-reads the modes within
-    -- seconds of a connection on its own.
+    -- disappears with them.
     local output = airpodsOutput(ctx)
     if not output then
+        instance.state.seenOutput = nil
         return ui.box{ w = 0, h = 0 }
+    end
+    if showNoise and provider.status == "running" then
+        refreshOnChange(instance, output)
     end
     -- Modes unread although the provider runs (for example with two
     -- pairs connected): right-click asks again for this pair.
@@ -103,16 +127,16 @@ function airpods.pill(ctx)
         local muted = active and volume.muted
         local color = if muted then "mutedForeground" elseif level then power.tint(level) else nil
         local props = { key = "airpods", animate = 0.15, opacity = if active then 1 else 0.55,
-            onRightClick = function()
+            onRightClick = function(next)
                 if hasModes then
-                    toggleModes(instance)
+                    toggleModes(next)
                 elseif canRetry then
-                    omniwm.provider.send("airpods-refresh", { device = output.name })
+                    send(instance, "airpods-refresh", { device = output.name })
                 end
             end }
-        local caption = if level and options.airpodsPercent ~= false
-            then tostring(math.round(level)) .. "%" else nil
-        local name = output.name .. (if level then " " .. tostring(math.round(level)) .. "%" else "")
+        local percent = if level then ctx.format.percent(level / 100) else nil
+        local caption = if options.airpodsPercent ~= false then percent else nil
+        local name = output.name .. (if percent then " " .. percent else "")
         if active then
             props.help = if hasModes then omniwm.l10n("%@ (right-click for noise control)", name)
                 elseif canRetry then omniwm.l10n("%@ (right-click to read noise control)", name)
@@ -131,15 +155,22 @@ function airpods.pill(ctx)
     if not showNoise then
         -- Noise control turned off in Settings: battery and volume only.
     elseif provider.status == "not_approved" then
-        items[#items + 1] = look.tile(size,
-            look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph, color = "orange" }),
-            { help = omniwm.l10n("Approve the Mullion helper in OmniWM Settings > Network & Permissions > Programs") })
+        items[#items + 1] = warning(ctx, size, glyph,
+            omniwm.l10n("Approve the Mullion helper in OmniWM Settings > Network & Permissions > Programs"))
+    elseif provider.status == "failed" or provider.status == "exited" then
+        -- OmniShell does not restart a provider that stopped on its own.
+        local help = omniwm.l10n("The Mullion helper stopped: turn it off and on again in Settings > Styles & Widgets")
+        local reason = provider.error or (if provider.exitCode then tostring(provider.exitCode) else nil)
+        if reason then
+            help ..= " (" .. reason .. ")"
+        end
+        items[#items + 1] = warning(ctx, size, glyph, help)
     elseif hasModes then
         local supported = {}
         for _, id in state.modes or {} do
             supported[id] = true
         end
-        local open = instance.state.open
+        local open = ctx.state.airpodsOpen == true
         for _, mode in MODES do
             local current = state.mode == mode.id
             local pending = instance.state.pending == mode.id
@@ -149,19 +180,19 @@ function airpods.pill(ctx)
                         color = if current or pending then "accent" else "secondaryForeground" }),
                     { key = mode.id, animate = 0.15, fill = if open and current then "accent/0.3" else nil,
                     help = if current and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
-                    onClick = function()
-                        if instance.state.open and not current then
-                            send(instance, { mode = mode.id, device = output.name })
+                    onClick = function(next)
+                        if next.state.airpodsOpen and not current then
+                            send(instance, "airpods-set", { mode = mode.id, device = output.name })
                         end
-                        toggleModes(instance)
+                        toggleModes(next)
                     end })
             end
         end
-        if instance.state.failed then
-            items[#items + 1] = ui.stack{ w = size, h = math.round(size * 0.6),
-                help = omniwm.l10n("Could not change the mode: %@", tostring(instance.state.failed)),
-                look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "orange" }) }
-        end
+    end
+    if showNoise and instance.state.failed then
+        items[#items + 1] = ui.stack{ w = size, h = math.round(size * 0.6),
+            help = omniwm.l10n("Could not change the mode: %@", tostring(instance.state.failed)),
+            look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "orange" }) }
     end
     return look.pill(items, ctx)
 end
