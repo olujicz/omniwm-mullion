@@ -89,6 +89,6 @@ Style code is GPL-2.0-only, as declared in [style.luau](style.luau); the licence
 Parts come from [OmniWM](https://github.com/OmniNull/OmniWM) (GPL-2.0-only, © OmniNull) and keep its notices:
 
 - `lib/look.luau` builds on OmniWM's Default skin.
-- `lib/actions.luau`, `lib/audio.luau`, `lib/calendar.luau`, `lib/notification-style.luau`, `lib/mullion/palette.luau`, `widgets/omniwm/` and `widgets/system-stats/` are OmniWM's Default versions with local changes, marked in their comments.
+- `lib/actions.luau`, `lib/audio.luau`, `lib/calendar.luau`, `lib/notification-style.luau`, `lib/mullion/palette.luau`, `lib/mullion/system-stats.luau` (the system stats panel's network section) and `widgets/omniwm/` are OmniWM's Default versions with local changes, marked in their comments.
 
 Optional extras use [pods-control](https://github.com/raulgg/pods-control), [libimobiledevice](https://libimobiledevice.org) and [OpenLogi](https://github.com/AprilNEA/OpenLogi), each installed separately; Mullion includes none of them. Thanks to everyone whose work Mullion builds on: see [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md).

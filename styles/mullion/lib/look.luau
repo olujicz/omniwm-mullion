@@ -13,6 +13,7 @@ local menubar = require("./mullion/menubar")
 -- The command palette in the same glass (lib/mullion/palette.luau).
 local palette = require("./mullion/palette")
 local util = require("./mullion/util")
+local systemStats = require("./mullion/system-stats")
 
 -- The label for a workspace: its configured symbol, or else its name as text
 -- (a number, or a name). nil keeps the default label.
@@ -706,6 +707,12 @@ L = require("./skin")(palette.add({
     -- anchor each widget's own panel.
     mediaBar = anchor,
     volumeBar = anchor,
+
+    -- The system stats panel's network key and battery status
+    -- (lib/mullion/system-stats.luau).
+    systemStatsSection = function(ctx, kind, m, width)
+        return systemStats.section(L, ctx, kind, m, width)
+    end,
 
     systemStatsButton = function(ctx, _glyph)
         if not ctx.data.bar.style.vertical then
