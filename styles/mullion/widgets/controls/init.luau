@@ -21,6 +21,7 @@ local media = require("../lib/media")
 local devices = require("../lib/mullion/devices")
 local battery = require("../lib/battery")
 local power = require("../lib/mullion/power")
+local util = require("../lib/mullion/util")
 
 -- Refresh every 2 s so the alerts follow the load.
 interval = 2
@@ -37,11 +38,7 @@ local ALERTS = {
       label = "Disk" },
 }
 
--- A setting's value, or `default` when it is unset or of the wrong type.
-local function setting(ctx, key: string, default: any): any
-    local value = (ctx.data.settings or {})[key]
-    return if type(value) == type(default) then value else default
-end
+local setting = util.setting
 
 -- Next meeting: a chip from SOON minutes before it starts (the
 -- meetingMinutes setting; 0 turns it off) until LATE minutes after; orange
@@ -99,17 +96,6 @@ local function nextMeeting(ctx)
         end
     end
     return nil
-end
-
--- The default sound output, if any.
-local function defaultOutput(ctx)
-    local output = nil
-    for _, device in ctx.data.outputs or {} do
-        if device.default then
-            output = device
-        end
-    end
-    return output
 end
 
 -- Alerts: CPU, temperature and disk while high (with hysteresis), memory
@@ -341,7 +327,7 @@ function render(ctx)
     local function caption(text: string): string?
         return if showPercent then text else nil
     end
-    local output = defaultOutput(ctx)
+    local output = util.defaultOutput(ctx)
     local volume = audio.state(ctx)
     addBatteries(ctx, items, size, glyph, caption, output, volume.muted)
     addVolume(ctx, items, size, glyph, caption, output, volume)

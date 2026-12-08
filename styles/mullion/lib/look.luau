@@ -12,6 +12,7 @@ local WORKSPACES = require("./mullion/workspaces")
 local menubar = require("./mullion/menubar")
 -- The command palette in the same glass (lib/mullion/palette.luau).
 local palette = require("./mullion/palette")
+local util = require("./mullion/util")
 
 -- The label for a workspace: its configured symbol, or else its name as text
 -- (a number, or a name). nil keeps the default label.
@@ -180,14 +181,7 @@ local SCROLL_POINTS = 30
 -- stops at either end. It names the target workspace, so it works on the
 -- display under the pointer, not only the one with keyboard focus.
 local function scrollWorkspaces(ctx, event)
-    local delta = if event.precise then event.dy / SCROLL_POINTS else event.dy
-    local total = ctx.state.workspaceScroll or 0
-    if total * delta < 0 then
-        total = 0
-    end
-    total += delta
-    local steps = if total >= 0 then math.floor(total) else math.ceil(total)
-    ctx.state.workspaceScroll = total - steps
+    local steps = util.scrollSteps(ctx, "workspaceScroll", event, SCROLL_POINTS)
     if steps == 0 then
         return
     end

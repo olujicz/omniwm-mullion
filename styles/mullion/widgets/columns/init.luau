@@ -17,14 +17,12 @@
 -- it does not ask, so that display keeps the ordinary icons.
 
 local look = require("../lib/look")
+local util = require("../lib/mullion/util")
+
+local setting = util.setting
 
 local CELL_HEIGHT = 14
 local GAP = 2
-
-local function setting(ctx, key: string, default: any): any
-    local value = (ctx.data.settings or {})[key]
-    return if type(value) == type(default) then value else default
-end
 
 -- The focused workspace's tiled windows, grouped by column in order.
 -- Reading barWindowLayout asks OmniWM for one item per column member (not

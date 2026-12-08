@@ -9,28 +9,19 @@
 -- Settings (settings.luau): percent, step.
 
 local look = require("../lib/look")
+local util = require("../lib/mullion/util")
+
+local setting = util.setting
 
 -- Trackpad points per step; a mouse wheel notch is one step.
 local SCROLL_POINTS = 12
-
-local function setting(ctx, key: string, default: any): any
-    local value = (ctx.data.settings or {})[key]
-    return if type(value) == type(default) then value else default
-end
 
 local function scroll(ctx, event)
     local brightness = ctx.data.brightness
     if not brightness or not brightness.available then
         return
     end
-    local delta = if event.precise then event.dy / SCROLL_POINTS else event.dy
-    local total = ctx.state.brightnessScroll or 0
-    if total * delta < 0 then
-        total = 0
-    end
-    total += delta
-    local steps = if total >= 0 then math.floor(total) else math.ceil(total)
-    ctx.state.brightnessScroll = total - steps
+    local steps = util.scrollSteps(ctx, "brightnessScroll", event, SCROLL_POINTS)
     if steps == 0 then
         return
     end
