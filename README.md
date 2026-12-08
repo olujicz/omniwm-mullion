@@ -43,7 +43,7 @@ make uninstall  # move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 
 ## Versions
 
-`version` in `styles/mullion/style.luau` follows [semantic versioning](https://semver.org); raising it offers gallery users an update. Changes collect on `main` and go out together:
+`version` in `styles/mullion/style.luau` follows [semantic versioning](https://semver.org); raising it offers gallery users an update. Pushing to `main` does not need a new version: changes collect there and go out together, only once they are worth an update:
 
 - **Minor** (0.2.0): a batch of new features or visible changes.
 - **Patch** (0.1.1): only a fix that cannot wait for the next batch.
