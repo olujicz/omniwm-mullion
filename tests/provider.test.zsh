@@ -1,0 +1,180 @@
+#!/bin/zsh
+# Tests for the helper provider's own loop (styles/mullion/widgets/helper):
+# reading actions from stdin, telling the end of input from a quiet spell,
+# stopping, the menu bar reading only when its files change, meeting
+# reading errors, the quietCalendars option and background jobs.
+# Run: zsh tests/provider.test.zsh. Needs /usr/bin/jq (macOS 15 and later).
+
+setopt no_unset pipe_fail
+zmodload zsh/datetime zsh/zselect
+ROOT=${0:A:h:h}
+PROVIDER=$ROOT/styles/mullion/widgets/helper/provider.zsh
+WORK=$(mktemp -d -t mullion-test) || exit 1
+trap 'rm -rf $WORK' EXIT
+failures=0
+
+check() { # name got want
+    if [[ $2 != $3 ]]; then
+        (( failures++ ))
+        print -r -- "FAIL $1: got [$2], want [$3]"
+    fi
+}
+
+export HOME=$WORK/home
+mkdir -p $HOME
+
+# omniwmctl stand-in: records what it is asked.
+CALLS=$WORK/calls
+print -r -- '#!/bin/sh
+printf "%s\n" "$*" >> '$CALLS > $WORK/omniwmctl
+chmod +x $WORK/omniwmctl
+
+# The provider as OmniShell runs it, with every outside tool stood in for,
+# so nothing reaches the real OmniWM, devices or Calendar. Its stdout goes
+# to $WORK/out.
+provider() {
+    OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c "
+        source $PROVIDER
+        CTL=$WORK/omniwmctl
+        CALENDAR_DB=$WORK/none.sqlitedb
+        MENU_POLL=${1:-3}
+        defaults() { print -r -- \"defaults \$*\" >>$CALLS }
+        find_tools() { BIN= }
+        find_openlogi() { OPENLOGI= }
+        main" >|$WORK/out
+}
+
+# ---- End of input: actions answered, then the provider stops ----
+
+: >|$CALLS
+typeset -F started=$EPOCHREALTIME
+print -r -- '["action", "a1", "refresh", {}]
+["action", "a2", "airpods-refresh", {}]' | provider
+check "eof: exit" "$?" "0"
+check "eof: soon" "$(( EPOCHREALTIME - started < 2.5 ))" "1"
+check "eof: results" "$(grep -c '"result"' $WORK/out)" "2"
+check "eof: refresh result" "$(grep -c '\["result","a1",true,null\]' $WORK/out)" "1"
+check "eof: noise control off" "$(grep -c '\["result","a2",false,"Noise control is turned off"\]' $WORK/out)" "1"
+check "eof: tiles shown" "$(grep -c 'shell set mullion.menubar {"off":true}' $CALLS)" "1"
+check "eof: devices cleared" "$(grep -c 'shell set mullion.\(idevices\|logitech\) {"devices":\[\]}' $CALLS)" "2"
+check "eof: no provider state for shell values" "$(grep -c '"state","\(menubar\|idevices\|logitech\|meetings\)"' $WORK/out)" "0"
+
+# A last line without its newline still counts.
+: >|$CALLS
+print -rn -- '["action", "a3", "refresh", {}]' | provider
+check "eof: unterminated line" "$(grep -c '\["result","a3",true,null\]' $WORK/out)" "1"
+
+# ---- A quiet spell is not the end of input ----
+
+: >|$CALLS
+started=$EPOCHREALTIME
+{ zselect -t 250; print -r -- '["action", "b1", "refresh", {}]' } | provider 1
+check "quiet: kept running" "$(( EPOCHREALTIME - started >= 2.4 ))" "1"
+check "quiet: answered after" "$(grep -c '\["result","b1",true,null\]' $WORK/out)" "1"
+check "quiet: stopped at the end" "$(grep -c 'shell set mullion.menubar {"off":true}' $CALLS)" "1"
+
+# ---- SIGTERM stops it the same way ----
+
+: >|$CALLS
+{ zselect -t 1000 } | provider &
+zselect -t 100
+pkill -TERM -f "source $PROVIDER" 2>/dev/null
+wait
+check "term: tiles shown" "$(grep -c 'shell set mullion.menubar {"off":true}' $CALLS)" "1"
+
+# ---- jq missing: an error, and a non-zero exit ----
+
+out=$(zsh -c "source $PROVIDER; JQ=; main" </dev/null 2>/dev/null)
+check "no jq: exit" "$?" "1"
+check "no jq: error" "$out" '["state","error","jq is missing: Mullion helper needs macOS 15 or later, or jq installed"]'
+
+# ---- The provider sourced, for its parts ----
+
+OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":["Team ", "Holidays, US"]}'
+source $PROVIDER
+check "quiet: list" "$quiet" '["team","holidays, us"]'
+check "quiet: string" "$(OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":"A, b"}' zsh -c "source $PROVIDER; print -r -- \$quiet")" '["a","b"]'
+check "quiet: none" "$(OMNIWM_PROVIDER_OPTIONS='{}' zsh -c "source $PROVIDER; print -r -- \$quiet")" '[]'
+CTL=$WORK/omniwmctl
+verify_sources
+
+# ---- Menu bar: read only when a file it comes from changed ----
+
+MENU_FILES=($WORK/cc.plist $WORK/global.plist)
+SETTINGS=$WORK/settings.luau
+print x >|$WORK/cc.plist
+print x >|$WORK/global.plist
+defaults() { print -r -- "defaults $*" >>$CALLS }
+: >|$CALLS
+menubar_refresh
+check "menubar: first read" "$(grep -c '^defaults' $CALLS)" "2"
+check "menubar: published" "$(grep -c 'shell set mullion.menubar' $CALLS)" "1"
+menubar_refresh
+menubar_refresh
+check "menubar: unchanged, not read" "$(grep -c '^defaults' $CALLS)" "2"
+zstat -A mtime +mtime -- $WORK/cc.plist
+touch -t $(strftime %Y%m%d%H%M.%S $(( mtime[1] + 5 ))) $WORK/cc.plist
+menubar_refresh
+check "menubar: changed, read" "$(grep -c '^defaults' $CALLS)" "4"
+menubar_read_at=$(( SECONDS - 61 ))
+menubar_refresh
+check "menubar: read once a minute" "$(grep -c '^defaults' $CALLS)" "6"
+
+# ---- Meetings: a reading that says why there are none ----
+
+: >|$CALLS
+CALENDAR_DB=$WORK/none.sqlitedb
+meetings_refresh
+check "meetings: no database" "$(grep 'shell set mullion.meetings' $CALLS | sed 's/.*mullion.meetings //' | $JQ -c '{error, meetings}')" \
+    '{"error":"no-access","meetings":[]}'
+print 'not a database' >|$WORK/bad.sqlitedb
+CALENDAR_DB=$WORK/bad.sqlitedb
+calendar_checked=
+: >|$CALLS
+meetings_refresh
+check "meetings: query fails" "$(grep 'shell set mullion.meetings' $CALLS | sed 's/.*mullion.meetings //' | $JQ -c '{error, meetings}')" \
+    '{"error":"query-failed","meetings":[]}'
+check "meetings: error kinds" "$(CALENDAR_DB=$WORK/bad.sqlitedb meetings_error 'Error: authorization denied')" "no-access"
+
+# ---- Background jobs: one at a time, and stopped ones hand on nothing ----
+
+slow() { timed $WORK/slow sleep 1; print -r -- '{"devices":[]}' }
+start_job idevices slow
+first=${job_pid[idevices]}
+check "job: pid kept" "$(( first > 0 ))" "1"
+start_job idevices slow
+check "job: one at a time" "${job_pid[idevices]}" "$first"
+stop_job idevices
+wait
+check "job: stopped hands on nothing" "$(print -r -- $JOBS/idevices.json(N))" ""
+check "job: forgotten" "${job_pid[idevices]:-none}" "none"
+# A job that is done counts as done even when its pid is alive again
+# (handed out to another process): its run file is gone.
+quick() { print -r -- '{"devices":[]}' }
+start_job logitech quick
+wait
+job_pid[logitech]=$$
+check "job: done despite a live pid" "$(job_running logitech && print running || print done)" "done"
+
+# ---- Two instances alert a meeting once ----
+
+meetings_notify() { print -r -- "notify $1" >>$WORK/notes }
+signpost_alerts() { return 1 }
+now=$EPOCHSECONDS
+meeting_reading="{\"meetings\":[{\"start\":$(( now + 30 )),\"finish\":$(( now + 600 )),\"title\":\"Sync\",\"url\":\"https://zoom.us/j/1\"}]}"
+meeting_starts=($(( now + 30 )))
+quiet='[]'
+alerted=()
+rm -f $ALERTED
+: >|$WORK/notes
+meetings_alert
+# The other instance has its own memory, but reads the file under the lock.
+alerted=()
+meetings_alert
+check "instances: one alert" "$(wc -l <$WORK/notes | tr -d ' ')" "1"
+
+if (( failures )); then
+    print -r -- "provider: $failures failed"
+    exit 1
+fi
+print "provider: ok"

@@ -66,6 +66,27 @@ OMNIWM_PROVIDER_OPTIONS='{}'
 source $HELPER_DIR/provider.zsh
 [[ $HERE == $HELPER_DIR ]] || { print "FAIL sourcing: HERE is $HERE"; exit 1 }
 
+# ---- The files the provider loads: checked by their SHA-256 ----
+
+# The hashes in provider.zsh are the files' own: after editing one of
+# them, update SOURCE_SHA256.
+for name in ${(k)SOURCE_SHA256}; do
+    check "hash of $name" "$(/usr/bin/shasum -a 256 $HELPER_DIR/$name | cut -d' ' -f1)" "$SOURCE_SHA256[$name]"
+done
+check "verified" "$(verify_sources)" ""
+verify_sources
+check "copies used" "$(source_ok meetings.jq && source_path meetings.jq)" "$JOBS/src/meetings.jq"
+# A changed file is reported and not used.
+mkdir -p $WORK/changed
+cp $HELPER_DIR/*.(awk|jq|c) $WORK/changed/
+print '# changed' >>$WORK/changed/meetings.jq
+check "changed file reported" "$(HERE=$WORK/changed verify_sources)" \
+    '["state","error","meetings.jq is not the file this helper was approved with: reinstall Mullion"]'
+HERE=$WORK/changed verify_sources >/dev/null
+check "changed file not used" "$(source_ok meetings.jq || print no)" "no"
+check "unchanged file used" "$(source_ok status-icon.awk && print yes)" "yes"
+verify_sources
+
 # omniwmctl stand-in: records what it is asked.
 CALLS=$WORK/calls
 print -r -- '#!/bin/sh
@@ -131,7 +152,7 @@ meetings_refresh >/dev/null
 NOTES=$WORK/notes
 meetings_notify() { print -r -- "notify $1" >>$NOTES }
 signpost_alerts() { return 0 }
-reset_alerts() { alerted=(); alert_tries=(); alerted_loaded=1; rm -f $ALERTED }
+reset_alerts() { alerted=(); alert_tries=(); rm -f $ALERTED }
 reset_alerts
 : >|$CALLS
 : >|$NOTES
@@ -189,7 +210,6 @@ quiet='[]'
 # Alerts survive a restart: a fresh provider reads them back.
 check "alerted saved" "$(wc -l <$ALERTED | tr -d ' ')" "2"
 alerted=()
-alerted_loaded=
 : >|$NOTES
 meetings_alert
 check "no alert after restart" "$(grep -c 'notify Accepted' $NOTES)" "0"
@@ -233,7 +253,8 @@ esac' >|$BIN/ideviceinfo
 print -r -- '#!/bin/sh
 printf "w1\tMy Watch\t77\t1\nbad\tline\n"' >|$BIN/watch-battery
 chmod +x $BIN/ideviceinfo $BIN/watch-battery
-CACHE=$BIN
+HELPER=$BIN/watch-battery
+helper_hash=$(/usr/bin/shasum -a 256 $HELPER | cut -d' ' -f1)
 check "device" "$(device phone '')" '{"id":"phone","name":"My iPhone","kind":"iphone","level":42,"charging":true}'
 check "device gone" "$(device gone '')" ""
 check "watches" "$(watches phone '')" '{"id":"w1","name":"My Watch","kind":"watch","level":77,"charging":true}'

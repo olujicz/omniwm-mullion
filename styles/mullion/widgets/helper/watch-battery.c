@@ -7,6 +7,8 @@
 //   <watch udid> <name> <level 0-100> <charging 0|1>
 // Usage: watch-battery [-n] <iphone udid>   (-n: reach the iPhone over Wi-Fi)
 // The idevices provider builds this on first use; see provider.zsh.
+// Output is line-buffered, so a watch already printed survives the provider
+// stopping a slow read at its timeout.
 
 #include <stdio.h>
 #include <string.h>
@@ -48,6 +50,7 @@ static long long number(plist_t node) {
 int main(int argc, char **argv) {
     enum idevice_options lookup = IDEVICE_LOOKUP_USBMUX;
     int arg = 1;
+    setvbuf(stdout, NULL, _IOLBF, 0);
     if (arg < argc && strcmp(argv[arg], "-n") == 0) {
         lookup = IDEVICE_LOOKUP_NETWORK;
         arg++;
