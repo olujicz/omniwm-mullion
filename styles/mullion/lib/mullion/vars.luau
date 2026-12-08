@@ -19,7 +19,9 @@ local cache: { [string]: { text: string, value: any } } = {}
 -- os.time(), not ctx.data.seconds: reading that feed would redraw every
 -- widget that calls this on each timed update just to check the age.
 function vars.read(ctx, key: string, stale: number?): (any, boolean)
-    local text = (ctx.data.vars or {})[key]
+    -- Only this key: reading all of ctx.data.vars would redraw the caller
+    -- whenever any provider publishes.
+    local text = ctx.select("vars", key)
     if type(text) ~= "string" then
         return nil, false
     end

@@ -8,6 +8,7 @@
 
 local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
+local util = require("../lib/mullion/util")
 
 function render(ctx: Context)
     if ctx.select("bar", "style", "vertical") and not menubar.shows(ctx, "tray") then
@@ -18,7 +19,7 @@ function render(ctx: Context)
         return ui.box{ w = 0, h = 0 }
     end
     local w = look.pillWidth(ctx)
-    local showCount = (ctx.data.settings or {}).count ~= false and #hidden.items > 0
+    local showCount = util.setting(ctx, "count", true) and #hidden.items > 0
     local props = {
         onClick = "hidden-bar panel",
         help = omniwm.l10n("Hidden menu bar items"),

@@ -8,6 +8,7 @@
 
 local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
+local util = require("../lib/mullion/util")
 local glass = require("../lib/mullion/glass")
 
 -- Grouped like the macOS Apple menu: power state first, then session,
@@ -26,10 +27,6 @@ local GROUPS = {
 
 local WIDTH = 196
 
-local function enabled(ctx, option: string): boolean
-    return (ctx.data.settings or {})[option] ~= false
-end
-
 function render(ctx: Context)
     if ctx.select("bar", "style", "vertical") and not menubar.shows(ctx, "power") then
         return ui.box{ w = 0, h = 0 }
@@ -47,7 +44,7 @@ function popout(ctx: Context)
     for _, group in GROUPS do
         local added = 0
         for _, action in group do
-            if enabled(ctx, action.option) then
+            if util.setting(ctx, action.option, true) then
                 if added == 0 and groupsShown > 0 then
                     rows[#rows + 1] = ui.stack{ w = WIDTH, h = glass.MENU.separatorH,
                         look.divider(ctx, WIDTH - 12) }

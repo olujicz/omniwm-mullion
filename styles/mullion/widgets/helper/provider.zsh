@@ -109,6 +109,9 @@ zmodload zsh/zselect
 zmodload zsh/system
 
 zmodload -F zsh/stat b:zstat
+# Built-in rm, mv and mkdir: the loop and the background readings use them
+# often, and each external one would start a process.
+zmodload -F zsh/files b:rm b:mv b:mkdir
 
 JQ=/usr/bin/jq
 [[ -x $JQ ]] || JQ=${commands[jq]:-}
@@ -329,7 +332,10 @@ collect_jobs() {
     fi
     for name in idevices logitech; do
         [[ -s $JOBS/$name.json ]] || continue
-        reading=$($JQ -c --argjson at $EPOCHSECONDS 'objects | .at = $at' <$JOBS/$name.json 2>/dev/null)
+        # Each job prints one compact JSON object, so the time is added to
+        # the text without starting jq.
+        reading=$(<$JOBS/$name.json)
+        [[ $reading == '{'*'}' ]] && reading="${reading%\}},\"at\":$EPOCHSECONDS}" || reading=
         rm -f $JOBS/$name.json
         unset "job_pid[$name]" "job_run[$name]"
         [[ -n $reading ]] && publish mullion.$name "$reading"
@@ -392,7 +398,7 @@ menubar_stamp() {
 menubar_refresh() {
     local REPLY
     menubar_stamp
-    [[ $REPLY == $menubar_files ]] && (( SECONDS - menubar_read_at < 60 )) && return
+    [[ $REPLY == "$menubar_files" ]] && (( SECONDS - menubar_read_at < 60 )) && return
     menubar_files=$REPLY
     menubar_read_at=$SECONDS
     local cc autohide reading
@@ -402,7 +408,7 @@ menubar_refresh() {
     omniwm_icon
     reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$(cc_flag "$cc" WiFi true),\"bluetooth\":$(cc_flag "$cc" Bluetooth false),\"omniwm\":$icon_value},\"modes\":$modes}"
     # Unchanged readings go out once a minute too, in case the value was cleared.
-    [[ $reading == $last_menubar ]] && (( SECONDS - menubar_at < 60 )) && return
+    [[ $reading == "$last_menubar" ]] && (( SECONDS - menubar_at < 60 )) && return
     last_menubar=$reading
     menubar_at=$SECONDS
     publish mullion.menubar "${reading%\}},\"at\":$EPOCHSECONDS}"
@@ -729,7 +735,9 @@ calendar_filters() {
     if [[ $item == *' self_attendee_id '* && $participant == *' status '* ]]; then
         calendar_where+=" and not exists (select 1 from Participant p where p.ROWID = ci.self_attendee_id and p.status = 3)"
     fi
-    calendar_checked=1
+    # Only once the columns were read: a locked database at the first read
+    # must not leave the filters out for the rest of the run.
+    [[ $item == *[a-z]* ]] && calendar_checked=1
 }
 
 # A reading that says the meetings cannot be read ($1: no-access or
@@ -792,7 +800,11 @@ meetings_refresh() {
     fi
     publish mullion.meetings "$reading"
     meeting_reading=$reading
-    meeting_starts=(${(f)"$($JQ -r '.meetings[].start' <<<"$reading")"})
+    # The alert keys ("<start> <link>", as meetings_due makes them) of the
+    # meetings that may alert: quiet calendars are left out.
+    meeting_starts=(${(f)"$($JQ -r --argjson quiet "$quiet" '.meetings[]
+        | select((.calendar // "" | ascii_downcase) as $c | $quiet | index($c) | not)
+        | "\(.start) \(.url // "")"' <<<"$reading" 2>/dev/null)"})
 }
 
 # Whether the installed Signpost has the alert (0.8 and later). An older one
@@ -807,15 +819,18 @@ signpost_alerts() {
 # call until ALERT_AFTER seconds after it starts. alerted is keyed by start
 # and link, so meetings starting at the same time each get one. Signpost's
 # card holds one meeting: the first gets it, the others a notification. jq
-# runs only when a meeting is in that window, once for all due meetings: four
+# runs only when a meeting not yet alerted is in that window, once for all
+# due meetings: four
 # lines each (start, finish, link, title on one line). The alerted file is
 # read again and written under a lock meanwhile, so a second helper instance
 # (another bar or profile) does not alert the same meeting.
 meetings_alert() {
-    local start due=
-    for start in $meeting_starts; do
+    local key start due=
+    for key in $meeting_starts; do
+        start=${key%% *}
         [[ $start == <-> ]] || continue
-        (( start - EPOCHSECONDS <= ALERT_BEFORE && EPOCHSECONDS - start <= ALERT_AFTER )) && { due=1; break }
+        (( start - EPOCHSECONDS <= ALERT_BEFORE && EPOCHSECONDS - start <= ALERT_AFTER )) \
+            && [[ ${alerted[$key]:-} != 1 ]] && { due=1; break }
     done
     [[ -n $due ]] || return 0
     local lock=
@@ -980,6 +995,7 @@ handle() {
     next_meetings=0
     next_airpods=0
     menubar_read_at=-999
+    menubar_at=-999
     refresh
     result "$id" true null
 }
@@ -1019,13 +1035,16 @@ stop() {
     for name in ${(k)job_pid}; do
         stop_job $name
     done
-    TOOL_TIMEOUT=1 timed /dev/null "$CTL" shell set mullion.menubar '{"off":true}' &
-    sets+=$!
     # Device batteries the helper no longer renews go too.
-    TOOL_TIMEOUT=1 timed /dev/null "$CTL" shell set mullion.idevices '{"devices":[]}' &
-    sets+=$!
-    TOOL_TIMEOUT=1 timed /dev/null "$CTL" shell set mullion.logitech '{"devices":[]}' &
-    sets+=$!
+    local -A off=(
+        mullion.menubar '{"off":true}'
+        mullion.idevices '{"devices":[]}'
+        mullion.logitech '{"devices":[]}'
+    )
+    for name in ${(k)off}; do
+        TOOL_TIMEOUT=1 timed /dev/null "$CTL" shell set $name "$off[$name]" &
+        sets+=$!
+    done
     wait $sets 2>/dev/null
     exit 0
 }
@@ -1068,8 +1087,6 @@ main() {
     trap stop TERM HUP INT
     verify_sources
     rm -f $CACHE/watch-battery $CACHE/watch-battery.key 2>/dev/null # older versions built it there
-    # The menu bar first, so tiles settle before the slower battery reads.
-    menubar_refresh
     refresh
     local line
     while true; do

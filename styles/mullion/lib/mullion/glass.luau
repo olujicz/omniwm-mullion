@@ -56,7 +56,8 @@ end
 
 -- glass.hairline for the bar a widget is drawn on; without a context, Retina.
 function glass.hairlineFor(ctx): number
-    return glass.hairline(ctx and { height = ctx.select("bar", "style", "height") })
+    local height = ctx and ctx.select("bar", "style", "height")
+    return if (height or 44) >= 48 then 1 else 0.5
 end
 
 -- Hairline dividers between sections of a panel, and in the bottom pills.
@@ -123,17 +124,16 @@ end
 -- the capsule's curve concentrically.
 glass.RADIUS = 13
 
--- Selection on the glass: the active workspace is an accent-tinted lens with
--- a white symbol and number (no nested glass-on-glass); on a display without
--- keyboard focus it takes a quiet grey fill. Other groups stay bare until hovered.
+-- Selection on the glass: on a display without keyboard focus the active
+-- workspace takes a quiet grey fill (AWAY). Other groups stay bare until hovered.
 -- Hover and press, from the macOS 27 UI Kit, which gives glass toolbar
 -- buttons no hover state at all: the hover is the kit's selected toolbar
 -- button (white 8% plus-lighter in Dark Mode, black 7% in Light), and the
 -- press sits between that and the menu bar's pressed item (white 20%,
 -- black 8%).
-glass.HOVER, glass.SELECTED, glass.AWAY = "foreground/0.08", "accent/0.65", "foreground/0.14"
+glass.HOVER, glass.AWAY = "foreground/0.08", "foreground/0.14"
 glass.PRESS_FILL = "foreground/0.15"
-glass.SEL_SYMBOL, glass.SEL_HINT = "accentForeground", "accentForeground"
+glass.SEL_SYMBOL = "accentForeground"
 
 -- The vertical bar's selection lens and its symbol, focus pill and counts.
 glass.SIDEBAR_SYMBOL = "accent"
@@ -188,9 +188,11 @@ end
 -- Tiles inside a pill that come and go (alerts, media, AirPods modes, mic)
 -- grow in from slightly smaller and fade, and leave the same way, instead of
 -- popping.
+local PRESENCE_APPEAR = table.freeze({ opacity = 0, scale = 0.85, animate = glass.SPRING })
+local PRESENCE_EXIT = table.freeze({ opacity = 0, scale = 0.85, animate = glass.GENTLE })
 function glass.presence(props)
-    props.appear = { opacity = 0, scale = 0.85, animate = glass.SPRING }
-    props.exit = { opacity = 0, scale = 0.85, animate = glass.GENTLE }
+    props.appear = PRESENCE_APPEAR
+    props.exit = PRESENCE_EXIT
     return props
 end
 
@@ -198,12 +200,20 @@ end
 -- the screen edge (left or right), like the macOS Dock, when the bar mounts or
 -- a capsule comes and goes (workspaces, scratchpads, AirPods, mic, menu bar
 -- tiles).
+-- Built once per side: every capsule takes them on every render.
+local function capsuleMotion(sign: number)
+    local anchor = table.freeze({ x = if sign > 0 then 1 else 0, y = 0.5 })
+    return table.freeze({
+        appear = table.freeze({ opacity = 0, scale = 0.94, dx = sign * 14, anchor = anchor, animate = glass.SPRING }),
+        exit = table.freeze({ opacity = 0, scale = 0.94, dx = sign * 10, anchor = anchor, animate = glass.GENTLE }),
+    })
+end
+local CAPSULE_LEFT, CAPSULE_RIGHT = capsuleMotion(-1), capsuleMotion(1)
 function glass.capsulePresence(props, ctx)
     local right = ctx ~= nil and ctx.select("bar", "style", "position") == "right"
-    local sign = if right then 1 else -1
-    local anchor = if right then { x = 1, y = 0.5 } else { x = 0, y = 0.5 }
-    props.appear = { opacity = 0, scale = 0.94, dx = sign * 14, anchor = anchor, animate = glass.SPRING }
-    props.exit = { opacity = 0, scale = 0.94, dx = sign * 10, anchor = anchor, animate = glass.GENTLE }
+    local motion = if right then CAPSULE_RIGHT else CAPSULE_LEFT
+    props.appear = motion.appear
+    props.exit = motion.exit
     return props
 end
 

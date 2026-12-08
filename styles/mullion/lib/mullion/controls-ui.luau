@@ -7,8 +7,8 @@
 -- * Liquid Glass capsule toggle switch (for interactive On/Off controls such
 --   as Dark Mode and Night Shift in Control Center);
 -- * thumbless Now Playing scrub bar.
--- The panels built from them: media-panel.luau, network-panels.luau and
--- control-center.luau.
+-- Used by media-panel.luau, control-center.luau and lib/audio.luau (through
+-- look.slider).
 
 local glass = require("./glass")
 

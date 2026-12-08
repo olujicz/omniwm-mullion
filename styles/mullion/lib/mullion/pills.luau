@@ -95,8 +95,6 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     return ui.column(props)
 end
 
--- Wi-Fi signal fan and Bluetooth rune drawn directly so pills.luau has no
--- cyclic require on lib/wifi or lib/bluetooth (both of which require lib/look).
 -- Hook for an OmniWM bar widget that repeats a menu bar item: on the
 -- vertical bar it draws nothing while the helper's option for `key` hides
 -- it (lib/mullion/menubar), otherwise renders the matched Mullion glass tile.
@@ -251,9 +249,6 @@ function pills.barButton(ctx, props)
     return ui.column(outer)
 end
 
--- Clock on the vertical bar: hours over minutes, then the weekday and day
--- when the clock's "Show date" option is on. Click opens the calendar
--- (month, events and reminders).
 -- Clock digits that roll: each digit is a column of 0 to 9 behind a mask,
 -- slid to its value with a soft spring when the minute turns, like an
 -- odometer. Keyed from the right, so a ones digit keeps its column when
@@ -292,6 +287,9 @@ local function rolling(key: string, text: string, label: { [string]: any })
     return ui.row(row)
 end
 
+-- Clock on the vertical bar: hours over minutes, then the weekday and day
+-- when the clock's "Show date" option is on. Click opens the calendar
+-- (month, events and reminders).
 function pills.clockBar(ctx, m)
     if not ctx.select("bar", "style", "vertical") then
         return nil

@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 olujicz
 --
 -- One pill at the bottom of the vertical bar: a bare column, see look.pill
--- (AirPods get their own pill above it, see widgets/airpods). Alerts show
+-- (AirPods get their own pill above it, see widgets/helper). Alerts show
 -- only when they matter (a meeting soon, another keyboard layout, heavy CPU,
 -- memory pressure, hot CPU, a full disk, no network over Wi-Fi, Keep Awake
 -- on, Secure Input on; the
@@ -65,8 +65,8 @@ local LATE = 5
 -- Settings > Keyboard > Input Sources is the main one. A configured layout
 -- that is not enabled shows no chip, since clicking it could not switch back.
 local function mainLayout(ctx, layout)
-    local wanted = (ctx.data.settings or {}).mainLayout
-    if type(wanted) ~= "string" or wanted == "" then
+    local wanted = setting(ctx, "mainLayout", "")
+    if wanted == "" then
         return layout.sources[1]
     end
     for _, entry in layout.sources do
@@ -95,9 +95,12 @@ end
 
 -- The next timed calendar event within the chip window, if any.
 local function nextMeeting(ctx)
-    local data = ctx.data.calendar
     local soon = setting(ctx, "meetingMinutes", SOON)
-    if not data or data.access ~= "full" or soon <= 0 then
+    if soon <= 0 then
+        return nil
+    end
+    local data = ctx.data.calendar
+    if not data or data.access ~= "full" then
         return nil
     end
     -- os.time(), not ctx.data.seconds: reading that feed would redraw the
@@ -147,8 +150,8 @@ local function addAlerts(ctx, items, size: number, glyph: number)
 
     -- Memory pressure, as macOS reports it, rather than how full memory is:
     -- macOS keeps memory full on purpose, so only pressure means trouble.
-    local pressure = ctx.select("system", "memory", "pressure")
-    if setting(ctx, "memoryAlert", true) and (pressure == "warning" or pressure == "critical") then
+    local pressure = setting(ctx, "memoryAlert", true) and ctx.select("system", "memory", "pressure")
+    if pressure == "warning" or pressure == "critical" then
         local used = ctx.data.memory
         local text = if used then ctx.format.percent(used / 100) else "!"
         local color = if pressure == "critical" then "error" else "warning"
@@ -169,7 +172,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
     end
 
     -- Calendar not yet allowed: one button to ask (gone once answered).
-    if ctx.data.calendar and ctx.data.calendar.access == "notDetermined" then
+    if ctx.select("calendar", "access") == "notDetermined" then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
             { key = "calendar-access", onClick = "calendar authorize", help = omniwm.l10n("Allow calendar access for meeting reminders") })
     end
@@ -214,13 +217,17 @@ local function addStatus(ctx, items, size: number, glyph: number)
 
     -- Wi-Fi off or not connected while nothing else (such as Ethernet)
     -- connects the Mac: a grey slashed Wi-Fi; click for Wi-Fi settings.
-    local wifi = ctx.data.wifi
-    local link = ctx.select("connection", "kind")
-    local otherLink = link ~= nil and link ~= "wifi" and link ~= "none"
-    if setting(ctx, "wifiAlert", true) and wifi and (not wifi.power or not wifi.connected) and not otherLink then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = look.controlTint }),
-            { key = "wifi", onClick = "wifi settings",
-              help = if wifi.power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
+    -- Single fields, so signal and channel changes do not redraw the pill.
+    if setting(ctx, "wifiAlert", true) then
+        local power = ctx.select("wifi", "power")
+        if power ~= nil and (not power or not ctx.select("wifi", "connected")) then
+            local link = ctx.select("connection", "kind")
+            if link == nil or link == "wifi" or link == "none" then
+                items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = look.controlTint }),
+                    { key = "wifi", onClick = "wifi settings",
+                      help = if power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
+            end
+        end
     end
 
     -- Keep Awake (OmniWM menu > Keep Awake): a cup while sleep is blocked.
@@ -286,7 +293,7 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
     local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") }, true)
     if devices.isAirPods(output) then
         -- AirPods: their battery and noise control are in the AirPods pill
-        -- (widgets/airpods); the volume stays here unless turned off.
+        -- (lib/mullion/airpods.luau); the volume stays here unless turned off.
         if setting(ctx, "volumeWithAirPods", true) then
             -- A speaker with the level in its waves, not a second AirPods glyph.
             items[#items + 1] = slot(size, look.barGlyph(ctx, { name = audio.symbol(volume.volume, volume.muted), size = glyph,
@@ -414,13 +421,9 @@ function popout(ctx)
     if panel == "batteries" then
         return batteriesPanel.panel(ctx)
     elseif panel == "volume" then
-        local m = audio.model(ctx)
-        return look.audioPanel and look.audioPanel(ctx, m)
-            or look.panel(ctx, { w = look.width + 28, audio.content(ctx, nil, m) })
+        return look.panel(ctx, { w = look.width + 28, audio.content(ctx, nil, audio.model(ctx)) })
     elseif panel == "media" then
-        local m = media.model(ctx)
-        return look.mediaPanel and look.mediaPanel(ctx, m)
-            or look.panel(ctx, { w = look.width + 28, look.heading(omniwm.l10n("Media")), media.content(ctx, false, nil, m) })
+        return look.mediaPanel(ctx, media.model(ctx))
     end
     return layoutMenu(ctx)
 end

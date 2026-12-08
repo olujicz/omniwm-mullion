@@ -9,7 +9,7 @@ local power = require("./power")
 local devices = {}
 
 -- Percent per scroll step over a volume button in Mullion's pills.
-devices.VOLUME_STEP = 2
+local VOLUME_STEP = 2
 
 -- Adds the volume button behaviour to a pill's props: scroll changes the
 -- volume, middle click mutes or unmutes, click opens the sound panel.
@@ -28,7 +28,7 @@ function devices.volumeControls(props, inPlace: boolean?)
     end
     props.popout = inPlace == true
     props.onScroll = function(next, event)
-        audio.scroll(next, event, devices.VOLUME_STEP)
+        audio.scroll(next, event, VOLUME_STEP)
     end
     return props
 end

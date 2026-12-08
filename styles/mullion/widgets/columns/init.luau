@@ -40,6 +40,7 @@ local function columns(ctx)
     for _, entry in (bar and bar.workspaces) or {} do
         if entry.focused then
             workspace = entry
+            break
         end
     end
     if not workspace then

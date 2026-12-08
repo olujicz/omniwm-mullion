@@ -32,12 +32,13 @@ local CONCEALED = table.freeze({
 })
 
 local function concealed(ctx, key: string): boolean
+    -- Hidden Bar is read only for the tiles it can hide, and its items only
+    -- while it is on, so other tiles do not redraw on its changes.
     local names = CONCEALED[key]
-    local hidden = ctx.data.hiddenBar
-    if not names or not hidden or not hidden.enabled then
+    if not names or ctx.select("hiddenBar", "enabled") ~= true then
         return false
     end
-    for _, item in hidden.items do
+    for _, item in ctx.select("hiddenBar", "items") or {} do
         local name = string.lower(item.name)
         for _, wanted in names do
             if string.find(name, wanted, 1, true) then

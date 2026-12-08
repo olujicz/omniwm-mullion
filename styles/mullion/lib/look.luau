@@ -77,8 +77,8 @@ local L
 local hooks = {
     width = PANEL_WIDTH,
     widths = PANEL_WIDTHS,
-    -- Status glyphs in the bottom pills (before the bar scale): 15 pt on the
-    -- bar, a step above the 13.6 pt workspace symbols, and secondary like them
+    -- Status glyphs in the bottom pills (before the bar scale): 16.5 pt on the
+    -- default 44 pt bar, a step above the 13.6 pt workspace symbols, and secondary like them
     -- so nothing at rest outshines the selection.
     controlGlyph = 12,
     controlTint = IDLE_SYMBOL,

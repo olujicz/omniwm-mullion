@@ -48,7 +48,18 @@ end
 local NOW = os.time()
 
 local function context(values, bluetooth)
-    return { data = { vars = values, seconds = NOW, bluetooth = bluetooth },
+    local data = { vars = values, seconds = NOW, bluetooth = bluetooth }
+    return { data = data,
+        select = function(key: string, ...)
+            local value = data[key]
+            for _, part in { ... } do
+                if type(value) ~= "table" then
+                    return nil
+                end
+                value = value[part]
+            end
+            return value
+        end,
         format = { percent = function(fraction: number)
             return tostring(math.round(fraction * 100)) .. "%"
         end } }
@@ -70,7 +81,7 @@ do
     check("read malformed", (vars.read(context({ k = "{oops" }), "k")), nil)
     check("read not a table", (vars.read(context({ k = list }), "k")), nil)
     check("read unset", (vars.read(context({}), "k")), nil)
-    check("read no vars", (vars.read({ data = { seconds = NOW } }, "k")), nil)
+    check("read no vars", (vars.read(context(nil), "k")), nil)
 end
 
 -- ---- power.tint ----
@@ -132,7 +143,7 @@ do
     local stale = value("stale phones", { at = NOW - 3600, devices = { { name = "iPhone", kind = "iphone", level = 5 } } })
     local devices = power.devices(context({ ["mullion.idevices"] = stale, ["mullion.logitech"] = "{oops" }))
     check("stale and malformed readings dropped", #devices, 0)
-    check("no vars at all", #power.devices({ data = { seconds = NOW } }), 0)
+    check("no vars at all", #power.devices(context(nil)), 0)
 end
 
 -- ---- menubar.shows ----
