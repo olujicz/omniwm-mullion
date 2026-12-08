@@ -7,12 +7,11 @@
 -- (OpenLogi, optional) for the batteries panel, and draws the AirPods pill,
 -- whose noise control (pods-control, optional) it runs.
 --
--- Its options choose when each tile that repeats a menu bar item shows:
--- "auto" only while the menu bar does not show that item (it hides itself,
--- or the item is turned off in System Settings > Menu Bar or concealed by
--- OmniWM's Hidden Bar), "always", or "never". Without a reading from the
--- helper (not approved, stopped, or off the bar), "auto" tiles show, as if
--- the menu bar showed nothing; remove a tile in Settings to drop it.
+-- Each tile that repeats a menu bar item has its own "show" option (its
+-- settings.luau): "auto" shows it only while the menu bar does not show
+-- that item, which the helper reports. Without a reading from the helper
+-- (not approved, stopped, or off the bar), "auto" tiles show, as if the
+-- menu bar showed nothing.
 return {
     title = "Mullion helper",
     icon = "menubar.rectangle",
@@ -26,54 +25,6 @@ return {
         command = { "provider.zsh" },
     },
     options = {
-        clock = {
-            type = "choice",
-            title = "Clock tile",
-            default = "always",
-            choices = { "auto", "always", "never" },
-        },
-        notifications = {
-            type = "choice",
-            title = "Notifications tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
-        wifi = {
-            type = "choice",
-            title = "Wi-Fi tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
-        bluetooth = {
-            type = "choice",
-            title = "Bluetooth tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
-        controlCenter = {
-            type = "choice",
-            title = "Control Center tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
-        omniwm = {
-            type = "choice",
-            title = "OmniWM button tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
-        tray = {
-            type = "choice",
-            title = "Hidden menu bar items tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
-        power = {
-            type = "choice",
-            title = "Power tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
         -- Meetings in these calendars keep their Join button but get no
         -- alert (Signpost's card or a notification). A list, so a name may
         -- hold a comma; the provider still reads the comma-separated

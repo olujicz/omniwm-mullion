@@ -137,44 +137,52 @@ end
 
 -- ---- menubar.shows ----
 
-local function shows(reading, key: string, hiddenBar): boolean
+local function shows(reading, key: string, hiddenBar, mode: string?): boolean
     local ctx = context({ ["mullion.menubar"] = reading })
     ctx.data.hiddenBar = hiddenBar
+    ctx.data.settings = if mode then { show = mode } else nil
     return menubar.shows(ctx, key)
 end
 
-local wifiShown = value("wifi shown", { at = NOW, items = { wifi = true, bluetooth = false }, modes = {} })
-local autohide = value("autohide", { at = NOW, autohide = true, items = { wifi = true }, modes = {} })
-local modes = value("modes", { at = NOW, items = { wifi = true }, modes = { wifi = "always", clock = "never",
-    bluetooth = "bogus" } })
-local off = value("off", { off = true, modes = { clock = "never" } })
-local stale = value("stale menubar", { at = NOW - 1000, items = { wifi = true }, modes = { clock = "never" } })
+local wifiShown = value("wifi shown", { at = NOW, items = { wifi = true, bluetooth = false } })
+local autohide = value("autohide", { at = NOW, autohide = true, items = { wifi = true } })
+local off = value("off", { off = true })
+local stale = value("stale menubar", { at = NOW - 1000, items = { wifi = true } })
 
 check("no reading: clock shows", shows(nil, "clock"), true)
 check("no reading: auto shows", shows(nil, "wifi"), true)
 check("auto, menu bar shows it", shows(wifiShown, "wifi"), false)
 check("auto, menu bar hides it", shows(wifiShown, "bluetooth"), true)
 check("auto, menu bar autohides", shows(autohide, "wifi"), true)
-check("mode always", shows(modes, "wifi"), true)
-check("mode never", shows(modes, "clock"), false)
-check("unknown mode: default", shows(modes, "bluetooth"), false)
-check("helper off: all show", shows(off, "clock"), true)
-check("stale reading: all show", shows(stale, "clock"), true)
+check("mode always", shows(wifiShown, "wifi", nil, "always"), true)
+check("mode never", shows(nil, "clock", nil, "never"), false)
+check("mode auto overrides default", shows(wifiShown, "wifi", nil, "auto"), false)
+check("unknown mode: default", shows(wifiShown, "wifi", nil, "bogus"), false)
+check("helper off: auto shows", shows(off, "wifi"), true)
+check("helper off: never still hides", shows(off, "clock", nil, "never"), false)
+check("stale reading: auto shows", shows(stale, "wifi"), true)
 check("malformed reading: shows", shows("{oops", "wifi"), true)
 check("concealed by Hidden Bar", shows(wifiShown, "wifi", { enabled = true, items = { { name = "Wi-Fi" } } }), true)
 check("Hidden Bar off", shows(wifiShown, "wifi", { enabled = false, items = { { name = "Wi-Fi" } } }), false)
 
--- The defaults repeat the helper's options; they must not drift apart.
+-- The defaults repeat each tile's "show" option; they must not drift apart.
 do
-    local manifest = require("../styles/mullion/widgets/helper/component.manifest")
+    local TILES = {
+        clock = require("../styles/mullion/widgets/clock/settings"),
+        notifications = require("../styles/mullion/widgets/notifications/settings"),
+        wifi = require("../styles/mullion/widgets/wifi/settings"),
+        bluetooth = require("../styles/mullion/widgets/bluetooth/settings"),
+        controlCenter = require("../styles/mullion/widgets/control-center/settings"),
+        omniwm = require("../styles/mullion/widgets/omniwm/settings"),
+        tray = require("../styles/mullion/widgets/tray/settings"),
+        power = require("../styles/mullion/widgets/power/settings"),
+    }
     for key, default in menubar.DEFAULTS do
-        local option = manifest.options[key]
+        local option = TILES[key] and TILES[key].options.show
         check("default for " .. key, option and option.default, default)
     end
-    for key, option in manifest.options do
-        if option.type == "choice" and option.choices and table.find(option.choices, "auto") then
-            check("menubar knows " .. key, menubar.DEFAULTS[key], option.default)
-        end
+    for key in TILES do
+        check("menubar knows " .. key, menubar.DEFAULTS[key] ~= nil, true)
     end
 end
 

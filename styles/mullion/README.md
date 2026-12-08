@@ -41,12 +41,12 @@ To add in **Add Widget…**, on the same glass tile:
 
 ### Menu bar tiles
 
-The clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden items and power tiles repeat what the macOS menu bar already shows. **Mullion helper** (on the bar as `helper`, where it draws the AirPods capsule) watches the menu bar, and its options set each tile to:
+The clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden items and power tiles repeat what the macOS menu bar already shows. Each tile's own **Show tile** option (right-click the tile, or **Settings > Styles & Widgets**) sets it to:
 
 - **When the menu bar doesn't show it** (the default; the clock defaults to **Always**): the tile shows while the menu bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**), or while that item is off in the menu bar (Wi-Fi, Bluetooth, OmniWM's icon) or concealed by the Hidden Bar. Changes show within a few seconds.
 - **Always** or **Never**.
 
-Approve **Mullion helper** once under **Settings > Network & Permissions > Programs**; until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The same helper reads the iPhone, Apple Watch and Logitech batteries and the meetings' call links; see [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
+**Mullion helper** (on the bar as `helper`, where it draws the AirPods capsule) watches the menu bar for the first choice. Approve it once under **Settings > Network & Permissions > Programs**; until then, and whenever the helper is off the bar, those tiles show, so a hidden menu bar never takes them away. **Always** and **Never** work without it. The same helper reads the iPhone, Apple Watch and Logitech batteries and the meetings' call links; see [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 
 ## Controls and commands
 

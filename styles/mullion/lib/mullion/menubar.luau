@@ -1,11 +1,11 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Whether a tile that repeats a macOS menu bar item shows. The helper
--- component (widgets/helper) holds a choice per tile, "auto", "always" or
--- "never", and its provider publishes them, with what the menu bar shows, as
--- the shell value "mullion.menubar" (widgets cannot read a component's
--- options or provider). "auto" shows the tile only while the menu bar does
+-- Whether a tile that repeats a macOS menu bar item shows. Each tile has a
+-- "show" option, "auto", "always" or "never" (widgets/<tile>/settings.luau;
+-- for OmniWM's own widgets a settings-only folder adds it). The helper
+-- component (widgets/helper) publishes what the menu bar shows as the shell
+-- value "mullion.menubar" (widgets cannot read a component's provider). "auto" shows the tile only while the menu bar does
 -- not show the item: it hides itself, the item is turned off, or OmniWM's
 -- Hidden Bar conceals it. With no reading (the helper not approved, or not
 -- on the bar) every tile shows, so a hidden menu bar never takes Wi-Fi,
@@ -14,12 +14,13 @@
 -- seconds counts as off, in case the helper died without saying so (it
 -- republishes once a minute).
 
+local util = require("./util")
 local vars = require("./vars")
 
 local menubar = {}
 
--- Defaults, as in widgets/helper/component.manifest.luau (tests/power.test.luau
--- checks that they match).
+-- Defaults, as in each tile's settings.luau (tests/power.test.luau checks
+-- that they match). Keys name the tiles, not the widgets.
 local DEFAULTS = table.freeze({
     clock = "always", notifications = "auto", wifi = "auto", bluetooth = "auto", controlCenter = "auto",
     omniwm = "auto", tray = "auto", power = "auto",
@@ -55,19 +56,18 @@ local function reading(ctx)
     return if old then { off = true } else value
 end
 
--- Whether the tile for `key` (a helper option name) shows on this bar.
+-- Whether the tile for `key` shows on this bar; `ctx` is the tile's own.
 function menubar.shows(ctx, key: string): boolean
-    local menu = reading(ctx)
-    if not menu or menu.off == true then
-        return true
-    end
-    local modes = if type(menu.modes) == "table" then menu.modes else {}
-    local mode = modes[key]
+    local mode = util.setting(ctx, "show", "")
     if mode ~= "auto" and mode ~= "always" and mode ~= "never" then
         mode = DEFAULTS[key] or "always"
     end
     if mode ~= "auto" then
         return mode == "always"
+    end
+    local menu = reading(ctx)
+    if not menu or menu.off == true then
+        return true
     end
     if menu.autohide == true then
         return true
