@@ -18,3 +18,12 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 - **Expected:** OmniShell rescans the folder and finds the component, as it does for ordinary widgets.
 - **Workaround:** select another profile and then the style again (`omniwmctl shell profile default`, then `omniwmctl shell profile <style>`). Touching the files or selecting the same profile again does not help.
 - **Effect on Mullion:** `make install` updates files in place instead of replacing the folder, and `tools/heal.sh` switches profiles when the error shows up anyway.
+
+## `shell toggle` from a click ignores where the click was
+
+- **Seen with:** OmniWM 0.9.0 (build 1e6894dba), a bar widget whose button runs `onClick = "shell toggle <other widget>"`.
+- **What happens:** the other widget's panel opens at that widget's own place in the bar, not next to the button clicked. With the other widget hidden (a 1 pt slot, as Mullion's controls pill uses), the panel appears away from the button.
+- **Expected:** a toggle started by a click opens the panel next to the element clicked, as `onClick = ui.popout` does.
+- **Likely cause:** `ShellWidgetHost.run(_:origin:for:)` handles `.toggle(widget)` with `toggle(widget, on: origin.monitor)` and drops `origin.anchor`, which `runCommand` fills from the click. `togglePopout(of:on:anchor:)` already takes an explicit anchor; passing `origin.anchor` through `toggle(_:on:)` would fix it.
+- **Workaround:** open the panel as the clicking widget's own popout (`popout = true` with an `onClick` that names the panel in `ctx.state`).
+- **Effect on Mullion:** the controls pill shows the batteries, volume and media panels as its own popout. System Stats still opens from its hidden slot above the pill, since its panel is OmniWM's own widget.

@@ -8,9 +8,9 @@
 -- on, Secure Input on; the
 -- camera sits with the microphone, see widgets/mic); below them sit the
 -- batteries (see widgets/batteries), volume (headphones with battery when connected)
--- and now playing. Each button
--- opens the panel of the widget it stands for; those widgets stay in the bar
--- lanes but draw nothing (see lib/look.luau).
+-- and now playing. Each button opens its panel as this widget's own popout,
+-- so the panel appears next to the tile clicked; the batteries, volume and
+-- media widgets stay in the bar lanes, drawing nothing, for "shell toggle".
 -- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent,
 -- cpuAlert, temperatureAlert, diskAlert, memoryAlert, meetingMinutes, wifiAlert,
 -- volumeWithAirPods, keepAwake, secureInput.
@@ -22,6 +22,7 @@ local devices = require("../lib/mullion/devices")
 local battery = require("../lib/battery")
 local power = require("../lib/mullion/power")
 local util = require("../lib/mullion/util")
+local batteriesPanel = require("../lib/mullion/batteries-panel")
 
 -- Refresh every 2 s so the alerts follow the load.
 interval = 2
@@ -39,6 +40,16 @@ local ALERTS = {
 }
 
 local setting = util.setting
+
+-- A tile that opens `panel` (see popout below) next to itself: the click
+-- names the panel first, then OmniWM opens this widget's popout anchored at
+-- the tile. "shell toggle <widget>" would open it at that widget's own,
+-- hidden place in the bar instead.
+local function opens(props, panel: string)
+    props.onClick = function(next) next.state.panel = panel end
+    props.popout = true
+    return props
+end
 
 -- Next meeting: a chip from SOON minutes before it starts (the
 -- meetingMinutes setting; 0 turns it off) until LATE minutes after; orange
@@ -185,6 +196,13 @@ local function addStatus(ctx, items, size: number, glyph: number)
                 ui.text{ text = layout.short, size = 9.5, weight = "semibold",
                     color = if away then "warning" else "foreground/0.92", maxWidth = size - 8 } },
             { key = "layout", onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
+              -- The right button names the panel as it goes down, before
+              -- onRightClick opens the popout.
+              onPress = function(next, event)
+                  if event.button == "right" and event.phase == "down" then
+                      next.state.panel = "layout"
+                  end
+              end,
               help = omniwm.l10n("%@ (click for %@)", layout.name, nextSource.name) })
     end
 
@@ -232,13 +250,13 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
     if mac then
         items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.percent),
             power.tint(mac.level, mac.charging),
-            { key = "battery", onClick = "shell toggle batteries", help = mac.percent })
+            opens({ key = "battery", help = mac.percent }, "batteries"))
     elseif others[1] then
         shownDevice = others[1]
         local level = ctx.format.percent(shownDevice.level / 100)
         items[#items + 1] = captioned(ctx, size, glyph, shownDevice.symbol, caption(level),
             power.tint(shownDevice.level, shownDevice.charging),
-            { key = "battery", onClick = "shell toggle batteries", help = shownDevice.name .. " " .. level })
+            opens({ key = "battery", help = shownDevice.name .. " " .. level }, "batteries"))
     end
     for _, device in others do
         if device ~= shownDevice and device.level <= power.LOW and device.name ~= headphonesShown
@@ -247,8 +265,7 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
             -- Keyed by name, so each alert keeps its spring when the order changes.
             items[#items + 1] = captioned(ctx, size, glyph, device.symbol, caption(level),
                 power.tint(device.level, device.charging),
-                { key = "battery-low-" .. device.name, onClick = "shell toggle batteries",
-                  help = device.name .. " " .. level })
+                opens({ key = "battery-low-" .. device.name, help = device.name .. " " .. level }, "batteries"))
         end
     end
 end
@@ -257,7 +274,7 @@ end
 -- panel. Bluetooth headphones show their own symbol and battery instead;
 -- AirPods keep the speaker here (volumeWithAirPods) and add their pill above.
 local function addVolume(ctx, items, size: number, glyph: number, caption, output, volume)
-    local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") })
+    local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") }, true)
     if devices.isAirPods(output) then
         -- AirPods: their battery and noise control are in the AirPods pill
         -- (widgets/airpods); the volume stays here unless turned off.
@@ -304,9 +321,9 @@ local function addMedia(ctx, items, size: number)
         else ui.stack{ w = cover, h = cover, radius = 10, fill = "foreground/0.06",
             opacity = opacity, animate = 0.2,
             ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
-    items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
+    items[#items + 1] = ui.stack(look.presence(look.pressable(opens({ key = "media", w = size, h = size,
         radius = look.tileRadius, hover = look.controlHover,
-        onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,
+        onRightClick = playing.toggle, help = playing.help,
         -- Play state as a small translucent disc lifted by a soft shadow so
         -- it reads over both light and dark album art.
         ui.stack{ w = cover, h = cover, art,
@@ -314,7 +331,7 @@ local function addMedia(ctx, items, size: number)
                 fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
                 pulse = look.bounce(if playing.playing then "play" else "pause"),
                 ui.symbol{ name = if playing.playing then "play.fill" else "pause.fill",
-                    size = 7, dx = if playing.playing then 0.5 else 0, color = "foreground" } } } })))
+                    size = 7, dx = if playing.playing then 0.5 else 0, color = "foreground" } } } }, "media"))))
 end
 
 function render(ctx)
@@ -359,7 +376,7 @@ end
 
 -- Right-clicking the keyboard layout keycap opens a native macOS Input Source
 -- menu with solid keycap badges and a leading checkmark on the active layout.
-function popout(ctx)
+local function layoutMenu(ctx)
     local layout = ctx.data.inputSource
     if not layout or #layout.sources == 0 then
         return nil
@@ -380,4 +397,21 @@ function popout(ctx)
             look.text{ text = entry.name, size = 13, grow = 1, maxWidth = width - 64 } }, 0.97))
     end
     return look.panel(ctx, rows)
+end
+
+-- The panel the last tile clicked asked for, next to that tile.
+function popout(ctx)
+    local panel = ctx.state.panel
+    if panel == "batteries" then
+        return batteriesPanel.panel(ctx)
+    elseif panel == "volume" then
+        local m = audio.model(ctx)
+        return look.audioPanel and look.audioPanel(ctx, m)
+            or look.panel(ctx, { w = look.width + 28, audio.content(ctx, nil, m) })
+    elseif panel == "media" then
+        local m = media.model(ctx)
+        return look.mediaPanel and look.mediaPanel(ctx, m)
+            or look.panel(ctx, { w = look.width + 28, look.heading(omniwm.l10n("Media")), media.content(ctx, false, nil, m) })
+    end
+    return layoutMenu(ctx)
 end

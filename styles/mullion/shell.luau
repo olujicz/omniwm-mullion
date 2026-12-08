@@ -25,10 +25,13 @@ return {
     },
     center = {},
     trailing = {
-        -- Hidden anchors for the controls pill's panels; listed first so
-        -- their spacing sits above the pill, not under it.
+        -- Hidden widgets that draw nothing: their panels open from
+        -- "shell toggle <name>" (keyboard shortcuts), and System Stats from
+        -- the controls pill's alerts. The pill opens the batteries, volume
+        -- and media panels itself, next to the tile clicked. Listed first
+        -- so their spacing sits above the pill, not under it.
         "system-stats",
-        -- Batteries panel (Mac and Bluetooth devices), opened from the controls pill.
+        -- Batteries panel (Mac and Bluetooth devices).
         "batteries",
         -- Hidden menu bar items, while OmniWM's Hidden Bar is on.
         "tray",

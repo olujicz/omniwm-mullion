@@ -13,10 +13,20 @@ devices.VOLUME_STEP = 2
 
 -- Adds the volume button behaviour to a pill's props: scroll changes the
 -- volume, middle click mutes or unmutes, click opens the sound panel.
-function devices.volumeControls(props)
-    props.onClick = function(_, event)
-        omniwm.run(if event.button == "middle" then "volume mute" else "shell toggle volume")
+-- inPlace: the click opens the panel as the pill's own popout, next to the
+-- button (the widget's popout shows it when ctx.state.panel is "volume");
+-- otherwise "shell toggle volume" opens the volume widget's.
+function devices.volumeControls(props, inPlace: boolean?)
+    props.onClick = function(next, event)
+        if event.button == "middle" then
+            omniwm.run("volume mute")
+        elseif inPlace then
+            next.state.panel = "volume"
+        else
+            omniwm.run("shell toggle volume")
+        end
     end
+    props.popout = inPlace == true
     props.onScroll = function(next, event)
         audio.scroll(next, event, devices.VOLUME_STEP)
     end
