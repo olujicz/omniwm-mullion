@@ -43,11 +43,6 @@ local function setting(ctx, key: string, default: any): any
     return if type(value) == type(default) then value else default
 end
 
--- Which alerts are showing, per display (bar monitor ID), for the
--- hysteresis above. A plain module table: it is bookkeeping, not view
--- state, so keeping it here never asks OmniShell to draw again.
-local shownAlerts = {}
-
 -- Next meeting: a chip from SOON minutes before it starts (the
 -- meetingMinutes setting; 0 turns it off) until LATE minutes after; orange
 -- in the last SOON_HOT minutes.
@@ -120,11 +115,14 @@ end
 -- Alerts: CPU, temperature and disk while high (with hysteresis), memory
 -- pressure, the next meeting and calendar access.
 local function addAlerts(ctx, items, size: number, glyph: number)
-    local display = ctx.data.bar.monitorId
-    local shown = shownAlerts[display]
+    -- Which alerts are showing, for the hysteresis above. ctx.state is
+    -- already per display and placement, and goes with them, so nothing
+    -- piles up when a display's ID changes after it reconnects. Changed
+    -- during render, not in a callback, so it asks for no extra redraw.
+    local shown = ctx.state.shownAlerts
     if not shown then
         shown = {}
-        shownAlerts[display] = shown
+        ctx.state.shownAlerts = shown
     end
     for _, alert in ALERTS do
         local show = setting(ctx, alert.option, alert.show)
@@ -136,7 +134,8 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         end
         if shown[alert.key] and value then
             local color = if value >= math.max(alert.hot, show) then "red" else "orange"
-            local text = tostring(math.round(value)) .. alert.unit
+            local text = if alert.unit == "%" then ctx.format.percent(value / 100)
+                else ctx.format.number(math.round(value), 0) .. alert.unit
             items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
                 { key = alert.key, onClick = "toggle-system-stats", help = omniwm.l10n(alert.label) .. " " .. text })
         end
@@ -147,7 +146,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
     local pressure = ctx.select("system", "memory", "pressure")
     if setting(ctx, "memoryAlert", true) and (pressure == "warning" or pressure == "critical") then
         local used = ctx.data.memory
-        local text = if used then tostring(math.round(used)) .. "%" else "!"
+        local text = if used then ctx.format.percent(used / 100) else "!"
         items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text,
             if pressure == "critical" then "red" else "orange",
             { key = "memory", onClick = "toggle-system-stats",
@@ -236,20 +235,20 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
         and not devices.isAirPods(output) and not muted
         and devices.battery(ctx, output) ~= nil and output.name or nil
     if mac then
-        items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.text .. "%"),
+        items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.percent),
             power.tint(mac.level, mac.charging),
             { key = "battery", onClick = "shell toggle batteries", help = mac.percent })
     elseif others[1] then
         shownDevice = others[1]
-        local level = math.round(shownDevice.level)
-        items[#items + 1] = captioned(ctx, size, glyph, shownDevice.symbol, caption(tostring(level) .. "%"),
-            power.tint(level, shownDevice.charging),
-            { key = "battery", onClick = "shell toggle batteries", help = shownDevice.name .. " " .. tostring(level) .. "%" })
+        local level = ctx.format.percent(shownDevice.level / 100)
+        items[#items + 1] = captioned(ctx, size, glyph, shownDevice.symbol, caption(level),
+            power.tint(shownDevice.level, shownDevice.charging),
+            { key = "battery", onClick = "shell toggle batteries", help = shownDevice.name .. " " .. level })
     end
     for _, device in others do
         if device ~= shownDevice and device.level <= power.LOW and device.name ~= headphonesShown
             and not device.airpods then
-            local level = tostring(math.round(device.level)) .. "%"
+            local level = ctx.format.percent(device.level / 100)
             -- Keyed by name, so each alert keeps its spring when the order changes.
             items[#items + 1] = captioned(ctx, size, glyph, device.symbol, caption(level),
                 power.tint(device.level, device.charging),
@@ -277,7 +276,7 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         local level = devices.battery(ctx, output)
         volumeProps.help = output.name
         if level then
-            local percent = tostring(math.round(level)) .. "%"
+            local percent = ctx.format.percent(level / 100)
             volumeProps.help = output.name .. " " .. percent
             items[#items + 1] = captioned(ctx, size, glyph, symbol, caption(percent), power.tint(level), volumeProps)
         else

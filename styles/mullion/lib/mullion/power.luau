@@ -82,13 +82,13 @@ function power.devices(ctx)
                 level = math.min(device.left or 100, device.right or 100)
                 local parts = {}
                 if device.left then
-                    parts[#parts + 1] = omniwm.l10n("L %@", tostring(math.round(device.left)) .. "%")
+                    parts[#parts + 1] = omniwm.l10n("L %@", ctx.format.percent(device.left / 100))
                 end
                 if device.right then
-                    parts[#parts + 1] = omniwm.l10n("R %@", tostring(math.round(device.right)) .. "%")
+                    parts[#parts + 1] = omniwm.l10n("R %@", ctx.format.percent(device.right / 100))
                 end
                 if device.case then
-                    parts[#parts + 1] = omniwm.l10n("Case %@", tostring(math.round(device.case)) .. "%")
+                    parts[#parts + 1] = omniwm.l10n("Case %@", ctx.format.percent(device.case / 100))
                 end
                 detail = table.concat(parts, " · ")
             end

@@ -56,7 +56,8 @@ function render(ctx: Context)
     local night = ctx.data.nightShift
     local nightOn = night ~= nil and night.available and night.enabled
     local level = math.round(brightness.value)
-    local help = omniwm.l10n("Brightness %@", tostring(level) .. "%")
+    local percent = ctx.format.percent(level / 100)
+    local help = omniwm.l10n("Brightness %@", percent)
     if night and night.available then
         help ..= " · " .. (if nightOn then omniwm.l10n("Night Shift is on (click to turn off)")
             else omniwm.l10n("Night Shift is off (click to turn on)"))
@@ -72,7 +73,7 @@ function render(ctx: Context)
             color = if nightOn then "orange" else look.controlTint },
     }
     if setting(ctx, "percent", true) then
-        props[#props + 1] = ui.text{ text = tostring(level) .. "%", size = 9, weight = "bold",
+        props[#props + 1] = ui.text{ text = percent, size = 9, weight = "bold",
             color = if nightOn then "orange" else "secondaryForeground" }
     end
     return look.bar(ctx, props)

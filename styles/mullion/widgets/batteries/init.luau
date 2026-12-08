@@ -32,17 +32,17 @@ local function ring(symbol: string, level: number, color: string, size: number)
             ui.box{ grow = 1 } })
 end
 
-local function percent(level: number, charging: boolean, color: string, size: number)
+local function percent(ctx, level: number, charging: boolean, color: string, size: number)
     local items = { gap = 2 }
     if charging then
         items[#items + 1] = look.glyph{ name = "bolt.fill", size = size * 0.8, color = "success" }
     end
-    items[#items + 1] = look.text{ text = tostring(math.round(level)) .. "%", size = size, weight = "semibold",
+    items[#items + 1] = look.text{ text = ctx.format.percent(level / 100), size = size, weight = "semibold",
         color = if color == "accent" then nil else color }
     return ui.row(items)
 end
 
-local function row(device, inner: number)
+local function row(ctx, device, inner: number)
     local color = tint(device.level, device.charging)
     local text = inner - RING - PERCENT - 20
     local labels = { gap = 1, grow = 1, center = false,
@@ -54,7 +54,26 @@ local function row(device, inner: number)
     return ui.row{ w = inner, gap = 10,
         ring(device.symbol, device.level, color, RING),
         ui.column(labels),
-        percent(device.level, device.charging, color, 13) }
+        percent(ctx, device.level, device.charging, color, 13) }
+end
+
+-- How long the charge lasts (on battery) or takes (charging), from
+-- OmniWM's power reading; nil when it does not say, or when fully charged
+-- (macOS still reports 0 minutes left then).
+local function timeLine(ctx, charging: boolean): string?
+    local reading = ctx.data.power or {}
+    if reading.charged then
+        return nil
+    end
+    local label, minutes
+    if charging and reading.full then
+        label, minutes = omniwm.l10n("Time to Full"), reading.full
+    elseif not charging and reading.remaining then
+        label, minutes = omniwm.l10n("Time Remaining"), reading.remaining
+    else
+        return nil
+    end
+    return label .. " " .. omniwm.l10n("%lldh %lldm", minutes // 60, minutes % 60)
 end
 
 -- The Mac on top, larger, with how long the charge lasts or takes.
@@ -63,18 +82,12 @@ local function hero(ctx, mac, width: number, inner: number)
     local color = tint(mac.level, charging)
     local lines = { gap = 2, grow = 1, center = false,
         look.text{ text = omniwm.l10n("This Mac"), size = 12, color = "secondaryForeground" },
-        percent(mac.level, charging, color, 22),
+        percent(ctx, mac.level, charging, color, 22),
         look.text{ text = mac.status, size = 11, color = "secondaryForeground", maxWidth = inner - HERO - 12 } }
-    -- Fully charged, macOS still reports a time left of 0 minutes: skip it.
-    local charged = (ctx.data.power or {}).charged == true
-    for _, detail in mac.details or {} do
-        if charged then
-            break
-        end
-        if detail.label == omniwm.l10n("Time Remaining") or detail.label == omniwm.l10n("Time to Full") then
-            lines[#lines + 1] = look.text{ text = detail.label .. " " .. detail.value, size = 11,
-                color = "secondaryForeground", maxWidth = inner - HERO - 12 }
-        end
+    local time = timeLine(ctx, charging)
+    if time then
+        lines[#lines + 1] = look.text{ text = time, size = 11, color = "secondaryForeground",
+            maxWidth = inner - HERO - 12 }
     end
     return look.group{ w = width, onClick = mac.settings, hover = look.controlHover,
         ui.row{ w = inner, gap = 12,
@@ -99,7 +112,7 @@ function popout(ctx)
 
     local list = { w = width, gap = 10 }
     for _, device in power.devices(ctx) do
-        list[#list + 1] = row(device, inner)
+        list[#list + 1] = row(ctx, device, inner)
     end
     -- Without Bluetooth access OmniWM lists no devices: offer to ask.
     local bt = ctx.data.bluetooth

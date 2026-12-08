@@ -48,7 +48,10 @@ end
 local NOW = os.time()
 
 local function context(values, bluetooth)
-    return { data = { vars = values, seconds = NOW, bluetooth = bluetooth } }
+    return { data = { vars = values, seconds = NOW, bluetooth = bluetooth },
+        format = { percent = function(fraction: number)
+            return tostring(math.round(fraction * 100)) .. "%"
+        end } }
 end
 
 -- ---- vars.read ----
