@@ -10,15 +10,17 @@
 -- Its options choose when each tile that repeats a menu bar item shows:
 -- "auto" only while the menu bar does not show that item (it hides itself,
 -- or the item is turned off in System Settings > Menu Bar or concealed by
--- OmniWM's Hidden Bar), "always", or "never". Without the helper approved,
--- "auto" counts the menu bar as showing everything. Take the helper off
--- the bar and every tile shows; remove a tile in Settings to drop it.
+-- OmniWM's Hidden Bar), "always", or "never". Without a reading from the
+-- helper (not approved, stopped, or off the bar), "auto" tiles show, as if
+-- the menu bar showed nothing; remove a tile in Settings to drop it.
 return {
     title = "Mullion helper",
     icon = "menubar.rectangle",
     views = { "bar" },
     capabilities = {
         provider = true,
+        -- Shown in the approval prompt. At most 300 characters.
+        purpose = "Reads the menu bar settings, macOS Calendar's database (through OmniWM's Full Disk Access) for meeting links, and device batteries; builds a small C helper for Apple Watch batteries; and sends readings to the bar with omniwmctl. Optional tools: libimobiledevice, OpenLogi, pods-control.",
     },
     provider = {
         command = { "provider.zsh" },
@@ -73,12 +75,14 @@ return {
             choices = { "auto", "always", "never" },
         },
         -- Meetings in these calendars keep their Join button but get no
-        -- alert (Signpost's card or a notification).
+        -- alert (Signpost's card or a notification). A list, so a name may
+        -- hold a comma; the provider still reads the comma-separated
+        -- string earlier versions stored.
         quietCalendars = {
-            type = "string",
-            title = "Calendars without meeting alerts (comma-separated)",
-            default = "",
-            maxLength = 200,
+            type = "strings",
+            title = "Calendars without meeting alerts",
+            default = {},
+            maxLength = 100,
         },
         -- The AirPods pill (lib/mullion/airpods.luau), above the controls
         -- pill while AirPods are connected.
