@@ -12,10 +12,9 @@ local util = require("./util")
 local WORKSPACES = require("./workspaces")
 
 local RADIUS = glass.RADIUS
-local SELECTED, AWAY = glass.SELECTED, glass.AWAY
+local AWAY = glass.AWAY
 local SEL_SYMBOL, SEL_HINT = glass.SEL_SYMBOL, glass.SEL_HINT
 local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
-local SPRING = glass.SPRING
 local inner, panel, paintGroup = glass.inner, glass.panel, glass.paintGroup
 
 -- The label for a workspace: its configured symbol, or else its name as text
@@ -116,7 +115,7 @@ local function slidingSelection(ctx, cells, pills, m)
         -- display's grey fill so secondary monitors do not flash accent blue.
         local pill = activeIndex and pills[activeIndex]
         if pill then
-            paintGroup(pill, true, activeAway)
+            paintGroup(pill, true, activeAway, ctx)
         end
         return nil
     end
@@ -124,7 +123,7 @@ local function slidingSelection(ctx, cells, pills, m)
     -- translucent fill, so only one display shows the accent.
     local away = active.away
     return ui.box{ key = "selection", align = "top", dy = active.start, w = inner(m), h = active.length,
-        radius = RADIUS, fill = if away then AWAY else SELECTED,
+        radius = RADIUS, fill = if away then AWAY else glass.selectionFill(ctx),
         animate = SLIDE, trail = true }
 end
 
@@ -135,11 +134,18 @@ end
 -- Column members are only listed apart while a widget reads
 -- barWindowLayout (widgets/columns); otherwise this stays empty.
 local backgroundTab: { [string]: boolean } = {}
+local currentCtx: any = nil
+local currentDisplayFocused: boolean = true
 
 local function findBackgroundTabs(ctx)
+    currentCtx = ctx
+    currentDisplayFocused = true
     table.clear(backgroundTab)
     local bar = ctx.data.bar
     for _, workspace in (bar and bar.workspaces) or {} do
+        if workspace.focused then
+            currentDisplayFocused = displayHasFocus(ctx, workspace)
+        end
         local tabbed = {}
         for _, item in workspace.windows do
             if item.column ~= nil and item.activeTab then
@@ -246,14 +252,24 @@ function hooks.workspacePill(pill, workspace, style, m, occupied)
     end
     -- On the vertical bar the active workspace's selection lens is the sliding
     -- box behind the groups (slidingSelection), not the group's own.
-    paintGroup(pill, workspace.focused and not style.vertical)
+    paintGroup(pill, workspace.focused and not style.vertical, false, currentCtx)
     pill.gap = 4
     -- Empty workspaces stay in place but recede, brightening on hover.
     pill.opacity = if occupied or workspace.focused then 1 else 0.45
     pill.hoverOpacity = 1
 end
 
--- Scratchpads: same panel, group shape and symbol style as the workspaces.
+-- Scratchpads: same panel, group shape, spacing and icon hover as workspaces.
+function hooks.scratchpadMetrics(ctx, style, m)
+    currentCtx = ctx
+    if style.vertical then
+        -- Match workspaces' slot sizing and padding; focusCue suppresses
+        -- OmniWM's accent outline border so paintGroup owns the selection look.
+        return { slot = m.icon + 4, edge = 6, gap = 4, focusCue = true }
+    end
+    return nil
+end
+
 function hooks.scratchpadGroup(ctx, items, style, _m)
     if not style.vertical or #items == 0 then
         return nil -- no empty frame when nothing is in a scratchpad
@@ -267,7 +283,13 @@ function hooks.scratchpadPill(node, scratchpad, style, m)
         return
     end
     node.w = inner(m)
-    paintGroup(node, scratchpad.revealed or scratchpad.focused)
+    paintGroup(node, scratchpad.revealed or scratchpad.focused, false, currentCtx)
+end
+
+function hooks.scratchpadIcon(slot, _glyph, _member, _scratchpad, _style, _m)
+    slot.hoverScale = 1.09
+    slot.hoverAnimate = "spring"
+    slot.radius = 7
 end
 
 function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
@@ -279,7 +301,21 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
         ui.symbol{ name = "tray.fill", size = math.round(m.icon * 0.6),
             weight = if active then "semibold" else "medium",
             -- White on the blue tile when open, like the active workspace symbol.
-            color = if active then SEL_SYMBOL else "secondaryForeground" } }
+            color = if active then SEL_SYMBOL else IDLE_SYMBOL } }
+end
+
+function hooks.scratchpadCount(text, scratchpad, _style, m)
+    local active = scratchpad.revealed or scratchpad.focused
+    local size = math.max(13, math.round(m.icon * 0.52))
+    local textSize = if size >= 14 then 10 else 9
+    return ui.stack{ h = size, radius = size / 2,
+        fill = if active then "accentForeground/0.2" else "foreground/0.12",
+        ui.box{ w = size, h = 1 },
+        ui.row{
+            ui.box{ w = 3, h = 1 },
+            ui.text{ text = text, size = textSize, weight = "semibold", style = "rounded",
+                color = if active then SEL_SYMBOL else "foreground" },
+            ui.box{ w = 3, h = 1 } } }
 end
 
 -- App badges (unread etc.) sit inside the icon's top-right corner like the
@@ -291,28 +327,44 @@ function hooks.notificationBadge(item, mode, m)
         return ui.box{ align = "topTrailing", dx = -2, dy = 2, w = size, h = size, radius = size / 2, fill = "badge",
             shadow = "#00000040", shadowRadius = 2 }
     end
-    local height = math.max(12, math.round(m.icon * 0.5))
+    local height = math.max(13, math.round(m.icon * 0.52))
+    local textSize = if height >= 14 then 10 else 9
     return ui.stack{ align = "topTrailing", dy = -2, h = height, radius = height / 2, fill = "badge",
         shadow = "#00000040", shadowRadius = 2,
         ui.box{ w = height, h = 1 },
         ui.row{
             ui.box{ w = 3, h = 1 },
-            ui.text{ text = item.badge, size = 9, weight = "bold", color = "#FFFFFFFF", maxWidth = m.slot - 6 },
+            ui.text{ text = item.badge, size = textSize, weight = "bold", style = "rounded", color = "#FFFFFFFF",
+                maxWidth = m.slot - 6 },
             ui.box{ w = 3, h = 1 } } }
 end
 
 -- Window-count badge as a small neutral disc/capsule: it is information, not
 -- an alert, so it stays neutral and leaves the accent to the active workspace.
 function hooks.countBadge(text, m)
-    local size = math.max(12, math.round(m.icon * 0.5))
+    local size = math.max(13, math.round(m.icon * 0.52))
+    local textSize = if size >= 14 then 10 else 9
     -- Bottom-right, so it never covers an app badge (top-right).
     return ui.stack{ align = "bottomTrailing", dx = 1, dy = 1, h = size, radius = size / 2,
         fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
         ui.box{ w = size, h = 1 },
         ui.row{
             ui.box{ w = 3, h = 1 },
-            ui.text{ text = text, size = 9, weight = "bold", color = "foreground" },
+            ui.text{ text = text, size = textSize, weight = "bold", style = "rounded", color = "foreground" },
             ui.box{ w = 3, h = 1 } } }
+end
+
+-- Hidden-window badge (Cmd+H): sits at bottom-left so it never collides with
+-- notification badges (top-right) or count badges (bottom-right), lifted with
+-- a soft shadow instead of a nested material or fractional border.
+function hooks.hiddenIndicator(item, m)
+    local full = item.count > 0 and item.hidden == item.count
+    local size = math.max(12, math.round(m.icon * 0.48))
+    local glyph = math.max(7, math.round(m.icon * 0.28))
+    return ui.stack{ align = "bottomLeading", dx = -1, dy = 1, w = size, h = size, radius = size / 2,
+        fill = if full then "badge" else "background/0.85", shadow = "#00000040", shadowRadius = 2,
+        ui.symbol{ name = if full then "eye.slash.fill" else "eye.slash", size = glyph, weight = "semibold",
+            color = if full then "#FFFFFFFF" else "secondaryForeground" } }
 end
 
 -- Floating windows: a small, quiet marker instead of a full-size glyph and tray.
@@ -337,16 +389,18 @@ end
 -- colliding with the workspace pill and column group outline.
 function hooks.windowIcon(icon, _glyph, item, style, _m)
     icon.hoverScale = 1.09
-    icon.hoverAnimate = SPRING
+    icon.hoverAnimate = "spring"
     -- No pressScale here: on this inner node it takes the click, so the
     -- slot's "window focus" never ran. OmniWM's slot has no press motion.
-    icon.radius = 8
+    icon.radius = 7
     if style.vertical and item.focused then
         local right = style.position == "right"
-        -- Inset 1 pt so the pill sits in the gutter beside the icon while
-        -- staying inside the 32 pt selection lens under OmniWM's 1.1x zoom.
+        -- Inset 1.5 pt so the pill stays inside the 32 pt selection lens even
+        -- under OmniWM's 1.1x focus zoom; adapts to foreground on unfocused
+        -- displays so it stays readable in Light Mode.
+        local pillColor = if currentDisplayFocused then "accentForeground/0.95" else "foreground/0.75"
         icon[#icon + 1] = ui.box{ align = if right then "trailing" else "leading",
-            dx = if right then -1 else 1, w = 2, h = 8, radius = 1, fill = "accentForeground/0.9" }
+            dx = if right then -1.5 else 1.5, w = 2, h = 8, radius = 1, fill = pillColor }
     end
     -- A tab behind the active one recedes, so a tabbed column reads apart
     -- from a stacked one; hovering brings it back, as clicking shows it.

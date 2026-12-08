@@ -123,7 +123,8 @@ local function addAlerts(ctx, items, size: number, glyph: number)
             local text = if alert.unit == "%" then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
             items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
-                { key = alert.key, onClick = "toggle-system-stats", help = omniwm.l10n(alert.label) .. " " .. text })
+                { key = alert.key, fill = color .. "/0.14", onClick = "toggle-system-stats",
+                  help = omniwm.l10n(alert.label) .. " " .. text })
         end
     end
 
@@ -133,9 +134,9 @@ local function addAlerts(ctx, items, size: number, glyph: number)
     if setting(ctx, "memoryAlert", true) and (pressure == "warning" or pressure == "critical") then
         local used = ctx.data.memory
         local text = if used then ctx.format.percent(used / 100) else "!"
-        items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text,
-            if pressure == "critical" then "error" else "warning",
-            { key = "memory", onClick = "toggle-system-stats",
+        local color = if pressure == "critical" then "error" else "warning"
+        items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text, color,
+            { key = "memory", fill = color .. "/0.14", onClick = "toggle-system-stats",
               help = omniwm.l10n("Memory pressure: %@", omniwm.l10n(if pressure == "critical" then "Critical" else "Warning")) })
     end
 
@@ -146,7 +147,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local text = if minutes <= 0 then omniwm.l10n("now") else omniwm.l10n("%lldm", minutes)
         local hot = minutes <= SOON_HOT
         items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
-            { key = "meeting", onClick = "calendar open " .. event.id,
+            { key = "meeting", fill = if hot then "warning/0.14" else nil, onClick = "calendar open " .. event.id,
               help = event.title .. " · " .. event.time .. (if event.location then " · " .. event.location else "") })
     end
 
@@ -171,11 +172,19 @@ local function addStatus(ctx, items, size: number, glyph: number)
                 break
             end
         end
-        -- Amber like the other alerts away from the main layout; grey on it.
+        -- Native macOS menu bar keycap outline (thin rounded border on main
+        -- layout, warm amber cue when away from the main layout). Left-click
+        -- cycles to the next layout; right-click opens the Input Source menu.
         local away = main ~= nil and layout.id ~= main.id
-        items[#items + 1] = slot(size, ui.text{ text = layout.short, size = 11, weight = "bold",
-                color = if away then "warning" else "secondaryForeground", maxWidth = size - 4 },
-            { key = "layout", onClick = "input-source select " .. nextSource.id,
+        local hairline = look.hairline(ctx.data.bar and ctx.data.bar.style)
+        items[#items + 1] = slot(size,
+            ui.stack{ w = size - 4, h = 17, radius = 5,
+                fill = if away then "warning/0.16" else nil,
+                border = if away then "warning/0.60" else "foreground/0.68",
+                borderWidth = if hairline >= 1 then 1 else 0.9,
+                ui.text{ text = layout.short, size = 9.5, weight = "semibold",
+                    color = if away then "warning" else "foreground/0.92", maxWidth = size - 8 } },
+            { key = "layout", onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
               help = omniwm.l10n("%@ (click for %@)", layout.name, nextSource.name) })
     end
 
@@ -255,7 +264,8 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         if setting(ctx, "volumeWithAirPods", true) then
             -- A speaker with the level in its waves, not a second AirPods glyph.
             items[#items + 1] = slot(size, look.barGlyph(ctx, { name = audio.symbol(volume.volume, volume.muted), size = glyph,
-                color = if volume.muted then "secondaryForeground/0.55" else look.controlTint }), volumeProps)
+                color = if volume.muted then "secondaryForeground/0.55" else look.controlTint,
+                pulse = look.bounce(if volume.muted then "muted" else "on") }), volumeProps)
         end
     elseif output and output.transport == "bluetooth" and not volume.muted then
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
@@ -271,7 +281,8 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         end
     else
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = volume.symbol, size = glyph,
-            color = if volume.muted then "secondaryForeground/0.55" else look.controlTint }), volumeProps)
+            color = if volume.muted then "secondaryForeground/0.55" else look.controlTint,
+            pulse = look.bounce(if volume.muted then "muted" else "on") }), volumeProps)
     end
 end
 
@@ -288,19 +299,20 @@ local function addMedia(ctx, items, size: number)
     local cover = size - 4
     local opacity = if playing.playing then 1 else 0.6
     local art = if artwork
-        then ui.image{ image = artwork, w = cover, h = cover, radius = 8,
+        then ui.image{ image = artwork, w = cover, h = cover, radius = 10,
             opacity = opacity, animate = 0.2 }
-        else ui.stack{ w = cover, h = cover, radius = 8, fill = "foreground/0.06",
+        else ui.stack{ w = cover, h = cover, radius = 10, fill = "foreground/0.06",
             opacity = opacity, animate = 0.2,
             ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
-        radius = look.tileRadius, hover = look.controlHover,
+        radius = look.tileRadius, hover = look.controlHover, hoverScale = 1.04, hoverAnimate = "spring",
         onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,
         -- Play state as a small translucent disc lifted by a soft shadow so
         -- it reads over both light and dark album art.
         ui.stack{ w = cover, h = cover, art,
-            ui.stack{ align = "bottomTrailing", dx = 2, dy = 2, w = 14, h = 14, radius = 7,
-                fill = "background/0.8", shadow = "#00000040", shadowRadius = 2,
+            ui.stack{ align = "bottomTrailing", dx = 0, dy = 0, w = 14, h = 14, radius = 7,
+                fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
+                pulse = look.bounce(if playing.playing then "play" else "pause"),
                 ui.symbol{ name = if playing.playing then "play.fill" else "pause.fill",
                     size = 7, dx = if playing.playing then 0.5 else 0, color = "foreground" } } } })))
 end
@@ -322,6 +334,7 @@ function render(ctx)
 
     addAlerts(ctx, items, size, glyph)
     addStatus(ctx, items, size, glyph)
+    local statusCount = #items
 
     local showPercent = setting(ctx, "batteryPercent", true)
     local function caption(text: string): string?
@@ -333,8 +346,38 @@ function render(ctx)
     addVolume(ctx, items, size, glyph, caption, output, volume)
     addMedia(ctx, items, size)
 
+    if statusCount > 0 and #items > statusCount then
+        table.insert(items, statusCount + 1,
+            ui.box{ key = "controls-divider", w = size - 10, h = look.hairline(style), fill = "foreground/0.12" })
+    end
+
     if #items == 0 then
         return ui.box{ w = 0, h = 0 }
     end
     return look.pill(items, ctx)
+end
+
+-- Right-clicking the keyboard layout keycap opens a native macOS Input Source
+-- menu with solid keycap badges and a leading checkmark on the active layout.
+function popout(ctx)
+    local layout = ctx.data.inputSource
+    if not layout or #layout.sources == 0 then
+        return nil
+    end
+    local light = ctx.data.appearance == "light"
+    local keyFill = if light then "foreground" else "#FFFFFFFF"
+    local keyInk = if light then "background" else "#000000E6"
+    local width = 216
+    local rows = { w = width + 16, pad = 8, gap = 2, radius = 20 }
+    for _, entry in layout.sources do
+        local current = entry.id == layout.id
+        rows[#rows + 1] = ui.row(look.pressable({ w = width, gap = 8, pad = 6, radius = 12,
+            hover = look.hover, onClick = "input-source select " .. entry.id,
+            look.glyph{ name = "checkmark", w = 12, h = 12, color = "foreground",
+                opacity = if current then 1 else 0 },
+            ui.stack{ w = 24, h = 17, radius = 4.5, fill = keyFill,
+                ui.text{ text = entry.short, size = 10, weight = "bold", color = keyInk, maxWidth = 22 } },
+            look.text{ text = entry.name, size = 13, grow = 1, maxWidth = width - 64 } }, 0.97))
+    end
+    return look.panel(ctx, rows)
 end

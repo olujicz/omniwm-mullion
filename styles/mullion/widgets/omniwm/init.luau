@@ -37,7 +37,7 @@ function render(ctx: Context)
         help = if locked then omniwm.l10n("Secure Input is on: Option shortcuts are paused")
             else omniwm.l10n("Window manager controls"),
         ui.symbol{ name = if locked then "omniwm.lock" else "omniwm", size = size, w = size, h = size,
-            color = iconColor(ctx.data.settings or {}) },
+            color = if locked then "warning" else iconColor(ctx.data.settings or {}) },
     }
     local symbol, name = layoutMark(ctx.data.bar)
     if symbol and name then

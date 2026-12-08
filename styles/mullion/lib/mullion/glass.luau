@@ -12,21 +12,29 @@ local glass = {}
 -- controls float directly over the wallpaper on native Liquid Glass capsules
 -- (NSGlassEffectView). The material draws its own specular rim and shadow;
 -- manual borders or shadows on top double the rim at the corners.
--- The tint under the glyphs follows the appearance. In Light Mode a faint
--- white (12%) keeps dark glyphs readable without turning the glass chalky.
--- In Dark Mode the light-grey glyphs need more: over a white wallpaper they
--- nearly vanished at 12%, so the glass takes a darker tint (30%). The tall
--- workspace column, which crosses the most wallpaper and holds the most small
--- symbols, gets a little more in both (16% and 40%).
-local TINT = table.freeze({ light = "background/0.12", dark = "background/0.3" })
-local COLUMN_TINT = table.freeze({ light = "background/0.16", dark = "background/0.4" })
+-- The tint under the glyphs follows the appearance. Primary glyphs use crisp
+-- monochrome foreground vibrancy (HIG: monochrome symbols on Liquid Glass),
+-- so the glass stays luminous while remaining readable even over bright white
+-- wallpapers in Dark Mode. The tall workspace column crosses the most
+-- wallpaper and takes a slightly steadier tint.
+local TINT = table.freeze({ light = "background/0.08", dark = "background/0.24" })
+local COLUMN_TINT = table.freeze({ light = "background/0.12", dark = "background/0.30" })
+local POPOVER_TINT = table.freeze({ light = "background/0.10", dark = "background/0.28" })
+local SELECTION_TINT = table.freeze({ light = "accent/0.82", dark = "accent/0.58" })
 
 local function tint(ctx, tints): string
     local appearance = ctx and ctx.data.appearance
     return if appearance == "light" then tints.light else tints.dark
 end
--- Hints in secondary grey: muted grey was too faint at 10 pt on glass.
-glass.IDLE_SYMBOL, glass.IDLE_HINT = "secondaryForeground", "secondaryForeground"
+
+-- Smoky appearance-aware tint for Liquid Glass popovers and floating Control
+-- Center modules so white typography stays crisp over code or bright windows.
+function glass.popoverTint(ctx): string
+    return tint(ctx, POPOVER_TINT)
+end
+-- Primary bar symbols in monochrome foreground vibrancy; captions and hints
+-- step down to secondaryForeground for clear two-level hierarchy.
+glass.IDLE_SYMBOL, glass.IDLE_HINT = "foreground/0.82", "secondaryForeground"
 
 -- Hairline width for a bar this wide. 0.5 pt is one pixel on Retina, but half
 -- a pixel on a 1x display such as a 1080p monitor, where it blurs into a faint,
@@ -68,7 +76,14 @@ glass.RADIUS = 13
 -- a white symbol and number (no nested glass-on-glass); on a display without
 -- keyboard focus it takes a quiet grey fill. Other groups stay bare until hovered.
 glass.HOVER, glass.SELECTED, glass.AWAY = "foreground/0.12", "accent/0.65", "foreground/0.14"
+glass.PRESS_FILL = "foreground/0.18"
 glass.SEL_SYMBOL, glass.SEL_HINT = "accentForeground", "accentForeground"
+
+-- Appearance-aware accent lens fill: stronger in Light Mode so white symbols
+-- keep crisp contrast over light glass, glassier in Dark Mode.
+function glass.selectionFill(ctx): string
+    return tint(ctx, SELECTION_TINT)
+end
 
 -- Motion, after the taut Liquid Glass feel of macOS 27 Control Center and Dock:
 -- crisp springs instead of fixed fades; buttons dip slightly while held.
@@ -80,12 +95,33 @@ glass.PRESS = 0.94
 glass.TEXT_SHADOW = "#00000040"
 glass.TEXT_LIFT = table.freeze({ x = 0, y = 1 })
 
--- Adds press and hover motion to a button's props.
+-- Adds press and smooth hover motion to a button's props. Neutral glass tiles
+-- also deepen their highlight slightly while pressed, like macOS 27 controls.
 function glass.pressable(props, scale: number?)
     props.pressScale = scale or glass.PRESS
     props.pressAnimate = glass.SPRING
     props.animate = props.animate or glass.GENTLE
+    props.hoverAnimate = props.hoverAnimate or "smooth"
+    if props.pressFill == nil and props.hover == glass.HOVER then
+        props.pressFill = glass.PRESS_FILL
+    end
     return props
+end
+
+-- Cohesive popover enter transition anchored to the bar's edge: one unified
+-- Liquid Glass sheet scaling crisply from the anchor side without child stagger.
+function glass.panelEnter(ctx)
+    local style = ctx and ctx.data.bar and ctx.data.bar.style
+    local right = style ~= nil and style.position == "right"
+    local sign = if right then 1 else -1
+    return { opacity = 0, scale = 0.96, dx = sign * 6, curve = "fastSpatial" }
+end
+
+-- SF Symbols Bounce-style one-shot pulse for discrete state toggles (mute,
+-- Night Shift, AirPods noise control, play/pause); never used on frequent nav.
+-- OmniWM pulse keyframes are additive deltas that return to 0 at rest.
+function glass.bounce(key: string | number)
+    return { key = key, duration = 0.26, scale = { 0, 0.16, -0.03, 0 } }
 end
 
 -- Tiles inside a pill that come and go (alerts, media, AirPods modes, mic)
@@ -123,10 +159,10 @@ end
 -- Group look shared by workspaces and scratchpads: accent fill when active
 -- (grey on a display without keyboard focus; no nested glass material or
 -- border), bare otherwise.
-function glass.paintGroup(node, active, away: boolean?)
+function glass.paintGroup(node, active, away: boolean?, ctx)
     node.radius = glass.RADIUS
     if active then
-        node.fill = if away then glass.AWAY else glass.SELECTED
+        node.fill = if away then glass.AWAY else glass.selectionFill(ctx)
     end
     node.hover = glass.HOVER
     -- The selection glides between workspaces; a click dips the group.

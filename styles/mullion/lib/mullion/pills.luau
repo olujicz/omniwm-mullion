@@ -95,16 +95,79 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     return ui.column(props)
 end
 
+-- Wi-Fi signal fan and Bluetooth rune drawn directly so pills.luau has no
+-- cyclic require on lib/wifi or lib/bluetooth (both of which require lib/look).
+local WIFI_SPREAD = math.rad(45)
+local WIFI_BANDS = { { 0, 2.8 }, { 5.2, 7.8 }, { 10, 12.6 }, { 14.8, 17.4 } }
+local BT_RUNE = "M7 7.5 L17 16.5 L12 21 L12 3 L17 7.5 L7 16.5"
+
+local function wifiFan(level: number, size: number, color: string)
+    local x, y = math.sin(WIFI_SPREAD), math.cos(WIFI_SPREAD)
+    local stack = { w = size, h = size }
+    for index, band in WIFI_BANDS do
+        local inner, outer = band[1], band[2]
+        local d = string.format("M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f Z",
+            12 - outer * x, 20.5 - outer * y, outer, outer, 12 + outer * x, 20.5 - outer * y,
+            12 + inner * x, 20.5 - inner * y, inner, inner, 12 - inner * x, 20.5 - inner * y)
+        stack[#stack + 1] = ui.path{ w = size, h = size, viewBox = { 0, 0, 24, 24 }, d = d,
+            fill = if index - 1 <= level then color else "foreground/0.2" }
+    end
+    return ui.stack(stack)
+end
+
 -- Hook for an OmniWM bar widget that repeats a menu bar item: on the
 -- vertical bar it draws nothing while the helper's option for `key` hides
--- it (lib/mullion/menubar), otherwise OmniWM's own button.
-function pills.hiddenUnless(key: string)
-    return function(ctx, _state)
-        if ctx.data.bar.style.vertical and not menubar.shows(ctx, key) then
-            return ui.box{ w = 0, h = 0 }
-        end
+-- it (lib/mullion/menubar), otherwise renders the matched Mullion glass tile.
+local function menuBarTile(ctx, key: string, child)
+    if not ctx.data.bar.style.vertical then
         return nil
     end
+    if not menubar.shows(ctx, key) then
+        return ui.box{ w = 0, h = 0 }
+    end
+    return pills.barButton(ctx, { hover = HOVER, child })
+end
+
+function pills.wifiBar(ctx, state)
+    local glyph = L.controlGlyph * L.scale(ctx)
+    local icon = if state.wired then L.barGlyph(ctx, { name = "network", size = glyph * 1.25, color = IDLE_SYMBOL })
+        elseif not state.power then L.barGlyph(ctx, { name = "wifi.slash", size = glyph * 1.25, color = IDLE_HINT })
+        else wifiFan(state.level, glyph * 1.25, IDLE_SYMBOL)
+    return menuBarTile(ctx, "wifi", icon)
+end
+
+function pills.bluetoothBar(ctx, state)
+    local size = L.controlGlyph * L.scale(ctx) * 1.2
+    local rune = size * 0.85
+    local stack = { w = size, h = size,
+        ui.path{ w = rune, h = rune, viewBox = { 0, 0, 24, 24 }, d = BT_RUNE,
+            border = if state.power then IDLE_SYMBOL else IDLE_HINT, borderWidth = 1.7 } }
+    if state.power and state.connected > 0 then
+        stack[#stack + 1] = ui.box{ align = "bottomTrailing", w = size / 4, h = size / 4, radius = size / 8,
+            fill = "accent" }
+    end
+    return menuBarTile(ctx, "bluetooth", ui.stack(stack))
+end
+
+function pills.controlCenterBar(ctx, state)
+    local glyph = L.controlGlyph * L.scale(ctx) * 1.25
+    return menuBarTile(ctx, "controlCenter", L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }))
+end
+
+-- Weather tile on the vertical bar: Mullion symbol vibrancy and caption scale
+-- matching Brightness and Notifications.
+function pills.weatherBar(ctx, state)
+    if not ctx.data.bar.style.vertical then
+        return nil
+    end
+    local w = pillWidth(ctx)
+    local glyph = L.controlGlyph * L.scale(ctx)
+    return pills.barButton(ctx, {
+        hover = HOVER,
+        L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }),
+        ui.text{ text = state.temp, size = glass.captionSize(w), weight = "semibold",
+            color = IDLE_HINT, maxWidth = w - 2 },
+    })
 end
 
 -- Hook for a widget the controls pill draws on the vertical bar: an empty
@@ -147,6 +210,8 @@ function pills.barButton(ctx, props)
     local interactive = props.onClick ~= nil or props.onRightClick ~= nil or props.onScroll ~= nil
     if interactive then
         pressable(props)
+    elseif props.hover then
+        props.hoverAnimate = props.hoverAnimate or "smooth"
     end
     -- A lone symbol sits in a tile like the controls pill's; more than one
     -- child (symbol and caption) keeps its vertical breathing room inside
@@ -213,10 +278,12 @@ function pills.clockBar(ctx, m)
         -- (ctx.data.clock) changes once a minute and brings the date along.
         local now = os.time()
         props[#props + 1] = ui.box{ w = 1, h = 3 }
-        props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = smallSize, weight = "semibold",
+        props[#props + 1] = ui.box{ w = w - 12, h = glass.hairline(ctx.data.bar.style), fill = "foreground/0.12" }
+        props[#props + 1] = ui.box{ w = 1, h = 3 }
+        props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = smallSize, weight = "medium",
             color = IDLE_HINT, maxWidth = w - 2 }
-        props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = smallSize, weight = "semibold",
-            color = IDLE_HINT, maxWidth = w - 2 }
+        props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = smallSize + 1, weight = "semibold",
+            style = "rounded", color = "foreground/0.9", maxWidth = w - 2 }
     end
     props.help = m.date .. " " .. m.time
     return pills.barButton(ctx, props)

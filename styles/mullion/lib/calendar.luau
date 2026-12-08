@@ -174,26 +174,29 @@ function calendar.model(ctx, compact: boolean?)
     return m
 end
 
+local SEPARATOR = "foreground/0.12"
+
 local function grid(month, width: number)
-    local cell = (width - 24) / 7
-    local rows = { gap = 2, center = false }
+    local cell = width / 7
+    local rows = { w = width, gap = 1, center = false }
     local header = { gap = 0 }
     for _, symbol in month.weekdays do
-        header[#header + 1] = ui.stack{ w = cell, h = 22,
-            look.text{ text = symbol, size = 11, color = "secondaryForeground" } }
+        header[#header + 1] = ui.stack{ w = cell, h = 20,
+            look.text{ text = symbol, size = 11, weight = "semibold", color = "secondaryForeground" } }
     end
     rows[#rows + 1] = ui.row(header)
     local week = { gap = 0 }
     for _ = 1, month.offset do
-        week[#week + 1] = ui.box{ w = cell, h = 34 }
+        week[#week + 1] = ui.box{ w = cell, h = 28 }
     end
     for day = 1, month.days do
         local today = day == month.today
-        week[#week + 1] = ui.column{ w = cell, h = 34, gap = 2, center = true,
-            ui.stack{ w = 26, h = 26, radius = look.radius(13), fill = if today then "accent" else nil,
-                look.text{ text = tostring(day), size = 13, weight = if today then "semibold" else nil,
+        week[#week + 1] = ui.column{ w = cell, h = 28, gap = 1, center = true,
+            ui.stack{ w = 24, h = 24, radius = look.radius(12), fill = if today then "accent" else nil,
+                look.text{ text = tostring(day), size = 12, weight = if today then "semibold" else nil,
                     color = if today then "accentForeground" else "foreground" } },
-            ui.box{ w = 4, h = 4, radius = 2, fill = if month.marked[day] then "secondaryForeground" else nil } }
+            ui.box{ w = 4, h = 4, radius = 2,
+                fill = if not month.marked[day] then nil elseif today then "accent" else "secondaryForeground/0.65" } }
         if #week == 7 then
             rows[#rows + 1] = ui.row(week)
             week = { gap = 0 }
@@ -208,24 +211,24 @@ end
 -- One event under its day's header: title, then its times and countdown.
 -- Finished events recede.
 local function agendaRow(event, width: number)
-    local row = { w = width - 24, gap = 8, pad = 4, radius = look.radius(6), hover = look.hover, onClick = event.open,
+    local row = { w = width, gap = 8, pad = 4, radius = look.radius(10), hover = look.hover, onClick = event.open,
         opacity = if event.past then 0.45 else nil,
-        ui.box{ w = 3, h = 34, radius = 1.5, fill = event.color },
-        ui.column{ gap = 3, center = false,
-            look.text{ text = event.title, size = 13, weight = "medium", maxWidth = width - 48 },
+        ui.box{ w = 3, h = 32, radius = 1.5, fill = event.color },
+        ui.column{ gap = 2, center = false,
+            look.text{ text = event.title, size = 13, weight = "medium", maxWidth = width - 24 },
             ui.row{ gap = 0,
-                look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = width - 48 },
+                look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = width - 24 },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
                     weight = "semibold", color = "accent" } else nil } } }
     return ui.row(look.pressable(row, 0.98))
 end
 
 local function dayTitle(text: string, width: number)
-    return look.text{ text = text, size = 11, weight = "semibold", color = "secondaryForeground",
-        maxWidth = width - 24 }
+    return look.text{ text = text, size = 12, weight = "semibold", color = "secondaryForeground",
+        maxWidth = width }
 end
 
--- The next timed event within 12 hours, on an accent card at the top.
+-- The next timed event within 12 hours, on an accent highlight card at the top.
 local function upcomingCard(event, width: number)
     local lead = omniwm.l10n("Next meeting")
     if event.countdown then
@@ -240,19 +243,19 @@ local function upcomingCard(event, width: number)
     end
     -- Join only when the meeting is close: until then the card names the service.
     local join = if event.join and event.soon then event.join else nil
-    local inner = width - 24
+    local inner = width - 20
     local room = if join then inner - 92 else inner
     local text = ui.column{ gap = 3, center = false,
         look.text{ text = lead, size = 11, weight = "semibold", color = "accent", maxWidth = room },
         ui.row{ gap = 6,
             ui.box{ w = 3, h = 16, radius = 1.5, fill = event.color },
-            look.text{ text = event.title, size = 14, weight = "semibold", maxWidth = room - 9 } },
+            look.text{ text = event.title, size = 13, weight = "semibold", maxWidth = room - 9 } },
         look.text{ text = detail, size = 11, color = "secondaryForeground", maxWidth = room } }
-    return look.group{ w = width, fill = "accent/0.14", hover = "accent/0.2",
-        onClick = event.open,
+    return ui.column(look.pressable({ w = width, pad = 10, radius = 14, fill = "accent/0.14", hover = "accent/0.20",
+        center = false, onClick = event.open,
         ui.row{ w = inner, gap = 8, text,
             if join then ui.box{ grow = 1, h = 1 } else nil,
-            if join then meetings.joinButton(join) else nil } }
+            if join then meetings.joinButton(join) else nil } }, 0.985))
 end
 
 function calendar.content(ctx, width: number?, m)
@@ -261,24 +264,34 @@ function calendar.content(ctx, width: number?, m)
     if not m then
         return actions.notice(omniwm.l10n("Loading…"), width)
     end
-    local rows = { w = width, gap = 12, center = false }
+    local hairline = look.hairline(ctx.data.bar and ctx.data.bar.style)
+    local function divider()
+        return ui.box{ w = width, h = hairline, fill = SEPARATOR }
+    end
+    local rows = { w = width, gap = 10, center = false }
     if m.upcoming then
         rows[#rows + 1] = upcomingCard(m.upcoming, width)
     end
     if m.month then
-        rows[#rows + 1] = ui.row{ w = width, gap = 4,
-            look.text{ text = m.month.title, size = 14, weight = "semibold", grow = 1, maxWidth = width - 104 },
-            look.button("chevron.left", m.previous),
-            look.button("circle.fill", m.today),
-            look.button("chevron.right", m.next) }
-        rows[#rows + 1] = look.group{ w = width, onScroll = m.scroll, grid(m.month, width) }
+        rows[#rows + 1] = ui.column{ w = width, gap = 8, center = false, onScroll = m.scroll,
+            ui.row{ w = width, gap = 4,
+                look.text{ text = m.month.title, size = 13, weight = "semibold", grow = 1, maxWidth = width - 96 },
+                look.button("chevron.left", m.previous, { w = 24, h = 24, size = 11, fill = "foreground/0.08",
+                    help = omniwm.l10n("Previous") }),
+                look.button("circle.fill", m.today, { w = 24, h = 24, size = 5, color = "secondaryForeground",
+                    fill = "foreground/0.08", help = omniwm.l10n("Today") }),
+                look.button("chevron.right", m.next, { w = 24, h = 24, size = 11, fill = "foreground/0.08",
+                    help = omniwm.l10n("Next") }) },
+            grid(m.month, width) }
     end
     if m.agenda then
-        local agenda = { w = width }
+        if m.month or m.upcoming then
+            rows[#rows + 1] = divider()
+        end
+        local agenda = { w = width, gap = 4, center = false }
         local shown = nil
         for _, event in m.agenda do
             if event.key ~= shown then
-                -- A little room between one day and the next.
                 if shown ~= nil then
                     agenda[#agenda + 1] = ui.box{ w = 1, h = 4 }
                 end
@@ -289,16 +302,16 @@ function calendar.content(ctx, width: number?, m)
         end
         if #agenda == 0 then
             agenda[#agenda + 1] = look.text{ text = omniwm.l10n("No upcoming events"), size = 13,
-                color = "secondaryForeground", maxWidth = width - 24 }
+                color = "secondaryForeground", maxWidth = width }
         end
         -- The helper could not read the call links: say so, or a missing
         -- Join button would look like a meeting without a call.
         if m.linksProblem then
             agenda[#agenda + 1] = ui.row{ gap = 6,
                 look.glyph{ name = "exclamationmark.triangle.fill", size = 11, color = "warning" },
-                look.text{ text = m.linksProblem, size = 11, color = "secondaryForeground", maxWidth = width - 44 } }
+                look.text{ text = m.linksProblem, size = 11, color = "secondaryForeground", maxWidth = width - 20 } }
         end
-        rows[#rows + 1] = look.group(agenda)
+        rows[#rows + 1] = ui.column(agenda)
     elseif m.action then
         rows[#rows + 1] = actions.row(m.action.symbol, m.action.text, m.action.command, width, true)
     end

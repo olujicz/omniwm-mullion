@@ -39,7 +39,8 @@ return {
                     else omniwm.l10n("Microphone in use (click to mute)")
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
-                        color = if muted then "error" else "warning" }),
+                        color = if muted then "error" else "warning",
+                        pulse = look.bounce(if muted then "muted" else "live") }),
                     look.presence({ key = "mic", help = help, onClick = if canMute then "microphone mute" else nil }))
             end
 

@@ -61,9 +61,12 @@ function render(ctx: Context)
             else "brightness settings",
         onRightClick = "brightness settings",
         help = help,
-        look.barGlyph(ctx, { name = if level < 50 then "sun.min.fill" else "sun.max.fill",
+        look.barGlyph(ctx, {
+            name = if nightOn then "sun.horizon.fill" elseif level < 50 then "sun.min.fill" else "sun.max.fill",
             size = look.controlGlyph * look.scale(ctx) * (if showPercent then 1 else 1.3),
-            color = if nightOn then "warning" else look.controlTint }),
+            color = if nightOn then "warning" else look.controlTint,
+            pulse = look.bounce(if nightOn then "night" else "day"),
+        }),
     }
     if showPercent then
         props[#props + 1] = ui.text{ text = percent, size = look.captionSize(w), weight = "semibold",

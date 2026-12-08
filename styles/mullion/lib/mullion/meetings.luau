@@ -45,9 +45,9 @@ meetings.service = links.service
 -- the link: call links often carry the meeting's passcode.
 function meetings.joinButton(url: string)
     local service = links.service(url)
-    return ui.row{ h = 28, gap = 6, radius = 14, fill = "accent",
+    return ui.row{ h = 28, gap = 6, radius = 14, fill = "accent", hover = "accent/0.86",
         help = if service then omniwm.l10n("Join on %@", service) else omniwm.l10n("Join"),
-        hoverScale = 1.04, hoverAnimate = look.spring, pressScale = 0.94, pressAnimate = look.spring,
+        hoverScale = 1.03, hoverAnimate = "spring", pressScale = 0.94, pressAnimate = look.spring,
         onClick = function()
             omniwm.open(url)
         end,

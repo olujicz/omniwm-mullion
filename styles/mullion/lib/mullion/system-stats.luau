@@ -2,19 +2,16 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Mullion's changes to OmniWM's system stats panel, through the Default
--- widget's look.systemStatsSection hook instead of a copy of the widget.
--- The network section is OmniWM's, with local changes:
--- * a key for the graph (blue line = download, grey line = upload), and the
---   Download and Upload arrows in the same colours;
--- * rates never drop to bytes, so Download and Upload always share a unit
---   (KB/s or larger) instead of mixing "0 bytes/s" with "1 KB/s".
--- The battery section says "Not charging" on the adapter without charging
--- (Optimized Charging holding the level, say), where OmniWM shows "…".
+-- Mullion's unified macOS 27 System Stats popover, through OmniWM's
+-- look.systemStatsSection hook: single smoky Liquid Glass sheet with hairline
+-- dividers (added in look.systemStatsPanel), 28×28 circular host badge, full-
+-- width meters, network sparkline with colour key and stable tabular rates,
+-- and accurate "Not charging" battery status.
 
 local stats = {}
 
-local GRAPH = 40
+local GRAPH = 42
+local TRACK = "foreground/0.14"
 local DOWN_COLOR, UP_COLOR = "accent", "secondaryForeground"
 
 local function speed(ctx, rate: number?): string
@@ -27,28 +24,81 @@ local function speed(ctx, rate: number?): string
     return ctx.format.bytes(bytes, "file") .. "/s"
 end
 
-local function line(look, symbol: string, label: string, value: string, inner: number, color: string?)
-    return ui.row{ w = inner, gap = 8,
-        look.glyph{ name = symbol, w = 16, h = 16, color = color or "secondaryForeground" },
+local function hostSymbol(model: string?): string
+    local lower = string.lower(model or "")
+    if string.find(lower, "mini", 1, true) then
+        return "macmini"
+    elseif string.find(lower, "studio", 1, true) then
+        return "macstudio"
+    elseif string.find(lower, "book", 1, true) then
+        return "laptopcomputer"
+    end
+    return "desktopcomputer"
+end
+
+local function header(look, m, width: number)
+    if not m.host then
+        return look.text{ text = omniwm.l10n("System"), size = 13, weight = "semibold", maxWidth = width }
+    end
+    return ui.row{ w = width, gap = 10,
+        ui.stack{ w = 28, h = 28, radius = 14, fill = "foreground/0.12",
+            look.glyph{ name = hostSymbol(m.host.model), w = 14, h = 14, color = "foreground/0.85" } },
+        ui.column{ gap = 1, center = false, grow = 1,
+            look.text{ text = m.host.name, size = 13, weight = "semibold", maxWidth = width - 104 },
+            look.text{ text = m.host.chip, size = 11, color = "secondaryForeground", maxWidth = width - 104 } },
+        look.text{ text = m.host.uptime, size = 11, color = "secondaryForeground" } }
+end
+
+local function meter(look, metric, width: number)
+    local title = { w = width, gap = 8,
+        look.glyph{ name = metric.symbol, w = 15, h = 15, color = "secondaryForeground" },
+        look.text{ text = metric.title, size = 13, grow = 1 } }
+    if metric.temperatureText then
+        title[#title + 1] = look.text{ text = metric.temperatureText, size = 12,
+            color = if metric.hot then "error" else "secondaryForeground" }
+    end
+    title[#title + 1] = look.text{ text = metric.percent, size = 13, weight = "medium" }
+    return ui.column{ w = width, gap = 5, center = false,
+        ui.row(title),
+        ui.progress{ value = metric.value or 0, w = width, h = 4.5, radius = 2.25, fill = TRACK,
+            color = if metric.warn or metric.hot then "warning" else "accent" },
+        look.text{ text = metric.detail, size = 11, color = "secondaryForeground", maxWidth = width, lines = 2 } }
+end
+
+local function metrics(look, m, width: number)
+    local rows = { w = width, gap = 10, center = false }
+    for _, metric in m.metrics do
+        rows[#rows + 1] = meter(look, metric, width)
+    end
+    return ui.column(rows)
+end
+
+local function line(look, symbol: string, label: string, value: string, width: number, color: string?, reserve: string?)
+    return ui.row{ w = width, gap = 8,
+        look.glyph{ name = symbol, w = 15, h = 15, color = color or "secondaryForeground" },
         look.text{ text = label, size = 13, grow = 1 },
-        look.text{ text = value, size = 13, weight = "medium" } }
+        look.text{ text = value, size = 13, weight = "medium", reserve = reserve } }
 end
 
 local function network(look, ctx, m, width: number)
-    local inner = width - 24
     local rates = ctx.data.network
-    local graph = { w = inner, h = GRAPH }
+    local graph = { w = width, h = GRAPH }
     if m.network.graph then
-        local down, up = m.network.graph(inner, GRAPH)
-        graph[#graph + 1] = ui.path{ d = up, w = inner, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
-        graph[#graph + 1] = ui.path{ d = down, w = inner, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
+        local down, up = m.network.graph(width, GRAPH)
+        local hairline = look.hairline(ctx.data.bar and ctx.data.bar.style)
+        graph[#graph + 1] = ui.box{ align = "bottom", w = width, h = hairline, fill = "foreground/0.10" }
+        if down then
+            graph[#graph + 1] = ui.path{ d = down .. string.format(" L%.2f %.2f L0 %.2f Z", width, GRAPH, GRAPH),
+                w = width, h = GRAPH, fill = DOWN_COLOR .. "/0.12" }
+        end
+        graph[#graph + 1] = ui.path{ d = up, w = width, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
+        graph[#graph + 1] = ui.path{ d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
     else
         graph[#graph + 1] = look.text{ text = omniwm.l10n("Collecting data…"), size = 11, color = "secondaryForeground" }
     end
-    return look.group{ w = width, gap = 8,
-        ui.row{ w = inner, gap = 8,
-            look.glyph{ name = "network", w = 16, h = 16, color = "secondaryForeground" },
-            look.text{ text = omniwm.l10n("Network"), size = 13, weight = "semibold", grow = 1 },
+    return ui.column{ w = width, gap = 7, center = false,
+        ui.row{ w = width, gap = 6,
+            look.text{ text = omniwm.l10n("Network"), size = 12, weight = "semibold", color = "secondaryForeground", grow = 1 },
             ui.row{ gap = 4, center = true,
                 ui.box{ w = 10, h = 2, radius = 1, fill = DOWN_COLOR },
                 look.text{ text = omniwm.l10n("Down"), size = 11, color = "secondaryForeground" },
@@ -56,21 +106,55 @@ local function network(look, ctx, m, width: number)
                 ui.box{ w = 10, h = 2, radius = 1, fill = UP_COLOR },
                 look.text{ text = omniwm.l10n("Up"), size = 11, color = "secondaryForeground" } } },
         ui.stack(graph),
-        line(look, "arrow.down", omniwm.l10n("Download"), speed(ctx, rates and rates.down), inner, DOWN_COLOR),
-        line(look, "arrow.up", omniwm.l10n("Upload"), speed(ctx, rates and rates.up), inner, UP_COLOR),
-        line(look, "arrow.up.arrow.down", omniwm.l10n("Total"), m.network.total, inner) }
+        line(look, "arrow.down", omniwm.l10n("Download"), speed(ctx, rates and rates.down), width, DOWN_COLOR, "000.0 MB/s"),
+        line(look, "arrow.up", omniwm.l10n("Upload"), speed(ctx, rates and rates.up), width, UP_COLOR, "000.0 MB/s"),
+        line(look, "arrow.up.arrow.down", omniwm.l10n("Total"), m.network.total, width) }
 end
 
--- The hook: a section for `kind`, or nil to keep OmniWM's.
-function stats.section(look, ctx, kind: string, m, width: number)
-    if kind == "network" and m.network then
-        return network(look, ctx, m, width)
-    end
-    if kind == "battery" and m.battery and not m.battery.charging then
+local function battery(look, ctx, m, width: number)
+    local level = m.battery
+    local status = level.status
+    if not level.charging then
         local power = ctx.data.power
         if power and power.source == "ac" and not power.charged then
-            m.battery.status = omniwm.l10n("Not charging")
+            status = omniwm.l10n("Not charging")
         end
+    end
+    return ui.column{ w = width, gap = 5, center = false,
+        ui.row{ w = width, gap = 8,
+            look.glyph{ name = level.symbol, w = 15, h = 15, color = "secondaryForeground" },
+            look.text{ text = omniwm.l10n("Battery"), size = 13, grow = 1 },
+            look.text{ text = level.percent, size = 13, weight = "medium" } },
+        ui.progress{ value = level.level, w = width, h = 4.5, radius = 2.25, fill = TRACK,
+            color = if level.low then "warning" else "success" },
+        look.text{ text = status, size = 11, color = "secondaryForeground", maxWidth = width } }
+end
+
+local function details(look, m, width: number)
+    if not m.host then
+        return look.text{ text = omniwm.l10n("Loading…"), size = 12, color = "secondaryForeground" }
+    end
+    local rows = { w = width, gap = 2, center = false,
+        look.text{ text = m.host.model .. " · " .. m.host.os, size = 11, color = "secondaryForeground",
+            maxWidth = width, lines = 2 } }
+    for _, display in m.displays do
+        rows[#rows + 1] = look.text{ text = display, size = 11, color = "secondaryForeground", maxWidth = width }
+    end
+    return ui.column(rows)
+end
+
+-- The hook: a unified hairline-panel section for every kind.
+function stats.section(look, ctx, kind: string, m, width: number)
+    if kind == "header" then
+        return header(look, m, width)
+    elseif kind == "metrics" then
+        return metrics(look, m, width)
+    elseif kind == "network" and m.network then
+        return network(look, ctx, m, width)
+    elseif kind == "battery" and m.battery then
+        return battery(look, ctx, m, width)
+    elseif kind == "details" then
+        return details(look, m, width)
     end
     return nil
 end

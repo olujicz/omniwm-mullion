@@ -14,14 +14,14 @@ local actions = {}
 function actions.row(symbol: string, text: string, command: string, width: number, wrap: boolean?)
     local row = ui.row(look.pressable({ w = width, gap = 8, pad = 6, radius = look.radius(10), hover = look.hover,
         onClick = command,
-        look.glyph{ name = symbol, w = 16, h = 16, color = "secondaryForeground" },
-        look.text{ text = text, size = 13, maxWidth = if wrap then width - 40 else nil, lines = if wrap then 2 else nil } }, 0.98))
+        look.glyph{ name = symbol, w = 15, h = 15, color = "secondaryForeground" },
+        look.text{ text = text, size = 13, maxWidth = if wrap then width - 38 else nil, lines = if wrap then 2 else nil } }, 0.98))
     marks.actions[row] = width
     return row
 end
 
 function actions.notice(text: string, width: number)
-    return look.group{ w = width, look.text{ text = text, size = 13, color = "secondaryForeground", maxWidth = width - 24 } }
+    return look.text{ text = text, size = 13, color = "secondaryForeground", maxWidth = width }
 end
 
 return table.freeze(actions)

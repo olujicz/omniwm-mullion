@@ -13,6 +13,9 @@
 
 local ICON = 28
 local INNER = 8
+local SEARCH = 56
+local SPOTLIGHT_FIELD = 40
+local CONTROL = 28
 local TAB = 36
 local TRAILING = 200
 local DISABLED = 0.55
@@ -23,7 +26,9 @@ local CELL_PAD = 6
 local CELL_GAP = 7
 local TOGGLE = 24
 local RADIUS = 28
-local ROW_RADIUS = 18
+local ROW_RADIUS = 14 -- concentric with 28 pt app icons (~6 pt curve) + 8 pt pad
+local ROW_MOTION = table.freeze({ duration = 0.12, curve = "fastEffects" })
+local PALETTE_ENTER = table.freeze({ opacity = 0, scale = 0.97, dy = -6, curve = "fastSpatial" })
 
 local SHORTCUT = { fill = "foreground/0.08", color = "secondaryForeground", mono = true }
 
@@ -59,12 +64,80 @@ function palette.add(hooks, theme)
 
     -- Plain Liquid Glass, as OmniWM's Default palette: the material draws
     -- its own rim. A border or drop shadow on top of it doubled the rim into
-    -- a dark and a light ring at the corners.
-    hooks.commandPalettePanel = function(_ctx, content)
+    -- a dark and a light ring at the corners. Crisp Spotlight enter/exit and
+    -- Retina hairline dividers.
+    hooks.commandPalettePanel = function(ctx, content)
         content.radius = RADIUS
         content.material = "glass"
         content.center = false
+        content.open = content.open or 0.18
+        content.close = content.close or 0.12
+        content.enter = content.enter or PALETTE_ENTER
+        local hairline = if theme.hairline then theme.hairline(ctx and ctx.data.bar and ctx.data.bar.style) else 0.5
+        local divider = content[2]
+        if type(divider) == "table" and divider.h == 1 and divider.fill == "foreground/0.10" then
+            divider.h = hairline
+            divider.fill = "foreground/0.12"
+        end
+        local last = content[#content]
+        if type(last) == "table" and type(last[2]) == "table" and last[2].w == 1 and last[2].fill == "foreground/0.10" then
+            last[2].w = hairline
+            last[2].fill = "foreground/0.12"
+        end
         return ui.column(content)
+    end
+
+    -- Spotlight search bar: regular weight (HIG avoids Light/Thin weights)
+    -- and circular pressable controls.
+    hooks.commandPaletteSearch = function(_ctx, m, input, width)
+        input.h = SPOTLIGHT_FIELD
+        input.size = 28
+        input.weight = "regular"
+        local row = { w = width, h = SEARCH, gap = 10, pad = 24 }
+        if not m.unified then
+            local symbol = "magnifyingglass"
+            for _, mode in m.modes do
+                if m.expanded and mode.selected then
+                    symbol = mode.symbol
+                end
+            end
+            row[#row + 1] = ui.symbol{ name = symbol, size = 20, weight = "medium", color = "secondaryForeground" }
+        end
+        row[#row + 1] = ui.input(input)
+        if m.browseModes then
+            row[#row + 1] = ui.stack{ w = CONTROL, h = CONTROL, radius = CONTROL / 2, hover = theme.hover,
+                hoverAnimate = "smooth", pressScale = theme.press, pressAnimate = theme.spring,
+                onClick = "palette menu modes", help = omniwm.l10n("Browse modes"),
+                ui.symbol{ name = "ellipsis.circle", size = 17, color = "secondaryForeground" } }
+        end
+        if m.query ~= "" then
+            row[#row + 1] = ui.stack{ w = 22, h = 22, radius = 11, hover = theme.hover,
+                hoverAnimate = "smooth", pressScale = theme.press, pressAnimate = theme.spring,
+                onClick = "palette clear", help = omniwm.l10n("Clear"),
+                ui.symbol{ name = "xmark.circle.fill", size = 15, color = "secondaryForeground" } }
+        end
+        return ui.row(row)
+    end
+
+    hooks.commandPaletteAction = function(_ctx, item)
+        local node = { gap = 6, pad = 6, radius = 12, fill = "foreground/0.07", hover = theme.hover,
+            hoverAnimate = "smooth", pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
+            ui.symbol{ name = item.symbol, size = 12, weight = "medium" },
+            ui.text{ text = item.title, size = 12, weight = "medium" } }
+        if item.shortcut ~= "" then
+            node[#node + 1] = badge({ text = item.shortcut, tone = "shortcut" }, false)
+        end
+        return ui.row(node)
+    end
+
+    -- Make launcher filter/view segmented tracks concentric with 24 pt toggles (12 + 2 = 14).
+    hooks.commandPaletteToolbar = function(_ctx, _m, props)
+        for _, child in ipairs(props) do
+            if type(child) == "table" and child.pad == 2 and child.fill == "foreground/0.06" then
+                child.radius = TOGGLE / 2 + 2
+            end
+        end
+        return ui.row(props)
     end
 
     hooks.commandPaletteBadge = function(_ctx, item)
@@ -133,9 +206,13 @@ function palette.add(hooks, theme)
         if item.subtitle ~= "" then
             label[#label + 1] = ui.text{ text = item.subtitle, size = 11, color = faint, maxWidth = textWidth }
         end
+        -- Keyboard selection snaps instantaneously like native Spotlight; mouse
+        -- hover and click press stay smooth.
         local body = { w = width, gap = 10, pad = INNER, radius = ROW_RADIUS,
             fill = if selected then theme.selected else nil,
             hover = if item.enabled and not selected then theme.hover else nil,
+            hoverAnimate = "smooth",
+            pressScale = if item.enabled then 0.99 else nil, pressAnimate = theme.spring,
             opacity = if item.enabled then nil else DISABLED }
         if hasIcon then
             body[#body + 1] = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = ICON, h = ICON }
@@ -152,11 +229,12 @@ function palette.add(hooks, theme)
 
     hooks.commandPaletteCell = function(_ctx, item, width, height)
         local tile = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = TILE, h = TILE }
-            else ui.symbol{ name = item.icon.symbol or "app.fill", size = TILE_SYMBOL, weight = "light",
+            else ui.symbol{ name = item.icon.symbol or "app.fill", size = TILE_SYMBOL, weight = "regular",
                 color = if item.selected then theme.selectedText else "secondaryForeground" }
         return ui.column{ w = width, h = height, gap = CELL_GAP, pad = CELL_PAD, radius = 22,
             fill = if item.selected then theme.selected else nil,
             hover = if item.selected then nil else theme.hover,
+            hoverAnimate = "smooth", animate = ROW_MOTION,
             pressScale = theme.press, pressAnimate = theme.spring,
             ui.stack{ w = TILE, h = TILE, radius = 16,
                 fill = if item.selected then "accentForeground/0.14" else "secondaryForeground/0.12", tile },

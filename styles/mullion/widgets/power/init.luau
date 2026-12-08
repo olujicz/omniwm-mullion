@@ -9,7 +9,8 @@
 local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
 
--- Grouped like the macOS Apple menu: power state first, then session.
+-- Grouped like the macOS Apple menu: power state first, then session,
+-- carrying macOS's standard keyboard shortcut hints.
 local GROUPS = {
     {
         { option = "sleep", command = "session sleep", symbol = "moon.fill", title = "Sleep" },
@@ -17,12 +18,12 @@ local GROUPS = {
         { option = "shutdown", command = "session shutdown", symbol = "power", title = "Shut Down…" },
     },
     {
-        { option = "lock", command = "session lock", symbol = "lock.fill", title = "Lock Screen" },
-        { option = "logout", command = "session logout", symbol = "rectangle.portrait.and.arrow.right", title = "Log Out…" },
+        { option = "lock", command = "session lock", symbol = "lock.fill", title = "Lock Screen", shortcut = "⌃⌘Q" },
+        { option = "logout", command = "session logout", symbol = "rectangle.portrait.and.arrow.right", title = "Log Out…", shortcut = "⇧⌘Q" },
     },
 }
 
-local WIDTH = 200
+local WIDTH = 196
 local SEPARATOR = "foreground/0.12"
 
 local function enabled(ctx, option: string): boolean
@@ -53,10 +54,14 @@ function popout(ctx: Context)
                         ui.box{ w = WIDTH - 16, h = hairline, fill = SEPARATOR } }
                 end
                 added += 1
-                rows[#rows + 1] = ui.row(look.pressable({ key = action.option, w = WIDTH, h = 30, gap = 10, pad = 8,
-                    radius = 15, hover = look.controlHover, onClick = action.command,
+                local row = { key = action.option, w = WIDTH, h = 30, gap = 10, pad = 8,
+                    radius = 12, hover = look.controlHover, onClick = action.command,
                     ui.stack{ w = 18, look.glyph{ name = action.symbol, size = 13, color = "secondaryForeground" } },
-                    look.text{ text = omniwm.l10n(action.title), size = 13 } }, 0.97))
+                    look.text{ text = omniwm.l10n(action.title), size = 13, grow = 1 } }
+                if action.shortcut then
+                    row[#row + 1] = look.text{ text = action.shortcut, size = 12, color = "secondaryForeground" }
+                end
+                rows[#rows + 1] = ui.row(look.pressable(row, 0.97))
             end
         end
         if added > 0 then
@@ -67,6 +72,6 @@ function popout(ctx: Context)
         rows[1] = ui.stack{ w = WIDTH, h = 30,
             look.text{ text = omniwm.l10n("No actions turned on"), size = 12, color = "secondaryForeground" } }
     end
-    -- radius 21 = row radius 15 + pad 6, keeping menu corners concentric.
-    return look.panel(ctx, { pad = 6, gap = 0, radius = 21, ui.column(rows) })
+    -- radius 20 = row radius 12 + pad 8, matching Hidden Bar and Input Source menus.
+    return look.panel(ctx, { pad = 8, gap = 0, radius = 20, ui.column(rows) })
 end

@@ -21,7 +21,7 @@ local util = require("../lib/mullion/util")
 
 local setting = util.setting
 
-local CELL_HEIGHT = 14
+local CELL_HEIGHT = 18
 local GAP = 2
 
 -- The focused workspace's tiled windows, grouped by column in order.
@@ -76,20 +76,29 @@ local function cell(column, w: number)
         end
     end
     local fill = if focused then "accent" else "foreground/0.35"
+    -- Focused column spans full height; unfocused columns recede slightly so
+    -- focus is conveyed by height/shape as well as colour.
+    local bodyHeight = if focused then CELL_HEIGHT else CELL_HEIGHT - 2
     -- At most 7 segments: more would leave each under a point (or below
     -- zero from 15 on); the tooltip still names every window.
     local segments = if tabbed then 1 else math.min(#column.items, 7)
-    local h = (CELL_HEIGHT - (segments - 1)) / segments
     local names = {}
     for _, item in column.items do
         names[#names + 1] = item.name
     end
     local radius = math.min(1.5, w / 2)
     local props = look.pressable({ key = "column-" .. tostring(column.index), w = w, h = CELL_HEIGHT, gap = 1,
-        radius = 3, hover = look.controlHover, onClick = "window focus " .. target.id,
+        center = true, radius = 3, hover = look.controlHover, onClick = "window focus " .. target.id,
         help = omniwm.l10n("Column %@: %@", tostring(column.index), table.concat(names, ", ")) })
-    for _ = 1, segments do
-        props[#props + 1] = ui.box{ w = w, h = h, radius = radius, fill = fill }
+    if tabbed and #column.items > 1 then
+        -- Tabbed column: thin tab bar cap over the active pane.
+        props[#props + 1] = ui.box{ w = w, h = 2, radius = 1, fill = if focused then "accent/0.65" else "foreground/0.55" }
+        props[#props + 1] = ui.box{ w = w, h = bodyHeight - 3, radius = radius, fill = fill }
+    else
+        local h = (bodyHeight - (segments - 1)) / segments
+        for _ = 1, segments do
+            props[#props + 1] = ui.box{ w = w, h = h, radius = radius, fill = fill }
+        end
     end
     return ui.column(props)
 end

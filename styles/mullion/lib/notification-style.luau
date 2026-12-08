@@ -36,6 +36,31 @@ local function bar(ctx, props)
     return look.bar(ctx, props)
 end
 
+-- Native macOS 27 capsule buttons for Notification Center: a compact circular
+-- dismiss glyph for "×", prominent accent capsule for Send, and soft glass
+-- capsules for secondary actions.
+local function button(title: string, action, enabled: boolean?)
+    local active = enabled ~= false
+    if title == "×" then
+        local props = { w = 22, h = 22, radius = 11, fill = "foreground/0.07",
+            hover = if active then look.hover else nil,
+            opacity = if active then 1 else 0.35, onClick = action,
+            help = omniwm.l10n("Close"),
+            look.glyph{ name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" } }
+        return ui.stack(if active then look.pressable(props) else props)
+    end
+    local prominent = title == omniwm.l10n("Send")
+    local props = { h = 26, radius = 13, gap = 0,
+        fill = if prominent then "accent" else "foreground/0.08",
+        hover = if not active then nil elseif prominent then "accent/0.86" else "foreground/0.14",
+        opacity = if active then 1 else 0.4, onClick = action,
+        ui.box{ w = 10, h = 1 },
+        look.text{ text = title, size = 11, weight = if prominent then "semibold" else "medium",
+            color = if prominent then "accentForeground" else "foreground" },
+        ui.box{ w = 10, h = 1 } }
+    return ui.row(if active then look.pressable(props, 0.96) else props)
+end
+
 return require("./notification-presentation")({
     scale = look.scale,
     bar = bar,
@@ -46,8 +71,9 @@ return require("./notification-presentation")({
         return look.barGlyph(ctx, { name = if issue then "bell.badge" else "bell", size = size,
             color = if ctx.data.bar and ctx.data.bar.style.vertical then look.controlTint else nil })
     end,
+    button = button,
     hover = look.hover,
-    buttonRadius = 10,
+    buttonRadius = 12,
     group = look.group,
     panel = look.panel,
 })

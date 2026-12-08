@@ -13,6 +13,7 @@
 -- This file puts them together with the pop-up panels and sections.
 
 local glass = require("./mullion/glass")
+local controlsUI = require("./mullion/controls-ui")
 local pills = require("./mullion/pills")
 local workspaceHooks = require("./mullion/workspace-hooks")
 -- The command palette in the same glass (lib/mullion/palette.luau).
@@ -56,10 +57,20 @@ end
 -- crisp cohesive popover sheets.
 local PANEL_OPEN, PANEL_CLOSE = 0.22, 0.14
 
+-- Native macOS 27 Golden Gate popover widths (280 + 28 pad = 308 pt total).
+local PANEL_WIDTH = 280
+local PANEL_WIDTHS = table.freeze({
+    ["control-center"] = 280,
+    ["system-stats"] = 280,
+    workspaces = 252,
+})
+
 -- Filled in below; hooks reach the finished look helpers through it.
 local L
 
 local hooks = {
+    width = PANEL_WIDTH,
+    widths = PANEL_WIDTHS,
     -- Status glyphs in the bottom pills (before the bar scale): 15 pt on the
     -- bar, a step above the 13.6 pt workspace symbols, and secondary like them
     -- so nothing at rest outshines the selection.
@@ -72,50 +83,247 @@ local hooks = {
     controlHover = HOVER,
     -- Circular Liquid Glass icon buttons inside popovers (matching
     -- primaryButton's 36x36 / radius 18 and Calendar's today circle) with a
-    -- spring press dip.
+    -- spring press dip. Active toggles (color == "accent") gain a soft tinted
+    -- pill like macOS Control Center and Music.
+    primaryButton = { w = 36, h = 36, radius = 18, fill = "foreground/0.12" },
     button = function(name, action, props)
         local color = props.color
+        local size = props.size or 14
         props.color = nil
+        props.size = nil
         props.w = props.w or 28
         props.h = props.h or 28
         props.radius = props.radius or math.min(props.w, props.h) / 2
+        if color == "accent" and props.fill == nil and action ~= nil then
+            props.fill = "accent/0.16"
+        end
         if action ~= nil then
             props.hover = props.hover or HOVER
             glass.pressable(props)
         end
         props.onClick = action
-        props[#props + 1] = L.glyph{ name = name, size = 14, weight = "medium", color = color }
+        props[#props + 1] = L.glyph{ name = name, size = size, weight = "medium", color = color }
         return ui.stack(props)
     end,
     -- Corner radius for tiles and buttons inside the capsules (concentric).
     tileRadius = RADIUS,
     modeChip = pills.modeChip,
-    -- Pop-up panels like macOS 27 Control Center / menu bar popovers: pure
-    -- Liquid Glass so NSGlassEffectView draws its own specular rim and shadow
-    -- and follows the system glass clarity setting. pad = 14 matches OmniWM's
-    -- stock panels (w = X + 28); radius 24 with group radius 10 stays concentric.
+    -- Pop-up panels matching native macOS 27 menu bar popovers: smoky Liquid
+    -- Glass (NSGlassEffectView draws its own specular rim and shadow) with the
+    -- crisp 20 pt corner curve used by Sound, Weather, Bluetooth and menus.
     panel = function(ctx, props)
         props.pad = props.pad or 14
-        props.gap = props.gap or 10
+        props.gap = props.gap or 8
         props.center = false
-        props.radius = props.radius or 24
+        props.radius = props.radius or 20
         props.material = "glass"
+        props.fill = props.fill or glass.popoverTint(ctx)
         props.open = props.open or PANEL_OPEN
         props.close = props.close or PANEL_CLOSE
+        props.enter = props.enter or glass.panelEnter(ctx)
         local style = ctx.data.bar and ctx.data.bar.style
         separateIn(props, glass.hairline(style), 3)
         return ui.column(props)
     end,
-    -- A control module card inside a glass popover, matching macOS 27 Control
-    -- Center: subtle inner fill with 12 pt padding (matching OmniWM's default
-    -- skin so stock widgets' inner = width - 24 lines up flush on both sides).
+    -- A control module card inside a glass popover, matching macOS 27 Golden
+    -- Gate Control Center: generous 14 pt corners, subtle inner fill, 12 pt
+    -- padding (matching OmniWM's default skin so stock widgets' inner = width - 24
+    -- lines up flush on both sides). Clickable cards get hover & spring press.
     group = function(props)
         props.pad = props.pad or 12
-        props.gap = props.gap or 8
-        props.radius = props.radius or 10
+        props.gap = props.gap or 6
+        props.radius = props.radius or 14
         props.fill = props.fill or "foreground/0.05"
         props.center = false
+        if props.onClick or props.onRightClick then
+            props.hover = props.hover or HOVER
+            glass.pressable(props, 0.985)
+        end
         return ui.column(props)
+    end,
+    -- System Stats: single smoky Liquid Glass sheet with hairline dividers
+    -- between sections, matching Sound, Weather, Bluetooth, Wi-Fi and Batteries.
+    systemStatsPanel = function(ctx, props, _m)
+        local width = PANEL_WIDTHS["system-stats"]
+        local hairline = glass.hairline(ctx.data.bar and ctx.data.bar.style)
+        local divided = { w = width + 28, pad = 14, gap = 10, scroll = props.scroll }
+        for index, section in ipairs(props) do
+            if index > 1 then
+                divided[#divided + 1] = ui.box{ w = width, h = hairline, fill = SEPARATOR }
+            end
+            divided[#divided + 1] = section
+        end
+        return L.panel(ctx, divided)
+    end,
+    -- Weather popover matching native macOS 27 Weather menu bar popover:
+    -- single smoky Liquid Glass sheet with hairline dividers (no nested card
+    -- boxes), split city/temperature vs condition/H:L hero, and 5-column hourly
+    -- forecast strip.
+    weatherPanel = function(ctx, m)
+        local width = PANEL_WIDTH
+        local style = ctx.data.bar and ctx.data.bar.style
+        local hairline = glass.hairline(style)
+        local function divider()
+            return ui.box{ w = width, h = hairline, fill = SEPARATOR }
+        end
+
+        local titleRow = { gap = 4,
+            L.text{ text = m.place or omniwm.l10n("Weather"), size = 14, weight = "semibold", maxWidth = width - 132 } }
+        if m.place then
+            titleRow[#titleRow + 1] = L.glyph{ name = "location.fill", w = 11, h = 11, color = "foreground" }
+        end
+        local heroLeft = ui.column{ gap = 0, grow = 1, center = false,
+            ui.row(titleRow),
+            L.text{ text = m.temp, size = 34, weight = "regular", color = "foreground" } }
+
+        local rightW = 112
+        local heroRight = { w = rightW, gap = 2, center = false,
+            ui.row{ w = rightW, ui.box{ grow = 1 },
+                L.glyph{ name = m.symbol, w = 24, h = 24, color = "foreground" } },
+            ui.row{ w = rightW, ui.box{ grow = 1 },
+                L.text{ text = m.condition, size = 13, weight = "medium", maxWidth = rightW } } }
+        local reading = m.reading
+        local hiLo = if reading and type(reading.high) == "number" and type(reading.low) == "number"
+            then string.format("H:%d° L:%d°", math.round(reading.high), math.round(reading.low))
+            elseif m.high and m.low then (m.high .. " " .. m.low)
+            else nil
+        if hiLo then
+            heroRight[#heroRight + 1] = ui.row{ w = rightW, ui.box{ grow = 1 },
+                L.text{ text = hiLo, size = 12, weight = "semibold", color = "foreground/0.9", maxWidth = rightW } }
+        end
+
+        local rows = { w = width + 28, gap = 10,
+            ui.row{ w = width, gap = 8, heroLeft, ui.column(heroRight) } }
+
+        local details = {}
+        if m.feels then
+            details[#details + 1] = m.feels
+        end
+        if m.rain then
+            details[#details + 1] = m.rain
+        end
+        if m.wind then
+            details[#details + 1] = m.wind
+        end
+        if m.stale then
+            rows[#rows + 1] = divider()
+            rows[#rows + 1] = ui.row{ w = width, gap = 8,
+                L.glyph{ name = "exclamationmark.triangle.fill", w = 15, h = 15, color = "warning" },
+                L.text{ text = m.stale, size = 12, weight = "medium", maxWidth = width - 24, lines = 2 } }
+        elseif #details > 0 then
+            rows[#rows + 1] = divider()
+            rows[#rows + 1] = ui.row{ w = width, gap = 8,
+                L.glyph{ name = "thermometer.medium", w = 14, h = 14, color = "foreground/0.8" },
+                L.text{ text = table.concat(details, " · "), size = 12, color = "foreground/0.85",
+                    maxWidth = width - 22, lines = 2 } }
+        end
+
+        if #m.hours > 0 then
+            rows[#rows + 1] = divider()
+            local cols = 5
+            local colW = width / cols
+            local strip = { w = width, gap = 0 }
+            for index, hour in m.hours do
+                if index > cols then
+                    break
+                end
+                strip[#strip + 1] = ui.column{ w = colW, gap = 6, center = true, help = hour.condition,
+                    L.text{ text = hour.label, size = 12, weight = "semibold", maxWidth = colW },
+                    L.glyph{ name = hour.symbol, w = 20, h = 20, color = "foreground" },
+                    L.text{ text = hour.temp, size = 12, weight = "semibold" } }
+            end
+            rows[#rows + 1] = ui.row(strip)
+        end
+
+        if #m.days > 0 then
+            rows[#rows + 1] = divider()
+            local track = math.max(36, width - 178)
+            local daily = { w = width, gap = 6, center = false }
+            for index, day in m.days do
+                if index > 5 then
+                    break
+                end
+                daily[#daily + 1] = ui.row{ w = width, gap = 6,
+                    L.text{ text = day.label, size = 12, weight = "medium", w = 52, maxWidth = 52 },
+                    L.glyph{ name = day.symbol, w = 16, h = 16, help = day.condition, color = "foreground" },
+                    L.text{ text = day.rain or "", size = 10, color = "accent", w = 28, maxWidth = 28 },
+                    L.text{ text = day.low, size = 12, color = "secondaryForeground", w = 26 },
+                    ui.stack{ w = track, h = 4, radius = 2, fill = "foreground/0.14",
+                        ui.box{ align = "leading", dx = day.from * track,
+                            w = math.max(4, (day.to - day.from) * track), h = 4, radius = 2, fill = "accent" } },
+                    L.text{ text = day.high, size = 12, weight = "semibold", w = 26 } }
+            end
+            rows[#rows + 1] = ui.column(daily)
+        end
+
+        rows[#rows + 1] = divider()
+        rows[#rows + 1] = L.text{ text = m.attribution, size = 11, color = "secondaryForeground" }
+        return L.panel(ctx, rows)
+    end,
+    -- Native macOS 27 Golden Gate Now Playing, Bluetooth, and Wi-Fi popovers
+    -- (controls-ui.luau).
+    mediaPanel = function(ctx, m)
+        return controlsUI.mediaPanel(L, ctx, m, PANEL_WIDTH)
+    end,
+    bluetoothPanel = function(ctx, m)
+        return controlsUI.bluetoothPanel(L, ctx, m, PANEL_WIDTH)
+    end,
+    wifiPanel = function(ctx, m)
+        return controlsUI.wifiPanel(L, ctx, m, PANEL_WIDTH)
+    end,
+    -- Control Center: native macOS 27 Golden Gate floating modular Liquid Glass
+    -- Overview (capsules, white-on-active circular toggles, Now Playing
+    -- squircle, Display/Sound slider pills) with a matching 308 pt floating tab
+    -- switcher across all sub-tabs (controls-ui.luau).
+    controlCenterPanel = function(ctx, props)
+        return controlsUI.controlCenterPanel(L, ctx, props, PANEL_OPEN, PANEL_CLOSE)
+    end,
+    -- Hidden Bar menus styled like native macOS 27 menus (matching Power):
+    -- concentric rounded rows, spring press dip, and display-aware hairlines.
+    hiddenMenuPanel = function(ctx, rows)
+        rows.radius = 20 -- row radius 12 + pad 8
+        rows.gap = 1
+        local hairline = glass.hairline(ctx.data.bar and ctx.data.bar.style)
+        for _, child in ipairs(rows) do
+            if type(child) == "table" and child.h == 9 and type(child[1]) == "table" then
+                child[1].h = hairline
+                child[1].fill = SEPARATOR
+            end
+        end
+        return L.panel(ctx, rows)
+    end,
+    hiddenMenuRow = function(row, item, kind)
+        if kind == "separator" then
+            if type(row[1]) == "table" then
+                row[1].fill = SEPARATOR
+            end
+        elseif kind == "item" or kind == "back" then
+            row.radius = 12
+            if kind == "back" or (item and item.enabled) then
+                glass.pressable(row, 0.97)
+            end
+        end
+    end,
+    -- Multi-window picker: lead the header with the app's icon and make rows
+    -- concentric with the panel, highlighting the focused window subtly.
+    pickerHeader = function(header, item)
+        if item and item.bundle then
+            local title = header[1]
+            if type(title) == "table" and type(title.maxWidth) == "number" then
+                title.maxWidth = math.max(40, title.maxWidth - 28)
+            end
+            table.insert(header, 1, ui.icon{ app = item.bundle, w = 20, h = 20, placeholder = "app.fill" })
+        end
+    end,
+    pickerRow = function(row, window, _item)
+        row.radius = 12
+        glass.pressable(row, 0.98)
+        if window and window.focused then
+            row.fill = "foreground/0.07"
+            if type(row[1]) == "table" then
+                row[1].weight = "medium"
+            end
+        end
     end,
     -- Bar scale is 1.375 at the default 44 pt (44 / 32): slot 22.4 -> 30.8 pt,
     -- within the 32 pt inner width of the panels (see glass.inner), so icons
@@ -131,6 +339,9 @@ local hooks = {
     captionSize = glass.captionSize,
     hairline = glass.hairline,
     glass = glass.props,
+    selectionFill = glass.selectionFill,
+    slider = controlsUI.slider,
+    toggle = controlsUI.toggle,
     clockBar = pills.clockBar,
     pillWidth = glass.pillWidth,
     pill = pills.pill,
@@ -138,13 +349,16 @@ local hooks = {
     captionedTile = pills.captionedTile,
     pressable = glass.pressable,
     presence = glass.presence,
+    bounce = glass.bounce,
     spring = glass.SPRING,
 
-    -- Wi-Fi, Bluetooth and Control Center: OmniWM's own buttons on a glass
-    -- tile (bar above), shown as the helper's options say (lib/mullion/menubar).
-    wifiBar = pills.hiddenUnless("wifi"),
-    bluetoothBar = pills.hiddenUnless("bluetooth"),
-    controlCenterBar = pills.hiddenUnless("controlCenter"),
+    -- Wi-Fi, Bluetooth, Control Center and Weather: rendered on Mullion's glass
+    -- tile with unified optical symbol sizing and vibrancy; menu bar duplicates
+    -- still follow the helper's visibility options (lib/mullion/menubar).
+    wifiBar = pills.wifiBar,
+    bluetoothBar = pills.bluetoothBar,
+    controlCenterBar = pills.controlCenterBar,
+    weatherBar = pills.weatherBar,
 
     -- Media, volume and stats are drawn by the shared controls pill
     -- (widgets/controls) on the vertical bar; these empty slots only
@@ -176,6 +390,7 @@ L = require("./skin")(palette.add(hooks, {
     selectedText = SEL_SYMBOL,
     press = glass.PRESS,
     spring = glass.SPRING,
+    hairline = glass.hairline,
     panel = function(ctx, props)
         return L.panel(ctx, props)
     end,

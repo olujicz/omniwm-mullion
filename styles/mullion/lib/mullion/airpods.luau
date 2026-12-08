@@ -176,13 +176,19 @@ function airpods.pill(ctx)
             local pending = instance.state.pending == mode.id
             if supported[mode.id] and (current or open) then
                 local selected = open and current
+                local activePill = not open and current and mode.id ~= "off"
+                local fill = if selected then look.selectionFill(ctx) elseif activePill then "accent/0.16" else nil
+                local hover = if selected then "accent/0.75" elseif activePill then "accent/0.24" else nil
+                local glyphColor = if selected then "accentForeground"
+                    elseif activePill or pending then "accent"
+                    elseif current then look.controlTint else "secondaryForeground"
                 items[#items + 1] = look.tile(size,
-                    look.barGlyph(ctx, { name = mode.symbol, size = glyph,
-                        color = if selected then "accentForeground"
-                            elseif current or pending then "accent" else "secondaryForeground" }),
+                    look.barGlyph(ctx, { name = mode.symbol, size = glyph, color = glyphColor,
+                        pulse = if current and not open then look.bounce(state.mode) else nil }),
                     look.presence({ key = mode.id,
-                        fill = if selected then "accent/0.65" else nil,
-                        hover = if selected then "accent/0.75" else nil,
+                        fill = fill,
+                        hover = hover,
+                        opacity = if pending then 0.55 else nil,
                         help = if current and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
                         onClick = function(next)
                             if next.state.airpodsOpen and not current then
@@ -196,7 +202,7 @@ function airpods.pill(ctx)
     if showNoise and instance.state.failed then
         items[#items + 1] = look.tile(size,
             look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }),
-            look.presence({ key = "airpods-error", h = math.round(size * 0.6),
+            look.presence({ key = "airpods-error", h = math.max(20, math.round(size * 0.65)),
                 help = omniwm.l10n("Could not change the mode: %@ (click to retry)", tostring(instance.state.failed)),
                 onClick = function()
                     instance.state.failed = nil
