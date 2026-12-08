@@ -25,6 +25,7 @@ Setup for each: [docs/optional-dependencies.md](docs/optional-dependencies.md).
 - [Batteries](docs/batteries.md)
 - [Bar size per display](docs/bar-size.md)
 - [Known issues](docs/known-issues.md)
+- [OmniWM bugs to report](docs/upstream-bugs.md)
 - [Credits](docs/credits.md)
 - [Style overview and controls](styles/mullion/README.md)
 
