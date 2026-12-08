@@ -39,7 +39,17 @@ make install    # copy the style to ~/.config/omniwm/shell/mullion
 make uninstall  # move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 ```
 
-`make install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`. Raise `version` in `styles/mullion/style.luau` to offer gallery users an update.
+`make install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`.
+
+## Versions
+
+`version` in `styles/mullion/style.luau` follows [semantic versioning](https://semver.org); raising it offers gallery users an update. Changes collect on `main` and go out together:
+
+- **Minor** (0.2.0): a batch of new features or visible changes.
+- **Patch** (0.1.1): only a fix that cannot wait for the next batch.
+- **Major** (1.0.0): once settings or widget names change in a way that breaks an existing setup.
+
+Tag each release `v<version>` on the commit that raises it.
 
 ## Licence
 
