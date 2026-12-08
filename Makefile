@@ -11,15 +11,18 @@ KEEP    := 5
 
 .PHONY: check lint test install uninstall
 
-# Type-checks the style laid over the installed OmniWM default style and
-# checks its strings (see tools/check.sh). After installing, read
+# Type-checks the style laid over the installed OmniWM default style, also
+# OmniWM's own files against the libs the style replaces, compiles its C
+# helper and checks its strings (see tools/check.sh). After installing, read
 # `omniwmctl query shell-widgets` for load errors.
 check: lint
 	@sh tools/check.sh $(SRC)
 
 # The tools' own scripts: shellcheck and ruff, each skipped with a warning
-# when it is not installed.
+# when it is not installed; and the syntax of the zsh tests (shellcheck
+# cannot read zsh).
 lint:
+	@for t in tests/*.zsh; do zsh -n "$$t" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck tools/*.sh; \
 	else echo "lint: shell skipped (shellcheck not installed)"; fi
 	@if command -v ruff >/dev/null 2>&1; then ruff check -q tools && ruff format -q --check tools; \
