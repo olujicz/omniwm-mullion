@@ -13,7 +13,7 @@ local menubar = require("./menubar")
 local RADIUS, HOVER = glass.RADIUS, glass.HOVER
 local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
 local TEXT_SHADOW, TEXT_LIFT = glass.TEXT_SHADOW, glass.TEXT_LIFT
-local pressable, presence, tileHeight = glass.pressable, glass.presence, glass.tileHeight
+local pressable, presence, capsulePresence, tileHeight = glass.pressable, glass.presence, glass.capsulePresence, glass.tileHeight
 local pillWidth = glass.pillWidth
 
 -- The finished look (lib/look.luau), set by pills.bind.
@@ -37,25 +37,19 @@ function pills.modeChip(style, w: number)
         elseif mode == "prefix" then omniwm.l10n("Prefix: the next key runs an OmniWM command. Escape cancels.")
         elseif mode == "named" then omniwm.l10n("Key mode: its keys run their commands until you press Escape.")
         else omniwm.l10n("Window mode: keys run OmniWM commands until you press Escape.")
-    return ui.stack{ key = "mode", w = w, h = tileHeight(w), radius = RADIUS, fill = tint .. "/0.18",
+    return ui.stack(presence({ key = "mode", w = w, h = tileHeight(w), radius = RADIUS, fill = tint .. "/0.18",
         help = help,
         ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
-            weight = "semibold", color = tint } }
-end
-
--- Content on its own glass capsule in the vertical bar, with `space` points
--- above and below; it grows in and fades out as it comes and goes.
-local function capsule(column, space: number, ctx)
-    table.insert(column, 1, ui.box{ w = 1, h = space })
-    column[#column + 1] = ui.box{ w = 1, h = space }
-    return ui.column(presence(glass.props({ ui.column(column) }, ctx)))
+            weight = "semibold", color = tint } }))
 end
 
 -- Shared column for the bottom pills (controls, AirPods, mic): the same
--- footprint as a workspace group, on its own glass capsule.
+-- footprint as a workspace group, on its own glass capsule. No outer vertical
+-- spacers, so the first and last tiles sit 3 pt from the capsule edge and
+-- stay concentric with its 16 pt corner radius.
 function pills.pill(items, ctx)
     items.w = pillWidth(ctx)
-    return capsule(items, 2, ctx)
+    return ui.column(capsulePresence(glass.props({ ui.column(items) }, ctx), ctx))
 end
 
 -- A tile in the bottom pills (see widgets/controls): `size` wide, one symbol
@@ -92,10 +86,11 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
         props.hover = props.hover or HOVER
         pressable(props)
     end
-    local captionSize = if size >= 30 then 10 else 9
+    local captionSize = glass.captionSize(size)
     props[1] = ui.box{ w = 1, h = 2 }
     props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
-    props[3] = ui.text{ text = text, size = captionSize, weight = "semibold", color = color or "secondaryForeground" }
+    props[3] = ui.text{ text = text, size = captionSize, weight = "semibold", color = color or "secondaryForeground",
+        maxWidth = size - 2 }
     props[4] = ui.box{ w = 1, h = 2 }
     return ui.column(props)
 end
@@ -132,7 +127,7 @@ function pills.barButton(ctx, props)
         table.insert(props, 1, L.glyph{ name = props.symbol, size = L.px(ctx, "symbol"), color = props.tint })
     end
     props.symbol, props.tint, props.hue, props.joined = nil, nil, nil, nil
-    if props.onClick or props.onRightClick then
+    if props.onClick or props.onRightClick or props.onScroll then
         props.hover = props.hover or HOVER
     end
     if not style.vertical then
@@ -149,16 +144,29 @@ function pills.barButton(ctx, props)
     props.pad = 0
     props.center = true
     props.radius = RADIUS
-    if props.onClick or props.onRightClick or props.onScroll then
+    local interactive = props.onClick ~= nil or props.onRightClick ~= nil or props.onScroll ~= nil
+    if interactive then
         pressable(props)
     end
     -- A lone symbol sits in a tile like the controls pill's; more than one
-    -- child (symbol and caption) stacks with a little room above and below.
+    -- child (symbol and caption) keeps its vertical breathing room inside
+    -- the tile so the hover highlight stays concentric with the 3 pt capsule.
+    local outer
     if #props <= 1 then
         props.h = props.h or tileHeight(w)
-        return ui.column(presence(glass.props({ ui.stack(props) }, ctx)))
+        outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
+    else
+        table.insert(props, 1, ui.box{ w = 1, h = 3 })
+        props[#props + 1] = ui.box{ w = 1, h = 3 }
+        outer = capsulePresence(glass.props({ ui.column(props) }, ctx), ctx)
     end
-    return capsule({ ui.column(props) }, 3, ctx)
+    -- When the caller adds onClick to the returned capsule (clockBar), put
+    -- pressable on the outer capsule itself: pressScale on an inner node
+    -- without onClick swallows the click before it reaches the outer node.
+    if not interactive and props.hover then
+        pressable(outer)
+    end
+    return ui.column(outer)
 end
 
 -- Clock on the vertical bar: hours over minutes, then the weekday and day
@@ -171,10 +179,17 @@ function pills.clockBar(ctx, m)
     if not menubar.shows(ctx, "clock") then
         return ui.box{ w = 0, h = 0 }
     end
-    -- hover: the clock widget adds its click after this returns.
+    local w = pillWidth(ctx)
+    local factor = w / 32
+    local hourSize = math.round(16 * factor)
+    local minuteSize = math.round(15 * factor)
+    local smallSize = math.max(9, math.round(10 * factor))
+    local iconSize = math.round(11 * factor)
+    -- hover: the clock widget adds its click after this returns; barButton
+    -- adds pressable motion whenever hover is set.
     local props = { gap = 0, hover = HOVER }
     if m.showIcon then
-        props[#props + 1] = L.glyph{ name = "calendar", size = 11, color = IDLE_SYMBOL }
+        props[#props + 1] = L.glyph{ name = "calendar", size = iconSize, color = IDLE_SYMBOL }
         props[#props + 1] = ui.box{ w = 1, h = 2 }
     end
     -- The hour leads, bold; the minutes sit lighter under it. A subtle 1 pt
@@ -184,12 +199,13 @@ function pills.clockBar(ctx, m)
     local shadow = if dark then TEXT_SHADOW else nil
     local shadowRadius = if dark then 2 else nil
     local shadowOffset = if dark then TEXT_LIFT else nil
-    props[#props + 1] = ui.text{ text = m.hour, size = 16, weight = "bold", style = "rounded",
+    props[#props + 1] = ui.text{ text = m.hour, size = hourSize, weight = "bold", style = "rounded",
         shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
-    props[#props + 1] = ui.text{ text = m.minute, size = 15, weight = "medium", style = "rounded",
+    props[#props + 1] = ui.text{ text = m.minute, size = minuteSize, weight = "medium", style = "rounded",
         color = "foreground/0.8", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
     if m.meridiem then
-        props[#props + 1] = ui.text{ text = m.meridiem, size = 10, weight = "semibold", color = IDLE_HINT }
+        props[#props + 1] = ui.text{ text = m.meridiem, size = smallSize, weight = "semibold", color = IDLE_HINT,
+            maxWidth = w - 2 }
     end
     if m.showDate then
         -- os.time(), not ctx.data.seconds: reading that feed would redraw
@@ -197,10 +213,10 @@ function pills.clockBar(ctx, m)
         -- (ctx.data.clock) changes once a minute and brings the date along.
         local now = os.time()
         props[#props + 1] = ui.box{ w = 1, h = 3 }
-        props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = 10, weight = "semibold",
-            color = IDLE_HINT }
-        props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = 10, weight = "semibold",
-            color = IDLE_HINT }
+        props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = smallSize, weight = "semibold",
+            color = IDLE_HINT, maxWidth = w - 2 }
+        props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = smallSize, weight = "semibold",
+            color = IDLE_HINT, maxWidth = w - 2 }
     end
     props.help = m.date .. " " .. m.time
     return pills.barButton(ctx, props)

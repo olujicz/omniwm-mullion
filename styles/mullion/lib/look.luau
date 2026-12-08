@@ -66,8 +66,27 @@ local hooks = {
     controlGlyph = 12,
     controlTint = IDLE_SYMBOL,
     capsules = true,
-    -- Hover for buttons in the bottom pills, the same as the workspace tiles.
+    -- Hover for buttons in the bottom pills and pop-up panels, the same as
+    -- the workspace tiles.
+    hover = HOVER,
     controlHover = HOVER,
+    -- Circular Liquid Glass icon buttons inside popovers (matching
+    -- primaryButton's 36x36 / radius 18 and Calendar's today circle) with a
+    -- spring press dip.
+    button = function(name, action, props)
+        local color = props.color
+        props.color = nil
+        props.w = props.w or 28
+        props.h = props.h or 28
+        props.radius = props.radius or math.min(props.w, props.h) / 2
+        if action ~= nil then
+            props.hover = props.hover or HOVER
+            glass.pressable(props)
+        end
+        props.onClick = action
+        props[#props + 1] = L.glyph{ name = name, size = 14, weight = "medium", color = color }
+        return ui.stack(props)
+    end,
     -- Corner radius for tiles and buttons inside the capsules (concentric).
     tileRadius = RADIUS,
     modeChip = pills.modeChip,
@@ -109,6 +128,7 @@ local hooks = {
 
     bar = pills.barButton,
     tileHeight = glass.tileHeight,
+    captionSize = glass.captionSize,
     hairline = glass.hairline,
     glass = glass.props,
     clockBar = pills.clockBar,

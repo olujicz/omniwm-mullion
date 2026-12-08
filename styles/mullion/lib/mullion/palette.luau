@@ -39,11 +39,14 @@ local TONES = {
 local palette = {}
 
 function palette.add(hooks, theme)
-    -- On a selected (accent) row, badges turn to white on a faint white.
+    -- On a selected (accent) row, badges turn to white on a faint white,
+    -- keeping danger badges red so destructive actions stay distinct.
     local function badge(item, selected: boolean)
         local tone = TONES[item.tone] or TONES.neutral
         local color = if selected then theme.selectedText else tone.color
-        local row = { gap = 4, pad = 4, radius = 9, fill = if selected then "accentForeground/0.18" else tone.fill,
+        local fill = if selected then (if item.tone == "danger" then "error/0.75" else "accentForeground/0.18")
+            else tone.fill
+        local row = { gap = 4, pad = 4, radius = 6, fill = fill,
             border = if selected then nil else tone.border, borderWidth = if tone.border and not selected then 1 else nil,
             opacity = tone.opacity }
         if item.symbol then
@@ -88,14 +91,18 @@ function palette.add(hooks, theme)
         if item.symbol ~= "" then
             return ui.stack{ w = TOGGLE, h = TOGGLE, radius = TOGGLE / 2, hover = theme.hover,
                 fill = if item.selected then "foreground/0.14" else nil,
+                pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
                 ui.symbol{ name = item.symbol, size = 12,
                     color = if item.selected then "foreground" else "secondaryForeground" } }
         end
+        local accentSelected = item.selected and kind == "chip"
         local selected = if kind == "chip" then theme.selected else "foreground/0.14"
-        return ui.row{ pad = 6, radius = 12, hover = theme.hover,
+        return ui.row{ pad = 6, radius = 12,
+            hover = if accentSelected then nil else theme.hover,
+            pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
             fill = if item.selected then selected elseif kind == "chip" then "secondaryForeground/0.12" else nil,
             ui.text{ text = item.title, size = 11, weight = "medium",
-                color = if item.selected and kind == "chip" then theme.selectedText else nil } }
+                color = if accentSelected then theme.selectedText else nil } }
     end
 
     hooks.commandPaletteRow = function(_ctx, item, width)
@@ -116,7 +123,7 @@ function palette.add(hooks, theme)
         end
         local hasIcon = item.kind ~= "menu"
         local hasTrailing = item.hint ~= nil or #item.badges > 0 or #item.marks > 0
-        local reserved = if item.kind == "window" or item.kind == "command" or hasTrailing then TRAILING else 0
+        local reserved = if hasTrailing then TRAILING else 0
         local textWidth = math.max(width - 2 * INNER - (if hasIcon then ICON + 10 else 0) - reserved, 1)
         local title = ui.text{ text = item.title, size = 13, weight = "medium", color = text,
             maxWidth = math.max(textWidth - (if item.pinned then 14 else 0), 1) }

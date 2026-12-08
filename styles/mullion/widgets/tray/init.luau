@@ -17,15 +17,17 @@ function render(ctx: Context)
     if not hidden or not hidden.available or not hidden.enabled then
         return ui.box{ w = 0, h = 0 }
     end
+    local w = look.pillWidth(ctx)
+    local showCount = (ctx.data.settings or {}).count ~= false and #hidden.items > 0
     local props = {
         onClick = "hidden-bar panel",
         help = omniwm.l10n("Hidden menu bar items"),
-        look.glyph{ name = "menubar.arrow.up.rectangle", size = look.controlGlyph * look.scale(ctx) * 1.2, color = look.controlTint },
+        look.barGlyph(ctx, { name = "menubar.arrow.up.rectangle",
+            size = look.controlGlyph * look.scale(ctx) * (if showCount then 1 else 1.3), color = look.controlTint }),
     }
-    if (ctx.data.settings or {}).count ~= false and #hidden.items > 0 then
-        local captionSize = if look.pillWidth(ctx) >= 30 then 10 else 9
-        props[#props + 1] = ui.text{ text = tostring(#hidden.items), size = captionSize, weight = "semibold",
-            color = "secondaryForeground" }
+    if showCount then
+        props[#props + 1] = ui.text{ text = tostring(#hidden.items), size = look.captionSize(w), weight = "semibold",
+            color = "secondaryForeground", maxWidth = w - 2 }
     end
     return look.bar(ctx, props)
 end

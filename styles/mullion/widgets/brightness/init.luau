@@ -53,20 +53,21 @@ function render(ctx: Context)
         help ..= " · " .. (if nightOn then omniwm.l10n("Night Shift is on (click to turn off)")
             else omniwm.l10n("Night Shift is off (click to turn on)"))
     end
+    local showPercent = setting(ctx, "percent", true)
+    local w = look.pillWidth(ctx)
     local props = {
         onScroll = scroll,
         onClick = if night and night.available then (if nightOn then "night-shift off" else "night-shift on")
             else "brightness settings",
         onRightClick = "brightness settings",
         help = help,
-        look.glyph{ name = if level < 50 then "sun.min.fill" else "sun.max.fill",
-            size = look.controlGlyph * look.scale(ctx) * (if setting(ctx, "percent", true) then 1 else 1.3),
-            color = if nightOn then "warning" else look.controlTint },
+        look.barGlyph(ctx, { name = if level < 50 then "sun.min.fill" else "sun.max.fill",
+            size = look.controlGlyph * look.scale(ctx) * (if showPercent then 1 else 1.3),
+            color = if nightOn then "warning" else look.controlTint }),
     }
-    if setting(ctx, "percent", true) then
-        local captionSize = if look.pillWidth(ctx) >= 30 then 10 else 9
-        props[#props + 1] = ui.text{ text = percent, size = captionSize, weight = "semibold",
-            color = if nightOn then "warning" else "secondaryForeground" }
+    if showPercent then
+        props[#props + 1] = ui.text{ text = percent, size = look.captionSize(w), weight = "semibold",
+            color = if nightOn then "warning" else "secondaryForeground", maxWidth = w - 2 }
     end
     return look.bar(ctx, props)
 end

@@ -217,7 +217,7 @@ local function agendaRow(event, width: number)
                 look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = width - 48 },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
                     weight = "semibold", color = "accent" } else nil } } }
-    return ui.row(row)
+    return ui.row(look.pressable(row, 0.98))
 end
 
 local function dayTitle(text: string, width: number)
@@ -240,16 +240,17 @@ local function upcomingCard(event, width: number)
     end
     -- Join only when the meeting is close: until then the card names the service.
     local join = if event.join and event.soon then event.join else nil
-    local room = if join then width - 96 else width - 20
+    local inner = width - 24
+    local room = if join then inner - 92 else inner
     local text = ui.column{ gap = 3, center = false,
         look.text{ text = lead, size = 11, weight = "semibold", color = "accent", maxWidth = room },
         ui.row{ gap = 6,
             ui.box{ w = 3, h = 16, radius = 1.5, fill = event.color },
-            look.text{ text = event.title, size = 14, weight = "semibold", maxWidth = room - 12 } },
+            look.text{ text = event.title, size = 14, weight = "semibold", maxWidth = room - 9 } },
         look.text{ text = detail, size = 11, color = "secondaryForeground", maxWidth = room } }
-    return look.group{ w = width, pad = 10, fill = "accent/0.14", hover = "accent/0.2",
+    return look.group{ w = width, fill = "accent/0.14", hover = "accent/0.2",
         onClick = event.open,
-        ui.row{ w = width - 20, gap = 8, text,
+        ui.row{ w = inner, gap = 8, text,
             if join then ui.box{ grow = 1, h = 1 } else nil,
             if join then meetings.joinButton(join) else nil } }
 end

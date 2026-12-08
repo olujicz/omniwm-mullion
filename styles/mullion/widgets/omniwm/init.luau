@@ -42,7 +42,8 @@ function render(ctx: Context)
     local symbol, name = layoutMark(ctx.data.bar)
     if symbol and name then
         props[#props + 1] = ui.box{ w = 1, h = 2 }
-        props[#props + 1] = look.glyph{ name = symbol, size = 11, color = look.controlTint, help = omniwm.l10n(name) }
+        props[#props + 1] = look.glyph{ name = symbol, size = math.max(9, math.round(look.pillWidth(ctx) * 0.34)),
+            color = look.controlTint, help = omniwm.l10n(name) }
     end
     return look.bar(ctx, props)
 end

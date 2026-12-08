@@ -51,10 +51,10 @@ function meetings.joinButton(url: string)
         onClick = function()
             omniwm.open(url)
         end,
-        ui.box{ w = 6, h = 1 },
+        ui.box{ w = 5, h = 1 },
         ui.symbol{ name = "video.fill", size = 11, color = "accentForeground" },
         look.text{ text = omniwm.l10n("Join"), size = 13, weight = "semibold", color = "accentForeground" },
-        ui.box{ w = 7, h = 1 } }
+        ui.box{ w = 5, h = 1 } }
 end
 
 return table.freeze(meetings)

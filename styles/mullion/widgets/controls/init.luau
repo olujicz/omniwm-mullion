@@ -174,7 +174,7 @@ local function addStatus(ctx, items, size: number, glyph: number)
         -- Amber like the other alerts away from the main layout; grey on it.
         local away = main ~= nil and layout.id ~= main.id
         items[#items + 1] = slot(size, ui.text{ text = layout.short, size = 11, weight = "bold",
-                color = if away then "warning" else "secondaryForeground" },
+                color = if away then "warning" else "secondaryForeground", maxWidth = size - 4 },
             { key = "layout", onClick = "input-source select " .. nextSource.id,
               help = omniwm.l10n("%@ (click for %@)", layout.name, nextSource.name) })
     end
@@ -185,7 +185,7 @@ local function addStatus(ctx, items, size: number, glyph: number)
     local link = ctx.select("connection", "kind")
     local otherLink = link ~= nil and link ~= "wifi" and link ~= "none"
     if setting(ctx, "wifiAlert", true) and wifi and (not wifi.power or not wifi.connected) and not otherLink then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "mutedForeground" }),
+        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = look.controlTint }),
             { key = "wifi", onClick = "wifi settings",
               help = if wifi.power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
     end
@@ -255,7 +255,7 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         if setting(ctx, "volumeWithAirPods", true) then
             -- A speaker with the level in its waves, not a second AirPods glyph.
             items[#items + 1] = slot(size, look.barGlyph(ctx, { name = audio.symbol(volume.volume, volume.muted), size = glyph,
-                color = if volume.muted then "mutedForeground" else look.controlTint }), volumeProps)
+                color = if volume.muted then "secondaryForeground/0.55" else look.controlTint }), volumeProps)
         end
     elseif output and output.transport == "bluetooth" and not volume.muted then
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
@@ -271,7 +271,7 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         end
     else
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = volume.symbol, size = glyph,
-            color = if volume.muted then "mutedForeground" else look.controlTint }), volumeProps)
+            color = if volume.muted then "secondaryForeground/0.55" else look.controlTint }), volumeProps)
     end
 end
 
@@ -286,23 +286,23 @@ local function addMedia(ctx, items, size: number)
     -- Artwork a little smaller than the column, so it weighs about as much
     -- as an app icon; it recedes while paused.
     local cover = size - 4
+    local opacity = if playing.playing then 1 else 0.6
     local art = if artwork
         then ui.image{ image = artwork, w = cover, h = cover, radius = 8,
-            opacity = if playing.playing then 1 else 0.6, animate = 0.2 }
+            opacity = opacity, animate = 0.2 }
         else ui.stack{ w = cover, h = cover, radius = 8, fill = "foreground/0.06",
+            opacity = opacity, animate = 0.2,
             ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
-    items[#items + 1] = look.pressable(ui.column{ key = "media", w = size, gap = 4, center = true,
+    items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
         radius = look.tileRadius, hover = look.controlHover,
         onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,
-        ui.box{ w = 1, h = 2 },
-        -- Play state as a small dark translucent disc on the artwork's corner,
-        -- so the pill keeps even space above and below.
+        -- Play state as a small translucent disc lifted by a soft shadow so
+        -- it reads over both light and dark album art.
         ui.stack{ w = cover, h = cover, art,
-            ui.stack{ align = "bottomTrailing", dx = 2, dy = 2, w = 13, h = 13, radius = 6.5,
-                fill = "background/0.75",
-                ui.symbol{ name = if playing.playing then "pause.fill" else "play.fill",
-                    size = 6, color = "foreground" } } },
-        ui.box{ w = 1, h = 2 } })
+            ui.stack{ align = "bottomTrailing", dx = 2, dy = 2, w = 14, h = 14, radius = 7,
+                fill = "background/0.8", shadow = "#00000040", shadowRadius = 2,
+                ui.symbol{ name = if playing.playing then "play.fill" else "pause.fill",
+                    size = 7, dx = if playing.playing then 0.5 else 0, color = "foreground" } } } })))
 end
 
 function render(ctx)
@@ -333,5 +333,8 @@ function render(ctx)
     addVolume(ctx, items, size, glyph, caption, output, volume)
     addMedia(ctx, items, size)
 
+    if #items == 0 then
+        return ui.box{ w = 0, h = 0 }
+    end
     return look.pill(items, ctx)
 end

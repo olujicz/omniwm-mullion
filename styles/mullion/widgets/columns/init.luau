@@ -84,11 +84,12 @@ local function cell(column, w: number)
     for _, item in column.items do
         names[#names + 1] = item.name
     end
-    local props = { key = "column-" .. tostring(column.index), w = w, h = CELL_HEIGHT, gap = 1, radius = 2,
-        hoverOpacity = 0.7, onClick = "window focus " .. target.id,
-        help = omniwm.l10n("Column %@: %@", tostring(column.index), table.concat(names, ", ")) }
+    local radius = math.min(1.5, w / 2)
+    local props = look.pressable({ key = "column-" .. tostring(column.index), w = w, h = CELL_HEIGHT, gap = 1,
+        radius = 3, hover = look.controlHover, onClick = "window focus " .. target.id,
+        help = omniwm.l10n("Column %@: %@", tostring(column.index), table.concat(names, ", ")) })
     for _ = 1, segments do
-        props[#props + 1] = ui.box{ w = w, h = h, radius = 1.5, fill = fill }
+        props[#props + 1] = ui.box{ w = w, h = h, radius = radius, fill = fill }
     end
     return ui.column(props)
 end
@@ -98,9 +99,10 @@ function render(ctx: Context)
     if #list < setting(ctx, "minColumns", 2) or #list == 0 then
         return ui.box{ w = 0, h = 0 }
     end
-    local perRow = math.clamp(setting(ctx, "perRow", 4), 2, 6)
     local inner = look.pillWidth(ctx) - 8
-    local w = math.floor((inner - (perRow - 1) * GAP) / perRow)
+    local maxPerRow = math.max(2, math.floor((inner + GAP) / (2 + GAP)))
+    local perRow = math.clamp(setting(ctx, "perRow", 4), 2, math.min(6, maxPerRow))
+    local w = math.max(2, math.floor((inner - (perRow - 1) * GAP) / perRow))
     local lines = {}
     for index, column in list do
         if (index - 1) % perRow == 0 then
@@ -113,5 +115,8 @@ function render(ctx: Context)
     for _, line in lines do
         rows[#rows + 1] = ui.row(line)
     end
-    return look.bar(ctx, { help = omniwm.l10n("%@ columns", tostring(#list)), ui.column(rows), ui.box{ w = 1, h = 1 } })
+    -- Equal 1 pt spacers top and bottom keep the tile symmetric while letting
+    -- barButton size the capsule to the rows instead of fixed tileHeight.
+    return look.bar(ctx, { gap = 0, help = omniwm.l10n("%@ columns", tostring(#list)),
+        ui.box{ w = 1, h = 1 }, ui.column(rows), ui.box{ w = 1, h = 1 } })
 end

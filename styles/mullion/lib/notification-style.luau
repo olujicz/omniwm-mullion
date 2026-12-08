@@ -17,14 +17,19 @@ local function bar(ctx, props)
     if ctx.data.bar.style.vertical then
         -- The count is the child whose text is a number, wherever the
         -- Default presentation puts it, so a reordered bar keeps it.
+        local w = look.pillWidth(ctx)
+        local hasCount = false
         for index, child in ipairs(props) do
             local n = if type(child) == "table" and type(child.text) == "string" then tonumber(child.text) else nil
             if n then
-                local captionSize = if look.pillWidth(ctx) >= 30 then 10 else 9
-                props[index] = ui.text{ text = if n > 99 then "99+" else child.text, size = captionSize,
-                    weight = "semibold", color = "secondaryForeground" }
+                hasCount = true
+                props[index] = ui.text{ text = if n > 99 then "99+" else child.text, size = look.captionSize(w),
+                    weight = "semibold", color = "secondaryForeground", maxWidth = w - 2 }
                 break
             end
+        end
+        if not hasCount and type(props[1]) == "table" and type(props[1].size) == "number" then
+            props[1].size = props[1].size * 1.3
         end
         props.gap = 1
     end
@@ -42,7 +47,7 @@ return require("./notification-presentation")({
             color = if ctx.data.bar and ctx.data.bar.style.vertical then look.controlTint else nil })
     end,
     hover = look.hover,
-    buttonRadius = 7,
+    buttonRadius = 10,
     group = look.group,
     panel = look.panel,
 })

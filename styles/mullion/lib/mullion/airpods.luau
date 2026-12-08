@@ -125,8 +125,8 @@ function airpods.pill(ctx)
         local level = devices.battery(ctx, output)
         local active = output.default
         local muted = active and volume.muted
-        local color = if muted then "mutedForeground" elseif level then power.tint(level) else nil
-        local props = { key = "airpods", animate = 0.15, opacity = if active then 1 else 0.55,
+        local color = if muted then "secondaryForeground/0.55" elseif level then power.tint(level) else nil
+        local props = { key = "airpods", opacity = if active then 1 else 0.55,
             onRightClick = function(next)
                 if hasModes then
                     toggleModes(next)
@@ -175,24 +175,33 @@ function airpods.pill(ctx)
             local current = state.mode == mode.id
             local pending = instance.state.pending == mode.id
             if supported[mode.id] and (current or open) then
+                local selected = open and current
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = mode.symbol, size = glyph,
-                        color = if current or pending then "accent" else "secondaryForeground" }),
-                    { key = mode.id, animate = 0.15, fill = if open and current then "accent/0.3" else nil,
-                    help = if current and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
-                    onClick = function(next)
-                        if next.state.airpodsOpen and not current then
-                            send(instance, "airpods-set", { mode = mode.id, device = output.name })
-                        end
-                        toggleModes(next)
-                    end })
+                        color = if selected then "accentForeground"
+                            elseif current or pending then "accent" else "secondaryForeground" }),
+                    look.presence({ key = mode.id,
+                        fill = if selected then "accent/0.65" else nil,
+                        hover = if selected then "accent/0.75" else nil,
+                        help = if current and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
+                        onClick = function(next)
+                            if next.state.airpodsOpen and not current then
+                                send(instance, "airpods-set", { mode = mode.id, device = output.name })
+                            end
+                            toggleModes(next)
+                        end }))
             end
         end
     end
     if showNoise and instance.state.failed then
-        items[#items + 1] = ui.stack{ w = size, h = math.round(size * 0.6),
-            help = omniwm.l10n("Could not change the mode: %@", tostring(instance.state.failed)),
-            look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }) }
+        items[#items + 1] = look.tile(size,
+            look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }),
+            look.presence({ key = "airpods-error", h = math.round(size * 0.6),
+                help = omniwm.l10n("Could not change the mode: %@ (click to retry)", tostring(instance.state.failed)),
+                onClick = function()
+                    instance.state.failed = nil
+                    send(instance, "airpods-refresh", { device = output.name })
+                end }))
     end
     return look.pill(items, ctx)
 end

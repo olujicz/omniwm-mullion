@@ -65,9 +65,9 @@ end
 glass.RADIUS = 13
 
 -- Selection on the glass: the active workspace is an accent-tinted lens with
--- a white symbol and number (no nested glass-on-glass). Other groups stay bare
--- until hovered.
-glass.HOVER, glass.SELECTED = "foreground/0.12", "accent/0.65"
+-- a white symbol and number (no nested glass-on-glass); on a display without
+-- keyboard focus it takes a quiet grey fill. Other groups stay bare until hovered.
+glass.HOVER, glass.SELECTED, glass.AWAY = "foreground/0.12", "accent/0.65", "foreground/0.14"
 glass.SEL_SYMBOL, glass.SEL_HINT = "accentForeground", "accentForeground"
 
 -- Motion, after the taut Liquid Glass feel of macOS 27 Control Center and Dock:
@@ -88,12 +88,26 @@ function glass.pressable(props, scale: number?)
     return props
 end
 
--- Tiles and pills that come and go (alerts, the AirPods and mic pills,
--- menu bar tiles) grow in from slightly smaller and fade, and leave the
--- same way, instead of popping.
+-- Tiles inside a pill that come and go (alerts, media, AirPods modes, mic)
+-- grow in from slightly smaller and fade, and leave the same way, instead of
+-- popping.
 function glass.presence(props)
     props.appear = { opacity = 0, scale = 0.85, animate = glass.SPRING }
     props.exit = { opacity = 0, scale = 0.85, animate = glass.GENTLE }
+    return props
+end
+
+-- Top-level glass capsules on the vertical bar glide in from and back toward
+-- the screen edge (left or right), like the macOS Dock, when the bar mounts or
+-- a capsule comes and goes (workspaces, scratchpads, AirPods, mic, menu bar
+-- tiles).
+function glass.capsulePresence(props, ctx)
+    local style = ctx and ctx.data.bar and ctx.data.bar.style
+    local right = style ~= nil and style.position == "right"
+    local sign = if right then 1 else -1
+    local anchor = if right then { x = 1, y = 0.5 } else { x = 0, y = 0.5 }
+    props.appear = { opacity = 0, scale = 0.94, dx = sign * 14, anchor = anchor, animate = glass.SPRING }
+    props.exit = { opacity = 0, scale = 0.94, dx = sign * 10, anchor = anchor, animate = glass.GENTLE }
     return props
 end
 
@@ -103,15 +117,16 @@ function glass.panel(items, ctx)
     items.pad = 0
     glass.props(items, ctx)
     items.fill = tint(ctx, COLUMN_TINT)
-    return ui.column(items)
+    return ui.column(glass.capsulePresence(items, ctx))
 end
 
 -- Group look shared by workspaces and scratchpads: accent fill when active
--- (no nested glass material or border), bare otherwise.
-function glass.paintGroup(node, active)
+-- (grey on a display without keyboard focus; no nested glass material or
+-- border), bare otherwise.
+function glass.paintGroup(node, active, away: boolean?)
     node.radius = glass.RADIUS
     if active then
-        node.fill = glass.SELECTED
+        node.fill = if away then glass.AWAY else glass.SELECTED
     end
     node.hover = glass.HOVER
     -- The selection glides between workspaces; a click dips the group.
@@ -121,6 +136,12 @@ end
 -- Height of a one-symbol tile in the bottom pills (see widgets/controls).
 function glass.tileHeight(w: number): number
     return math.round(w * 0.8)
+end
+
+-- Caption font size for a bar tile of inner width `w` (10 pt at 44 pt and
+-- wider; 9 pt on a slimmer 40 pt bar).
+function glass.captionSize(w: number): number
+    return if w >= 30 then 10 else 9
 end
 
 return table.freeze(glass)

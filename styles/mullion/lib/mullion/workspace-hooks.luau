@@ -12,7 +12,7 @@ local util = require("./util")
 local WORKSPACES = require("./workspaces")
 
 local RADIUS = glass.RADIUS
-local SELECTED = glass.SELECTED
+local SELECTED, AWAY = glass.SELECTED, glass.AWAY
 local SEL_SYMBOL, SEL_HINT = glass.SEL_SYMBOL, glass.SEL_HINT
 local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
 local SPRING = glass.SPRING
@@ -93,11 +93,12 @@ end
 local SLIDE = table.freeze({ response = 0.28, bounce = 0.10 })
 
 local function slidingSelection(ctx, cells, pills, m)
-    local offset, active, activeIndex, measured = 0, nil, nil, true
+    local offset, active, activeIndex, activeAway, measured = 0, nil, nil, false, true
     for index, cell in cells do
         local length = cell.length
         if cell.workspace.focused then
-            active = { start = offset, length = length, away = not displayHasFocus(ctx, cell.workspace) }
+            activeAway = not displayHasFocus(ctx, cell.workspace)
+            active = { start = offset, length = length, away = activeAway }
             activeIndex = index
         end
         if length == nil then
@@ -111,10 +112,11 @@ local function slidingSelection(ctx, cells, pills, m)
     end
     if not active then
         -- No lengths (or no active workspace here): the group carries the
-        -- selection fill itself, without the slide.
+        -- selection fill itself, without the slide, keeping the unfocused
+        -- display's grey fill so secondary monitors do not flash accent blue.
         local pill = activeIndex and pills[activeIndex]
         if pill then
-            paintGroup(pill, true)
+            paintGroup(pill, true, activeAway)
         end
         return nil
     end
@@ -122,7 +124,7 @@ local function slidingSelection(ctx, cells, pills, m)
     -- translucent fill, so only one display shows the accent.
     local away = active.away
     return ui.box{ key = "selection", align = "top", dy = active.start, w = inner(m), h = active.length,
-        radius = RADIUS, fill = if away then "foreground/0.14" else SELECTED,
+        radius = RADIUS, fill = if away then AWAY else SELECTED,
         animate = SLIDE, trail = true }
 end
 
@@ -207,10 +209,15 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
             size = if info.long then math.max(9, math.round(size * 0.6)) else size,
             maxWidth = inner(m) - 4 }
     elseif MARKER == "row" and info.hint then
-        -- Symbol and hint side by side, centred together.
-        frame[1] = ui.row{ gap = 2, center = true,
-            ui.symbol{ name = info.symbol, size = size * 0.85, weight = weight, color = color },
-            ui.text{ text = info.hint, size = if compact then 8 else 10, weight = "semibold", color = hint } }
+        -- Symbol and hint side by side, centred together; shrink slightly
+        -- for multi-character hints or a slim bar so both fit inside inner(m).
+        local multi = (utf8.len(info.hint) or #info.hint) > 1
+        local symScale = if multi then 0.72 else 0.82
+        local hintSize = if compact then 8 elseif multi or inner(m) < 30 then 9 else 10
+        frame[1] = ui.row{ gap = if multi then 1 else 2, center = true,
+            ui.symbol{ name = info.symbol, size = size * symScale, weight = weight, color = color },
+            ui.text{ text = info.hint, size = hintSize, weight = "semibold", color = hint,
+                maxWidth = math.max(8, inner(m) - math.round(size * symScale) - 4) } }
     elseif MARKER == "corner" and info.hint then
         -- Symbol, with the hint tucked into the corner clear of it.
         frame[1] = ui.symbol{ name = info.symbol, size = size * 0.85, weight = weight, color = color, dx = -3 }
@@ -241,8 +248,9 @@ function hooks.workspacePill(pill, workspace, style, m, occupied)
     -- box behind the groups (slidingSelection), not the group's own.
     paintGroup(pill, workspace.focused and not style.vertical)
     pill.gap = 4
-    -- Empty workspaces stay in place but recede.
+    -- Empty workspaces stay in place but recede, brightening on hover.
     pill.opacity = if occupied or workspace.focused then 1 else 0.45
+    pill.hoverOpacity = 1
 end
 
 -- Scratchpads: same panel, group shape and symbol style as the workspaces.
@@ -284,23 +292,27 @@ function hooks.notificationBadge(item, mode, m)
             shadow = "#00000040", shadowRadius = 2 }
     end
     local height = math.max(12, math.round(m.icon * 0.5))
-    return ui.row{ align = "topTrailing", dy = -2, h = height, radius = height / 2, fill = "badge",
+    return ui.stack{ align = "topTrailing", dy = -2, h = height, radius = height / 2, fill = "badge",
         shadow = "#00000040", shadowRadius = 2,
-        ui.box{ w = 3, h = 1 },
-        ui.text{ text = item.badge, size = 9, weight = "bold", color = "#FFFFFFFF", maxWidth = m.slot - 6 },
-        ui.box{ w = 3, h = 1 } }
+        ui.box{ w = height, h = 1 },
+        ui.row{
+            ui.box{ w = 3, h = 1 },
+            ui.text{ text = item.badge, size = 9, weight = "bold", color = "#FFFFFFFF", maxWidth = m.slot - 6 },
+            ui.box{ w = 3, h = 1 } } }
 end
 
--- Window-count badge as a small grey capsule: it is information, not an
--- alert, so it stays neutral and leaves the accent to the active workspace.
+-- Window-count badge as a small neutral disc/capsule: it is information, not
+-- an alert, so it stays neutral and leaves the accent to the active workspace.
 function hooks.countBadge(text, m)
     local size = math.max(12, math.round(m.icon * 0.5))
     -- Bottom-right, so it never covers an app badge (top-right).
-    return ui.row{ align = "bottomTrailing", dx = 1, dy = 1, h = size, radius = size / 2,
-        fill = "secondaryForeground", shadow = "#00000033", shadowRadius = 2,
-        ui.box{ w = 3, h = 1 },
-        ui.text{ text = text, size = 9, weight = "bold", color = "background" },
-        ui.box{ w = 3, h = 1 } }
+    return ui.stack{ align = "bottomTrailing", dx = 1, dy = 1, h = size, radius = size / 2,
+        fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
+        ui.box{ w = size, h = 1 },
+        ui.row{
+            ui.box{ w = 3, h = 1 },
+            ui.text{ text = text, size = 9, weight = "bold", color = "foreground" },
+            ui.box{ w = 3, h = 1 } } }
 end
 
 -- Floating windows: a small, quiet marker instead of a full-size glyph and tray.
@@ -311,8 +323,8 @@ function hooks.floatingGroup(icons, style, m)
     local symbol = math.max(9, math.round(m.icon * 0.42))
     local group = { gap = 3, w = inner(m),
         ui.box{ w = 1, h = 2 },
-        ui.symbol{ name = "macwindow.on.rectangle", size = symbol, w = symbol, h = symbol, weight = "regular",
-            color = "mutedForeground", help = omniwm.l10n("Floating windows") } }
+        ui.symbol{ name = "macwindow.on.rectangle", size = symbol, w = symbol, h = symbol, weight = "medium",
+            color = IDLE_SYMBOL, help = omniwm.l10n("Floating windows") } }
     for _, icon in ipairs(icons) do
         group[#group + 1] = icon
     end
@@ -331,10 +343,10 @@ function hooks.windowIcon(icon, _glyph, item, style, _m)
     icon.radius = 8
     if style.vertical and item.focused then
         local right = style.position == "right"
-        -- Inset 2 pt so the pill stays inside the 32 pt selection lens even
-        -- under OmniWM's 1.1x focus zoom.
+        -- Inset 1 pt so the pill sits in the gutter beside the icon while
+        -- staying inside the 32 pt selection lens under OmniWM's 1.1x zoom.
         icon[#icon + 1] = ui.box{ align = if right then "trailing" else "leading",
-            dx = if right then -2 else 2, w = 2.5, h = 8, radius = 1.25, fill = "accentForeground/0.9" }
+            dx = if right then -1 else 1, w = 2, h = 8, radius = 1, fill = "accentForeground/0.9" }
     end
     -- A tab behind the active one recedes, so a tabbed column reads apart
     -- from a stacked one; hovering brings it back, as clicking shows it.

@@ -148,22 +148,22 @@ function audio.content(ctx, requested: number?, m)
     local rows = { w = width, gap = 12, center = false, audio.level(ctx, width, m) }
     local outputs = { w = width, gap = 4, look.heading(omniwm.l10n("Output")) }
     for _, output in m.outputs do
-        outputs[#outputs + 1] = ui.row{ w = inner, gap = 8, pad = 6, radius = look.radius(7), hover = look.hover,
+        outputs[#outputs + 1] = ui.row(look.pressable({ w = inner, gap = 8, pad = 6, radius = look.radius(7), hover = look.hover,
             onClick = output.select,
             look.glyph{ name = output.symbol, w = 18, h = 18 },
             look.text{ text = output.name, size = 13, grow = 1, maxWidth = inner - 62,
                 weight = if output.default then "semibold" else nil },
-            look.glyph{ name = "checkmark", w = 14, h = 14, color = "accent", opacity = if output.default then 1 else 0 } }
+            look.glyph{ name = "checkmark", w = 14, h = 14, color = "accent", opacity = if output.default then 1 else 0 } }, 0.98))
     end
     if #outputs > 1 then
         rows[#rows + 1] = look.group(outputs)
     end
     if m.permission then
-        rows[#rows + 1] = look.group{ w = width, hover = look.hover, onClick = m.permission,
+        rows[#rows + 1] = look.group(look.pressable({ w = width, hover = look.hover, onClick = m.permission,
             ui.row{ w = inner, gap = 8,
                 look.glyph{ name = "lock.fill", w = 16, h = 16, color = "secondaryForeground" },
                 look.text{ text = omniwm.l10n("Allow System Audio Recording to set app volumes"), size = 13,
-                    maxWidth = inner - 24, lines = 2 } } }
+                    maxWidth = inner - 24, lines = 2 } } }, 0.98))
     end
     local mixer = { w = width, look.heading(omniwm.l10n("Applications")) }
     for _, app in m.apps do

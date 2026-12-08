@@ -36,7 +36,7 @@ function render(ctx: Context)
     return look.bar(ctx, {
         onClick = ui.popout,
         help = omniwm.l10n("Power"),
-        look.glyph{ name = "power", size = look.controlGlyph * look.scale(ctx) * 1.3, weight = "semibold", color = look.controlTint },
+        look.barGlyph(ctx, { name = "power", size = look.controlGlyph * look.scale(ctx) * 1.3, weight = "semibold", color = look.controlTint }),
     })
 end
 
@@ -64,7 +64,9 @@ function popout(ctx: Context)
         end
     end
     if #rows == 0 then
-        rows[1] = look.text{ text = omniwm.l10n("No actions turned on"), size = 12, color = "secondaryForeground" }
+        rows[1] = ui.stack{ w = WIDTH, h = 30,
+            look.text{ text = omniwm.l10n("No actions turned on"), size = 12, color = "secondaryForeground" } }
     end
-    return look.panel(ctx, { pad = 6, gap = 0, ui.column(rows) })
+    -- radius 21 = row radius 15 + pad 6, keeping menu corners concentric.
+    return look.panel(ctx, { pad = 6, gap = 0, radius = 21, ui.column(rows) })
 end
