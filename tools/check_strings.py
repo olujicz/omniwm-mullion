@@ -1,6 +1,11 @@
 """Checks a style's strings/en.luau against the text its code shows.
 
-Usage: check_strings.py <style folder> <OmniWM Resources folder>
+Usage: check_strings.py <style folder> <OmniWM Resources folder | Shell.xcstrings>
+
+OmniWM's strings come from the app's compiled en.lproj and other .lproj
+Shell.strings, or, without the app (as in CI), from Shell.xcstrings in
+OmniWM's sources: every key there counts as English, and a key with a
+localization other than English as translated.
 
 Fails when:
 - a key passed to omniwm.l10n, or a manifest or settings title, is in neither
@@ -37,11 +42,20 @@ def luau_string(text):
     return text.replace('\\"', '"').replace("\\\\", "\\")
 
 
-english = strings_file(resources / "en.lproj" / "Shell.strings")
-translated = set()
-for folder in resources.glob("*.lproj"):
-    if folder.name not in ("en.lproj", "Base.lproj"):
-        translated.update(strings_file(folder / "Shell.strings"))
+if resources.suffix == ".xcstrings":
+    catalog = json.loads(resources.read_text())["strings"]
+    english = set(catalog)
+    translated = {
+        key
+        for key, entry in catalog.items()
+        if any(locale != "en" for locale in entry.get("localizations", {}))
+    }
+else:
+    english = set(strings_file(resources / "en.lproj" / "Shell.strings"))
+    translated = set()
+    for folder in resources.glob("*.lproj"):
+        if folder.name not in ("en.lproj", "Base.lproj"):
+            translated.update(strings_file(folder / "Shell.strings"))
 
 en_source = (style / "strings" / "en.luau").read_text()
 listed = {
