@@ -8,12 +8,15 @@
 # provider state is not visible to them:
 #
 # mullion.menubar, within MENU_POLL seconds of a change, else once a minute:
-#   {"autohide": bool, "items": {"wifi": bool, "bluetooth": bool, "omniwm": bool}, "at": seconds}
+#   {"autohide": bool, "items": {"wifi": bool, "bluetooth": bool, "omniwm": bool},
+#    "modes": {<tile>: "auto" | "always" | "never"}, "at": seconds}
 #   autohide: macOS hides the menu bar on the desktop (_HIHideMenuBar, set
 #   by Automatically hide and show the menu bar: Always). items: whether Wi-Fi and Bluetooth show in the menu
 #   bar (Control Center settings) and whether OmniWM shows its icon
-#   (statusBar.showIcon in ~/.config/omniwm/settings.luau). Each tile's own
-#   "show" option says whether it follows this. at: when it was read (Unix seconds); widgets treat a reading over
+#   (statusBar.showIcon in ~/.config/omniwm/settings.luau). modes: the
+#   component's options, from OMNIWM_PROVIDER_OPTIONS (OmniWM restarts the
+#   provider when they change); widgets cannot read a component's options
+#   either. at: when it was read (Unix seconds); widgets treat a reading over
 #   150 s old as gone. When the provider stops it publishes {"off": true},
 #   so every tile shows again. It is checked every few seconds, but starts
 #   its two processes (defaults) only when a preferences file it reads from
@@ -152,6 +155,10 @@ last_menubar=
 menubar_at=0
 menubar_files=
 menubar_read_at=-999
+# Tile modes from the component's options; only known values are kept.
+modes=$($JQ -c 'objects | with_entries(select(.value == "auto" or .value == "always" or .value == "never"))' \
+    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
+[[ -n $modes ]] || modes='{}'
 # Calendars without meeting alerts, lower case, from the quietCalendars
 # option: a list of names, or (as older versions stored it) one
 # comma-separated string.
@@ -393,7 +400,7 @@ menubar_refresh() {
     autohide=$(defaults read -g _HIHideMenuBar 2>/dev/null)
     [[ $autohide == (1|true) ]] && autohide=true || autohide=false
     omniwm_icon
-    reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$(cc_flag "$cc" WiFi true),\"bluetooth\":$(cc_flag "$cc" Bluetooth false),\"omniwm\":$icon_value}}"
+    reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$(cc_flag "$cc" WiFi true),\"bluetooth\":$(cc_flag "$cc" Bluetooth false),\"omniwm\":$icon_value},\"modes\":$modes}"
     # Unchanged readings go out once a minute too, in case the value was cleared.
     [[ $reading == $last_menubar ]] && (( SECONDS - menubar_at < 60 )) && return
     last_menubar=$reading

@@ -11,7 +11,7 @@ permissions:
 env:
   # The OmniWM release Mullion is checked against (v0.9.0, as minOmniWM in
   # styles/mullion/style.luau): its omniwm.d.luau, default style and strings.
-  OMNIWM_COMMIT: 921e864249b12e3a30533cfc656251eebead69fd
+  OMNIWM_COMMIT: 1e6894dbac573c2bac6d2c69a3fbba6fc5ebc1ed
 
 jobs:
   check:

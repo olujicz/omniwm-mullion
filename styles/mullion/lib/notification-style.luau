@@ -5,7 +5,7 @@
 -- OmniWM's Default notification style. Local change: on the vertical bar
 -- the bell is the controls pill's size and the count a small caption under
 -- it (99+ above 99), like the battery and brightness levels, and the bell
--- shows as its "show" option says (lib/mullion/menubar.luau).
+-- shows as the helper's options say (lib/mullion/menubar.luau).
 
 local look = require("./look")
 local menubar = require("./mullion/menubar")

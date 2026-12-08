@@ -8,7 +8,7 @@ In OmniWM, open **Settings > Styles & Widgets > Get Styles > Add from GitHub…*
 
 ## Optional dependencies
 
-Mullion needs OmniWM canary 20261202 or later (the per-tile **Show tile** options use a feature newer than 0.9.0); nothing else. A few extras light up when you have the devices and install the tool:
+Mullion needs nothing besides OmniWM. A few extras light up when you have the devices and install the tool:
 
 | You have | Install | You get |
 | --- | --- | --- |
