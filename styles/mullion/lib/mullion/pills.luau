@@ -278,7 +278,7 @@ function pills.clockBar(ctx, m)
         -- (ctx.data.clock) changes once a minute and brings the date along.
         local now = os.time()
         props[#props + 1] = ui.box{ w = 1, h = 3 }
-        props[#props + 1] = ui.box{ w = w - 12, h = glass.hairline(ctx.data.bar.style), fill = "foreground/0.12" }
+        props[#props + 1] = glass.divider(ctx, w - 12)
         props[#props + 1] = ui.box{ w = 1, h = 3 }
         props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = smallSize, weight = "medium",
             color = IDLE_HINT, maxWidth = w - 2 }

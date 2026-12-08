@@ -14,7 +14,6 @@ local power = require("../lib/mullion/power")
 local RING = 30 -- device rows
 local HERO = 48 -- the Mac
 local PERCENT = 48 -- room for "100%" and a charging bolt
-local SEPARATOR = "foreground/0.12"
 
 -- Apple Batteries widget palette: vibrant green at normal charge (and while
 -- charging), amber at <= 20%, red at <= 10%.
@@ -114,9 +113,8 @@ end
 
 function popout(ctx)
     local width = look.panelWidth("system-stats")
-    local hairline = look.hairline(ctx.data.bar and ctx.data.bar.style)
     local function divider()
-        return ui.box{ w = width, h = hairline, fill = SEPARATOR }
+        return look.divider(ctx, width)
     end
     local props = { w = width + 28, gap = 10, scroll = true,
         look.text{ text = omniwm.l10n("Batteries"), size = 13, weight = "semibold", maxWidth = width },

@@ -46,6 +46,14 @@ function glass.hairline(style): number
     return if style and (style.height or 44) >= 48 then 1 else 0.5
 end
 
+-- Hairline dividers between sections of a panel, and in the bottom pills.
+glass.SEPARATOR = "foreground/0.12"
+
+-- A divider across a panel section: one hairline, as wide as the bar allows.
+function glass.divider(ctx, width: number)
+    return ui.box{ w = width, h = glass.hairline(ctx and ctx.data.bar and ctx.data.bar.style), fill = glass.SEPARATOR }
+end
+
 -- ctx: the widget's context, for the appearance; without one the glass
 -- takes the Dark Mode tint.
 function glass.props(items, ctx)

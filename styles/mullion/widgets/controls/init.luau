@@ -348,7 +348,7 @@ function render(ctx)
 
     if statusCount > 0 and #items > statusCount then
         table.insert(items, statusCount + 1,
-            ui.box{ key = "controls-divider", w = size - 10, h = look.hairline(style), fill = "foreground/0.12" })
+            ui.box{ key = "controls-divider", w = size - 10, h = look.hairline(style), fill = look.separator })
     end
 
     if #items == 0 then

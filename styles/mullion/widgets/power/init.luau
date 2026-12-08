@@ -24,7 +24,6 @@ local GROUPS = {
 }
 
 local WIDTH = 196
-local SEPARATOR = "foreground/0.12"
 
 local function enabled(ctx, option: string): boolean
     return (ctx.data.settings or {})[option] ~= false
@@ -43,7 +42,6 @@ end
 
 function popout(ctx: Context)
     local rows = { w = WIDTH, gap = 2 }
-    local hairline = look.hairline(ctx.data.bar and ctx.data.bar.style)
     local groupsShown = 0
     for _, group in GROUPS do
         local added = 0
@@ -51,7 +49,7 @@ function popout(ctx: Context)
             if enabled(ctx, action.option) then
                 if added == 0 and groupsShown > 0 then
                     rows[#rows + 1] = ui.stack{ w = WIDTH, h = 8,
-                        ui.box{ w = WIDTH - 16, h = hairline, fill = SEPARATOR } }
+                        look.divider(ctx, WIDTH - 16) }
                 end
                 added += 1
                 local row = { key = action.option, w = WIDTH, h = 30, gap = 10, pad = 8,

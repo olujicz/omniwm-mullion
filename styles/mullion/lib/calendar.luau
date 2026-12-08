@@ -174,8 +174,6 @@ function calendar.model(ctx, compact: boolean?)
     return m
 end
 
-local SEPARATOR = "foreground/0.12"
-
 local function grid(month, width: number)
     local cell = width / 7
     local rows = { w = width, gap = 1, center = false }
@@ -264,9 +262,8 @@ function calendar.content(ctx, width: number?, m)
     if not m then
         return actions.notice(omniwm.l10n("Loading…"), width)
     end
-    local hairline = look.hairline(ctx.data.bar and ctx.data.bar.style)
     local function divider()
-        return ui.box{ w = width, h = hairline, fill = SEPARATOR }
+        return look.divider(ctx, width)
     end
     local rows = { w = width, gap = 10, center = false }
     if m.upcoming then

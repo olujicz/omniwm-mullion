@@ -9,11 +9,17 @@
 -- * workspace-hooks.luau: workspaces, scratchpads and their window icons;
 -- * pills.luau: the bottom pills, tiles, OmniWM's bar buttons and the clock;
 -- * palette.luau: the command palette;
--- * system-stats.luau: the system stats panel's network section.
+-- * system-stats.luau: the system stats panel's network section;
+-- * controls-ui.luau: the sliders and toggles in the popovers, and
+--   media-panel.luau, network-panels.luau and control-center.luau, the
+--   popovers built from them.
 -- This file puts them together with the pop-up panels and sections.
 
 local glass = require("./mullion/glass")
 local controlsUI = require("./mullion/controls-ui")
+local nowPlaying = require("./mullion/media-panel")
+local networkPanels = require("./mullion/network-panels")
+local controlCenter = require("./mullion/control-center")
 local pills = require("./mullion/pills")
 local workspaceHooks = require("./mullion/workspace-hooks")
 -- The command palette in the same glass (lib/mullion/palette.luau).
@@ -25,7 +31,7 @@ local IDLE_SYMBOL, RADIUS = glass.IDLE_SYMBOL, glass.RADIUS
 
 -- Footer action rows, which look.panel separates with a hairline.
 local marks = require("./mullion/marks")
-local SEPARATOR = "foreground/0.12"
+local SEPARATOR = glass.SEPARATOR
 
 -- One hairline above each run of footer action rows (lib/actions.luau) that
 -- follows other content, as macOS sets its settings rows apart.
@@ -145,11 +151,10 @@ local hooks = {
     -- between sections, matching Sound, Weather, Bluetooth, Wi-Fi and Batteries.
     systemStatsPanel = function(ctx, props, _m)
         local width = PANEL_WIDTHS["system-stats"]
-        local hairline = glass.hairline(ctx.data.bar and ctx.data.bar.style)
         local divided = { w = width + 28, pad = 14, gap = 10, scroll = props.scroll }
         for index, section in ipairs(props) do
             if index > 1 then
-                divided[#divided + 1] = ui.box{ w = width, h = hairline, fill = SEPARATOR }
+                divided[#divided + 1] = glass.divider(ctx, width)
             end
             divided[#divided + 1] = section
         end
@@ -161,10 +166,8 @@ local hooks = {
     -- forecast strip.
     weatherPanel = function(ctx, m)
         local width = PANEL_WIDTH
-        local style = ctx.data.bar and ctx.data.bar.style
-        local hairline = glass.hairline(style)
         local function divider()
-            return ui.box{ w = width, h = hairline, fill = SEPARATOR }
+            return glass.divider(ctx, width)
         end
 
         local titleRow = { gap = 4,
@@ -261,22 +264,22 @@ local hooks = {
         return L.panel(ctx, rows)
     end,
     -- Native macOS 27 Golden Gate Now Playing, Bluetooth, and Wi-Fi popovers
-    -- (controls-ui.luau).
+    -- (media-panel.luau, network-panels.luau).
     mediaPanel = function(ctx, m)
-        return controlsUI.mediaPanel(L, ctx, m, PANEL_WIDTH)
+        return nowPlaying(L, ctx, m, PANEL_WIDTH)
     end,
     bluetoothPanel = function(ctx, m)
-        return controlsUI.bluetoothPanel(L, ctx, m, PANEL_WIDTH)
+        return networkPanels.bluetoothPanel(L, ctx, m, PANEL_WIDTH)
     end,
     wifiPanel = function(ctx, m)
-        return controlsUI.wifiPanel(L, ctx, m, PANEL_WIDTH)
+        return networkPanels.wifiPanel(L, ctx, m, PANEL_WIDTH)
     end,
     -- Control Center: native macOS 27 Golden Gate floating modular Liquid Glass
     -- Overview (capsules, white-on-active circular toggles, Now Playing
     -- squircle, Display/Sound slider pills) with a matching 308 pt floating tab
-    -- switcher across all sub-tabs (controls-ui.luau).
+    -- switcher across all sub-tabs (control-center.luau).
     controlCenterPanel = function(ctx, props)
-        return controlsUI.controlCenterPanel(L, ctx, props, PANEL_OPEN, PANEL_CLOSE)
+        return controlCenter(L, ctx, props, PANEL_OPEN, PANEL_CLOSE)
     end,
     -- Hidden Bar menus styled like native macOS 27 menus (matching Power):
     -- concentric rounded rows, spring press dip, and display-aware hairlines.
@@ -338,6 +341,21 @@ local hooks = {
     tileHeight = glass.tileHeight,
     captionSize = glass.captionSize,
     hairline = glass.hairline,
+    -- A section divider in a panel: look.divider(ctx, width); look.separator
+    -- is its colour, for hairlines of other shapes.
+    divider = glass.divider,
+    separator = SEPARATOR,
+    -- A speaker button that mutes and unmutes, red while muted. symbol
+    -- replaces the unmuted speaker, as the app mixer's rows show a level.
+    muteButton = function(muted: boolean, command: string, props, symbol: string?)
+        props = props or {}
+        props.size = props.size or 12
+        props.fill = if muted then "error/0.18" else nil
+        props.color = if muted then "error" else "secondaryForeground"
+        props.help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute")
+        local name = if muted then "speaker.slash.fill" else (symbol or "speaker.fill")
+        return L.button(name, command, props)
+    end,
     glass = glass.props,
     selectionFill = glass.selectionFill,
     slider = controlsUI.slider,
