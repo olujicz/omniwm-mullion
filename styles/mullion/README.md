@@ -8,7 +8,7 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A full-height glass bar on the left (or right) of every display, reserved so windows tile beside it. Workspaces and scratchpads sit on one tall capsule at the top; volume, now playing, batteries and alerts share a capsule at the bottom; a clock and tiles for what the macOS menu bar hides sit around them. Colours follow the macOS appearance and your accent colour.
+A vertical bar of Liquid Glass capsules floating over the wallpaper along the left (or right) edge of every display, with its space reserved so windows tile beside it. Workspaces and scratchpads sit on one tall capsule at the top; volume, now playing, batteries and alerts share a capsule at the bottom; a clock and tiles for what the macOS menu bar hides sit around them. Colours follow the macOS appearance and your accent colour.
 
 ### Look and motion
 

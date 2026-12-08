@@ -77,11 +77,9 @@ return {
         fullWidth = true,
         height = 44,
         reserveLayoutSpace = true,
-        -- A faint frosted bar behind the glass capsules (lib/look.luau): the
-        -- blur smooths the wallpaper, and 5% keeps it from turning into a grey
-        -- slab, which it did from about 15%.
-        transparentBackground = false,
-        backgroundOpacity = 0.05,
+        -- Transparent bar: the Liquid Glass capsules (lib/mullion/glass.luau)
+        -- float directly over the wallpaper with no frosted strip behind them.
+        transparentBackground = true,
         -- No bar outline: its square corners clashed with the rounded panels.
         -- barBorder = "border",
         showItemBackgrounds = true,

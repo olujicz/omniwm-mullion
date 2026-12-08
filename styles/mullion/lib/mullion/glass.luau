@@ -7,11 +7,11 @@
 
 local glass = {}
 
--- Liquid Glass, like macOS 27: the bar itself is only a faint frost
--- (backgroundOpacity in shell.luau), and the workspaces and the bottom
--- controls each sit on native Liquid Glass capsules (NSGlassEffectView).
--- The material draws its own specular rim and shadow; manual borders or
--- shadows on top double the rim at the corners.
+-- Liquid Glass, like macOS 27: the bar itself is transparent
+-- (transparentBackground in shell.luau), and the workspaces and the bottom
+-- controls float directly over the wallpaper on native Liquid Glass capsules
+-- (NSGlassEffectView). The material draws its own specular rim and shadow;
+-- manual borders or shadows on top double the rim at the corners.
 -- The tint under the glyphs follows the appearance. In Light Mode a faint
 -- white (12%) keeps dark glyphs readable without turning the glass chalky.
 -- In Dark Mode the light-grey glyphs need more: over a white wallpaper they
