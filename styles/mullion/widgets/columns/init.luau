@@ -7,6 +7,14 @@
 -- whole. The focused column is accent-tinted. Click a column to focus it.
 -- Hidden on Dwindle workspaces and below the minimum number of columns.
 -- Settings (settings.luau): minColumns, perRow.
+--
+-- Side effect: to see columns it reads ctx.data.barWindowLayout, which
+-- switches the bar data every widget shares to one item per column member
+-- (context-data: "Workspace and bar snapshots"). With the column map on
+-- the bar, the workspaces widget therefore shows each window of a stacked
+-- Niri column instead of one icon per app. On a display whose active
+-- workspace OmniWM reports as Dwindle (bar.layout, while Show Layout is on)
+-- it does not ask, so that display keeps the ordinary icons.
 
 local look = require("../lib/look")
 
@@ -22,10 +30,14 @@ end
 -- Reading barWindowLayout asks OmniWM for one item per column member (not
 -- one per app), each with its column; until it is true, there is no map.
 local function columns(ctx)
+    local bar = ctx.data.bar
+    -- Dwindle has no columns: do not switch the shared bar data for nothing.
+    if bar and bar.layout == "dwindle" then
+        return {}
+    end
     if ctx.data.barWindowLayout ~= true then
         return {}
     end
-    local bar = ctx.data.bar
     local workspace
     for _, entry in (bar and bar.workspaces) or {} do
         if entry.focused then

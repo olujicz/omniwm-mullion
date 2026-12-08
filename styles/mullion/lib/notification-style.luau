@@ -15,11 +15,15 @@ local function bar(ctx, props)
         return ui.box{ w = 0, h = 0 }
     end
     if ctx.data.bar.style.vertical then
-        local count = props[2]
-        if type(count) == "table" and count.text then
-            local n = tonumber(count.text)
-            props[2] = ui.text{ text = if n and n > 99 then "99+" else count.text, size = 9, weight = "bold",
-                color = "secondaryForeground" }
+        -- The count is the child whose text is a number, wherever the
+        -- Default presentation puts it, so a reordered bar keeps it.
+        for index, child in ipairs(props) do
+            local n = if type(child) == "table" and type(child.text) == "string" then tonumber(child.text) else nil
+            if n then
+                props[index] = ui.text{ text = if n > 99 then "99+" else child.text, size = 9, weight = "bold",
+                    color = "secondaryForeground" }
+                break
+            end
         end
         props.gap = 1
     end
