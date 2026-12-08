@@ -15,15 +15,19 @@ local glass = require("./glass")
 local SLIDER_MOTION = table.freeze({ duration = 0.12, curve = "fastEffects" })
 local CONTROLS = {}
 
+local emptyTrack = glass.emptyTrack
+
 -- macOS 27 Golden Gate Liquid Glass linear slider: slim accent-filled track
 -- with a horizontal lozenge thumb that expands and morphs into a translucent
 -- Liquid Glass lens while actively dragged (HIG › Materials & Sliders › macOS).
 -- Enlarges only the invisible hit target (touch-on-mac.md).
+-- Sizes from the macOS 27 UI Kit (track 4 pt; knob Regular 20x16, Small
+-- 18x14, Mini 16x12), and its soft knob shadow: black 12%, blur 6.
 function CONTROLS.slider(ctx, opts)
     local width: number = opts.w
-    local trackH: number = opts.trackH or 5
-    local thumbW: number = opts.thumbW or 22
-    local thumbH: number = opts.thumbH or 15
+    local trackH: number = opts.trackH or 4
+    local thumbW: number = opts.thumbW or 20
+    local thumbH: number = opts.thumbH or 16
     local hitH: number = opts.h or math.max(26, thumbH + 10)
     local level = math.clamp(opts.value or 0, 0, 1)
     local dragging = opts.dragging == true
@@ -47,15 +51,15 @@ function CONTROLS.slider(ctx, opts)
         fill = if dragging then (if light then "#FFFFFF32" else "#FFFFFF20")
             elseif muted then "foreground/0.65"
             else "#FFFFFFFF",
-        border = if dragging then "#FFFFFF55" elseif light then "foreground/0.14" else nil,
-        borderWidth = if dragging or light then hairline else nil,
-        shadow = if dragging then "#00000028" else "#00000038",
+        border = if dragging then "#FFFFFF55" else nil,
+        borderWidth = if dragging then hairline else nil,
+        shadow = if dragging then "#00000028" else "#0000001F",
         shadowRadius = if dragging then 4 else 3,
-        shadowOffset = if dragging then nil else { x = 0, y = 1 },
+        shadowOffset = if dragging then nil else { x = 0, y = 0.5 },
         animate = animate,
     }
     return ui.stack{ w = width, h = hitH,
-        ui.box{ w = width, h = trackH, radius = trackH / 2, fill = "foreground/0.18" },
+        ui.box{ w = width, h = trackH, radius = trackH / 2, fill = emptyTrack(ctx) },
         ui.box{ align = "leading", w = fillW, h = trackH, radius = trackH / 2,
             fill = if muted then "mutedForeground" else (opts.color or "accent"), animate = animate },
         ui.box(thumbProps),
@@ -63,25 +67,23 @@ function CONTROLS.slider(ctx, opts)
             help = opts.help, onChange = opts.onChange } }
 end
 
--- macOS 27 Golden Gate capsule toggle switch (40×20 pt, wide horizontal white
--- lozenge thumb matching native Control Center / Bluetooth popovers). Used only
--- on controls that actually toggle when clicked.
+-- macOS 27 capsule toggle switch, the UI Kit's Small "Over-glass" switch:
+-- 44x20 pt track with a 26x16 white knob 2 pt in (Mini 36x16 / 21x13,
+-- Regular 54x24 / 32x20: the knob is about 59% of the track). No knob border;
+-- the kit's knob shadow is a faint black 5% at blur 36. Used only on controls
+-- that actually toggle when clicked.
 function CONTROLS.toggle(ctx, on: boolean, opts)
-    local w: number = (opts and opts.w) or 40
+    local w: number = (opts and opts.w) or 44
     local h: number = (opts and opts.h) or 20
-    local thumbW: number = math.round(w * 0.55)
+    local thumbW: number = math.round(w * 0.59)
     local thumbH: number = h - 4
     local pad: number = 2
     local dx = if on then (w - thumbW - pad) else pad
-    local light = ctx and ctx.data.appearance == "light"
-    local hairline = glass.hairlineFor(ctx)
-    local trackColor = if on then ((opts and opts.color) or "accent") else "foreground/0.16"
+    local trackColor = if on then ((opts and opts.color) or "accent") else emptyTrack(ctx)
     return ui.stack{ w = w, h = h, radius = h / 2, fill = trackColor, animate = glass.GENTLE,
         ui.box{ align = "leading", dx = dx, w = thumbW, h = thumbH, radius = thumbH / 2,
             fill = "#FFFFFFFF",
-            border = if light and not on then "foreground/0.12" else nil,
-            borderWidth = if light and not on then hairline else nil,
-            shadow = "#00000030", shadowRadius = 2.5, shadowOffset = { x = 0, y = 1 },
+            shadow = "#00000014", shadowRadius = 6, shadowOffset = { x = 0, y = 1.5 },
             animate = glass.SPRING } }
 end
 
@@ -99,7 +101,7 @@ function CONTROLS.scrubBar(ctx, opts)
     local fillW = math.max(barH, math.round(width * level))
     local animate = if dragging then nil else SLIDER_MOTION
     local stack = { w = width, h = hitH,
-        ui.box{ w = width, h = barH, radius = barH / 2, fill = "foreground/0.18", animate = animate },
+        ui.box{ w = width, h = barH, radius = barH / 2, fill = emptyTrack(ctx), animate = animate },
         ui.box{ align = "leading", w = fillW, h = barH, radius = barH / 2,
             fill = opts.color or "accent", animate = animate } }
     if dragging then

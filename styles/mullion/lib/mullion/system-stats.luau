@@ -8,10 +8,14 @@
 -- width meters, network sparkline with colour key and stable tabular rates,
 -- and accurate "Not charging" battery status.
 
+local glass = require("./glass")
+
 local stats = {}
 
 local GRAPH = 42
-local TRACK = "foreground/0.14"
+-- Meters are the macOS 27 UI Kit's Small over-glass progress bar: 6 pt, on
+-- the same empty track as the sliders (glass.emptyTrack).
+local BAR_H = 6
 local DOWN_COLOR, UP_COLOR = "accent", "secondaryForeground"
 
 local function speed(ctx, rate: number?): string
@@ -49,7 +53,7 @@ local function header(look, m, width: number)
         look.text{ text = m.host.uptime, size = 11, color = "secondaryForeground" } }
 end
 
-local function meter(look, metric, width: number)
+local function meter(look, ctx, metric, width: number)
     local title = { w = width, gap = 8,
         look.glyph{ name = metric.symbol, w = 15, h = 15, color = "secondaryForeground" },
         look.text{ text = metric.title, size = 13, grow = 1 } }
@@ -60,15 +64,15 @@ local function meter(look, metric, width: number)
     title[#title + 1] = look.text{ text = metric.percent, size = 13, weight = "medium" }
     return ui.column{ w = width, gap = 5, center = false,
         ui.row(title),
-        ui.progress{ value = metric.value or 0, w = width, h = 4.5, radius = 2.25, fill = TRACK,
+        ui.progress{ value = metric.value or 0, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
             color = if metric.warn or metric.hot then "warning" else "accent" },
         look.text{ text = metric.detail, size = 11, color = "secondaryForeground", maxWidth = width, lines = 2 } }
 end
 
-local function metrics(look, m, width: number)
+local function metrics(look, ctx, m, width: number)
     local rows = { w = width, gap = 10, center = false }
     for _, metric in m.metrics do
-        rows[#rows + 1] = meter(look, metric, width)
+        rows[#rows + 1] = meter(look, ctx, metric, width)
     end
     return ui.column(rows)
 end
@@ -125,7 +129,7 @@ local function battery(look, ctx, m, width: number)
             look.glyph{ name = level.symbol, w = 15, h = 15, color = "secondaryForeground" },
             look.text{ text = omniwm.l10n("Battery"), size = 13, grow = 1 },
             look.text{ text = level.percent, size = 13, weight = "medium" } },
-        ui.progress{ value = level.level, w = width, h = 4.5, radius = 2.25, fill = TRACK,
+        ui.progress{ value = level.level, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
             color = if level.low then "warning" else "success" },
         look.text{ text = status, size = 11, color = "secondaryForeground", maxWidth = width } }
 end
@@ -148,7 +152,7 @@ function stats.section(look, ctx, kind: string, m, width: number)
     if kind == "header" then
         return header(look, m, width)
     elseif kind == "metrics" then
-        return metrics(look, m, width)
+        return metrics(look, ctx, m, width)
     elseif kind == "network" and m.network then
         return network(look, ctx, m, width)
     elseif kind == "battery" and m.battery then

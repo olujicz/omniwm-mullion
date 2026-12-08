@@ -44,7 +44,7 @@ local function upgradeControlCenterNode(ctx, node, depth: number)
             if type(child.key) == "string" and string.sub(child.key, 1, 19) == "display-brightness-"
                 and type(child.w) == "number" then
                 node[index] = controls.slider(ctx, {
-                    key = child.key, w = child.w, h = 24, trackH = 5, thumbW = 22, thumbH = 15,
+                    key = child.key, w = child.w, h = 24, trackH = 4, thumbW = 20, thumbH = 16,
                     value = child.value, color = "accent", dragging = dragging,
                     help = child.help, onChange = child.onChange,
                 })
@@ -329,7 +329,7 @@ local function displayPill(L, ctx, outerW: number)
         L.glyph{ name = "sun.min", w = 15, h = 15, color = "secondaryForeground" },
         controls.slider(ctx, {
             key = "cc-display-brightness-" .. disp.id, w = inner - 48, h = 24,
-            trackH = 4.5, thumbW = 22, thumbH = 15, color = "accent",
+            trackH = 4, thumbW = 20, thumbH = 16, color = "accent",
             value = drag.level(ctx.state, "ccBrightnessDrag", math.clamp(disp.value / 100, 0, 1)),
             dragging = drag.active(ctx.state, "ccBrightnessDrag"),
             onChange = drag.handler("ccBrightnessDrag", drag.setPercent(disp.command)),
@@ -349,7 +349,7 @@ local function soundPill(L, ctx, outerW: number)
         L.muteButton(muted, "volume mute", { w = 18, h = 20, radius = 9 }),
         controls.slider(ctx, {
             key = "cc-sound-volume", w = inner - 54, h = 24,
-            trackH = 4.5, thumbW = 22, thumbH = 15, muted = muted,
+            trackH = 4, thumbW = 20, thumbH = 16, muted = muted,
             value = drag.level(ctx.state, "volumeDrag", math.clamp(vol / 100, 0, 1)),
             dragging = drag.active(ctx.state, "volumeDrag"),
             onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true),
@@ -382,18 +382,23 @@ local function controlCenterPanel(L, ctx, props, panelOpen: number, panelClose: 
     local outerW: number = props.w or 308
     local tabs = props[2]
     if type(tabs) == "table" and #tabs >= 2 then
-        local gap = 2
+        -- The macOS 27 UI Kit's over-glass segmented control (Large, 28 pt):
+        -- every symbol in the label colour, the chosen segment on a lighter
+        -- lens, and 1 pt dividers between two unchosen segments.
         local pad = 3
-        local tabWidth = (outerW - pad * 2 - gap * (#tabs - 1)) / #tabs
+        local count = #tabs
+        local tabWidth = (outerW - pad * 2 - (count - 1)) / count
         tabs.w = outerW
         tabs.pad = pad
-        tabs.gap = gap
+        tabs.gap = 0
         tabs.radius = 17
         tabs.material = "glass"
         tabs.fill = glass.popoverTint(ctx)
-        for _, tab in ipairs(tabs) do
+        local chosen = {}
+        for index, tab in ipairs(tabs) do
             if type(tab) == "table" then
                 local active = tab.fill ~= nil
+                chosen[index] = active
                 tab.w = tabWidth
                 tab.h = 28
                 tab.radius = 14
@@ -402,9 +407,14 @@ local function controlCenterPanel(L, ctx, props, panelOpen: number, panelClose: 
                 tab.pressFill = if active then nil else glass.PRESS_FILL
                 local glyph = tab[1]
                 if type(glyph) == "table" then
-                    glyph.color = if active then "foreground" else "secondaryForeground"
+                    glyph.color = if active then "foreground" else glass.IDLE_SYMBOL
                 end
             end
+        end
+        for index = count - 1, 1, -1 do
+            local divided = not chosen[index] and not chosen[index + 1]
+            table.insert(tabs, index + 1, ui.box{ w = 1, h = 14, radius = 0.5,
+                fill = if divided then glass.SEPARATOR else nil })
         end
     end
 

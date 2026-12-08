@@ -36,9 +36,11 @@ local function bar(ctx, props)
     return look.bar(ctx, props)
 end
 
--- Native macOS 27 capsule buttons for Notification Center: a compact circular
--- dismiss glyph for "×", prominent accent capsule for Send, and soft glass
--- capsules for secondary actions.
+-- Notification Center buttons, after the macOS 27 UI Kit's over-glass
+-- Regular push button: 24 pt capsules, 13 pt medium labels, 12 pt sides
+-- (the kit's 16, less for the narrow panel), white 17% (black in Light Mode)
+-- and 25% while pressed. Send is the kit's default button: solid accent with
+-- a white label. "×" stays a compact circular dismiss glyph.
 local function button(title: string, action, enabled: boolean?)
     local active = enabled ~= false
     if title == "×" then
@@ -50,15 +52,26 @@ local function button(title: string, action, enabled: boolean?)
         return ui.stack(if active then look.pressable(props) else props)
     end
     local prominent = title == omniwm.l10n("Send")
-    local props = { h = 26, radius = 13, gap = 0,
-        fill = if prominent then "accent" else "foreground/0.08",
-        hover = if not active then nil elseif prominent then "accent/0.86" else "foreground/0.14",
+    local props = { h = 24, radius = 12, gap = 0,
+        fill = if prominent then "accent" else "foreground/0.17",
+        hover = if not active then nil elseif prominent then "accent/0.86" else "foreground/0.21",
+        pressFill = if active and not prominent then "foreground/0.25" else nil,
         opacity = if active then 1 else 0.4, onClick = action,
-        ui.box{ w = 10, h = 1 },
-        look.text{ text = title, size = 11, weight = if prominent then "semibold" else "medium",
+        ui.box{ w = 12, h = 1 },
+        look.text{ text = title, size = 13, weight = "medium",
             color = if prominent then "accentForeground" else "foreground" },
-        ui.box{ w = 10, h = 1 } }
+        ui.box{ w = 12, h = 1 } }
     return ui.row(if active then look.pressable(props, 0.96) else props)
+end
+
+-- Notification cards take the kit's 20 pt notification curve (the card's
+-- layout is OmniWM's). The details card (reply, long text) keeps the
+-- group's own curve.
+local function group(props, details)
+    if not details then
+        props.radius = 20
+    end
+    return look.group(props, details)
 end
 
 return require("./notification-presentation")({
@@ -74,6 +87,6 @@ return require("./notification-presentation")({
     button = button,
     hover = look.hover,
     buttonRadius = 12,
-    group = look.group,
+    group = group,
     panel = look.panel,
 })

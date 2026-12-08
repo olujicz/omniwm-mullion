@@ -8,6 +8,7 @@
 
 local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
+local glass = require("../lib/mullion/glass")
 
 -- Grouped like the macOS Apple menu: power state first, then session,
 -- carrying macOS's standard keyboard shortcut hints.
@@ -41,25 +42,26 @@ function render(ctx: Context)
 end
 
 function popout(ctx: Context)
-    local rows = { w = WIDTH, gap = 2 }
+    local rows = { w = WIDTH, gap = 0 }
     local groupsShown = 0
     for _, group in GROUPS do
         local added = 0
         for _, action in group do
             if enabled(ctx, action.option) then
                 if added == 0 and groupsShown > 0 then
-                    rows[#rows + 1] = ui.stack{ w = WIDTH, h = 8,
-                        look.divider(ctx, WIDTH - 16) }
+                    rows[#rows + 1] = ui.stack{ w = WIDTH, h = glass.MENU.separatorH,
+                        look.divider(ctx, WIDTH - 12) }
                 end
                 added += 1
-                local row = { key = action.option, w = WIDTH, h = 30, gap = 10, pad = 8,
-                    radius = 12, hover = look.controlHover, onClick = action.command,
-                    ui.stack{ w = 18, look.glyph{ name = action.symbol, size = 13, color = "secondaryForeground" } },
-                    look.text{ text = omniwm.l10n(action.title), size = 13, grow = 1 } }
+                local row = { key = action.option, w = WIDTH, gap = 8, pad = 6, onClick = action.command,
+                    ui.stack{ w = 16, look.glyph{ name = action.symbol, size = 13, color = "foreground" } },
+                    look.text{ text = omniwm.l10n(action.title), size = 13, weight = "medium", grow = 1,
+                        color = "foreground" } }
                 if action.shortcut then
-                    row[#row + 1] = look.text{ text = action.shortcut, size = 12, color = "secondaryForeground" }
+                    row[#row + 1] = look.text{ text = action.shortcut, size = 13, weight = "medium",
+                        color = "secondaryForeground" }
                 end
-                rows[#rows + 1] = ui.row(look.pressable(row, 0.97))
+                rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, action.option))
             end
         end
         if added > 0 then
@@ -67,9 +69,9 @@ function popout(ctx: Context)
         end
     end
     if #rows == 0 then
-        rows[1] = ui.stack{ w = WIDTH, h = 30,
+        rows[1] = ui.stack{ w = WIDTH, h = glass.MENU.rowH,
             look.text{ text = omniwm.l10n("No actions turned on"), size = 12, color = "secondaryForeground" } }
     end
-    -- radius 20 = row radius 12 + pad 8, matching Hidden Bar and Input Source menus.
-    return look.panel(ctx, { pad = 8, gap = 0, radius = 20, ui.column(rows) })
+    -- A macOS 27 menu (glass.MENU), matching the Hidden Bar menus.
+    return look.panel(ctx, { pad = glass.MENU.pad, gap = 0, radius = glass.MENU.radius, ui.column(rows) })
 end

@@ -12,8 +12,8 @@ local util = require("./util")
 local WORKSPACES = require("./workspaces")
 
 local RADIUS = glass.RADIUS
-local AWAY = glass.AWAY
-local SEL_SYMBOL, SEL_HINT = glass.SEL_SYMBOL, glass.SEL_HINT
+-- The vertical bar's selection: the symbol in accent on a light accent lens.
+local SEL_SYMBOL, SEL_HINT = glass.SIDEBAR_SYMBOL, glass.SIDEBAR_SYMBOL
 local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
 local inner, panel, paintGroup = glass.inner, glass.panel, glass.paintGroup
 
@@ -37,7 +37,7 @@ local function workspaceLabel(name: string)
 end
 
 -- How a symbol label shows its hint: "corner", "row" or "symbol" (hint in the tooltip only).
-local MARKER = "row"
+local MARKER = "symbol"
 
 -- Trackpad points per workspace step; a mouse wheel notch is one step.
 local SCROLL_POINTS = 30
@@ -115,15 +115,14 @@ local function slidingSelection(ctx, cells, pills, m)
         -- display's grey fill so secondary monitors do not flash accent blue.
         local pill = activeIndex and pills[activeIndex]
         if pill then
-            paintGroup(pill, true, activeAway, ctx)
+            paintGroup(pill, true, activeAway, ctx, true)
         end
         return nil
     end
-    -- The active workspace of a display without keyboard focus: a quiet
-    -- translucent fill, so only one display shows the accent.
-    local away = active.away
+    -- The same neutral lens on every display; the symbol inside turns grey
+    -- where keys don't go (workspaceMarker), so only one display shows accent.
     return ui.box{ key = "selection", align = "top", dy = active.start, w = inner(m), h = active.length,
-        radius = RADIUS, fill = if away then AWAY else glass.selectionFill(ctx),
+        radius = RADIUS, fill = glass.sidebarSelectionFill(ctx),
         animate = SLIDE, trail = true }
 end
 
@@ -199,6 +198,12 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
     -- A text colour chosen in Settings > Bar replaces the idle grey.
     local idle = if style.textColor ~= nil then "foreground" else IDLE_SYMBOL
     local color = if workspace.focused and not soft then SEL_SYMBOL elseif soft then "foreground" else idle
+    -- Symbols in accent on every row of the display with keyboard focus, as
+    -- the macOS 27 UI Kit colours a sidebar's symbols in the active window
+    -- (text labels stay monochrome, like the kit's row titles). The other
+    -- displays keep grey symbols, like an inactive window's sidebar.
+    local symbolColor = if not workspace.focused and currentDisplayFocused and style.textColor == nil
+        then SEL_SYMBOL else color
     local hint = if workspace.focused and not soft then SEL_HINT
         elseif soft then "secondaryForeground" elseif style.textColor ~= nil then "foreground" else IDLE_HINT
     local weight = if workspace.focused then "semibold" else "medium"
@@ -221,16 +226,16 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
         local symScale = if multi then 0.72 else 0.82
         local hintSize = if compact then 8 elseif multi or inner(m) < 30 then 9 else 10
         frame[1] = ui.row{ gap = if multi then 1 else 2, center = true,
-            ui.symbol{ name = info.symbol, size = size * symScale, weight = weight, color = color },
+            ui.symbol{ name = info.symbol, size = size * symScale, weight = weight, color = symbolColor },
             ui.text{ text = info.hint, size = hintSize, weight = "semibold", color = hint,
                 maxWidth = math.max(8, inner(m) - math.round(size * symScale) - 4) } }
     elseif MARKER == "corner" and info.hint then
         -- Symbol, with the hint tucked into the corner clear of it.
-        frame[1] = ui.symbol{ name = info.symbol, size = size * 0.85, weight = weight, color = color, dx = -3 }
+        frame[1] = ui.symbol{ name = info.symbol, size = size * 0.85, weight = weight, color = symbolColor, dx = -3 }
         frame[2] = ui.text{ text = info.hint, size = if compact then 7 else 8, weight = "bold",
             align = "topTrailing", dx = -1, dy = 0, color = hint }
     else
-        frame[1] = ui.symbol{ name = info.symbol, size = size, weight = weight, color = color }
+        frame[1] = ui.symbol{ name = info.symbol, size = size, weight = weight, color = symbolColor }
     end
     return ui.stack(frame)
 end
@@ -283,7 +288,7 @@ function hooks.scratchpadPill(node, scratchpad, style, m)
         return
     end
     node.w = inner(m)
-    paintGroup(node, scratchpad.revealed or scratchpad.focused, false, currentCtx)
+    paintGroup(node, scratchpad.revealed or scratchpad.focused, false, currentCtx, true)
 end
 
 function hooks.scratchpadIcon(slot, _glyph, _member, _scratchpad, _style, _m)
@@ -300,8 +305,8 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
     return ui.stack{ w = inner(m), h = math.round(m.icon * 0.8),
         ui.symbol{ name = "tray.fill", size = math.round(m.icon * 0.6),
             weight = if active then "semibold" else "medium",
-            -- White on the blue tile when open, like the active workspace symbol.
-            color = if active then SEL_SYMBOL else IDLE_SYMBOL } }
+            -- Accent on the light lens when open, like the active workspace symbol.
+            color = if active or currentDisplayFocused then SEL_SYMBOL else IDLE_SYMBOL } }
 end
 
 function hooks.scratchpadCount(text, scratchpad, _style, m)
@@ -309,7 +314,7 @@ function hooks.scratchpadCount(text, scratchpad, _style, m)
     local size = math.max(13, math.round(m.icon * 0.52))
     local textSize = if size >= 14 then 10 else 9
     return ui.stack{ h = size, radius = size / 2,
-        fill = if active then "accentForeground/0.2" else "foreground/0.12",
+        fill = if active then "accent/0.18" else "foreground/0.12",
         ui.box{ w = size, h = 1 },
         ui.row{
             ui.box{ w = 3, h = 1 },
@@ -320,11 +325,16 @@ end
 
 -- App badges (unread etc.) sit inside the icon's top-right corner like the
 -- Dock, lifted with a soft shadow rather than a heavy opaque outline ring.
+-- The focused app shows none: you are already looking at it. Dots are small
+-- (about 7 pt on a 44 pt bar) so a column of badged apps doesn't read as an alarm.
 function hooks.notificationBadge(item, mode, m)
+    if item.focused then
+        return nil
+    end
     if mode == "dot" then
-        local size = math.max(7, math.round(m.icon * 0.32))
-        -- 2 pt in from the corner, so the dot stays inside the workspace tile.
-        return ui.box{ align = "topTrailing", dx = -2, dy = 2, w = size, h = size, radius = size / 2, fill = "badge",
+        local size = math.max(6, math.round(m.icon * 0.22))
+        -- 3 pt in from the corner, so the dot stays inside the workspace tile.
+        return ui.box{ align = "topTrailing", dx = -3, dy = 3, w = size, h = size, radius = size / 2, fill = "badge",
             shadow = "#00000040", shadowRadius = 2 }
     end
     local height = math.max(13, math.round(m.icon * 0.52))
@@ -384,7 +394,7 @@ function hooks.floatingGroup(icons, style, m)
     return ui.column(group), 4 + symbol + #icons * m.slot + (#icons + 2) * 3
 end
 
--- Dock-like hover growth; the focused app gets a quiet edge pill on the outer
+-- Dock-like hover growth; the focused app gets a Dock-style dot on the outer
 -- side of the icon (like the vertical macOS Dock indicator) instead of a box
 -- colliding with the workspace pill and column group outline.
 function hooks.windowIcon(icon, _glyph, item, style, _m)
@@ -395,18 +405,19 @@ function hooks.windowIcon(icon, _glyph, item, style, _m)
     icon.radius = 7
     if style.vertical and item.focused then
         local right = style.position == "right"
-        -- Inset 1.5 pt so the pill stays inside the 32 pt selection lens even
-        -- under OmniWM's 1.1x focus zoom; adapts to foreground on unfocused
-        -- displays so it stays readable in Light Mode.
-        local pillColor = if currentDisplayFocused then "accentForeground/0.95" else "foreground/0.75"
+        -- The macOS 27 Dock's indicator: a 4 pt grey dot beside the icon on
+        -- the outer edge (UI Kit: #707070), inset 2.5 pt so it stays inside the
+        -- 32 pt selection lens under OmniWM's 1.1x focus zoom. Brighter on the
+        -- display with keyboard focus.
+        local dotColor = if currentDisplayFocused then "foreground/0.7" else "foreground/0.45"
         icon[#icon + 1] = ui.box{ align = if right then "trailing" else "leading",
-            dx = if right then -1.5 else 1.5, w = 2, h = 8, radius = 1, fill = pillColor }
+            dx = if right then -2.5 else 2.5, w = 4, h = 4, radius = 2, fill = dotColor }
     end
     -- A tab behind the active one recedes, so a tabbed column reads apart
     -- from a stacked one; hovering brings it back, as clicking shows it.
-    -- 0.72 stacks on inactiveIconOpacity (0.65 -> ~0.47); OmniWM sets
-    -- glyph.opacity after this hook, so the container dims its badge slightly
-    -- too, but avoids the near-invisible 0.30 double-dim.
+    -- Inactive icons stay at full opacity, like the Dock (inactiveIconOpacity
+    -- in shell.luau), so only background tabs recede; the container dims
+    -- their badge slightly too.
     if backgroundTab[item.id] then
         icon.opacity = 0.72
         icon.hoverOpacity = 1

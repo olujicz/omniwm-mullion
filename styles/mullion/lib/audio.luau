@@ -117,7 +117,7 @@ local function soundSliderRow(ctx, width: number, m)
     end
     return ui.row{ w = width, gap = 8,
         look.muteButton(m.muted, m.mute, { w = 18, h = 22, radius = 9 }),
-        look.slider(ctx, { w = math.max(80, width - 54), h = 24, trackH = 5, thumbW = 22, thumbH = 15,
+        look.slider(ctx, { w = math.max(80, width - 54), h = 24, trackH = 4, thumbW = 20, thumbH = 16,
             value = drag.level(ctx.state, "volumeDrag", m.level or 0), muted = m.muted,
             dragging = drag.active(ctx.state, "volumeDrag"),
             onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true) }),
@@ -175,7 +175,7 @@ function audio.content(ctx, requested: number?, m)
             mixer[#mixer + 1] = ui.row{ w = width, gap = 8,
                 ui.icon{ app = app.id, w = 18, h = 18, opacity = if app.playing then 1 else 0.6 },
                 look.text{ text = app.name, size = 12, w = 78, maxWidth = 78 },
-                look.slider(ctx, { w = math.max(60, width - 146), h = 22, trackH = 4.5, thumbW = 18, thumbH = 12,
+                look.slider(ctx, { w = math.max(60, width - 146), h = 22, trackH = 4, thumbW = 16, thumbH = 12,
                     value = drag.level(ctx.state, key, app.level), muted = app.muted,
                     dragging = drag.active(ctx.state, key),
                     onChange = drag.handler(key, drag.setPercent(app.command), true) }),

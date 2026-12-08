@@ -21,6 +21,12 @@ local TINT = table.freeze({ light = "background/0.08", dark = "background/0.24" 
 local COLUMN_TINT = table.freeze({ light = "background/0.12", dark = "background/0.30" })
 local POPOVER_TINT = table.freeze({ light = "background/0.10", dark = "background/0.28" })
 local SELECTION_TINT = table.freeze({ light = "accent/0.82", dark = "accent/0.58" })
+-- The sidebar's selection follows the macOS 27 UI Kit's sidebar row: a
+-- neutral wash (the kit has white or black at 11% under 50% opacity on a
+-- solid sidebar; a little more here to show over glass) with the symbol in
+-- accent. On a display without keyboard focus the wash stays and only the
+-- symbol turns grey, as the kit's inactive sidebars do.
+local SIDEBAR_TINT = table.freeze({ light = "foreground/0.08", dark = "foreground/0.10" })
 
 local function tint(ctx, tints): string
     local appearance = ctx and ctx.data.appearance
@@ -122,6 +128,12 @@ glass.HOVER, glass.SELECTED, glass.AWAY = "foreground/0.12", "accent/0.65", "for
 glass.PRESS_FILL = "foreground/0.18"
 glass.SEL_SYMBOL, glass.SEL_HINT = "accentForeground", "accentForeground"
 
+-- The vertical bar's selection lens and its symbol, focus pill and counts.
+glass.SIDEBAR_SYMBOL = "accent"
+function glass.sidebarSelectionFill(ctx): string
+    return tint(ctx, SIDEBAR_TINT)
+end
+
 -- Appearance-aware accent lens fill: stronger in Light Mode so white symbols
 -- keep crisp contrast over light glass, glassier in Dark Mode.
 function glass.selectionFill(ctx): string
@@ -202,14 +214,69 @@ end
 -- Group look shared by workspaces and scratchpads: accent fill when active
 -- (grey on a display without keyboard focus; no nested glass material or
 -- border), bare otherwise.
-function glass.paintGroup(node, active, away: boolean?, ctx)
+-- quiet: the vertical bar's light sidebar lens instead of the solid accent.
+function glass.paintGroup(node, active, away: boolean?, ctx, quiet: boolean?)
     node.radius = glass.RADIUS
     if active then
-        node.fill = if away then glass.AWAY else glass.selectionFill(ctx)
+        node.fill = if quiet then glass.sidebarSelectionFill(ctx)
+            elseif away then glass.AWAY else glass.selectionFill(ctx)
     end
     node.hover = glass.HOVER
     -- The selection glides between workspaces; a click dips the group.
     glass.pressable(node, 0.96)
+end
+
+-- The empty part of a track over glass (sliders, switches, progress bars),
+-- from the macOS 27 UI Kit's "Over-glass" controls: white 4% + 3%
+-- (plus-lighter) in Dark Mode, black 20% + 7% in Light. Plain foreground at a
+-- little more stands in for the plus-lighter blend.
+function glass.emptyTrack(ctx): string
+    return if ctx and ctx.data.appearance == "light" then "foreground/0.24" else "foreground/0.11"
+end
+
+-- Menus, after the macOS 27 UI Kit's Regular menu: 24 pt rows with 8 pt
+-- corners, inset 5 pt from a 12 pt menu edge (concentric: 8 + 5 = 13), and
+-- 13 pt medium labels. The hovered row is solid accent with white text.
+glass.MENU = table.freeze({ rowH = 24, rowRadius = 8, pad = 5, radius = 13, separatorH = 11 })
+local MENU_ON = "accentForeground"
+
+local function recolor(node, depth: number)
+    for _, child in ipairs(node) do
+        if type(child) == "table" then
+            if child.color ~= nil or child.text ~= nil or child.name ~= nil then
+                child.color = MENU_ON
+            end
+            if depth > 1 then
+                recolor(child, depth - 1)
+            end
+        end
+    end
+end
+
+-- Makes `row` (props or a node) a menu row keyed `key` in the widget whose
+-- context is ctx: kit height and corners, and the accent hover. The hover is
+-- tracked in ctx.state.menuHover, since a hover fill cannot recolour text.
+function glass.menuRow(ctx, row, key: string, enabled: boolean?)
+    row.h = glass.MENU.rowH
+    row.radius = glass.MENU.rowRadius
+    if enabled == false then
+        row.hover = nil
+        return row
+    end
+    row.hover = nil
+    row.pressFill = nil
+    row.onHover = function(c, event)
+        if event.phase == "began" then
+            c.state.menuHover = key
+        elseif event.phase == "ended" and c.state.menuHover == key then
+            c.state.menuHover = nil
+        end
+    end
+    if ctx.state.menuHover == key then
+        row.fill = "accent"
+        recolor(row, 2)
+    end
+    return row
 end
 
 -- Height of a one-symbol tile in the bottom pills (see widgets/controls).

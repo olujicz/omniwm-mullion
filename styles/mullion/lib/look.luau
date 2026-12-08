@@ -281,18 +281,40 @@ local hooks = {
     controlCenterPanel = function(ctx, props)
         return controlCenter(L, ctx, props, PANEL_OPEN, PANEL_CLOSE)
     end,
-    -- Hidden Bar menus styled like native macOS 27 menus (matching Power):
-    -- concentric rounded rows, spring press dip, and display-aware hairlines.
+    -- Hidden Bar menus styled like native macOS 27 menus (glass.MENU, as in
+    -- Power): 24 pt rows with 8 pt corners, solid accent hover with white
+    -- text, 11 pt separators and a 13 pt menu curve.
     hiddenMenuPanel = function(ctx, rows)
-        rows.radius = 20 -- row radius 12 + pad 8
-        rows.gap = 1
+        local menu = glass.MENU
+        rows.radius = menu.radius
+        rows.pad = menu.pad
+        rows.gap = 0
         local hairline = glass.hairlineFor(ctx)
-        for _, child in ipairs(rows) do
-            if type(child) == "table" and child.h == 9 and type(child[1]) == "table" then
-                child[1].h = hairline
-                child[1].fill = SEPARATOR
+        local height = menu.pad * 2
+        local inner = if type(rows.w) == "number" then rows.w - menu.pad * 2 else nil
+        for index, child in ipairs(rows) do
+            if type(child) == "table" then
+                if inner and type(child.w) == "number" then
+                    child.w = inner
+                end
+                if child.h == 9 and type(child[1]) == "table" then
+                    child.h = menu.separatorH
+                    child.pad = 5
+                    child[1].h = hairline
+                    child[1].fill = SEPARATOR
+                elseif child.h == 28 then
+                    if child.onClick ~= nil then
+                        glass.menuRow(ctx, child, child.key or ("row" .. index))
+                    else
+                        child.h = menu.rowH
+                    end
+                end
+                height += child.h or menu.rowH
             end
         end
+        local hidden = ctx.data.hiddenBar
+        local most = hidden and hidden.maxHeight or 0
+        rows.h = if most > 0 then math.min(height, most) else height
         return L.panel(ctx, rows)
     end,
     hiddenMenuRow = function(row, item, kind)
@@ -300,10 +322,12 @@ local hooks = {
             if type(row[1]) == "table" then
                 row[1].fill = SEPARATOR
             end
-        elseif kind == "item" or kind == "back" then
-            row.radius = 12
-            if kind == "back" or (item and item.enabled) then
-                glass.pressable(row, 0.97)
+        elseif kind == "item" or kind == "back" or kind == "title" then
+            row.pad = 6
+            for _, child in ipairs(row) do
+                if type(child) == "table" and child.size == 13 then
+                    child.weight = "medium"
+                end
             end
         end
     end,

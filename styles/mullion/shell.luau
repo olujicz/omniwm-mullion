@@ -90,6 +90,6 @@ return {
         xOffset = 0,
         yOffset = 0,
         systemStatsButton = true,
-        inactiveIconOpacity = 0.65,
+        inactiveIconOpacity = 1,
     },
 }
