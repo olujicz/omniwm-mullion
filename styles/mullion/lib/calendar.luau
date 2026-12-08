@@ -45,17 +45,18 @@ local function dayKey(ctx, seconds: number): string
     return ctx.format.date(seconds, "yyyyMMdd") or tostring(math.floor(seconds / 86400))
 end
 
--- "14:30–14:45": the end in the same 12- or 24-hour style as OmniWM's start.
+-- "14:30–14:45": start and end in the user's 12- or 24-hour clock ("jmm"
+-- follows it, whatever the locale writes between hours and minutes).
 local function timeRange(ctx, event): string
-    local pattern = if string.match(event.time, "^%d%d?[:.]%d%d$") then "HH:mm" else "h:mm a"
-    local finish = ctx.format.date(event["end"], pattern)
-    return if finish then event.time .. "–" .. finish else event.time
+    local start = ctx.format.date(event.start, "jmm") or event.time
+    local finish = ctx.format.date(event["end"], "jmm")
+    return if finish then start .. "–" .. finish else start
 end
 
 -- "Today (Mon, 7 Dec)" for today and tomorrow, else OmniWM's day name.
 local function dayHeader(ctx, event, relative: boolean): string
-    local date = ctx.format.date(event.start, "EEE, d MMM")
-    return if relative and date then event.day .. " (" .. date .. ")" else event.day
+    local date = ctx.format.date(event.start, "EEEdMMM")
+    return if relative and date then omniwm.l10n("%@ (%@)", event.day, date) else event.day
 end
 
 local function scroll(ctx, event)
@@ -118,6 +119,7 @@ function calendar.model(ctx, compact: boolean?)
         local now = ctx.data.seconds
         local limit = tonumber((ctx.data.settings or {}).agendaEvents) or AGENDA
         local links = meetings.list(ctx)
+        m.linksProblem = meetings.problem(ctx)
         local today = dayKey(ctx, now)
         -- Tomorrow from today's noon, so a day of 23 or 25 hours (a clock
         -- change) cannot skip to the day after or stay on today.
@@ -287,6 +289,13 @@ function calendar.content(ctx, width: number?, m)
         if #agenda == 0 then
             agenda[#agenda + 1] = look.text{ text = omniwm.l10n("No upcoming events"), size = 13,
                 color = "secondaryForeground", maxWidth = width - 24 }
+        end
+        -- The helper could not read the call links: say so, or a missing
+        -- Join button would look like a meeting without a call.
+        if m.linksProblem then
+            agenda[#agenda + 1] = ui.row{ gap = 6,
+                look.glyph{ name = "exclamationmark.triangle.fill", size = 11, color = "orange" },
+                look.text{ text = m.linksProblem, size = 11, color = "secondaryForeground", maxWidth = width - 44 } }
         end
         rows[#rows + 1] = look.group(agenda)
     elseif m.action then

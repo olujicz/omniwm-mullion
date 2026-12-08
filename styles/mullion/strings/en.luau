@@ -26,6 +26,11 @@ return {
     ["Show volume while AirPods are connected"] = "Show volume while AirPods are connected",
     ["Next meeting"] = "Next meeting",
     ["Join"] = "Join",
+    ["Join on %@"] = "Join on %@",
+    -- A day and its date: "Today (Mon, 7 Dec)".
+    ["%@ (%@)"] = "%@ (%@)",
+    ["Call links need Full Disk Access for OmniWM"] = "Call links need Full Disk Access for OmniWM",
+    ["Could not read call links from Calendar"] = "Could not read call links from Calendar",
     ["Allow calendar access for meeting reminders"] = "Allow calendar access for meeting reminders",
     ["Approve the Mullion helper in OmniWM Settings > Network & Permissions > Programs"] = "Approve the Mullion helper in OmniWM Settings > Network & Permissions > Programs",
     ["The Mullion helper stopped: turn it off and on again in Settings > Styles & Widgets"] = "The Mullion helper stopped: turn it off and on again in Settings > Styles & Widgets",
