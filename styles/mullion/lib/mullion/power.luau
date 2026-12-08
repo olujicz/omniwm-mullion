@@ -48,7 +48,27 @@ local SOURCES = {
     end },
 }
 
+-- Whether an audio output is a pair of AirPods (any model), by the kind
+-- macOS reports, so renamed AirPods count too.
+local AIRPODS_KINDS = table.freeze({ airpods = true, airpodspro = true, airpodsmax = true })
+
+function power.isAirPodsOutput(output): boolean
+    return output ~= nil and output.transport == "bluetooth" and AIRPODS_KINDS[output.kind] == true
+end
+
+-- The AirPods kind ("airpods", "airpodspro", "airpodsmax") of the audio
+-- output with this Bluetooth device's name, if it is one.
+local function airpodsOutputKind(ctx, name: string): string?
+    for _, output in ctx.data.outputs or {} do
+        if output.name == name and power.isAirPodsOutput(output) then
+            return output.kind
+        end
+    end
+    return nil
+end
+
 -- The AirPods symbol for a Bluetooth device's name, or nil for other devices.
+-- Only a fallback for AirPods that are not an audio output right now.
 local function airpodsSymbol(name: string): string?
     if string.find(name, "airpods max", 1, true) then
         return "airpodsmax"
@@ -60,12 +80,12 @@ local function airpodsSymbol(name: string): string?
     return nil
 end
 
-local function symbol(device): string
+local function symbol(device, airpods: string?): string
     local name = string.lower(device.name)
     if string.find(name, "trackpad", 1, true) then
         return "rectangle.and.hand.point.up.left"
     end
-    return airpodsSymbol(name) or SYMBOLS[device.kind] or "dot.radiowaves.left.and.right"
+    return airpods or SYMBOLS[device.kind] or "dot.radiowaves.left.and.right"
 end
 
 -- Connected devices with a battery level, lowest first: { name, symbol,
@@ -93,8 +113,10 @@ function power.devices(ctx)
                 detail = table.concat(parts, " · ")
             end
             if level then
-                result[#result + 1] = { name = device.name, symbol = symbol(device), level = level, detail = detail,
-                    charging = false, airpods = airpodsSymbol(string.lower(device.name)) ~= nil }
+                -- AirPods by their audio output's kind, else by name.
+                local airpods = airpodsOutputKind(ctx, device.name) or airpodsSymbol(string.lower(device.name))
+                result[#result + 1] = { name = device.name, symbol = symbol(device, airpods), level = level,
+                    detail = detail, charging = false, airpods = airpods ~= nil }
             end
         end
     end

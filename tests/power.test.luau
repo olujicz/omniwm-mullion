@@ -117,6 +117,17 @@ do
     check("iphone detail", devices[5].detail, "Charging")
 end
 
+-- Renamed AirPods count by their audio output's kind.
+do
+    local ctx = context({}, { devices = {
+        { name = "Studio Buds", kind = "headphones", connected = true, left = 50, right = 60 },
+    } })
+    ctx.data.outputs = { { name = "Studio Buds", transport = "bluetooth", kind = "airpodsmax" } }
+    local devices = power.devices(ctx)
+    check("renamed airpods flagged", devices[1].airpods, true)
+    check("renamed airpods symbol", devices[1].symbol, "airpodsmax")
+end
+
 do
     local stale = value("stale phones", { at = NOW - 3600, devices = { { name = "iPhone", kind = "iphone", level = 5 } } })
     local devices = power.devices(context({ ["mullion.idevices"] = stale, ["mullion.logitech"] = "{oops" }))
