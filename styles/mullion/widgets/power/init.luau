@@ -31,7 +31,7 @@ local function enabled(ctx, option: string): boolean
 end
 
 function render(ctx: Context)
-    if ctx.data.bar.style.vertical and not menubar.shows(ctx, "power") then
+    if ctx.select("bar", "style", "vertical") and not menubar.shows(ctx, "power") then
         return ui.box{ w = 0, h = 0 }
     end
     return look.bar(ctx, {

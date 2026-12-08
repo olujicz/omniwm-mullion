@@ -225,9 +225,12 @@ local function addStatus(ctx, items, size: number, glyph: number)
 
     -- Secure Input (a password field or an app that holds it): OmniWM's
     -- Option shortcuts are paused until it ends, so say why keys do nothing.
-    if setting(ctx, "secureInput", true) and ctx.data.bar.style.secureInput then
+    -- A click opens the OmniWM menu, whose Secure Input item explains it and
+    -- names the app macOS reports as holding it.
+    if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
-            { key = "secure-input", help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
+            { key = "secure-input", onClick = "shell menu",
+              help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
     end
 end
 
@@ -335,8 +338,7 @@ local function addMedia(ctx, items, size: number)
 end
 
 function render(ctx)
-    local style = ctx.data.bar.style
-    if not style.vertical then
+    if not ctx.select("bar", "style", "vertical") then
         return ui.box{ w = 0, h = 0 }
     end
     local size = look.pillWidth(ctx) -- same inner width as the other panels
@@ -344,7 +346,7 @@ function render(ctx)
     local items = { gap = 4, center = true }
 
     -- Window mode / prefix / paused: a tile at the top of the pill.
-    local chip = look.modeChip(style, size)
+    local chip = look.modeChip({ keyboardMode = ctx.select("bar", "style", "keyboardMode") }, size)
     if chip then
         items[#items + 1] = chip
     end
@@ -365,7 +367,7 @@ function render(ctx)
 
     if statusCount > 0 and #items > statusCount then
         table.insert(items, statusCount + 1,
-            ui.box{ key = "controls-divider", w = size - 10, h = look.hairline(style), fill = look.separator })
+            ui.box{ key = "controls-divider", w = size - 10, h = look.hairlineFor(ctx), fill = look.separator })
     end
 
     if #items == 0 then

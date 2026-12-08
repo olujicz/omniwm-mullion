@@ -12,12 +12,11 @@ local look = require("../lib/look")
 return {
     views = {
         bar = function(ctx)
-            local style = ctx.data.bar.style
             local micOn = ctx.select("privacy", "microphone") == true
             -- Setting (component.manifest.luau): camera.
             local options = (ctx.instance and ctx.instance.options) or {}
             local cameraOn = options.camera ~= false and ctx.select("privacy", "camera") == true
-            if not style.vertical or not (micOn or cameraOn) then
+            if not ctx.select("bar", "style", "vertical") or not (micOn or cameraOn) then
                 return ui.box{ w = 0, h = 0 }
             end
             local size = look.pillWidth(ctx) -- same inner width as the controls pill

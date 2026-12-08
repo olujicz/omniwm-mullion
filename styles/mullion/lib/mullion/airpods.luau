@@ -86,9 +86,8 @@ end
 -- The pill, or an empty box while no AirPods are connected (or the pill is
 -- off in the options).
 function airpods.pill(ctx)
-    local style = ctx.data.bar.style
     local options = (ctx.instance and ctx.instance.options) or {}
-    if not style.vertical or options.airpods == false then
+    if not ctx.select("bar", "style", "vertical") or options.airpods == false then
         return ui.box{ w = 0, h = 0 }
     end
     local instance = assert(ctx.instance)

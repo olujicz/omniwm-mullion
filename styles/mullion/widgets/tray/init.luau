@@ -10,7 +10,7 @@ local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
 
 function render(ctx: Context)
-    if ctx.data.bar.style.vertical and not menubar.shows(ctx, "tray") then
+    if ctx.select("bar", "style", "vertical") and not menubar.shows(ctx, "tray") then
         return ui.box{ w = 0, h = 0 }
     end
     local hidden = ctx.data.hiddenBar

@@ -421,7 +421,7 @@ local hooks = {
     end,
 
     systemStatsButton = function(ctx, _glyph)
-        if not ctx.data.bar.style.vertical then
+        if not ctx.select("bar", "style", "vertical") then
             return nil
         end
         return { w = 1, h = 1, opacity = 0 } -- frame for the widget's own glyph

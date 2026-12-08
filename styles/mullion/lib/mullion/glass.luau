@@ -56,7 +56,7 @@ end
 
 -- glass.hairline for the bar a widget is drawn on; without a context, Retina.
 function glass.hairlineFor(ctx): number
-    return glass.hairline(ctx and ctx.data.bar and ctx.data.bar.style)
+    return glass.hairline(ctx and { height = ctx.select("bar", "style", "height") })
 end
 
 -- Hairline dividers between sections of a panel, and in the bottom pills.
@@ -116,7 +116,7 @@ function glass.inner(m) return m.item - INSET end
 -- Inner width of the bottom pills, from the bar width like the workspace
 -- metrics (item = bar width - 4), so the pills line up with the workspace tiles.
 function glass.pillWidth(ctx)
-    return math.max(16, ctx.data.bar.style.height - 4) - INSET
+    return math.max(16, ctx.select("bar", "style", "height") - 4) - INSET
 end
 
 -- Tile corners: 13 = the capsule's 16 minus its 3 pt padding, so tiles follow
@@ -173,8 +173,7 @@ end
 -- Cohesive popover enter transition anchored to the bar's edge: one unified
 -- Liquid Glass sheet scaling crisply from the anchor side without child stagger.
 function glass.panelEnter(ctx)
-    local style = ctx and ctx.data.bar and ctx.data.bar.style
-    local right = style ~= nil and style.position == "right"
+    local right = ctx ~= nil and ctx.select("bar", "style", "position") == "right"
     local sign = if right then 1 else -1
     return { opacity = 0, scale = 0.96, dx = sign * 6, curve = "fastSpatial" }
 end
@@ -200,8 +199,7 @@ end
 -- a capsule comes and goes (workspaces, scratchpads, AirPods, mic, menu bar
 -- tiles).
 function glass.capsulePresence(props, ctx)
-    local style = ctx and ctx.data.bar and ctx.data.bar.style
-    local right = style ~= nil and style.position == "right"
+    local right = ctx ~= nil and ctx.select("bar", "style", "position") == "right"
     local sign = if right then 1 else -1
     local anchor = if right then { x = 1, y = 0.5 } else { x = 0, y = 0.5 }
     props.appear = { opacity = 0, scale = 0.94, dx = sign * 14, anchor = anchor, animate = glass.SPRING }

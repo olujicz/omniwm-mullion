@@ -73,7 +73,7 @@ function palette.add(hooks, theme)
         content.open = content.open or 0.18
         content.close = content.close or 0.12
         content.enter = content.enter or PALETTE_ENTER
-        local hairline = if theme.hairline then theme.hairline(ctx and ctx.data.bar and ctx.data.bar.style) else 0.5
+        local hairline = if theme.hairline then theme.hairline(ctx and { height = ctx.select("bar", "style", "height") }) else 0.5
         local divider = content[2]
         if type(divider) == "table" and divider.h == 1 and divider.fill == "foreground/0.10" then
             divider.h = hairline

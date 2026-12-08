@@ -101,7 +101,7 @@ end
 -- vertical bar it draws nothing while the helper's option for `key` hides
 -- it (lib/mullion/menubar), otherwise renders the matched Mullion glass tile.
 local function menuBarTile(ctx, key: string, child)
-    if not ctx.data.bar.style.vertical then
+    if not ctx.select("bar", "style", "vertical") then
         return nil
     end
     if not menubar.shows(ctx, key) then
@@ -139,7 +139,7 @@ end
 -- Weather tile on the vertical bar: Mullion symbol vibrancy and caption scale
 -- matching Brightness and Notifications.
 function pills.weatherBar(ctx, state)
-    if not ctx.data.bar.style.vertical then
+    if not ctx.select("bar", "style", "vertical") then
         return nil
     end
     local w = pillWidth(ctx)
@@ -155,7 +155,7 @@ end
 -- Hook for a widget the controls pill draws on the vertical bar: an empty
 -- slot that only anchors the widget's own panel.
 function pills.anchor(ctx, _state)
-    if not ctx.data.bar.style.vertical then
+    if not ctx.select("bar", "style", "vertical") then
         return nil
     end
     return ui.box{ w = 1, h = 1 }
@@ -167,7 +167,6 @@ end
 -- in Settings > Styles & Widgets > Bar fits in. The widget sets its click
 -- and tooltip on the returned capsule.
 function pills.barButton(ctx, props)
-    local style = ctx.data.bar.style
     if props.symbol then
         table.insert(props, 1, L.glyph{ name = props.symbol, size = L.px(ctx, "symbol"), color = props.tint })
     end
@@ -175,12 +174,12 @@ function pills.barButton(ctx, props)
     if props.onClick or props.onRightClick or props.onScroll then
         props.hover = props.hover or HOVER
     end
-    if not style.vertical then
+    if not ctx.select("bar", "style", "vertical") then
         -- Mullion is drawn for a side bar; on a top or bottom bar, a plain row.
         props.gap = props.gap or 5
         props.pad = props.pad or 4
         props.radius = RADIUS
-        props.h = props.h or style.height - 4
+        props.h = props.h or ctx.select("bar", "style", "height") - 4
         return ui.row(props)
     end
     local w = pillWidth(ctx)
@@ -220,7 +219,7 @@ end
 -- when the clock's "Show date" option is on. Click opens the calendar
 -- (month, events and reminders).
 function pills.clockBar(ctx, m)
-    if not ctx.data.bar.style.vertical then
+    if not ctx.select("bar", "style", "vertical") then
         return nil
     end
     if not menubar.shows(ctx, "clock") then

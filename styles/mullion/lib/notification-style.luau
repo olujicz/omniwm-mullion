@@ -11,10 +11,10 @@ local look = require("./look")
 local menubar = require("./mullion/menubar")
 
 local function bar(ctx, props)
-    if ctx.data.bar.style.vertical and not menubar.shows(ctx, "notifications") then
+    if ctx.select("bar", "style", "vertical") and not menubar.shows(ctx, "notifications") then
         return ui.box{ w = 0, h = 0 }
     end
-    if ctx.data.bar.style.vertical then
+    if ctx.select("bar", "style", "vertical") then
         -- The count is the child whose text is a number, wherever the
         -- Default presentation puts it, so a reordered bar keeps it.
         local w = look.pillWidth(ctx)
@@ -78,11 +78,11 @@ return require("./notification-presentation")({
     scale = look.scale,
     bar = bar,
     icon = function(issue, size, ctx)
-        if ctx.data.bar and ctx.data.bar.style.vertical then
+        if ctx.select("bar", "style", "vertical") then
             size = look.controlGlyph * look.scale(ctx)
         end
         return look.barGlyph(ctx, { name = if issue then "bell.badge" else "bell", size = size,
-            color = if ctx.data.bar and ctx.data.bar.style.vertical then look.controlTint else nil })
+            color = if ctx.select("bar", "style", "vertical") then look.controlTint else nil })
     end,
     button = button,
     hover = look.hover,
