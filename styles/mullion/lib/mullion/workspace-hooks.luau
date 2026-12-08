@@ -311,18 +311,23 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
             color = if active or currentDisplayFocused then SEL_SYMBOL else IDLE_SYMBOL } }
 end
 
+-- A count in a capsule at least as wide as it is tall: `props` places and
+-- fills the capsule, `label` styles the text (its text, size and style are
+-- set here).
+local function countCapsule(m, props, label)
+    local size = math.max(13, math.round(m.icon * 0.52))
+    label.size = if size >= 14 then 10 else 9
+    label.style = "rounded"
+    props.h, props.radius = size, size / 2
+    props[1] = ui.box{ w = size, h = 1 }
+    props[2] = ui.row{ ui.box{ w = 3, h = 1 }, ui.text(label), ui.box{ w = 3, h = 1 } }
+    return ui.stack(props)
+end
+
 function hooks.scratchpadCount(text, scratchpad, _style, m)
     local active = scratchpad.revealed or scratchpad.focused
-    local size = math.max(13, math.round(m.icon * 0.52))
-    local textSize = if size >= 14 then 10 else 9
-    return ui.stack{ h = size, radius = size / 2,
-        fill = if active then "accent/0.18" else "foreground/0.12",
-        ui.box{ w = size, h = 1 },
-        ui.row{
-            ui.box{ w = 3, h = 1 },
-            ui.text{ text = text, size = textSize, weight = "semibold", style = "rounded",
-                color = if active then SEL_SYMBOL else "foreground" },
-            ui.box{ w = 3, h = 1 } } }
+    return countCapsule(m, { fill = if active then "accent/0.18" else "foreground/0.12" },
+        { text = text, weight = "semibold", color = if active then SEL_SYMBOL else "foreground" })
 end
 
 -- App badges (unread etc.) sit inside the icon's top-right corner like the
@@ -339,31 +344,17 @@ function hooks.notificationBadge(item, mode, m)
         return ui.box{ align = "topTrailing", dx = -3, dy = 3, w = size, h = size, radius = size / 2, fill = "badge",
             shadow = "#00000040", shadowRadius = 2 }
     end
-    local height = math.max(13, math.round(m.icon * 0.52))
-    local textSize = if height >= 14 then 10 else 9
-    return ui.stack{ align = "topTrailing", dy = -2, h = height, radius = height / 2, fill = "badge",
-        shadow = "#00000040", shadowRadius = 2,
-        ui.box{ w = height, h = 1 },
-        ui.row{
-            ui.box{ w = 3, h = 1 },
-            ui.text{ text = item.badge, size = textSize, weight = "bold", style = "rounded", color = "#FFFFFFFF",
-                maxWidth = m.slot - 6 },
-            ui.box{ w = 3, h = 1 } } }
+    return countCapsule(m, { align = "topTrailing", dy = -2, fill = "badge", shadow = "#00000040", shadowRadius = 2 },
+        { text = item.badge, weight = "bold", color = "#FFFFFFFF", maxWidth = m.slot - 6 })
 end
 
 -- Window-count badge as a small neutral disc/capsule: it is information, not
 -- an alert, so it stays neutral and leaves the accent to the active workspace.
 function hooks.countBadge(text, m)
-    local size = math.max(13, math.round(m.icon * 0.52))
-    local textSize = if size >= 14 then 10 else 9
     -- Bottom-right, so it never covers an app badge (top-right).
-    return ui.stack{ align = "bottomTrailing", dx = 1, dy = 1, h = size, radius = size / 2,
-        fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
-        ui.box{ w = size, h = 1 },
-        ui.row{
-            ui.box{ w = 3, h = 1 },
-            ui.text{ text = text, size = textSize, weight = "bold", style = "rounded", color = "foreground" },
-            ui.box{ w = 3, h = 1 } } }
+    return countCapsule(m, { align = "bottomTrailing", dx = 1, dy = 1, fill = "background/0.85",
+        shadow = "#00000040", shadowRadius = 2 },
+        { text = text, weight = "bold", color = "foreground" })
 end
 
 -- Hidden-window badge (Cmd+H): sits at bottom-left so it never collides with

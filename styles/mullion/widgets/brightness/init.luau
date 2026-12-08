@@ -40,16 +40,17 @@ local function scroll(ctx, event)
 end
 
 function render(ctx: Context)
-    local brightness = ctx.data.brightness
-    if not brightness or not brightness.available then
+    -- Single fields: ctx.data.brightness also lists every display, whose
+    -- changes would redraw the tile.
+    if ctx.select("brightness", "available") ~= true then
         return ui.box{ w = 0, h = 0 }
     end
-    local night = ctx.data.nightShift
-    local nightOn = night ~= nil and night.available and night.enabled
-    local level = math.round(brightness.value)
+    local nightAvailable = ctx.select("nightShift", "available") == true
+    local nightOn = nightAvailable and ctx.select("nightShift", "enabled") == true
+    local level = math.round(ctx.select("brightness", "value") or 0)
     local percent = ctx.format.percent(level / 100)
     local help = omniwm.l10n("Brightness %@", percent)
-    if night and night.available then
+    if nightAvailable then
         help ..= " · " .. (if nightOn then omniwm.l10n("Night Shift is on (click to turn off)")
             else omniwm.l10n("Night Shift is off (click to turn on)"))
     end
@@ -57,7 +58,7 @@ function render(ctx: Context)
     local w = look.pillWidth(ctx)
     local props = {
         onScroll = scroll,
-        onClick = if night and night.available then (if nightOn then "night-shift off" else "night-shift on")
+        onClick = if nightAvailable then (if nightOn then "night-shift off" else "night-shift on")
             else "brightness settings",
         onRightClick = "brightness settings",
         help = help,

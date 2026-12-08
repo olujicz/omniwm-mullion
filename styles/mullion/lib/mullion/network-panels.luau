@@ -25,6 +25,24 @@ local function footerRow(L, text: string, command: string, width: number, wrap: 
     return ui.row(glass.pressable(row, 0.98))
 end
 
+-- A panel whose reading is missing: its title over "Unavailable".
+local function unavailable(L, ctx, title: string, width: number)
+    return L.panel(ctx, { w = width + 28,
+        L.text{ text = title, size = 13, weight = "semibold" },
+        glass.divider(ctx, width),
+        L.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" } })
+end
+
+-- The settings and action rows at the foot of a panel.
+local function footer(L, actions, width: number)
+    local column = { w = width, gap = 2, center = false }
+    for _, action in actions do
+        column[#column + 1] = footerRow(L, action.text, action.command, width, action.wrap,
+            if action.prompt then action.symbol else nil)
+    end
+    return ui.column(column)
+end
+
 -- Native macOS 27 Bluetooth popover: single smoky Liquid Glass sheet with
 -- hairline dividers, 28×28 blue/neutral circular device badges, clean
 -- single-line device names, pill battery indicator, and Settings footer.
@@ -33,10 +51,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
         return glass.divider(ctx, width)
     end
     if not m then
-        return L.panel(ctx, { w = width + 28,
-            L.text{ text = omniwm.l10n("Bluetooth"), size = 13, weight = "semibold" },
-            divider(),
-            L.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" } })
+        return unavailable(L, ctx, omniwm.l10n("Bluetooth"), width)
     end
     local header = { w = width,
         L.text{ text = omniwm.l10n("Bluetooth"), size = 13, weight = "semibold", grow = 1 } }
@@ -64,12 +79,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
     end
     if #m.actions > 0 then
         rows[#rows + 1] = divider()
-        local footer = { w = width, gap = 2, center = false }
-        for _, action in m.actions do
-            footer[#footer + 1] = footerRow(L, action.text, action.command, width, action.wrap,
-                if action.prompt then action.symbol else nil)
-        end
-        rows[#rows + 1] = ui.column(footer)
+        rows[#rows + 1] = footer(L, m.actions, width)
     end
     return L.panel(ctx, rows)
 end
@@ -82,10 +92,7 @@ function panels.wifiPanel(L, ctx, m, width: number)
         return glass.divider(ctx, width)
     end
     if not m then
-        return L.panel(ctx, { w = width + 28,
-            L.text{ text = omniwm.l10n("Wi-Fi"), size = 13, weight = "semibold" },
-            divider(),
-            L.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" } })
+        return unavailable(L, ctx, omniwm.l10n("Wi-Fi"), width)
     end
     local rows = { w = width + 28, gap = 8 }
     if m.wired then
@@ -125,12 +132,7 @@ function panels.wifiPanel(L, ctx, m, width: number)
     end
     if #m.actions > 0 then
         rows[#rows + 1] = divider()
-        local footer = { w = width, gap = 2, center = false }
-        for _, action in m.actions do
-            footer[#footer + 1] = footerRow(L, action.text, action.command, width, action.wrap,
-                if action.prompt then action.symbol else nil)
-        end
-        rows[#rows + 1] = ui.column(footer)
+        rows[#rows + 1] = footer(L, m.actions, width)
     end
     return L.panel(ctx, rows)
 end

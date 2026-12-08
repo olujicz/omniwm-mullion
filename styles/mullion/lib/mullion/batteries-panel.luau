@@ -23,12 +23,6 @@ local function ringTint(level: number, charging: boolean): string
     return power.tint(level, charging) or "success"
 end
 
--- Text colour stays neutral at normal charge, adopting semantic tints only
--- while charging or low so normal percentages stay calm and legible.
-local function textTint(level: number, charging: boolean): string?
-    return power.tint(level, charging)
-end
-
 -- A ring filled to the level, with the device's symbol inside.
 local function ring(symbol: string, level: number, color: string, size: number)
     -- The ring stacks its centre at the leading edge: equal spacers on both
@@ -53,7 +47,7 @@ end
 
 local function row(ctx, device, inner: number)
     local ringColor = ringTint(device.level, device.charging)
-    local labelColor = textTint(device.level, device.charging)
+    local labelColor = power.tint(device.level, device.charging)
     local text = inner - RING - PERCENT - 20
     local labels = { gap = 1, grow = 1, center = false,
         look.text{ text = device.name, size = 13, weight = "medium", maxWidth = text } }
@@ -142,7 +136,7 @@ end
 local function hero(ctx, mac, width: number)
     local charging = mac.charging == true
     local ringColor = ringTint(mac.level, charging)
-    local labelColor = textTint(mac.level, charging)
+    local labelColor = power.tint(mac.level, charging)
     local textWidth = width - HERO - 38
     local lines = { gap = 2, grow = 1, center = false,
         look.text{ text = omniwm.l10n("This Mac"), size = 12, weight = "semibold", color = "secondaryForeground" },

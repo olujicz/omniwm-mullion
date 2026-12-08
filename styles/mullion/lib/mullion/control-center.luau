@@ -8,16 +8,20 @@ local glass = require("./glass")
 local controls = require("./controls-ui")
 local drag = require("./slider-drag")
 local media = require("./media-panel")
+local power = require("./power")
 
 -- Upgrades Control Center's sub-tab content tree in place with macOS 27 Golden
 -- Gate interactive toggle switches (Night Shift) and brightness sliders.
-local function upgradeControlCenterNode(ctx, node, depth: number)
+-- The labels and drag state are looked up once by the caller, not at each
+-- node of the tree.
+type Labels = { on: string, off: string, dark: string, night: string, dragging: boolean }
+
+local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels)
     if type(node) ~= "table" or depth <= 0 then
         return
     end
-    local onLabel, offLabel = omniwm.l10n("On"), omniwm.l10n("Off")
-    local darkLabel, nightLabel = omniwm.l10n("Dark Mode"), omniwm.l10n("Night Shift")
-    local dragging = ctx.state and ctx.state.brightnessDrag ~= nil
+    local onLabel, offLabel, darkLabel, nightLabel = labels.on, labels.off, labels.dark, labels.night
+    local dragging = labels.dragging
 
     -- Interactive Dark Mode / Night Shift cards: replace plain "On"/"Off" text
     -- with a real macOS 27 Liquid Glass toggle switch + circular icon badge.
@@ -49,7 +53,7 @@ local function upgradeControlCenterNode(ctx, node, depth: number)
                     help = child.help, onChange = child.onChange,
                 })
             else
-                upgradeControlCenterNode(ctx, child, depth - 1)
+                upgradeControlCenterNode(ctx, child, depth - 1, labels)
             end
         end
     end
@@ -273,7 +277,7 @@ local function trailingPill(L, ctx, w: number)
         local charging = ctx.data.charging == true
         return capsuleTile(L, ctx, {
             w = w, h = PILL_H, active = true,
-            tint = if level <= 20 and not charging then "warning" else "success",
+            tint = if level <= power.LOW and not charging then "warning" else "success",
             symbol = L.batterySymbol(level, charging), title = omniwm.l10n("Battery"),
             subtitle = ctx.format.percent(level / 100), onClick = "battery settings",
         })
@@ -431,7 +435,11 @@ local function controlCenterPanel(L, ctx, props, panelOpen: number, panelClose: 
         return ui.column(shell)
     end
 
-    upgradeControlCenterNode(ctx, props[3], 6)
+    upgradeControlCenterNode(ctx, props[3], 6, {
+        on = omniwm.l10n("On"), off = omniwm.l10n("Off"),
+        dark = omniwm.l10n("Dark Mode"), night = omniwm.l10n("Night Shift"),
+        dragging = ctx.state.brightnessDrag ~= nil,
+    })
     shell[#shell + 1] = L.panel(ctx, { w = outerW, props[1], props[3] })
     return ui.column(shell)
 end
