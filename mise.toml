@@ -1,2 +1,9 @@
+# Tool versions for make check, make test and CI (jdx/mise-action reads this
+# file). mise.lock records each download's checksum, so a changed release
+# fails the install.
 [tools]
 luau = "0.748"
+"github:JohnnyMorganz/luau-lsp" = "1.70.1"
+shellcheck = "0.11.0"
+ruff = "0.17.5"
+actionlint = "1.7.12"

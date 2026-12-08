@@ -33,12 +33,16 @@ Setup for each: [docs/optional-dependencies.md](docs/optional-dependencies.md).
 
 The style lives in `styles/mullion/`; only that folder is installed.
 
+The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, ruff, actionlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up.
+
 ```sh
-make check      # type-check the style and its strings against the installed OmniWM (needs luau-lsp)
+make check      # type-check the style, and OmniWM's widgets against the libs it replaces; strings, C helper, lint
 make test       # unit tests for the helper and call links (needs luau)
 make install    # copy the style to ~/.config/omniwm/shell/mullion
 make uninstall  # move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 ```
+
+CI runs the same checks against OmniWM's own sources at `OMNIWM_COMMIT` in `.github/workflows/check.yml`; move it along when `minOmniWM` in `style.luau` goes up.
 
 `make install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`.
 

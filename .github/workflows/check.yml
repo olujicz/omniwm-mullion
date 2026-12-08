@@ -5,29 +5,54 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+env:
+  # The OmniWM release Mullion is checked against (v0.9.0, as minOmniWM in
+  # styles/mullion/style.luau): its omniwm.d.luau, default style and strings.
+  OMNIWM_COMMIT: 1e6894dbac573c2bac6d2c69a3fbba6fc5ebc1ed
+
 jobs:
   check:
     # macOS 15 and later ship /usr/bin/jq, which the providers use.
     runs-on: macos-15
+    timeout-minutes: 10
+    env:
+      # Install only the versions and checksums recorded in mise.lock.
+      MISE_LOCKED: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Install luau and luau-lsp
+        with:
+          persist-credentials: false
+      - name: Check out OmniWM's shell files
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: OmniNull/OmniWM
+          ref: ${{ env.OMNIWM_COMMIT }}
+          path: omniwm
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Sources/OmniWM/Resources/omniwm.d.luau
+            /Sources/OmniWM/Resources/Shell.xcstrings
+            /Sources/OmniWM/ShellDefault/
+      # Lays them out the way OmniWM installs them in ~/.config/omniwm/shell.
+      - name: Lay out the shell folder
         run: |
-          mkdir -p "$RUNNER_TEMP/bin"
-          curl -fsSL -o "$RUNNER_TEMP/luau.zip" https://github.com/luau-lang/luau/releases/download/0.748/luau-macos.zip
-          curl -fsSL -o "$RUNNER_TEMP/luau-lsp.zip" https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-macos.zip
-          # Checksums of these exact releases, so a changed download fails the job.
-          shasum -a 256 -c - <<EOF
-          1f9f958573901cf24c2149124ace9322d5ec590e041f12833176a940888c399f  $RUNNER_TEMP/luau.zip
-          7d3936e8dec6dc77547abd061d2e950da392562a5f94858b880f23dba50d84cd  $RUNNER_TEMP/luau-lsp.zip
-          EOF
-          unzip -oq "$RUNNER_TEMP/luau.zip" -d "$RUNNER_TEMP/bin"
-          unzip -oq "$RUNNER_TEMP/luau-lsp.zip" -d "$RUNNER_TEMP/bin"
-          chmod +x "$RUNNER_TEMP/bin/"*
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      # shellcheck and ruff for make lint (part of make check).
-      - name: Install shellcheck and ruff
-        run: brew install shellcheck ruff
-      # Without OmniWM installed, check.sh checks zsh and Luau syntax only.
+          mkdir -p "$RUNNER_TEMP/shell"
+          cp omniwm/Sources/OmniWM/Resources/omniwm.d.luau "$RUNNER_TEMP/shell/"
+          cp -R omniwm/Sources/OmniWM/ShellDefault "$RUNNER_TEMP/shell/default"
+          {
+            echo "OMNIWM_SHELL=$RUNNER_TEMP/shell"
+            echo "OMNIWM_STRINGS=$GITHUB_WORKSPACE/omniwm/Sources/OmniWM/Resources/Shell.xcstrings"
+          } >> "$GITHUB_ENV"
+      # luau, luau-lsp, shellcheck, ruff and actionlint, pinned in mise.toml.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.4
+      - run: actionlint
+      # The headers for compiling the Apple Watch helper in make check.
+      - run: brew install libimobiledevice
       - run: make check
       - run: make test
