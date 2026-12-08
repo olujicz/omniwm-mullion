@@ -61,11 +61,12 @@ function render(ctx: Context)
         help = help,
         look.glyph{ name = if level < 50 then "sun.min.fill" else "sun.max.fill",
             size = look.controlGlyph * look.scale(ctx) * (if setting(ctx, "percent", true) then 1 else 1.3),
-            color = if nightOn then "orange" else look.controlTint },
+            color = if nightOn then "warning" else look.controlTint },
     }
     if setting(ctx, "percent", true) then
-        props[#props + 1] = ui.text{ text = percent, size = 9, weight = "bold",
-            color = if nightOn then "orange" else "secondaryForeground" }
+        local captionSize = if look.pillWidth(ctx) >= 30 then 10 else 9
+        props[#props + 1] = ui.text{ text = percent, size = captionSize, weight = "semibold",
+            color = if nightOn then "warning" else "secondaryForeground" }
     end
     return look.bar(ctx, props)
 end

@@ -247,7 +247,7 @@ local function upcomingCard(event, width: number)
             ui.box{ w = 3, h = 16, radius = 1.5, fill = event.color },
             look.text{ text = event.title, size = 14, weight = "semibold", maxWidth = room - 12 } },
         look.text{ text = detail, size = 11, color = "secondaryForeground", maxWidth = room } }
-    return look.group{ w = width, pad = 10, radius = 12, fill = "accent/0.14", hover = "accent/0.2",
+    return look.group{ w = width, pad = 10, fill = "accent/0.14", hover = "accent/0.2",
         onClick = event.open,
         ui.row{ w = width - 20, gap = 8, text,
             if join then ui.box{ grow = 1, h = 1 } else nil,
@@ -294,7 +294,7 @@ function calendar.content(ctx, width: number?, m)
         -- Join button would look like a meeting without a call.
         if m.linksProblem then
             agenda[#agenda + 1] = ui.row{ gap = 6,
-                look.glyph{ name = "exclamationmark.triangle.fill", size = 11, color = "orange" },
+                look.glyph{ name = "exclamationmark.triangle.fill", size = 11, color = "warning" },
                 look.text{ text = m.linksProblem, size = 11, color = "secondaryForeground", maxWidth = width - 44 } }
         end
         rows[#rows + 1] = look.group(agenda)

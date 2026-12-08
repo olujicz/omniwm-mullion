@@ -2,8 +2,8 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Skin hooks for the workspaces and scratchpads on the vertical bar: one
--- tall glass capsule, the active workspace's glass sliding between groups,
--- SF Symbol or text labels, and the window icons, badges and floating
+-- tall glass capsule, the active workspace's selection lens sliding between
+-- groups, SF Symbol or text labels, and the window icons, badges and floating
 -- windows inside the groups. lib/look.luau passes them into skin().
 
 local glass = require("./glass")
@@ -12,11 +12,11 @@ local util = require("./util")
 local WORKSPACES = require("./workspaces")
 
 local RADIUS = glass.RADIUS
-local SELECTED, FOCUSED = glass.SELECTED, glass.FOCUSED
+local SELECTED = glass.SELECTED
 local SEL_SYMBOL, SEL_HINT = glass.SEL_SYMBOL, glass.SEL_HINT
 local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
 local SPRING = glass.SPRING
-local inner, hairline, panel, paintGroup = glass.inner, glass.hairline, glass.panel, glass.paintGroup
+local inner, panel, paintGroup = glass.inner, glass.panel, glass.paintGroup
 
 -- The label for a workspace: its configured symbol, or else its name as text
 -- (a number, or a name). nil keeps the default label.
@@ -86,29 +86,16 @@ local function displayHasFocus(ctx, workspace): boolean
     return false
 end
 
--- How much smaller than its slot windowIcon draws the focused window.
-local FOCUSED_SHRINK = 2
-
--- The active workspace's glass as one shape behind the groups, which glides
+-- The active workspace's lens as one shape behind the groups, which glides
 -- (and stretches a little) to the next active workspace instead of fading
 -- out on one group and in on another. cells gives each group's length along
--- the bar; gap is the space between groups. Calmer than SPRING, as a jump
--- from the first workspace to the last crosses most of the bar.
-local SLIDE = table.freeze({ response = 0.36, bounce = 0.14 })
+-- the bar; gap is the space between groups.
+local SLIDE = table.freeze({ response = 0.28, bounce = 0.10 })
 
-local function slidingSelection(ctx, cells, pills, style, m)
+local function slidingSelection(ctx, cells, pills, m)
     local offset, active, activeIndex, measured = 0, nil, nil, true
     for index, cell in cells do
         local length = cell.length
-        if length then
-            -- windowIcon draws a focused window 2 pt shorter than the slot
-            -- OmniWM counted for it.
-            for _, item in cell.workspace.windows do
-                if item.focused and not m.compact then
-                    length -= FOCUSED_SHRINK
-                end
-            end
-        end
         if cell.workspace.focused then
             active = { start = offset, length = length, away = not displayHasFocus(ctx, cell.workspace) }
             activeIndex = index
@@ -124,19 +111,18 @@ local function slidingSelection(ctx, cells, pills, style, m)
     end
     if not active then
         -- No lengths (or no active workspace here): the group carries the
-        -- glass itself, without the slide.
+        -- selection fill itself, without the slide.
         local pill = activeIndex and pills[activeIndex]
         if pill then
-            paintGroup(pill, true, style)
+            paintGroup(pill, true)
         end
         return nil
     end
-    -- The active workspace of a display without keyboard focus: a plain
-    -- frost, so only one display shows the accent.
+    -- The active workspace of a display without keyboard focus: a quiet
+    -- translucent fill, so only one display shows the accent.
     local away = active.away
     return ui.box{ key = "selection", align = "top", dy = active.start, w = inner(m), h = active.length,
-        radius = RADIUS, material = "glass", fill = if away then "foreground/0.14" else SELECTED,
-        border = if away then nil else "foreground/0.28", borderWidth = if away then nil else hairline(style),
+        radius = RADIUS, fill = if away then "foreground/0.14" else SELECTED,
         animate = SLIDE, trail = true }
 end
 
@@ -168,7 +154,7 @@ end
 
 local hooks = {}
 
-function hooks.workspaceGroup(ctx, pills, cells, style, m)
+function hooks.workspaceGroup(ctx, pills, cells, _style, m)
     if not m.vertical then
         return nil
     end
@@ -176,13 +162,13 @@ function hooks.workspaceGroup(ctx, pills, cells, style, m)
     -- Scroll over the panel to step through this display's workspaces:
     -- up for the previous one, down for the next.
     pills.onScroll = scrollWorkspaces
-    local selection = slidingSelection(ctx, cells, pills, style, m)
+    local selection = slidingSelection(ctx, cells, pills, m)
     if not selection then
-        return panel(pills, style)
+        return panel(pills, ctx)
     end
     local column = { onScroll = scrollWorkspaces,
         ui.stack{ align = "top", selection, ui.column(pills) } }
-    return panel(column, style)
+    return panel(column, ctx)
 end
 
 -- SF Symbols instead of emoji for workspace labels (HIG: sidebars use
@@ -204,7 +190,7 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
     local size = math.round(m.icon * (if compact then 0.5 else 0.7))
     -- A text colour chosen in Settings > Bar replaces the idle grey.
     local idle = if style.textColor ~= nil then "foreground" else IDLE_SYMBOL
-    local color = if workspace.focused then SEL_SYMBOL else idle
+    local color = if workspace.focused and not soft then SEL_SYMBOL elseif soft then "foreground" else idle
     local hint = if workspace.focused and not soft then SEL_HINT
         elseif soft then "secondaryForeground" elseif style.textColor ~= nil then "foreground" else IDLE_HINT
     local weight = if workspace.focused then "semibold" else "medium"
@@ -251,21 +237,21 @@ function hooks.workspacePill(pill, workspace, style, m, occupied)
     if style.vertical then
         pill.w = inner(m)
     end
-    -- On the vertical bar the active workspace's glass is the sliding
-    -- selection behind the groups (slidingSelection), not the group's own.
-    paintGroup(pill, workspace.focused and not style.vertical, style)
+    -- On the vertical bar the active workspace's selection lens is the sliding
+    -- box behind the groups (slidingSelection), not the group's own.
+    paintGroup(pill, workspace.focused and not style.vertical)
     pill.gap = 4
     -- Empty workspaces stay in place but recede.
     pill.opacity = if occupied or workspace.focused then 1 else 0.45
 end
 
 -- Scratchpads: same panel, group shape and symbol style as the workspaces.
-function hooks.scratchpadGroup(_ctx, items, style, _m)
+function hooks.scratchpadGroup(ctx, items, style, _m)
     if not style.vertical or #items == 0 then
         return nil -- no empty frame when nothing is in a scratchpad
     end
     items.gap = 4
-    return panel(items, style)
+    return panel(items, ctx)
 end
 
 function hooks.scratchpadPill(node, scratchpad, style, m)
@@ -273,7 +259,7 @@ function hooks.scratchpadPill(node, scratchpad, style, m)
         return
     end
     node.w = inner(m)
-    paintGroup(node, scratchpad.revealed or scratchpad.focused, style)
+    paintGroup(node, scratchpad.revealed or scratchpad.focused)
 end
 
 function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
@@ -289,18 +275,17 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
 end
 
 -- App badges (unread etc.) sit inside the icon's top-right corner like the
--- Dock, ringed in the glass capsule's dark tint so they read against any icon.
+-- Dock, lifted with a soft shadow rather than a heavy opaque outline ring.
 function hooks.notificationBadge(item, mode, m)
-    local ring = "background"
     if mode == "dot" then
         local size = math.max(7, math.round(m.icon * 0.32))
         -- 2 pt in from the corner, so the dot stays inside the workspace tile.
         return ui.box{ align = "topTrailing", dx = -2, dy = 2, w = size, h = size, radius = size / 2, fill = "badge",
-            border = ring, borderWidth = 1.5 }
+            shadow = "#00000040", shadowRadius = 2 }
     end
     local height = math.max(12, math.round(m.icon * 0.5))
     return ui.row{ align = "topTrailing", dy = -2, h = height, radius = height / 2, fill = "badge",
-        border = ring, borderWidth = 1,
+        shadow = "#00000040", shadowRadius = 2,
         ui.box{ w = 3, h = 1 },
         ui.text{ text = item.badge, size = 9, weight = "bold", color = "#FFFFFFFF", maxWidth = m.slot - 6 },
         ui.box{ w = 3, h = 1 } }
@@ -312,7 +297,7 @@ function hooks.countBadge(text, m)
     local size = math.max(12, math.round(m.icon * 0.5))
     -- Bottom-right, so it never covers an app badge (top-right).
     return ui.row{ align = "bottomTrailing", dx = 1, dy = 1, h = size, radius = size / 2,
-        fill = "secondaryForeground", border = "background", borderWidth = 1,
+        fill = "secondaryForeground", shadow = "#00000033", shadowRadius = 2,
         ui.box{ w = 3, h = 1 },
         ui.text{ text = text, size = 9, weight = "bold", color = "background" },
         ui.box{ w = 3, h = 1 } }
@@ -335,24 +320,29 @@ function hooks.floatingGroup(icons, style, m)
     return ui.column(group), 4 + symbol + #icons * m.slot + (#icons + 2) * 3
 end
 
--- Dock-like hover growth; the focused app sits on a grey selection tile,
--- 2 pt smaller than the slot so the focus zoom (1.1x) stays in the group.
--- Radius 8: 1 pt inside the 9 pt group corner, so the two stay concentric.
-function hooks.windowIcon(icon, _glyph, item, style, m)
-    icon.hoverScale = 1.14
+-- Dock-like hover growth; the focused app gets a quiet edge pill on the outer
+-- side of the icon (like the vertical macOS Dock indicator) instead of a box
+-- colliding with the workspace pill and column group outline.
+function hooks.windowIcon(icon, _glyph, item, style, _m)
+    icon.hoverScale = 1.09
     icon.hoverAnimate = SPRING
     -- No pressScale here: on this inner node it takes the click, so the
     -- slot's "window focus" never ran. OmniWM's slot has no press motion.
     icon.radius = 8
     if style.vertical and item.focused then
-        icon.w = m.slot - FOCUSED_SHRINK
-        icon.h = m.slot - FOCUSED_SHRINK
-        icon.fill = FOCUSED
+        local right = style.position == "right"
+        -- Inset 2 pt so the pill stays inside the 32 pt selection lens even
+        -- under OmniWM's 1.1x focus zoom.
+        icon[#icon + 1] = ui.box{ align = if right then "trailing" else "leading",
+            dx = if right then -2 else 2, w = 2.5, h = 8, radius = 1.25, fill = "accentForeground/0.9" }
     end
     -- A tab behind the active one recedes, so a tabbed column reads apart
     -- from a stacked one; hovering brings it back, as clicking shows it.
+    -- 0.72 stacks on inactiveIconOpacity (0.65 -> ~0.47); OmniWM sets
+    -- glyph.opacity after this hook, so the container dims its badge slightly
+    -- too, but avoids the near-invisible 0.30 double-dim.
     if backgroundTab[item.id] then
-        icon.opacity = 0.55
+        icon.opacity = 0.72
         icon.hoverOpacity = 1
     end
 end

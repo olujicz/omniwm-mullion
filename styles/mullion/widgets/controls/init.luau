@@ -119,7 +119,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
             shown[alert.key] = if shown[alert.key] then value >= show - alert.margin else value >= show
         end
         if shown[alert.key] and value then
-            local color = if value >= math.max(alert.hot, show) then "red" else "orange"
+            local color = if value >= math.max(alert.hot, show) then "error" else "warning"
             local text = if alert.unit == "%" then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
             items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
@@ -134,7 +134,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local used = ctx.data.memory
         local text = if used then ctx.format.percent(used / 100) else "!"
         items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text,
-            if pressure == "critical" then "red" else "orange",
+            if pressure == "critical" then "error" else "warning",
             { key = "memory", onClick = "toggle-system-stats",
               help = omniwm.l10n("Memory pressure: %@", omniwm.l10n(if pressure == "critical" then "Critical" else "Warning")) })
     end
@@ -145,7 +145,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local minutes = math.ceil((event.start - ctx.data.seconds) / 60)
         local text = if minutes <= 0 then omniwm.l10n("now") else omniwm.l10n("%lldm", minutes)
         local hot = minutes <= SOON_HOT
-        items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "orange" else nil,
+        items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
             { key = "meeting", onClick = "calendar open " .. event.id,
               help = event.title .. " · " .. event.time .. (if event.location then " · " .. event.location else "") })
     end
@@ -174,7 +174,7 @@ local function addStatus(ctx, items, size: number, glyph: number)
         -- Amber like the other alerts away from the main layout; grey on it.
         local away = main ~= nil and layout.id ~= main.id
         items[#items + 1] = slot(size, ui.text{ text = layout.short, size = 11, weight = "bold",
-                color = if away then "orange" else "secondaryForeground" },
+                color = if away then "warning" else "secondaryForeground" },
             { key = "layout", onClick = "input-source select " .. nextSource.id,
               help = omniwm.l10n("%@ (click for %@)", layout.name, nextSource.name) })
     end
@@ -192,14 +192,14 @@ local function addStatus(ctx, items, size: number, glyph: number)
 
     -- Keep Awake (OmniWM menu > Keep Awake): a cup while sleep is blocked.
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "orange" }),
+        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
             { key = "awake", help = omniwm.l10n("Keep Awake is on") })
     end
 
     -- Secure Input (a password field or an app that holds it): OmniWM's
     -- Option shortcuts are paused until it ends, so say why keys do nothing.
     if setting(ctx, "secureInput", true) and ctx.data.bar.style.secureInput then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "orange" }),
+        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
             { key = "secure-input", help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
     end
 end
@@ -287,19 +287,19 @@ local function addMedia(ctx, items, size: number)
     -- as an app icon; it recedes while paused.
     local cover = size - 4
     local art = if artwork
-        then ui.image{ image = artwork, w = cover, h = cover, radius = 6,
+        then ui.image{ image = artwork, w = cover, h = cover, radius = 8,
             opacity = if playing.playing then 1 else 0.6, animate = 0.2 }
-        else ui.stack{ w = cover, h = cover, radius = 6, fill = "foreground/0.06",
+        else ui.stack{ w = cover, h = cover, radius = 8, fill = "foreground/0.06",
             ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
     items[#items + 1] = look.pressable(ui.column{ key = "media", w = size, gap = 4, center = true,
         radius = look.tileRadius, hover = look.controlHover,
         onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,
         ui.box{ w = 1, h = 2 },
-        -- Play state as a small dark disc on the artwork's corner, so the
-        -- pill keeps even space above and below.
+        -- Play state as a small dark translucent disc on the artwork's corner,
+        -- so the pill keeps even space above and below.
         ui.stack{ w = cover, h = cover, art,
             ui.stack{ align = "bottomTrailing", dx = 2, dy = 2, w = 13, h = 13, radius = 6.5,
-                fill = "background/0.85", border = "foreground/0.24", borderWidth = 0.5,
+                fill = "background/0.75",
                 ui.symbol{ name = if playing.playing then "pause.fill" else "play.fill",
                     size = 6, color = "foreground" } } },
         ui.box{ w = 1, h = 2 } })

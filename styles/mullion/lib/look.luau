@@ -19,32 +19,42 @@ local workspaceHooks = require("./mullion/workspace-hooks")
 local palette = require("./mullion/palette")
 local systemStats = require("./mullion/system-stats")
 
-local HOVER, SELECTED, SEL_SYMBOL = glass.HOVER, glass.SELECTED, glass.SEL_SYMBOL
+local HOVER, SEL_SYMBOL = glass.HOVER, glass.SEL_SYMBOL
 local IDLE_SYMBOL, RADIUS = glass.IDLE_SYMBOL, glass.RADIUS
 
--- Sections and footer action rows, which look.panel treats specially.
+-- Footer action rows, which look.panel separates with a hairline.
 local marks = require("./mullion/marks")
-local sectionBody = marks.sections
-local SEPARATOR = "foreground/0.16"
+local SEPARATOR = "foreground/0.12"
 
 -- One hairline above each run of footer action rows (lib/actions.luau) that
 -- follows other content, as macOS sets its settings rows apart.
-local function separateActions(column)
+local function separateActions(column, hairline: number)
     local index = 2
     while column[index] ~= nil do
         local width = marks.actions[column[index]]
         if width and not marks.actions[column[index - 1]] then
-            table.insert(column, index, ui.box{ w = width, h = 1, fill = SEPARATOR })
+            table.insert(column, index, ui.box{ w = width, h = hairline, fill = SEPARATOR })
             index += 1
         end
         index += 1
     end
 end
 
--- Pop-up panel motion: open and close times in seconds, and the stagger of
--- its first sections, as fractions of the open time.
-local PANEL_OPEN, PANEL_CLOSE = 0.3, 0.16
-local PANEL_STEP, PANEL_STAGGERED = 0.07, 6
+local function separateIn(node, hairline: number, depth: number)
+    separateActions(node, hairline)
+    if depth <= 1 then
+        return
+    end
+    for _, child in ipairs(node) do
+        if type(child) == "table" and not marks.actions[child] then
+            separateIn(child, hairline, depth - 1)
+        end
+    end
+end
+
+-- Pop-up panel motion: open and close times in seconds, matching macOS 27's
+-- crisp cohesive popover sheets.
+local PANEL_OPEN, PANEL_CLOSE = 0.22, 0.14
 
 -- Filled in below; hooks reach the finished look helpers through it.
 local L
@@ -61,70 +71,32 @@ local hooks = {
     -- Corner radius for tiles and buttons inside the capsules (concentric).
     tileRadius = RADIUS,
     modeChip = pills.modeChip,
-    -- Pop-up panels like macOS menu bar panels: lighter, clearer glass with a
-    -- faint rim and soft shadow. Sections are flat, split by hairlines, not
-    -- set on tiles.
+    -- Pop-up panels like macOS 27 Control Center / menu bar popovers: pure
+    -- Liquid Glass so NSGlassEffectView draws its own specular rim and shadow
+    -- and follows the system glass clarity setting. pad = 14 matches OmniWM's
+    -- stock panels (w = X + 28); radius 24 with group radius 10 stays concentric.
     panel = function(ctx, props)
         props.pad = props.pad or 14
         props.gap = props.gap or 10
         props.center = false
-        props.radius = 16 -- same curve as the windows
+        props.radius = props.radius or 24
         props.material = "glass"
-        props.fill = "background/0.45"
-        props.border = "foreground/0.16"
-        props.borderWidth = glass.hairline(ctx.data.bar and ctx.data.bar.style)
-        props.shadow = "#00000059"
-        props.shadowRadius = 16
-        -- Opens a little slower than it closes, and its sections come in one
-        -- after another, drifting out from the bar.
         props.open = props.open or PANEL_OPEN
         props.close = props.close or PANEL_CLOSE
         local style = ctx.data.bar and ctx.data.bar.style
-        -- A section at the very top needs no line above it, also when the
-        -- panel's content wraps its sections in a column (audio, Wi-Fi).
-        local parent = props
-        for _ = 1, 3 do
-            separateActions(parent)
-            local first = parent[1]
-            if type(first) ~= "table" then
-                break
-            end
-            if sectionBody[first] then
-                parent[1] = sectionBody[first]
-                break
-            end
-            parent = first
-        end
-        local drift = if style and style.position == "right" then 8 else -8
-        for index, child in ipairs(props) do
-            if index > PANEL_STAGGERED then
-                break
-            end
-            if type(child) == "table" and child.enter == nil then
-                local start = (index - 1) * PANEL_STEP
-                child.enter = { opacity = 0, dx = drift, from = start, to = math.min(1, 0.55 + start),
-                    curve = "fastSpatial" }
-            end
-        end
+        separateIn(props, glass.hairline(style), 3)
         return ui.column(props)
     end,
-    -- A section: flat and flush with the panel's title, under a hairline.
-    -- One that is clickable as a whole keeps a little padding so its hover
-    -- highlight has room.
+    -- A control module card inside a glass popover, matching macOS 27 Control
+    -- Center: subtle inner fill with 12 pt padding (matching OmniWM's default
+    -- skin so stock widgets' inner = width - 24 lines up flush on both sides).
     group = function(props)
-        local clickable = props.onClick ~= nil or props.hover ~= nil
-        props.pad = props.pad or (if clickable then 6 else 0)
+        props.pad = props.pad or 12
         props.gap = props.gap or 8
-        props.radius = 10
+        props.radius = props.radius or 10
+        props.fill = props.fill or "foreground/0.05"
         props.center = false
-        local body = ui.column(props)
-        if not props.w then
-            return body
-        end
-        local section = ui.column{ w = props.w, gap = 10, center = false,
-            ui.box{ w = props.w, h = 1, fill = SEPARATOR }, body }
-        sectionBody[section] = body
-        return section
+        return ui.column(props)
     end,
     -- Bar scale is 1.375 at the default 44 pt (44 / 32): slot 22.4 -> 30.8 pt,
     -- within the 32 pt inner width of the panels (see glass.inner), so icons
@@ -137,6 +109,7 @@ local hooks = {
 
     bar = pills.barButton,
     tileHeight = glass.tileHeight,
+    hairline = glass.hairline,
     glass = glass.props,
     clockBar = pills.clockBar,
     pillWidth = glass.pillWidth,
@@ -179,7 +152,7 @@ end
 
 L = require("./skin")(palette.add(hooks, {
     hover = HOVER,
-    selected = SELECTED,
+    selected = "accent/0.85",
     selectedText = SEL_SYMBOL,
     press = glass.PRESS,
     spring = glass.SPRING,

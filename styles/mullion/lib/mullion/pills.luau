@@ -45,17 +45,17 @@ end
 
 -- Content on its own glass capsule in the vertical bar, with `space` points
 -- above and below; it grows in and fades out as it comes and goes.
-local function capsule(column, space: number, style)
+local function capsule(column, space: number, ctx)
     table.insert(column, 1, ui.box{ w = 1, h = space })
     column[#column + 1] = ui.box{ w = 1, h = space }
-    return ui.column(presence(glass.props({ ui.column(column) }, style)))
+    return ui.column(presence(glass.props({ ui.column(column) }, ctx)))
 end
 
 -- Shared column for the bottom pills (controls, AirPods, mic): the same
 -- footprint as a workspace group, on its own glass capsule.
 function pills.pill(items, ctx)
     items.w = pillWidth(ctx)
-    return capsule(items, 2, ctx.data.bar.style)
+    return capsule(items, 2, ctx)
 end
 
 -- A tile in the bottom pills (see widgets/controls): `size` wide, one symbol
@@ -92,9 +92,10 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
         props.hover = props.hover or HOVER
         pressable(props)
     end
+    local captionSize = if size >= 30 then 10 else 9
     props[1] = ui.box{ w = 1, h = 2 }
     props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
-    props[3] = ui.text{ text = text, size = 9, weight = "bold", color = color or "secondaryForeground" }
+    props[3] = ui.text{ text = text, size = captionSize, weight = "semibold", color = color or "secondaryForeground" }
     props[4] = ui.box{ w = 1, h = 2 }
     return ui.column(props)
 end
@@ -155,9 +156,9 @@ function pills.barButton(ctx, props)
     -- child (symbol and caption) stacks with a little room above and below.
     if #props <= 1 then
         props.h = props.h or tileHeight(w)
-        return ui.column(presence(glass.props({ ui.stack(props) }, style)))
+        return ui.column(presence(glass.props({ ui.stack(props) }, ctx)))
     end
-    return capsule({ ui.column(props) }, 3, style)
+    return capsule({ ui.column(props) }, 3, ctx)
 end
 
 -- Clock on the vertical bar: hours over minutes, then the weekday and day
@@ -176,14 +177,19 @@ function pills.clockBar(ctx, m)
         props[#props + 1] = L.glyph{ name = "calendar", size = 11, color = IDLE_SYMBOL }
         props[#props + 1] = ui.box{ w = 1, h = 2 }
     end
-    -- The hour leads, bold; the minutes sit lighter under it. A 1 pt
-    -- shadow keeps both crisp over bright wallpaper through the glass.
+    -- The hour leads, bold; the minutes sit lighter under it. A subtle 1 pt
+    -- shadow keeps white digits crisp over bright wallpaper in Dark Mode,
+    -- while Light Mode stays clean without a dark halo behind dark text.
+    local dark = ctx.data.appearance == "dark"
+    local shadow = if dark then TEXT_SHADOW else nil
+    local shadowRadius = if dark then 2 else nil
+    local shadowOffset = if dark then TEXT_LIFT else nil
     props[#props + 1] = ui.text{ text = m.hour, size = 16, weight = "bold", style = "rounded",
-        shadow = TEXT_SHADOW, shadowRadius = 2, shadowOffset = TEXT_LIFT }
+        shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
     props[#props + 1] = ui.text{ text = m.minute, size = 15, weight = "medium", style = "rounded",
-        color = "foreground/0.8", shadow = TEXT_SHADOW, shadowRadius = 2, shadowOffset = TEXT_LIFT }
+        color = "foreground/0.8", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
     if m.meridiem then
-        props[#props + 1] = ui.text{ text = m.meridiem, size = 9, weight = "semibold", color = IDLE_HINT }
+        props[#props + 1] = ui.text{ text = m.meridiem, size = 10, weight = "semibold", color = IDLE_HINT }
     end
     if m.showDate then
         -- os.time(), not ctx.data.seconds: reading that feed would redraw
@@ -191,9 +197,9 @@ function pills.clockBar(ctx, m)
         -- (ctx.data.clock) changes once a minute and brings the date along.
         local now = os.time()
         props[#props + 1] = ui.box{ w = 1, h = 3 }
-        props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = 9, weight = "semibold",
+        props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = 10, weight = "semibold",
             color = IDLE_HINT }
-        props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = 9, weight = "semibold",
+        props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = 10, weight = "semibold",
             color = IDLE_HINT }
     end
     props.help = m.date .. " " .. m.time

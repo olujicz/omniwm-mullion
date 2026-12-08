@@ -79,7 +79,7 @@ local function refreshOnChange(instance, output)
 end
 
 local function warning(ctx, size: number, glyph: number, help: string)
-    return look.tile(size, look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph, color = "orange" }),
+    return look.tile(size, look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph, color = "warning" }),
         { help = help })
 end
 
@@ -192,7 +192,7 @@ function airpods.pill(ctx)
     if showNoise and instance.state.failed then
         items[#items + 1] = ui.stack{ w = size, h = math.round(size * 0.6),
             help = omniwm.l10n("Could not change the mode: %@", tostring(instance.state.failed)),
-            look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "orange" }) }
+            look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }) }
     end
     return look.pill(items, ctx)
 end

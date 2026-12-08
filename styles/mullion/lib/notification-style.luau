@@ -20,8 +20,9 @@ local function bar(ctx, props)
         for index, child in ipairs(props) do
             local n = if type(child) == "table" and type(child.text) == "string" then tonumber(child.text) else nil
             if n then
-                props[index] = ui.text{ text = if n > 99 then "99+" else child.text, size = 9, weight = "bold",
-                    color = "secondaryForeground" }
+                local captionSize = if look.pillWidth(ctx) >= 30 then 10 else 9
+                props[index] = ui.text{ text = if n > 99 then "99+" else child.text, size = captionSize,
+                    weight = "semibold", color = "secondaryForeground" }
                 break
             end
         end

@@ -13,7 +13,6 @@ local meetings = {}
 
 -- A reading older than 10 minutes counts as gone (the helper stopped).
 local STALE = 600
-local SPRING = table.freeze({ response = 0.3, bounce = 0.3 })
 
 -- The helper's meetings, [{start, finish, title, url}], or nil.
 function meetings.list(ctx)
@@ -48,7 +47,7 @@ function meetings.joinButton(url: string)
     local service = links.service(url)
     return ui.row{ h = 28, gap = 6, radius = 14, fill = "accent",
         help = if service then omniwm.l10n("Join on %@", service) else omniwm.l10n("Join"),
-        hoverScale = 1.04, hoverAnimate = SPRING, pressScale = 0.94, pressAnimate = SPRING,
+        hoverScale = 1.04, hoverAnimate = look.spring, pressScale = 0.94, pressAnimate = look.spring,
         onClick = function()
             omniwm.open(url)
         end,

@@ -23,7 +23,8 @@ function render(ctx: Context)
         look.glyph{ name = "menubar.arrow.up.rectangle", size = look.controlGlyph * look.scale(ctx) * 1.2, color = look.controlTint },
     }
     if (ctx.data.settings or {}).count ~= false and #hidden.items > 0 then
-        props[#props + 1] = ui.text{ text = tostring(#hidden.items), size = 9, weight = "bold",
+        local captionSize = if look.pillWidth(ctx) >= 30 then 10 else 9
+        props[#props + 1] = ui.text{ text = tostring(#hidden.items), size = captionSize, weight = "semibold",
             color = "secondaryForeground" }
     end
     return look.bar(ctx, props)

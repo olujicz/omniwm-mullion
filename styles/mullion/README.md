@@ -12,11 +12,11 @@ A full-height glass bar on the left (or right) of every display, reserved so win
 
 ### Look and motion
 
-- Workspaces and scratchpads sit on one tall dark-tinted glass capsule with a faint rim and soft shadow. The active workspace is accent-tinted glass that glides to the next one when you switch; the focused app sits on a lighter plate, and empty workspaces recede.
+- Workspaces and scratchpads sit on one tall Liquid Glass capsule. The active workspace is an accent-tinted lens that glides to the next one when you switch; the focused app has a Dock-style edge indicator, and empty workspaces recede.
 - Windows that share a column are outlined together; in a tabbed column the tabs behind the active one are dimmed until you hover them.
 - The bottom capsule's alerts show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts.
 - The command palette is plain Liquid Glass with round corners, and the selected row is in your accent colour like Spotlight.
-- Buttons dip when pressed, alerts and pills grow in and out with a spring, and panels open with their sections fading in one after another.
+- Buttons dip when pressed, alerts and pills grow in and out with a spring, and panels open cleanly as a single Liquid Glass sheet.
 
 ## Choose what the bar shows
 
