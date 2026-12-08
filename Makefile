@@ -31,7 +31,8 @@ lint:
 # Unit tests: the providers (tests/*.test.zsh: call links, the statusBar
 # parser, the Calendar query, meeting alerts, device readings, AirPods
 # actions, background reads, timeouts) and the Luau libraries
-# (tests/*.test.luau: call links, shell values, batteries, menu bar tiles),
+# (tests/*.test.luau: call links, shell values, batteries, menu bar tiles,
+# slider drags),
 # those skipped with a warning without luau (mise install reads the version
 # from mise.toml).
 test:

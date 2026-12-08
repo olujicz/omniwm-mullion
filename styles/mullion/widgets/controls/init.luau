@@ -176,7 +176,7 @@ local function addStatus(ctx, items, size: number, glyph: number)
         -- layout, warm amber cue when away from the main layout). Left-click
         -- cycles to the next layout; right-click opens the Input Source menu.
         local away = main ~= nil and layout.id ~= main.id
-        local hairline = look.hairline(ctx.data.bar and ctx.data.bar.style)
+        local hairline = look.hairlineFor(ctx)
         items[#items + 1] = slot(size,
             ui.stack{ w = size - 4, h = 17, radius = 5,
                 fill = if away then "warning/0.16" else nil,

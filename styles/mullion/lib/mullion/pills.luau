@@ -97,24 +97,6 @@ end
 
 -- Wi-Fi signal fan and Bluetooth rune drawn directly so pills.luau has no
 -- cyclic require on lib/wifi or lib/bluetooth (both of which require lib/look).
-local WIFI_SPREAD = math.rad(45)
-local WIFI_BANDS = { { 0, 2.8 }, { 5.2, 7.8 }, { 10, 12.6 }, { 14.8, 17.4 } }
-local BT_RUNE = "M7 7.5 L17 16.5 L12 21 L12 3 L17 7.5 L7 16.5"
-
-local function wifiFan(level: number, size: number, color: string)
-    local x, y = math.sin(WIFI_SPREAD), math.cos(WIFI_SPREAD)
-    local stack = { w = size, h = size }
-    for index, band in WIFI_BANDS do
-        local inner, outer = band[1], band[2]
-        local d = string.format("M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f Z",
-            12 - outer * x, 20.5 - outer * y, outer, outer, 12 + outer * x, 20.5 - outer * y,
-            12 + inner * x, 20.5 - inner * y, inner, inner, 12 - inner * x, 20.5 - inner * y)
-        stack[#stack + 1] = ui.path{ w = size, h = size, viewBox = { 0, 0, 24, 24 }, d = d,
-            fill = if index - 1 <= level then color else "foreground/0.2" }
-    end
-    return ui.stack(stack)
-end
-
 -- Hook for an OmniWM bar widget that repeats a menu bar item: on the
 -- vertical bar it draws nothing while the helper's option for `key` hides
 -- it (lib/mullion/menubar), otherwise renders the matched Mullion glass tile.
@@ -132,7 +114,7 @@ function pills.wifiBar(ctx, state)
     local glyph = L.controlGlyph * L.scale(ctx)
     local icon = if state.wired then L.barGlyph(ctx, { name = "network", size = glyph * 1.25, color = IDLE_SYMBOL })
         elseif not state.power then L.barGlyph(ctx, { name = "wifi.slash", size = glyph * 1.25, color = IDLE_HINT })
-        else wifiFan(state.level, glyph * 1.25, IDLE_SYMBOL)
+        else glass.wifiFan(state.level, glyph * 1.25, IDLE_SYMBOL)
     return menuBarTile(ctx, "wifi", icon)
 end
 
@@ -140,7 +122,7 @@ function pills.bluetoothBar(ctx, state)
     local size = L.controlGlyph * L.scale(ctx) * 1.2
     local rune = size * 0.85
     local stack = { w = size, h = size,
-        ui.path{ w = rune, h = rune, viewBox = { 0, 0, 24, 24 }, d = BT_RUNE,
+        ui.path{ w = rune, h = rune, viewBox = { 0, 0, 24, 24 }, d = glass.BT_RUNE,
             border = if state.power then IDLE_SYMBOL else IDLE_HINT, borderWidth = 1.7 } }
     if state.power and state.connected > 0 then
         stack[#stack + 1] = ui.box{ align = "bottomTrailing", w = size / 4, h = size / 4, radius = size / 8,

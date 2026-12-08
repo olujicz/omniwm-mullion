@@ -127,8 +127,7 @@ local hooks = {
         props.open = props.open or PANEL_OPEN
         props.close = props.close or PANEL_CLOSE
         props.enter = props.enter or glass.panelEnter(ctx)
-        local style = ctx.data.bar and ctx.data.bar.style
-        separateIn(props, glass.hairline(style), 3)
+        separateIn(props, glass.hairlineFor(ctx), 3)
         return ui.column(props)
     end,
     -- A control module card inside a glass popover, matching macOS 27 Golden
@@ -187,7 +186,8 @@ local hooks = {
                 L.text{ text = m.condition, size = 13, weight = "medium", maxWidth = rightW } } }
         local reading = m.reading
         local hiLo = if reading and type(reading.high) == "number" and type(reading.low) == "number"
-            then string.format("H:%d° L:%d°", math.round(reading.high), math.round(reading.low))
+            then omniwm.l10n("H:%@ L:%@", string.format("%d°", math.round(reading.high)),
+                string.format("%d°", math.round(reading.low)))
             elseif m.high and m.low then (m.high .. " " .. m.low)
             else nil
         if hiLo then
@@ -266,7 +266,7 @@ local hooks = {
     -- Native macOS 27 Golden Gate Now Playing, Bluetooth, and Wi-Fi popovers
     -- (media-panel.luau, network-panels.luau).
     mediaPanel = function(ctx, m)
-        return nowPlaying(L, ctx, m, PANEL_WIDTH)
+        return nowPlaying.panel(L, ctx, m, PANEL_WIDTH)
     end,
     bluetoothPanel = function(ctx, m)
         return networkPanels.bluetoothPanel(L, ctx, m, PANEL_WIDTH)
@@ -286,7 +286,7 @@ local hooks = {
     hiddenMenuPanel = function(ctx, rows)
         rows.radius = 20 -- row radius 12 + pad 8
         rows.gap = 1
-        local hairline = glass.hairline(ctx.data.bar and ctx.data.bar.style)
+        local hairline = glass.hairlineFor(ctx)
         for _, child in ipairs(rows) do
             if type(child) == "table" and child.h == 9 and type(child[1]) == "table" then
                 child[1].h = hairline
@@ -343,8 +343,14 @@ local hooks = {
     hairline = glass.hairline,
     -- A section divider in a panel: look.divider(ctx, width); look.separator
     -- is its colour, for hairlines of other shapes.
+    hairlineFor = glass.hairlineFor,
     divider = glass.divider,
     separator = SEPARATOR,
+    -- A panel row's icon on a round badge, accent when on (glass.badge).
+    badge = function(symbol: string, on: boolean)
+        return glass.badge(on, L.glyph{ name = symbol, size = 13, w = 15, h = 15,
+            color = if on then "accentForeground" else "secondaryForeground" })
+    end,
     -- A speaker button that mutes and unmutes, red while muted. symbol
     -- replaces the unmuted speaker, as the app mixer's rows show a level.
     muteButton = function(muted: boolean, command: string, props, symbol: string?)

@@ -29,7 +29,7 @@ function CONTROLS.slider(ctx, opts)
     local dragging = opts.dragging == true
     local muted = opts.muted == true
     local light = ctx and ctx.data.appearance == "light"
-    local hairline = glass.hairline(ctx and ctx.data.bar and ctx.data.bar.style)
+    local hairline = glass.hairlineFor(ctx)
     local activeW = if dragging then thumbW + 6 else thumbW
     local activeH = if dragging then thumbH + 5 else thumbH
     local travel = math.max(0, width - thumbW)
@@ -74,7 +74,7 @@ function CONTROLS.toggle(ctx, on: boolean, opts)
     local pad: number = 2
     local dx = if on then (w - thumbW - pad) else pad
     local light = ctx and ctx.data.appearance == "light"
-    local hairline = glass.hairline(ctx and ctx.data.bar and ctx.data.bar.style)
+    local hairline = glass.hairlineFor(ctx)
     local trackColor = if on then ((opts and opts.color) or "accent") else "foreground/0.16"
     return ui.stack{ w = w, h = h, radius = h / 2, fill = trackColor, animate = glass.GENTLE,
         ui.box{ align = "leading", dx = dx, w = thumbW, h = thumbH, radius = thumbH / 2,
@@ -94,7 +94,7 @@ function CONTROLS.scrubBar(ctx, opts)
     local level = math.clamp(opts.value or 0, 0, 1)
     local dragging = opts.dragging == true
     local light = ctx and ctx.data.appearance == "light"
-    local hairline = glass.hairline(ctx and ctx.data.bar and ctx.data.bar.style)
+    local hairline = glass.hairlineFor(ctx)
     local barH = if dragging then trackH + 1.5 else trackH
     local fillW = math.max(barH, math.round(width * level))
     local animate = if dragging then nil else SLIDER_MOTION

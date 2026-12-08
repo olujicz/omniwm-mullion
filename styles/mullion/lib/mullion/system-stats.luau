@@ -85,7 +85,7 @@ local function network(look, ctx, m, width: number)
     local graph = { w = width, h = GRAPH }
     if m.network.graph then
         local down, up = m.network.graph(width, GRAPH)
-        local hairline = look.hairline(ctx.data.bar and ctx.data.bar.style)
+        local hairline = look.hairlineFor(ctx)
         graph[#graph + 1] = ui.box{ align = "bottom", w = width, h = hairline, fill = "foreground/0.10" }
         if down then
             graph[#graph + 1] = ui.path{ d = down .. string.format(" L%.2f %.2f L0 %.2f Z", width, GRAPH, GRAPH),

@@ -6,25 +6,6 @@
 local glass = require("./glass")
 
 local panels = {}
-local WIFI_SPREAD = math.rad(45)
-local WIFI_BANDS = { { 0, 2.8 }, { 5.2, 7.8 }, { 10, 12.6 }, { 14.8, 17.4 } }
-
-local function wifiSector(inner: number, outer: number): string
-    local x, y = math.sin(WIFI_SPREAD), math.cos(WIFI_SPREAD)
-    return string.format("M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f Z",
-        12 - outer * x, 20.5 - outer * y, outer, outer, 12 + outer * x, 20.5 - outer * y,
-        12 + inner * x, 20.5 - inner * y, inner, inner, 12 - inner * x, 20.5 - inner * y)
-end
-
-local function wifiFan(level: number, size: number, color: string, dim: string)
-    local stack = { w = size, h = size }
-    for index, band in WIFI_BANDS do
-        stack[#stack + 1] = ui.path{ w = size, h = size, viewBox = { 0, 0, 24, 24 },
-            d = wifiSector(band[1], band[2]), fill = if index - 1 <= level then color else dim }
-    end
-    return ui.stack(stack)
-end
-
 local function batteryPill(level: number, low: boolean)
     local fillW = math.max(2, math.round(20 * math.clamp(level, 0, 100) / 100))
     return ui.row{ gap = 1.5,
@@ -68,10 +49,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
         local list = { w = width, gap = 2, center = false }
         for _, entry in m.devices do
             local row = { w = width, gap = 10, pad = 3, radius = 10,
-                ui.stack{ w = 26, h = 26, radius = 13,
-                    fill = if entry.connected then "accent" else "foreground/0.12",
-                    L.glyph{ name = entry.symbol, size = 13, w = 15, h = 15,
-                        color = if entry.connected then "accentForeground" else "secondaryForeground" } },
+                L.badge(entry.symbol, entry.connected),
                 L.text{ text = entry.name, size = 13, grow = 1,
                     weight = if entry.connected then "medium" else "regular",
                     color = "foreground",
@@ -112,8 +90,7 @@ function panels.wifiPanel(L, ctx, m, width: number)
     local rows = { w = width + 28, gap = 8 }
     if m.wired then
         rows[#rows + 1] = ui.row{ w = width, gap = 10, pad = 3,
-            ui.stack{ w = 26, h = 26, radius = 13, fill = "accent",
-                L.glyph{ name = "network", size = 13, w = 15, h = 15, color = "accentForeground" } },
+            L.badge("network", true),
             ui.column{ gap = 1, grow = 1, center = false,
                 L.text{ text = omniwm.l10n("Ethernet"), size = 13, weight = "medium", maxWidth = width - 42 },
                 L.text{ text = omniwm.l10n("Connected"), size = 11, color = "secondaryForeground" } } }
@@ -139,8 +116,7 @@ function panels.wifiPanel(L, ctx, m, width: number)
                         size = 11, color = "secondaryForeground", maxWidth = width - 42, lines = 2 }
                 end
                 rows[#rows + 1] = ui.row{ w = width, gap = 10, pad = 3,
-                    ui.stack{ w = 26, h = 26, radius = 13, fill = "accent",
-                        wifiFan(m.level, 15, "accentForeground", "accentForeground/0.32") },
+                    glass.badge(true, glass.wifiFan(m.level, 15, "accentForeground", "accentForeground/0.32")),
                     ui.column(textCol) }
             else
                 rows[#rows + 1] = L.text{ text = omniwm.l10n("Not Connected"), size = 13, color = "secondaryForeground" }

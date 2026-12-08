@@ -7,8 +7,7 @@
 local glass = require("./glass")
 local controls = require("./controls-ui")
 local drag = require("./slider-drag")
-
-local BT_RUNE = "M7 7.5 L17 16.5 L12 21 L12 3 L17 7.5 L7 16.5"
+local media = require("./media-panel")
 
 -- Upgrades Control Center's sub-tab content tree in place with macOS 27 Golden
 -- Gate interactive toggle switches (Night Shift) and brightness sliders.
@@ -33,8 +32,7 @@ local function upgradeControlCenterNode(ctx, node, depth: number)
                 local badgeColor = if label == nightLabel then "warning" else "accent"
                 glyph.w, glyph.h = 14, 14
                 glyph.color = if isOn then "accentForeground" else "secondaryForeground"
-                row[1] = ui.stack{ w = 26, h = 26, radius = 13,
-                    fill = if isOn then badgeColor else "foreground/0.12", glyph }
+                row[1] = glass.badge(isOn, glyph, badgeColor)
                 row[3] = controls.toggle(ctx, isOn, { color = badgeColor })
                 return
             end
@@ -86,7 +84,7 @@ local function capsuleTile(L, ctx, opts)
     local textW = math.max(40, w - 66)
     local badgeFill, iconColor = activeBadgeColors(ctx, opts.active, opts.tint)
     local icon = if opts.rune
-        then ui.path{ w = 18, h = 18, viewBox = { 0, 0, 24, 24 }, d = BT_RUNE,
+        then ui.path{ w = 18, h = 18, viewBox = { 0, 0, 24, 24 }, d = glass.BT_RUNE,
             border = iconColor, borderWidth = 1.8 }
         else L.glyph{ name = opts.symbol, w = 17, h = 17, color = iconColor }
     return ui.row(floatingModule(ctx, {
@@ -157,10 +155,7 @@ local function mediaSquircle(L, ctx, w: number, h: number)
         else ui.row{ w = inner, cover, ui.box{ grow = 1 } }
 
     local title = if hasMedia then m.title else omniwm.l10n("Media")
-    local subtitle = if not hasMedia then omniwm.l10n("Nothing is playing")
-        elseif m.artist and m.artist ~= "" and m.album and m.album ~= "" then (m.artist .. " — " .. m.album)
-        elseif m.artist and m.artist ~= "" then m.artist
-        else (m.album or "")
+    local subtitle = if hasMedia then media.subtitle(m) else omniwm.l10n("Nothing is playing")
 
     local playSymbol = if hasMedia and m.playing then "pause.fill" else "play.fill"
     local transportColor = if hasMedia then "foreground" else "secondaryForeground/0.55"
@@ -217,11 +212,11 @@ local function primaryDisplay(ctx)
     return nil
 end
 
-local function overviewModules(L, ctx, outerW: number)
-    local gap = 10
-    local halfW = (outerW - gap) / 2
-    local pillH = 56
-    local leftH = pillH * 2 + gap
+local GAP, PILL_H = 10, 56
+
+-- Wi-Fi and Bluetooth capsules stacked beside the Now Playing squircle.
+local function heroRow(L, ctx, outerW: number)
+    local halfW = (outerW - GAP) / 2
 
     -- Wi-Fi / Ethernet state
     local wifiData = ctx.data.wifi
@@ -257,107 +252,122 @@ local function overviewModules(L, ctx, outerW: number)
         elseif btConnected > 0 then (tostring(btConnected) .. " · " .. omniwm.l10n("Connected"))
         else omniwm.l10n("On")
 
-    local heroRow = ui.row{ w = outerW, gap = gap,
-        ui.column{ w = halfW, gap = gap, center = false,
+    return ui.row{ w = outerW, gap = GAP,
+        ui.column{ w = halfW, gap = GAP, center = false,
             capsuleTile(L, ctx, {
-                w = halfW, h = pillH, active = wifiActive, symbol = wifiSymbol,
+                w = halfW, h = PILL_H, active = wifiActive, symbol = wifiSymbol,
                 title = wifiTitle, subtitle = wifiSub, onClick = "wifi settings",
             }),
             capsuleTile(L, ctx, {
-                w = halfW, h = pillH, active = btActive, rune = true,
+                w = halfW, h = PILL_H, active = btActive, rune = true,
                 title = omniwm.l10n("Bluetooth"), subtitle = btSub,
                 onClick = if bt and not btGranted then "bluetooth authorize" else "bluetooth settings",
             }) },
-        mediaSquircle(L, ctx, halfW, leftH) }
+        mediaSquircle(L, ctx, halfW, PILL_H * 2 + GAP) }
+end
 
-    -- Quick toggles row: Dark Mode circle + Night Shift circle + Battery/Appearance pill
+-- The battery, or the appearance when the Mac has no battery.
+local function trailingPill(L, ctx, w: number)
+    if ctx.data.battery ~= nil then
+        local level = ctx.data.battery
+        local charging = ctx.data.charging == true
+        return capsuleTile(L, ctx, {
+            w = w, h = PILL_H, active = true,
+            tint = if level <= 20 and not charging then "warning" else "success",
+            symbol = L.batterySymbol(level, charging), title = omniwm.l10n("Battery"),
+            subtitle = ctx.format.percent(level / 100), onClick = "battery settings",
+        })
+    end
+    local isDark = ctx.data.appearance == "dark"
+    return capsuleTile(L, ctx, {
+        w = w, h = PILL_H, active = isDark, symbol = "paintpalette.fill",
+        title = omniwm.l10n("Appearance"),
+        subtitle = if isDark then omniwm.l10n("Dark") else omniwm.l10n("Light"),
+        onClick = "appearance settings",
+    })
+end
+
+-- Quick toggles: Dark Mode and Night Shift circles, then the trailing pill.
+local function togglesRow(L, ctx, outerW: number)
     local isDark = ctx.data.appearance == "dark"
     local night = ctx.data.nightShift
     local nightAvail = night ~= nil and night.available
     local nightOn = nightAvail and night.enabled
-    local trailingW = outerW - pillH * 2 - gap * 2
-    local trailingPill
-    if ctx.data.battery ~= nil then
-        local level = ctx.data.battery
-        local charging = ctx.data.charging == true
-        local sym = if charging then "battery.100percent.bolt"
-            elseif level > 75 then "battery.100percent"
-            elseif level > 50 then "battery.75percent"
-            elseif level > 25 then "battery.50percent"
-            else "battery.25percent"
-        trailingPill = capsuleTile(L, ctx, {
-            w = trailingW, h = pillH, active = true,
-            tint = if level <= 20 and not charging then "warning" else "success",
-            symbol = sym, title = omniwm.l10n("Battery"),
-            subtitle = ctx.format.percent(level / 100), onClick = "battery settings",
-        })
-    else
-        trailingPill = capsuleTile(L, ctx, {
-            w = trailingW, h = pillH, active = isDark, symbol = "paintpalette.fill",
-            title = omniwm.l10n("Appearance"),
-            subtitle = if isDark then omniwm.l10n("Dark") else omniwm.l10n("Light"),
-            onClick = "appearance settings",
-        })
-    end
-
-    local togglesRow = ui.row{ w = outerW, gap = gap,
+    return ui.row{ w = outerW, gap = GAP,
         circleToggle(L, ctx, {
-            size = pillH, active = isDark, symbol = "circle.lefthalf.filled",
+            size = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
             onIconColor = "#000000E6", onClick = "appearance toggle", help = omniwm.l10n("Dark Mode"),
             pulse = glass.bounce(if isDark then "cc-dark" else "cc-light"),
         }),
         circleToggle(L, ctx, {
-            size = pillH, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
+            size = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
             onIconColor = "warning", lightFill = "warning",
             onClick = if not nightAvail then nil elseif nightOn then "night-shift off" else "night-shift on",
             help = omniwm.l10n("Night Shift"),
             pulse = if nightAvail then glass.bounce(if nightOn then "cc-night-on" else "cc-night-off") else nil,
         }),
-        trailingPill }
+        trailingPill(L, ctx, outerW - PILL_H * 2 - GAP * 2) }
+end
 
-    local items = { heroRow, togglesRow }
+-- A floating pill with a title over a slider row.
+local function sliderPill(L, ctx, outerW: number, title: string, row)
+    return ui.column(floatingModule(ctx, {
+        w = outerW, radius = 24, pad = 12, gap = 4, center = false,
+        L.text{ text = title, size = 13, weight = "semibold", maxWidth = outerW - 24 },
+        row,
+    }))
+end
 
-    -- Display brightness floating slider pill (when display brightness is controllable)
+-- The main display's brightness, when it can be set.
+local function displayPill(L, ctx, outerW: number)
     local disp = primaryDisplay(ctx)
-    if disp then
-        local level = drag.level(ctx.state, "ccBrightnessDrag", math.clamp(disp.value / 100, 0, 1))
-        local inner = outerW - 24
-        items[#items + 1] = ui.column(floatingModule(ctx, {
-            w = outerW, radius = 24, pad = 12, gap = 4, center = false,
-            L.text{ text = omniwm.l10n("Display"), size = 13, weight = "semibold", maxWidth = inner },
-            ui.row{ w = inner, gap = 8,
-                L.glyph{ name = "sun.min", w = 15, h = 15, color = "secondaryForeground" },
-                controls.slider(ctx, {
-                    key = "cc-display-brightness-" .. disp.id, w = inner - 48, h = 24,
-                    trackH = 4.5, thumbW = 22, thumbH = 15, value = level,
-                    color = "accent", dragging = drag.active(ctx.state, "ccBrightnessDrag"),
-                    onChange = drag.handler("ccBrightnessDrag", drag.setPercent(disp.command)),
-                }),
-                L.glyph{ name = "sun.max", w = 17, h = 17, color = "secondaryForeground" } },
-        }))
+    if not disp then
+        return nil
     end
+    local inner = outerW - 24
+    return sliderPill(L, ctx, outerW, omniwm.l10n("Display"), ui.row{ w = inner, gap = 8,
+        L.glyph{ name = "sun.min", w = 15, h = 15, color = "secondaryForeground" },
+        controls.slider(ctx, {
+            key = "cc-display-brightness-" .. disp.id, w = inner - 48, h = 24,
+            trackH = 4.5, thumbW = 22, thumbH = 15, color = "accent",
+            value = drag.level(ctx.state, "ccBrightnessDrag", math.clamp(disp.value / 100, 0, 1)),
+            dragging = drag.active(ctx.state, "ccBrightnessDrag"),
+            onChange = drag.handler("ccBrightnessDrag", drag.setPercent(disp.command)),
+        }),
+        L.glyph{ name = "sun.max", w = 17, h = 17, color = "secondaryForeground" } })
+end
 
-    -- Sound floating slider pill
+-- The output volume, with a mute button.
+local function soundPill(L, ctx, outerW: number)
     local vol = ctx.data.volume
-    if vol ~= nil then
-        local muted = ctx.data.muted == true
-        local level = drag.level(ctx.state, "volumeDrag", math.clamp(vol / 100, 0, 1))
-        local inner = outerW - 24
-        items[#items + 1] = ui.column(floatingModule(ctx, {
-            w = outerW, radius = 24, pad = 12, gap = 4, center = false,
-            L.text{ text = omniwm.l10n("Sound"), size = 13, weight = "semibold", maxWidth = inner },
-            ui.row{ w = inner, gap = 8,
-                L.muteButton(muted, "volume mute", { w = 18, h = 20, radius = 9 }),
-                controls.slider(ctx, {
-                    key = "cc-sound-volume", w = inner - 54, h = 24,
-                    trackH = 4.5, thumbW = 22, thumbH = 15, value = level,
-                    muted = muted, dragging = drag.active(ctx.state, "volumeDrag"),
-                    onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true),
-                }),
-                L.glyph{ name = "speaker.wave.3.fill", size = 14, w = 20, h = 18, color = "secondaryForeground" } },
-        }))
+    if vol == nil then
+        return nil
     end
+    local muted = ctx.data.muted == true
+    local inner = outerW - 24
+    return sliderPill(L, ctx, outerW, omniwm.l10n("Sound"), ui.row{ w = inner, gap = 8,
+        L.muteButton(muted, "volume mute", { w = 18, h = 20, radius = 9 }),
+        controls.slider(ctx, {
+            key = "cc-sound-volume", w = inner - 54, h = 24,
+            trackH = 4.5, thumbW = 22, thumbH = 15, muted = muted,
+            value = drag.level(ctx.state, "volumeDrag", math.clamp(vol / 100, 0, 1)),
+            dragging = drag.active(ctx.state, "volumeDrag"),
+            onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true),
+        }),
+        L.glyph{ name = "speaker.wave.3.fill", size = 14, w = 20, h = 18, color = "secondaryForeground" } })
+end
 
+-- The Overview tab's floating modules, top to bottom.
+local function overviewModules(L, ctx, outerW: number)
+    local items = { heroRow(L, ctx, outerW), togglesRow(L, ctx, outerW) }
+    local display = displayPill(L, ctx, outerW)
+    if display then
+        items[#items + 1] = display
+    end
+    local sound = soundPill(L, ctx, outerW)
+    if sound then
+        items[#items + 1] = sound
+    end
     return items
 end
 

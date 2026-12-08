@@ -46,12 +46,47 @@ function glass.hairline(style): number
     return if style and (style.height or 44) >= 48 then 1 else 0.5
 end
 
+-- glass.hairline for the bar a widget is drawn on; without a context, Retina.
+function glass.hairlineFor(ctx): number
+    return glass.hairline(ctx and ctx.data.bar and ctx.data.bar.style)
+end
+
 -- Hairline dividers between sections of a panel, and in the bottom pills.
 glass.SEPARATOR = "foreground/0.12"
 
 -- A divider across a panel section: one hairline, as wide as the bar allows.
 function glass.divider(ctx, width: number)
-    return ui.box{ w = width, h = glass.hairline(ctx and ctx.data.bar and ctx.data.bar.style), fill = glass.SEPARATOR }
+    return ui.box{ w = width, h = glass.hairlineFor(ctx), fill = glass.SEPARATOR }
+end
+
+-- The 26 pt round badge behind a panel row's icon: filled when on (accent,
+-- or onFill), grey when off.
+function glass.badge(on: boolean, child, onFill: string?)
+    return ui.stack{ w = 26, h = 26, radius = 13, fill = if on then (onFill or "accent") else "foreground/0.12", child }
+end
+
+-- The Bluetooth rune, a stroked path in a 24 x 24 view box.
+glass.BT_RUNE = "M7 7.5 L17 16.5 L12 21 L12 3 L17 7.5 L7 16.5"
+
+-- Wi-Fi signal as four fan-shaped bands, lit up to level (0 to 3); dim
+-- colours the unlit bands.
+local WIFI_SPREAD = math.rad(45)
+local WIFI_BANDS = { { 0, 2.8 }, { 5.2, 7.8 }, { 10, 12.6 }, { 14.8, 17.4 } }
+
+local function wifiSector(inner: number, outer: number): string
+    local x, y = math.sin(WIFI_SPREAD), math.cos(WIFI_SPREAD)
+    return string.format("M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f Z",
+        12 - outer * x, 20.5 - outer * y, outer, outer, 12 + outer * x, 20.5 - outer * y,
+        12 + inner * x, 20.5 - inner * y, inner, inner, 12 - inner * x, 20.5 - inner * y)
+end
+
+function glass.wifiFan(level: number, size: number, color: string, dim: string?)
+    local stack = { w = size, h = size }
+    for index, band in WIFI_BANDS do
+        stack[#stack + 1] = ui.path{ w = size, h = size, viewBox = { 0, 0, 24, 24 },
+            d = wifiSector(band[1], band[2]), fill = if index - 1 <= level then color else (dim or "foreground/0.2") }
+    end
+    return ui.stack(stack)
 end
 
 -- ctx: the widget's context, for the appearance; without one the glass

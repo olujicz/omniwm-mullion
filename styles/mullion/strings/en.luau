@@ -39,6 +39,7 @@ return {
     ["Display"] = "Display",
     ["Down"] = "Down",
     ["Floating windows"] = "Floating windows",
+    ["H:%@ L:%@"] = "H:%@ L:%@",
     ["Keep Awake is on"] = "Keep Awake is on",
     ["Key mode: its keys run their commands until you press Escape."] = "Key mode: its keys run their commands until you press Escape.",
     ["L %@"] = "L %@",

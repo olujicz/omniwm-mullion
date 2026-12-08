@@ -1,0 +1,109 @@
+-- Tests for styles/mullion/lib/mullion/slider-drag.luau.
+-- Run: luau tests/slider-drag.test.luau
+--
+-- OmniShell's omniwm global is stood in for: omniwm.run records each command
+-- (the CLI's globals are read-only, so setPercent gets it as its environment).
+
+local drag = require("../styles/mullion/lib/mullion/slider-drag")
+
+local ran = {}
+setfenv(drag.setPercent, setmetatable({
+    omniwm = {
+        run = function(command: string)
+            ran[#ran + 1] = command
+        end,
+    },
+}, { __index = getfenv(1) }))
+
+local failures = 0
+local function check(name: string, got, want)
+    if got ~= want then
+        failures += 1
+        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
+    end
+end
+
+-- A widget as the handler sees it: its state, and what it applied.
+local function slider(live: boolean?)
+    local owner = { state = {} }
+    local applied = {}
+    local onChange = drag.handler("level", function(level: number)
+        applied[#applied + 1] = level
+    end, live)
+    return owner, applied, function(phase: string?, value: number?)
+        onChange(owner, { phase = phase, value = value })
+    end
+end
+
+-- Reading the state.
+do
+    check("level: reported at rest", drag.level({}, "level", 0.4), 0.4)
+    check("level: dragged wins", drag.level({ level = 0.7 }, "level", 0.4), 0.7)
+    check("active: at rest", drag.active({}, "level"), false)
+    check("active: dragging", drag.active({ level = 0.7 }, "level"), true)
+    check("active: other state", drag.active({ level = { id = 1 } }, "level"), false)
+end
+
+-- A live slider applies every step, and not the same level again on release.
+do
+    local owner, applied, send = slider(true)
+    send("began", 0.2)
+    send("changed", 0.5)
+    check("live: follows the drag", owner.state.level, 0.5)
+    send("ended", 0.5)
+    check("live: applied each step", #applied, 2)
+    check("live: last level", applied[2], 0.5)
+    check("live: released", owner.state.level, nil)
+end
+
+-- A live slider released elsewhere than its last step applies the release.
+do
+    local _, applied, send = slider(true)
+    send("changed", 0.5)
+    send("ended", 0.6)
+    check("live: release applied", applied[#applied], 0.6)
+    check("live: release counted once", #applied, 2)
+end
+
+-- A slider that is not live applies only on release.
+do
+    local owner, applied, send = slider()
+    send("began", 0.2)
+    send("changed", 0.5)
+    check("release only: nothing while dragging", #applied, 0)
+    check("release only: thumb follows", owner.state.level, 0.5)
+    send("ended", 0.5)
+    check("release only: applied once", #applied, 1)
+    check("release only: level", applied[1], 0.5)
+end
+
+-- A cancelled drag applies nothing and lets go.
+do
+    local owner, applied, send = slider()
+    send("changed", 0.5)
+    send("cancelled", 0.5)
+    check("cancelled: nothing applied", #applied, 0)
+    check("cancelled: released", owner.state.level, nil)
+end
+
+-- Levels outside 0 to 1 are clamped.
+do
+    local owner, _, send = slider()
+    send("changed", 1.4)
+    check("clamped high", owner.state.level, 1)
+    send("changed", -0.2)
+    check("clamped low", owner.state.level, 0)
+end
+
+-- setPercent runs the command with a whole percentage.
+do
+    drag.setPercent("volume")(0.456)
+    drag.setPercent("brightness display 2")(1)
+    check("setPercent: volume", ran[1], "volume set 46")
+    check("setPercent: brightness", ran[2], "brightness display 2 set 100")
+end
+
+if failures > 0 then
+    error(string.format("%d slider-drag test(s) failed", failures))
+end
+print("slider-drag: ok")

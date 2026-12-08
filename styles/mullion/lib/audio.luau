@@ -150,10 +150,7 @@ function audio.content(ctx, requested: number?, m)
         for _, output in m.outputs do
             outputs[#outputs + 1] = ui.row(look.pressable({ w = width, gap = 10, pad = 3, radius = look.radius(10),
                 hover = look.hover, onClick = output.select,
-                ui.stack{ w = 26, h = 26, radius = 13,
-                    fill = if output.default then "accent" else "foreground/0.12",
-                    look.glyph{ name = output.symbol, size = 13, w = 15, h = 15,
-                        color = if output.default then "accentForeground" else "secondaryForeground" } },
+                look.badge(output.symbol, output.default),
                 look.text{ text = output.name, size = 13, grow = 1, maxWidth = width - 44,
                     weight = if output.default then "medium" else "regular" } }, 0.98))
         end
