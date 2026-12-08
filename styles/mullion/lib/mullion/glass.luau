@@ -40,7 +40,9 @@ function glass.popoverTint(ctx): string
 end
 -- Primary bar symbols in monochrome foreground vibrancy; captions and hints
 -- step down to secondaryForeground for clear two-level hierarchy.
-glass.IDLE_SYMBOL, glass.IDLE_HINT = "foreground/0.82", "secondaryForeground"
+-- The macOS 27 UI Kit's toolbar symbols on glass are white 96% in Dark Mode
+-- and #363636 (black about 79%) in Light; 90% sits between the two.
+glass.IDLE_SYMBOL, glass.IDLE_HINT = "foreground/0.9", "secondaryForeground"
 
 -- Hairline width for a bar this wide. 0.5 pt is one pixel on Retina, but half
 -- a pixel on a 1x display such as a 1080p monitor, where it blurs into a faint,
@@ -124,8 +126,13 @@ glass.RADIUS = 13
 -- Selection on the glass: the active workspace is an accent-tinted lens with
 -- a white symbol and number (no nested glass-on-glass); on a display without
 -- keyboard focus it takes a quiet grey fill. Other groups stay bare until hovered.
-glass.HOVER, glass.SELECTED, glass.AWAY = "foreground/0.12", "accent/0.65", "foreground/0.14"
-glass.PRESS_FILL = "foreground/0.18"
+-- Hover and press, from the macOS 27 UI Kit, which gives glass toolbar
+-- buttons no hover state at all: the hover is the kit's selected toolbar
+-- button (white 8% plus-lighter in Dark Mode, black 7% in Light), and the
+-- press sits between that and the menu bar's pressed item (white 20%,
+-- black 8%).
+glass.HOVER, glass.SELECTED, glass.AWAY = "foreground/0.08", "accent/0.65", "foreground/0.14"
+glass.PRESS_FILL = "foreground/0.15"
 glass.SEL_SYMBOL, glass.SEL_HINT = "accentForeground", "accentForeground"
 
 -- The vertical bar's selection lens and its symbol, focus pill and counts.

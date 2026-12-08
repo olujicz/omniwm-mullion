@@ -305,7 +305,7 @@ local function addMedia(ctx, items, size: number)
             opacity = opacity, animate = 0.2,
             ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
-        radius = look.tileRadius, hover = look.controlHover, hoverScale = 1.04, hoverAnimate = "spring",
+        radius = look.tileRadius, hover = look.controlHover,
         onClick = "shell toggle media", onRightClick = playing.toggle, help = playing.help,
         -- Play state as a small translucent disc lifted by a soft shadow so
         -- it reads over both light and dark album art.

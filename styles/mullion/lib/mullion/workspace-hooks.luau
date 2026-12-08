@@ -291,9 +291,9 @@ function hooks.scratchpadPill(node, scratchpad, style, m)
     paintGroup(node, scratchpad.revealed or scratchpad.focused, false, currentCtx, true)
 end
 
+-- App icons keep still under the pointer, like the Dock without
+-- magnification (the macOS 27 UI Kit's Dock and toolbars have no hover state).
 function hooks.scratchpadIcon(slot, _glyph, _member, _scratchpad, _style, _m)
-    slot.hoverScale = 1.09
-    slot.hoverAnimate = "spring"
     slot.radius = 7
 end
 
@@ -394,12 +394,11 @@ function hooks.floatingGroup(icons, style, m)
     return ui.column(group), 4 + symbol + #icons * m.slot + (#icons + 2) * 3
 end
 
--- Dock-like hover growth; the focused app gets a Dock-style dot on the outer
--- side of the icon (like the vertical macOS Dock indicator) instead of a box
--- colliding with the workspace pill and column group outline.
+-- The focused app gets a Dock-style dot on the outer side of the icon (like
+-- the vertical macOS Dock indicator) instead of a box colliding with the
+-- workspace pill and column group outline. Icons don't grow on hover, as in
+-- the Dock without magnification.
 function hooks.windowIcon(icon, _glyph, item, style, _m)
-    icon.hoverScale = 1.09
-    icon.hoverAnimate = "spring"
     -- No pressScale here: on this inner node it takes the click, so the
     -- slot's "window focus" never ran. OmniWM's slot has no press motion.
     icon.radius = 7
