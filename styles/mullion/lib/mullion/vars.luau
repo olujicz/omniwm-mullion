@@ -6,20 +6,36 @@
 
 local vars = {}
 
+-- The last text decoded per key, and what it decoded to. Every menu bar tile
+-- reads mullion.menubar on each render; the text only changes when the
+-- helper publishes, so it is decoded once per change instead. Callers must
+-- not change the tables they get.
+local cache: { [string]: { text: string, value: any } } = {}
+
 -- The value `key` decoded, or nil when it is unset or not a JSON object.
 -- With `stale` given, a value whose `at` (Unix seconds) is more than
 -- `stale` seconds old is nil too, and the second result is true: the
--- provider stopped or died without saying so.
+-- provider stopped or died without saying so. The age is measured with
+-- os.time(), not ctx.data.seconds: reading that feed would redraw every
+-- widget that calls this on each timed update just to check the age.
 function vars.read(ctx, key: string, stale: number?): (any, boolean)
     local text = (ctx.data.vars or {})[key]
     if type(text) ~= "string" then
         return nil, false
     end
-    local ok, value = pcall(json.decode, text)
-    if not ok or type(value) ~= "table" then
+    local entry = cache[key]
+    local value
+    if entry and entry.text == text then
+        value = entry.value
+    else
+        local ok, decoded = pcall(json.decode, text)
+        value = if ok and type(decoded) == "table" then decoded else nil
+        cache[key] = { text = text, value = value }
+    end
+    if value == nil then
         return nil, false
     end
-    if stale and type(value.at) == "number" and ctx.data.seconds - value.at > stale then
+    if stale and type(value.at) == "number" and os.time() - value.at > stale then
         return nil, true
     end
     return value, false

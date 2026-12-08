@@ -44,7 +44,8 @@ local function check(name: string, got, want)
     end
 end
 
-local NOW = 1000000
+-- Readings are aged against the clock (os.time), so they are stamped from it.
+local NOW = os.time()
 
 local function context(values, bluetooth)
     return { data = { vars = values, seconds = NOW, bluetooth = bluetooth } }
@@ -135,8 +136,8 @@ local modes = value("modes", { at = NOW, items = { wifi = true }, modes = { wifi
 local off = value("off", { off = true, modes = { clock = "never" } })
 local stale = value("stale menubar", { at = NOW - 1000, items = { wifi = true }, modes = { clock = "never" } })
 
-check("no reading: clock always", shows(nil, "clock"), true)
-check("no reading: auto hides", shows(nil, "wifi"), false)
+check("no reading: clock shows", shows(nil, "clock"), true)
+check("no reading: auto shows", shows(nil, "wifi"), true)
 check("auto, menu bar shows it", shows(wifiShown, "wifi"), false)
 check("auto, menu bar hides it", shows(wifiShown, "bluetooth"), true)
 check("auto, menu bar autohides", shows(autohide, "wifi"), true)
@@ -145,9 +146,33 @@ check("mode never", shows(modes, "clock"), false)
 check("unknown mode: default", shows(modes, "bluetooth"), false)
 check("helper off: all show", shows(off, "clock"), true)
 check("stale reading: all show", shows(stale, "clock"), true)
-check("malformed reading: defaults", shows("{oops", "clock"), true)
+check("malformed reading: shows", shows("{oops", "wifi"), true)
 check("concealed by Hidden Bar", shows(wifiShown, "wifi", { enabled = true, items = { { name = "Wi-Fi" } } }), true)
 check("Hidden Bar off", shows(wifiShown, "wifi", { enabled = false, items = { { name = "Wi-Fi" } } }), false)
+
+-- The defaults repeat the helper's options; they must not drift apart.
+do
+    local manifest = require("../styles/mullion/widgets/helper/component.manifest")
+    for key, default in menubar.DEFAULTS do
+        local option = manifest.options[key]
+        check("default for " .. key, option and option.default, default)
+    end
+    for key, option in manifest.options do
+        if option.type == "choice" and option.choices and table.find(option.choices, "auto") then
+            check("menubar knows " .. key, menubar.DEFAULTS[key], option.default)
+        end
+    end
+end
+
+-- A changed value is decoded again; the same text is not.
+do
+    local first = value("first", { at = NOW, n = 1 })
+    local second = value("second", { at = NOW, n = 2 })
+    check("decoded", (vars.read(context({ c = first }), "c")).n, 1)
+    check("decoded again on change", (vars.read(context({ c = second }), "c")).n, 2)
+    DECODED.second = nil -- a second decode would now throw and read nil
+    check("cached", (vars.read(context({ c = second }), "c")).n, 2)
+end
 
 if failures > 0 then
     error(string.format("%d power test(s) failed", failures))
