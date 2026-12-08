@@ -1,0 +1,203 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
+-- The bottom pills and tiles on the vertical bar: the shared capsule, its
+-- tiles (see widgets/controls), the mode chip, the glass tile that OmniWM's
+-- own bar widgets sit on, and the clock. Some need the finished skin's
+-- helpers (glyph, barGlyph, px), which lib/look.luau hands over with bind()
+-- once skin() has built them.
+
+local glass = require("./glass")
+local menubar = require("./menubar")
+
+local RADIUS, HOVER = glass.RADIUS, glass.HOVER
+local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
+local TEXT_SHADOW, TEXT_LIFT = glass.TEXT_SHADOW, glass.TEXT_LIFT
+local pressable, presence, tileHeight = glass.pressable, glass.presence, glass.tileHeight
+local pillWidth = glass.pillWidth
+
+-- The finished look (lib/look.luau), set by pills.bind.
+local L: any = nil
+
+local pills = {}
+
+function pills.bind(look)
+    L = look
+end
+
+-- Window mode / prefix / paused chip, shaped like a workspace tile: a faint
+-- green (amber when paused) tile with the symbol. Drawn by the controls pill.
+function pills.modeChip(style, w: number)
+    local mode = style.keyboardMode
+    if mode == nil or mode == "normal" then
+        return nil
+    end
+    local tint = if mode == "paused" then "warning" else "success"
+    local help = if mode == "paused" then omniwm.l10n("OmniWM shortcuts are paused.")
+        elseif mode == "prefix" then omniwm.l10n("Prefix: the next key runs an OmniWM command. Escape cancels.")
+        elseif mode == "named" then omniwm.l10n("Key mode: its keys run their commands until you press Escape.")
+        else omniwm.l10n("Window mode: keys run OmniWM commands until you press Escape.")
+    return ui.stack{ key = "mode", w = w, h = tileHeight(w), radius = RADIUS, fill = tint .. "/0.18",
+        help = help,
+        ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
+            weight = "semibold", color = tint } }
+end
+
+-- Content on its own glass capsule in the vertical bar, with `space` points
+-- above and below; it grows in and fades out as it comes and goes.
+local function capsule(column, space: number, style)
+    table.insert(column, 1, ui.box{ w = 1, h = space })
+    column[#column + 1] = ui.box{ w = 1, h = space }
+    return ui.column(presence(glass.props({ ui.column(column) }, style)))
+end
+
+-- Shared column for the bottom pills (controls, AirPods, mic): the same
+-- footprint as a workspace group, on its own glass capsule.
+function pills.pill(items, ctx)
+    items.w = pillWidth(ctx)
+    return capsule(items, 2, ctx.data.bar.style)
+end
+
+-- A tile in the bottom pills (see widgets/controls): `size` wide, one symbol
+-- tall, with the hover and press motion of a button when it is one.
+function pills.tile(size: number, child, props)
+    props = props or {}
+    props.w = size
+    props.h = props.h or tileHeight(size)
+    props.radius = RADIUS
+    if props.onClick or props.onRightClick or props.onScroll then
+        props.hover = props.hover or HOVER
+        pressable(props)
+    end
+    props[1] = child
+    return ui.stack(props)
+end
+
+-- Symbol over a small caption, as the alerts, batteries and headphones in
+-- the bottom pills show them. text nil: the symbol alone, larger, centred
+-- in a plain tile (the room the caption took goes to the symbol).
+local CAPTIONLESS = 1.3
+
+function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
+    if not text then
+        return pills.tile(size, L.barGlyph(ctx, { name = symbol, size = glyph * CAPTIONLESS,
+            color = color or IDLE_SYMBOL }), props)
+    end
+    props = props or {}
+    props.w = size
+    props.gap = 1
+    props.center = true
+    props.radius = RADIUS
+    if props.onClick or props.onRightClick or props.onScroll then
+        props.hover = props.hover or HOVER
+        pressable(props)
+    end
+    props[1] = ui.box{ w = 1, h = 2 }
+    props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
+    props[3] = ui.text{ text = text, size = 9, weight = "bold", color = color or "secondaryForeground" }
+    props[4] = ui.box{ w = 1, h = 2 }
+    return ui.column(props)
+end
+
+-- Hook for an OmniWM bar widget that repeats a menu bar item: on the
+-- vertical bar it draws nothing while the helper's option for `key` hides
+-- it (lib/mullion/menubar), otherwise OmniWM's own button.
+function pills.hiddenUnless(key: string)
+    return function(ctx, _state)
+        if ctx.data.bar.style.vertical and not menubar.shows(ctx, key) then
+            return ui.box{ w = 0, h = 0 }
+        end
+        return nil
+    end
+end
+
+-- Hook for a widget the controls pill draws on the vertical bar: an empty
+-- slot that only anchors the widget's own panel.
+function pills.anchor(ctx, _state)
+    if not ctx.data.bar.style.vertical then
+        return nil
+    end
+    return ui.box{ w = 1, h = 1 }
+end
+
+-- Bar button of any OmniWM widget (clock, Wi-Fi, Bluetooth, weather,
+-- notifications, Control Center…) on the vertical bar: one tile on its own
+-- glass capsule, the same footprint as the bottom pills, so a widget added
+-- in Settings > Styles & Widgets > Bar fits in. The widget sets its click
+-- and tooltip on the returned capsule.
+function pills.barButton(ctx, props)
+    local style = ctx.data.bar.style
+    if props.symbol then
+        table.insert(props, 1, L.glyph{ name = props.symbol, size = L.px(ctx, "symbol"), color = props.tint })
+    end
+    props.symbol, props.tint, props.hue, props.joined = nil, nil, nil, nil
+    if props.onClick or props.onRightClick then
+        props.hover = props.hover or HOVER
+    end
+    if not style.vertical then
+        -- Mullion is drawn for a side bar; on a top or bottom bar, a plain row.
+        props.gap = props.gap or 5
+        props.pad = props.pad or 4
+        props.radius = RADIUS
+        props.h = props.h or style.height - 4
+        return ui.row(props)
+    end
+    local w = pillWidth(ctx)
+    props.w = w
+    props.gap = props.gap or 1
+    props.pad = 0
+    props.center = true
+    props.radius = RADIUS
+    if props.onClick or props.onRightClick or props.onScroll then
+        pressable(props)
+    end
+    -- A lone symbol sits in a tile like the controls pill's; more than one
+    -- child (symbol and caption) stacks with a little room above and below.
+    if #props <= 1 then
+        props.h = props.h or tileHeight(w)
+        return ui.column(presence(glass.props({ ui.stack(props) }, style)))
+    end
+    return capsule({ ui.column(props) }, 3, style)
+end
+
+-- Clock on the vertical bar: hours over minutes, then the weekday and day
+-- when the clock's "Show date" option is on. Click opens the calendar
+-- (month, events and reminders).
+function pills.clockBar(ctx, m)
+    if not ctx.data.bar.style.vertical then
+        return nil
+    end
+    if not menubar.shows(ctx, "clock") then
+        return ui.box{ w = 0, h = 0 }
+    end
+    -- hover: the clock widget adds its click after this returns.
+    local props = { gap = 0, hover = HOVER }
+    if m.showIcon then
+        props[#props + 1] = L.glyph{ name = "calendar", size = 11, color = IDLE_SYMBOL }
+        props[#props + 1] = ui.box{ w = 1, h = 2 }
+    end
+    -- The hour leads, bold; the minutes sit lighter under it. A 1 pt
+    -- shadow keeps both crisp over bright wallpaper through the glass.
+    props[#props + 1] = ui.text{ text = m.hour, size = 16, weight = "bold", style = "rounded",
+        shadow = TEXT_SHADOW, shadowRadius = 2, shadowOffset = TEXT_LIFT }
+    props[#props + 1] = ui.text{ text = m.minute, size = 15, weight = "medium", style = "rounded",
+        color = "foreground/0.8", shadow = TEXT_SHADOW, shadowRadius = 2, shadowOffset = TEXT_LIFT }
+    if m.meridiem then
+        props[#props + 1] = ui.text{ text = m.meridiem, size = 9, weight = "semibold", color = IDLE_HINT }
+    end
+    if m.showDate then
+        -- os.time(), not ctx.data.seconds: reading that feed would redraw
+        -- the clock on every timed update, while the clock's own data
+        -- (ctx.data.clock) changes once a minute and brings the date along.
+        local now = os.time()
+        props[#props + 1] = ui.box{ w = 1, h = 3 }
+        props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = 9, weight = "semibold",
+            color = IDLE_HINT }
+        props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = 9, weight = "semibold",
+            color = IDLE_HINT }
+    end
+    props.help = m.date .. " " .. m.time
+    return pills.barButton(ctx, props)
+end
+
+return pills
