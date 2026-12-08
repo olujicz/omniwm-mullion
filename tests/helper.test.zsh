@@ -131,7 +131,7 @@ meetings_refresh >/dev/null
 NOTES=$WORK/notes
 meetings_notify() { print -r -- "notify $1" >>$NOTES }
 signpost_alerts() { return 0 }
-reset_alerts() { alerted=(); alerted_loaded=1; rm -f $ALERTED }
+reset_alerts() { alerted=(); alert_tries=(); alerted_loaded=1; rm -f $ALERTED }
 reset_alerts
 : >|$CALLS
 : >|$NOTES
@@ -168,6 +168,13 @@ reset_alerts
 meetings_alert
 check "signpost busy: no notification" "$(sort $NOTES | paste -sd, -)" "notify Standup,notify Standup"
 check "signpost busy: tried again" "${alerted[$(( soon + APPLE_EPOCH )) https://zoom.us/j/4]:-none}" "0"
+# After SIGNPOST_TRIES passes it stops trying and notifies once.
+meetings_alert
+meetings_alert
+meetings_alert
+check "signpost busy: tries capped" "${alert_tries[$(( soon + APPLE_EPOCH )) https://zoom.us/j/4]:-none}" "$SIGNPOST_TRIES"
+check "signpost busy: notified at last" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup,notify Standup"
+check "signpost busy: done" "${alerted[$(( soon + APPLE_EPOCH )) https://zoom.us/j/4]:-none}" "1"
 CTL=$WORK/omniwmctl
 signpost_alerts() { return 1 }
 

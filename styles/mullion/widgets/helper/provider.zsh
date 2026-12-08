@@ -89,9 +89,10 @@ TOOL_TIMEOUT=8
 MEETING_POLL=60
 ALERT_BEFORE=60
 ALERT_AFTER=60
+SIGNPOST_TRIES=3 # passes that try Signpost's card before a notification
 meeting_reading='{"meetings":[]}'
 typeset -a meeting_starts
-typeset -A alerted job_pid
+typeset -A alerted alert_tries job_pid
 CALENDAR_DB="$HOME/Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb"
 calendar_where=
 calendar_join=
@@ -657,10 +658,15 @@ meeting_alert() {
               start: $start, until: $until}')" 2>&1 >/dev/null) && return
         # Signpost not loaded: notify. Any other failure (OmniWM busy, a
         # timeout) may still have shown the card, so try Signpost again on
-        # the next pass instead of notifying as well.
+        # the next pass instead of notifying as well, up to SIGNPOST_TRIES
+        # passes: a card that did show is not shown over and over, and a
+        # Signpost that keeps failing still leaves a notification.
         if [[ $err != *not_found* ]]; then
-            alerted[$key]=0
-            return
+            alert_tries[$key]=$(( ${alert_tries[$key]:-0} + 1 ))
+            if (( alert_tries[$key] < SIGNPOST_TRIES )); then
+                alerted[$key]=0
+                return
+            fi
         fi
     fi
     meetings_notify "$title" "$url" "$detail"
