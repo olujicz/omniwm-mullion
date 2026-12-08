@@ -252,7 +252,9 @@ end
 -- other device at power.LOW or below adds an alert, except AirPods
 -- (their pill shows their battery while they are connected) and the
 -- headphones the volume button shows with their battery (the sound
--- output, not muted). Each opens the batteries panel.
+-- output, not muted). Each opens the batteries panel. Every tile here shows
+-- a battery symbol filled to the level, whatever the device: the panel and
+-- the tooltip name it.
 -- The batteryPercent setting (default on) puts the level under each
 -- battery symbol; off, the symbols stand alone and the tooltips keep it.
 local function addBatteries(ctx, items, size: number, glyph: number, caption, output, muted: boolean)
@@ -270,7 +272,7 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
     elseif others[1] then
         shownDevice = others[1]
         local level = ctx.format.percent(shownDevice.level / 100)
-        items[#items + 1] = captioned(ctx, size, glyph, shownDevice.symbol, caption(level),
+        items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(shownDevice.level, shownDevice.charging), caption(level),
             power.tint(shownDevice.level, shownDevice.charging),
             opens({ key = "battery", help = shownDevice.name .. " " .. level }, "batteries"))
     end
@@ -279,7 +281,7 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
             and not device.airpods then
             local level = ctx.format.percent(device.level / 100)
             -- Keyed by name, so each alert keeps its spring when the order changes.
-            items[#items + 1] = captioned(ctx, size, glyph, device.symbol, caption(level),
+            items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(device.level, device.charging), caption(level),
                 power.tint(device.level, device.charging),
                 opens({ key = "battery-low-" .. device.name, help = device.name .. " " .. level }, "batteries"))
         end
