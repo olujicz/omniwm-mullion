@@ -17,21 +17,28 @@ function drag.active(state, key: string): boolean
     return type(state[key]) == "number"
 end
 
+-- Whether two levels are the same whole percentage, as setPercent sends it.
+local function samePercent(a: number, b: any): boolean
+    return type(b) == "number" and math.round(a * 100) == math.round(b * 100)
+end
+
 -- A slider's onChange. apply gets the level (0 to 1): on every step of the
--- drag when live (volume), else only on release (brightness, seeking).
+-- drag when live (volume), else only on release (brightness, seeking). A
+-- live slider skips a step that rounds to the percentage it last applied:
+-- a drag reports many steps per percent, each one a command otherwise.
 function drag.handler(key: string, apply: (number) -> (), live: boolean?)
     return function(owner, event)
         local value = event.value and math.clamp(event.value, 0, 1)
+        local last = owner.state[key]
         if event.phase == "ended" or event.phase == "cancelled" then
-            local last = owner.state[key]
             owner.state[key] = nil
             -- A live slider has already applied the level it last showed.
-            if event.phase == "ended" and value and not (live and value == last) then
+            if event.phase == "ended" and value and not (live and samePercent(value, last)) then
                 apply(value)
             end
         elseif value then
             owner.state[key] = value
-            if live then
+            if live and not samePercent(value, last) then
                 apply(value)
             end
         end

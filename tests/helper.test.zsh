@@ -230,6 +230,14 @@ alerted=()
 alerted_load
 check "old alerts dropped" "${alerted[1 https://zoom.us/j/old]:-none}" "none"
 
+# Saving drops meetings over a day old from memory too, not only the file.
+alerted=("$(( now - 90000 )) https://zoom.us/j/[old]" 1 "$now https://zoom.us/j/new" 1 "$now https://zoom.us/j/retry" 0)
+alert_tries=("$(( now - 90000 )) https://zoom.us/j/[old]" 2 "$now https://zoom.us/j/retry" 1)
+alerted_save
+check "pruned alerted" "${(j:,:)${(@ok)alerted}}" "$now https://zoom.us/j/new,$now https://zoom.us/j/retry"
+check "pruned tries" "${(j:,:)${(@k)alert_tries}}" "$now https://zoom.us/j/retry"
+check "pruned file" "$(cat $ALERTED)" "$now https://zoom.us/j/new"
+
 # No meeting in the alert window: nothing happens, and jq is not run.
 meeting_starts=($(( now + 3600 )))
 alerted=()
@@ -269,6 +277,52 @@ helper_hash=$(/usr/bin/shasum -a 256 $HELPER | cut -d' ' -f1)
 check "device" "$(device phone '')" '{"id":"phone","name":"My iPhone","kind":"iphone","level":42,"charging":true}'
 check "device gone" "$(device gone '')" ""
 check "watches" "$(watches phone '')" '{"id":"w1","name":"My Watch","kind":"watch","level":77,"charging":true}'
+
+# The watch helper: with the identity noted at build time its SHA-256 is
+# not read again; once the file changes, it runs only with the same SHA-256.
+helper_identity
+helper_stamp=$REPLY
+helper_hash=not-read
+check "watches: identity skips hash" "$(watches phone '' | wc -l | tr -d ' ')" "1"
+helper_hash=$(/usr/bin/shasum -a 256 $HELPER | cut -d' ' -f1)
+print -r -- '# changed' >>$HELPER
+check "watches: changed helper not run" "$(watches phone '')" ""
+helper_stamp=
+
+# A name lookup that times out is not kept: the device gets its name once
+# the lookup answers.
+print -r -- '#!/bin/sh
+case "$*" in
+    *"-u slow -q com.apple.mobile.battery"*) printf "BatteryCurrentCapacity: 9\nBatteryIsCharging: false\n" ;;
+    *"-u slow -k DeviceName"*) [ -e '$WORK'/named ] && echo "Slow iPad" ;;
+    *"-u slow -k DeviceClass"*) echo "iPad" ;;
+esac' >|$BIN/ideviceinfo
+check "device: no name" "$(device slow '' | $JQ -r .name)" "iPad"
+check "device: no name not kept" "$(print -r -- $JOBS/devices/slow(N))" ""
+: >|$WORK/named
+check "device: name later" "$(device slow '' | $JQ -r .name)" "Slow iPad"
+
+# An iPhone unplugged from USB shows over Wi-Fi at the next reading, not
+# once the Wi-Fi lines are WIFI_POLL seconds old.
+print -r -- '#!/bin/sh
+case "$*" in
+    *"-u phone -q com.apple.mobile.battery"*) printf "BatteryCurrentCapacity: 42\nBatteryIsCharging: true\n" ;;
+    *"-u phone -k DeviceName"*) echo "My iPhone" ;;
+    *"-u phone -k DeviceClass"*) echo "iPhone" ;;
+esac' >|$BIN/ideviceinfo
+print -r -- '#!/bin/sh
+[ "$1" = -n ] && echo phone
+[ "$1" = -l ] && [ -e '$WORK'/usb ] && echo phone
+exit 0' >|$BIN/idevice_id
+chmod +x $BIN/idevice_id
+HELPER=$BIN/none # no watches here
+: >|$WORK/usb
+rm -f $JOBS/wifi.lines $JOBS/usb.ids
+check "unplug: on USB" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone"]'
+check "unplug: Wi-Fi skipped it" "$(cat $JOBS/wifi.lines)" ""
+rm -f $WORK/usb
+check "unplug: on Wi-Fi at once" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone"]'
+check "unplug: Wi-Fi kept again" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone"]'
 
 # OpenLogi's answer, as its api devices command prints it.
 OPENLOGI=$WORK/openlogi

@@ -30,7 +30,8 @@ local function workspaceLabel(name: string)
     -- Any other name as text: short ones in full at the label size, longer
     -- ones smaller and cut to the group's width (the tooltip has it all).
     if name ~= "" then
-        return { text = name, long = utf8.len(name) ~= nil and utf8.len(name) > 3 }
+        local length = utf8.len(name)
+        return { text = name, long = length ~= nil and length > 3 }
     end
     return nil
 end
@@ -69,9 +70,24 @@ local function scrollWorkspaces(ctx, event)
     if not current then
         return
     end
+    -- Steps build on the workspace last switched to while the bar may not
+    -- show it yet (until the redraw after switch-workspace), so a quick
+    -- flick of several steps is not counted as one.
+    local base = current
+    local pending, at = ctx.state.workspaceTarget, ctx.state.workspaceTargetAt
+    if pending ~= nil and type(at) == "number" and os.time() - at <= 1 then
+        for index, workspace in list do
+            if workspace.id == pending then
+                base = index
+            end
+        end
+    end
     -- Up (positive) goes to the previous workspace, down to the next.
-    local target = list[math.clamp(current - steps, 1, #list)]
-    if target and not target.focused then
+    local index = math.clamp(base - steps, 1, #list)
+    local target = list[index]
+    if target and index ~= base then
+        ctx.state.workspaceTarget = target.id
+        ctx.state.workspaceTargetAt = os.time()
         omniwm.run("switch-workspace " .. target.id)
     end
 end
@@ -192,12 +208,62 @@ local function hasUnreadBadge(ctx, workspace): boolean
     return false
 end
 
+-- A workspace tile keeping OmniWM's click, menu and drag-and-drop target
+-- from the original workspace pill; `tile` gives its size and look.
+local PILL_KEYS = { "key", "onClick", "target", "menu", "drop", "border", "borderWidth" }
+
+local function pillTile(pill, tile: { [any]: any }, pressScale: number)
+    for _, name in PILL_KEYS do
+        tile[name] = pill[name]
+    end
+    tile.hoverOpacity = 1
+    glass.pressable(tile, pressScale)
+    return tile
+end
+
+-- The unread dot at a workspace tile's top-right corner.
+local function unreadDot(dx: number, dy: number, size: number)
+    return ui.box{ align = "topTrailing", dx = dx, dy = dy, w = size, h = size, radius = size / 2,
+        fill = "badge", shadow = "#00000040", shadowRadius = 2, decorative = true }
+end
+
+-- Subtle inset hairlines between the groups, fading out next to the active
+-- lens without shifting layout (as in macOS 27's floating toolbar segmented
+-- controls).
+local function withSeparators(ctx, nodes, cells, m)
+    local w = inner(m)
+    local hairline = glass.hairlineFor(ctx)
+    local sepWidth = math.max(12, w - 12)
+    local spaced: { [any]: any } = { gap = DIVIDER_GAP, onScroll = scrollWorkspaces }
+    for index, node in ipairs(nodes) do
+        spaced[#spaced + 1] = node
+        if index < #nodes then
+            local hide = (cells[index] and cells[index].workspace.focused)
+                or (cells[index + 1] and cells[index + 1].workspace.focused)
+            spaced[#spaced + 1] = ui.stack{ key = "sep-" .. tostring(index), w = w, h = DIVIDER_SLOT,
+                decorative = true,
+                ui.box{ w = sepWidth, h = hairline, fill = glass.SEPARATOR,
+                    opacity = if hide then 0 else 1, animate = glass.GENTLE, decorative = true } }
+        end
+    end
+    return spaced
+end
+
+-- The spaced groups on their glass panel, with the sliding selection lens
+-- behind them when there is one. `key` names the wrapper (split only).
+local function wrapSelection(ctx, spaced, cells, nodes, m, key: string?)
+    local selection = slidingSelection(ctx, cells, nodes, m, GROUP_STEP)
+    if not selection then
+        return panel(spaced, ctx)
+    end
+    return panel({ key = key, onScroll = scrollWorkspaces,
+        ui.stack{ align = "top", selection, ui.column(spaced) } }, ctx)
+end
+
 local function splitWorkspaceGroup(ctx, pills, cells, m)
     local w = inner(m)
     local tileH = math.max(26, math.round(w * 0.88))
     local tileRadius = glass.tileRadiusFor(ctx)
-    local hairline = glass.hairlineFor(ctx)
-    local sepWidth = math.max(12, w - 12)
 
     local switcherPills = {}
     local switcherCells = {}
@@ -212,23 +278,14 @@ local function splitWorkspaceGroup(ctx, pills, cells, m)
 
         -- Compact fixed-height switcher tile keeping OmniWM's click, menu and
         -- drag-and-drop target from the original workspace pill.
-        local tile: { [any]: any } = {
-            key = pill.key,
+        local tile = pillTile(pill, {
             w = w,
             h = tileH,
             radius = tileRadius,
-            onClick = pill.onClick,
-            target = pill.target,
-            menu = pill.menu,
-            drop = pill.drop,
-            border = pill.border,
-            borderWidth = pill.borderWidth,
             opacity = if occupied or focused then 1 else 0.45,
-            hoverOpacity = 1,
             hover = if focused then nil else glass.HOVER,
             help = if type(mark) == "table" then mark.help else nil,
-        }
-        glass.pressable(tile, 0.94)
+        }, 0.94)
 
         if mark ~= nil then
             if occupied and not focused and type(mark) == "table" then
@@ -242,8 +299,7 @@ local function splitWorkspaceGroup(ctx, pills, cells, m)
                 fill = "foreground/0.45", decorative = true }
         end
         if not focused and workspace ~= nil and hasUnreadBadge(ctx, workspace) then
-            tile[#tile + 1] = ui.box{ align = "topTrailing", dx = -4, dy = 3.5, w = 5.5, h = 5.5, radius = 2.75,
-                fill = "badge", shadow = "#00000040", shadowRadius = 2, decorative = true }
+            tile[#tile + 1] = unreadDot(-4, 3.5, 5.5)
         end
 
         switcherPills[#switcherPills + 1] = ui.stack(tile)
@@ -258,25 +314,8 @@ local function splitWorkspaceGroup(ctx, pills, cells, m)
         end
     end
 
-    local spaced: { [any]: any } = { gap = DIVIDER_GAP, onScroll = scrollWorkspaces }
-    for index, tile in ipairs(switcherPills) do
-        spaced[#spaced + 1] = tile
-        if index < #switcherPills then
-            local hide = (switcherCells[index] and switcherCells[index].workspace.focused)
-                or (switcherCells[index + 1] and switcherCells[index + 1].workspace.focused)
-            spaced[#spaced + 1] = ui.stack{ key = "sep-" .. tostring(index), w = w, h = DIVIDER_SLOT,
-                decorative = true,
-                ui.box{ w = sepWidth, h = hairline, fill = glass.SEPARATOR,
-                    opacity = if hide then 0 else 1, animate = glass.GENTLE, decorative = true } }
-        end
-    end
-
-    local selection = slidingSelection(ctx, switcherCells, switcherPills, m, GROUP_STEP)
-    local switcherBody = if selection
-        then { key = "workspace-switcher", onScroll = scrollWorkspaces,
-            ui.stack{ align = "top", selection, ui.column(spaced) } }
-        else spaced
-    local switcherCapsule = panel(switcherBody, ctx)
+    local spaced = withSeparators(ctx, switcherPills, switcherCells, m)
+    local switcherCapsule = wrapSelection(ctx, spaced, switcherCells, switcherPills, m, "workspace-switcher")
 
     if #dockIcons == 0 then
         return switcherCapsule
@@ -373,8 +412,6 @@ end
 local function duoWorkspaceGroup(ctx, pills, cells, m)
     local w = inner(m)
     local tileRadius = glass.tileRadiusFor(ctx)
-    local hairline = glass.hairlineFor(ctx)
-    local sepWidth = math.max(12, w - 12)
     local emptyH = math.max(22, math.round(w * 0.72))
 
     local duoPills = {}
@@ -403,7 +440,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
 
             local tileH: number
             local content
-            if occupied and #apps > 0 then
+            if #apps > 0 then
                 local markH = if type(mark) == "table" and type(mark.h) == "number"
                     then mark.h else math.round(m.icon * 0.68)
                 local cluster, clusterH = duoMiniCluster(apps, w, m)
@@ -421,30 +458,20 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
                 content = mark
             end
 
-            local tile: { [any]: any } = {
-                key = pill.key,
+            local tile = pillTile(pill, {
                 w = w,
                 h = tileH,
                 radius = tileRadius,
-                onClick = pill.onClick,
-                target = pill.target,
-                menu = pill.menu,
-                drop = pill.drop,
-                border = pill.border,
-                borderWidth = pill.borderWidth,
                 opacity = if occupied then 1 else 0.44,
-                hoverOpacity = 1,
                 hover = glass.HOVER,
                 help = help,
-            }
-            glass.pressable(tile, 0.96)
+            }, 0.96)
             if content ~= nil then
                 tile[#tile + 1] = content
             end
             -- iPhone Duo priority rule: unread badges survive compression.
             if hasUnreadBadge(ctx, workspace) then
-                tile[#tile + 1] = ui.box{ align = "topTrailing", dx = -3, dy = 4, w = 5, h = 5,
-                    radius = 2.5, fill = "badge", shadow = "#00000040", shadowRadius = 2, decorative = true }
+                tile[#tile + 1] = unreadDot(-3, 4, 5)
             end
 
             duoPills[#duoPills + 1] = ui.stack(tile)
@@ -452,29 +479,13 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
         end
     end
 
-    local spaced: { [any]: any } = { gap = DIVIDER_GAP, onScroll = scrollWorkspaces }
-    for index, node in ipairs(duoPills) do
-        spaced[#spaced + 1] = node
-        if index < #duoPills then
-            local hide = (duoCells[index] and duoCells[index].workspace.focused)
-                or (duoCells[index + 1] and duoCells[index + 1].workspace.focused)
-            spaced[#spaced + 1] = ui.stack{ key = "sep-" .. tostring(index), w = w, h = DIVIDER_SLOT,
-                decorative = true,
-                ui.box{ w = sepWidth, h = hairline, fill = glass.SEPARATOR,
-                    opacity = if hide then 0 else 1, animate = glass.GENTLE, decorative = true } }
-        end
-    end
-
-    local selection = slidingSelection(ctx, duoCells, duoPills, m, GROUP_STEP)
-    if not selection then
-        return panel(spaced, ctx)
-    end
-    local column = { onScroll = scrollWorkspaces,
-        ui.stack{ align = "top", selection, ui.column(spaced) } }
-    return panel(column, ctx)
+    return wrapSelection(ctx, withSeparators(ctx, duoPills, duoCells, m), duoCells, duoPills, m)
 end
 
 function hooks.workspaceGroup(ctx, pills, cells, _style, m)
+    -- Every pill is painted by now (workspacePill runs first, in the same
+    -- render), so the group drops the render's ctx rather than keep it.
+    currentCtx = nil
     if not m.vertical then
         return nil
     end
@@ -484,30 +495,7 @@ function hooks.workspaceGroup(ctx, pills, cells, _style, m)
     if LAYOUT == "split" then
         return splitWorkspaceGroup(ctx, pills, cells, m)
     end
-    -- Subtle inset hairlines between unselected workspaces, fading out next
-    -- to the active lens without shifting layout (as in macOS 27's floating
-    -- toolbar segmented controls).
-    local hairline = glass.hairlineFor(ctx)
-    local sepWidth = math.max(12, inner(m) - 12)
-    local spaced: { [any]: any } = { gap = DIVIDER_GAP, onScroll = scrollWorkspaces }
-    for index, pill in ipairs(pills) do
-        spaced[#spaced + 1] = pill
-        if index < #pills then
-            local hide = (cells[index] and cells[index].workspace.focused)
-                or (cells[index + 1] and cells[index + 1].workspace.focused)
-            spaced[#spaced + 1] = ui.stack{ key = "sep-" .. tostring(index), w = inner(m), h = DIVIDER_SLOT,
-                decorative = true,
-                ui.box{ w = sepWidth, h = hairline, fill = glass.SEPARATOR,
-                    opacity = if hide then 0 else 1, animate = glass.GENTLE, decorative = true } }
-        end
-    end
-    local selection = slidingSelection(ctx, cells, pills, m, GROUP_STEP)
-    if not selection then
-        return panel(spaced, ctx)
-    end
-    local column = { onScroll = scrollWorkspaces,
-        ui.stack{ align = "top", selection, ui.column(spaced) } }
-    return panel(column, ctx)
+    return wrapSelection(ctx, withSeparators(ctx, pills, cells, m), cells, pills, m)
 end
 
 -- SF Symbols for workspace headers: monochrome by default on Liquid Glass
@@ -628,6 +616,8 @@ function hooks.scratchpadMetrics(ctx, style, m)
 end
 
 function hooks.scratchpadGroup(ctx, items, style, _m)
+    -- Every scratchpad is painted and labelled by now: drop the render's ctx.
+    currentCtx = nil
     if not style.vertical or #items == 0 then
         return nil -- no empty frame when nothing is in a scratchpad
     end
@@ -645,8 +635,10 @@ end
 
 -- App icons keep still under the pointer, like the Dock without
 -- magnification (the macOS 27 UI Kit's Dock and toolbars have no hover state).
-function hooks.scratchpadIcon(slot, _glyph, _member, _scratchpad, _style, m)
-    slot.w = inner(m)
+function hooks.scratchpadIcon(slot, _glyph, _member, _scratchpad, style, m)
+    if style.vertical then
+        slot.w = inner(m)
+    end
     slot.radius = 7
     slot.hoverScale = 1
 end

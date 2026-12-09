@@ -32,8 +32,9 @@
 #   through their paired iPhone (kind "watch") with watch-battery.c, built
 #   once per provider run into its private temporary folder when the Xcode
 #   Command Line Tools are installed (and again when libimobiledevice is
-#   upgraded), and checked by its SHA-256 before every run. A device's name
-#   and kind are read once per run; only the battery is read every poll.
+#   upgraded), and checked before every run to be the binary that was built
+#   (see watches). A device's name and kind are read once per run; only the
+#   battery is read every poll.
 #   Devices over Wi-Fi are read every WIFI_POLL seconds, as each read wakes
 #   the device's radio.
 #
@@ -153,6 +154,7 @@ CACHE=$HOME/Library/Caches/mullion
 HELPER=$JOBS/watch-battery
 helper_key=
 helper_hash=
+helper_stamp=
 helper_failed=
 last_menubar=
 menubar_at=0
@@ -367,20 +369,22 @@ cc_flag() {
 # table by brace depth, so a one-line table and nested tables both count;
 # comments are ignored. Sets icon_value; cached until settings.luau
 # changes. Runs in the provider itself (not in $( )), so the cache lasts.
-icon_mtime=
+# Keyed on the modification time and the size: the time counts whole
+# seconds, so two writes within one second would otherwise leave it stale.
+icon_key=
 icon_value=true
 omniwm_icon() {
-    local -a mtime
-    if ! zstat -A mtime +mtime -- $SETTINGS 2>/dev/null; then
-        icon_mtime=
+    local -A st
+    if ! zstat -H st -- $SETTINGS 2>/dev/null; then
+        icon_key=
         icon_value=true
         return
     fi
-    if [[ $mtime[1] != $icon_mtime ]]; then
+    if [[ "$st[mtime] $st[size]" != $icon_key ]]; then
         icon_value=
         source_ok status-icon.awk && icon_value=$(awk -f $(source_path status-icon.awk) $SETTINGS 2>/dev/null)
         [[ $icon_value == (true|false) ]] || icon_value=true
-        icon_mtime=$mtime[1]
+        icon_key="$st[mtime] $st[size]"
     fi
 }
 
@@ -408,8 +412,12 @@ menubar_refresh() {
     menubar_files=$REPLY
     menubar_read_at=$SECONDS
     local cc autohide reading
-    cc=$(defaults read com.apple.controlcenter 2>/dev/null)
-    autohide=$(defaults read -g _HIHideMenuBar 2>/dev/null)
+    # Within CTL_TIMEOUT seconds each, like omniwmctl: this runs in the loop,
+    # so a stuck defaults would hold up actions and meeting alerts.
+    TOOL_TIMEOUT=$CTL_TIMEOUT timed $JOBS/defaults.out defaults read com.apple.controlcenter
+    cc=$(<$JOBS/defaults.out)
+    TOOL_TIMEOUT=$CTL_TIMEOUT timed $JOBS/defaults.out defaults read -g _HIHideMenuBar
+    autohide=$(<$JOBS/defaults.out)
     [[ $autohide == (1|true) ]] && autohide=true || autohide=false
     omniwm_icon
     reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$(cc_flag "$cc" WiFi true),\"bluetooth\":$(cc_flag "$cc" Bluetooth false),\"omniwm\":$icon_value},\"modes\":$modes}"
@@ -441,8 +449,9 @@ find_tools() {
 # library changes (an upgrade moves them to a new Cellar path), and a failed
 # build is not retried for the same libraries until the provider restarts,
 # so installing the Command Line Tools later works after OmniWM restarts.
-# The binary's SHA-256 is kept in helper_hash; watches checks it before each
-# run. Returns 0 when the helper is ready.
+# The binary's SHA-256 is kept in helper_hash, and its file identity (see
+# helper_identity) in helper_stamp; watches checks them before each run.
+# Returns 0 when the helper is ready.
 watch_helper() {
     [[ -n $BIN ]] && source_ok watch-battery.c || return 1
     local src=$(source_path watch-battery.c) prefix=${BIN:h}
@@ -453,10 +462,13 @@ watch_helper() {
     [[ $key == $helper_failed ]] && return 1
     helper_key=
     helper_hash=
+    helper_stamp=
     # Without the Command Line Tools, /usr/bin/clang would offer to install
     # them in a dialog: check first.
     if xcode-select -p >/dev/null 2>&1 && TOOL_TIMEOUT=60 timed /dev/null /usr/bin/clang -O2 \
         -I$prefix/include -L$prefix/lib -limobiledevice-1.0 -lplist-2.0 -o $HELPER $src; then
+        helper_identity
+        helper_stamp=$REPLY
         helper_hash=$(/usr/bin/shasum -a 256 $HELPER 2>/dev/null)
         helper_hash=${helper_hash%% *}
         if [[ -n $helper_hash ]]; then
@@ -469,13 +481,30 @@ watch_helper() {
     return 1
 }
 
+# The watch helper's file identity in REPLY, without starting a process:
+# inode, change time, modification time and size, empty when it is gone.
+# Writing the file or replacing it changes the change time or the inode,
+# and neither can be set back by hand (touch sets only the modification
+# time), so an unchanged identity means unchanged bytes.
+helper_identity() {
+    local -A st
+    REPLY=
+    zstat -H st -- $HELPER 2>/dev/null && REPLY="$st[inode] $st[ctime] $st[mtime] $st[size]"
+}
+
 # Watches paired with one iPhone, as JSON lines. $2: -n for Wi-Fi. The
-# helper runs only while its SHA-256 is still the one it was built with.
+# helper runs only while it is the binary that was built: with the file
+# identity noted at build time its SHA-256 is not read again (shasum is a
+# Perl script, slow to start on every poll); with any other, only when the
+# SHA-256 is still the one it was built with.
 watches() {
-    local id=$1 net=$2 udid name level charging sum
+    local id=$1 net=$2 udid name level charging sum REPLY
     [[ -n $helper_hash ]] || return
-    sum=$(/usr/bin/shasum -a 256 $HELPER 2>/dev/null)
-    [[ ${sum%% *} == $helper_hash ]] || return
+    helper_identity
+    if [[ -z $REPLY || $REPLY != $helper_stamp ]]; then
+        sum=$(/usr/bin/shasum -a 256 $HELPER 2>/dev/null)
+        [[ ${sum%% *} == $helper_hash ]] || return
+    fi
     local -a via=()
     [[ -n $net ]] && via=(-n)
     local out=$(BIN=${HELPER:h} run ${HELPER:t} $via $id)
@@ -512,7 +541,9 @@ device() {
     else
         name=$(run ideviceinfo $via -u $id -k DeviceName)
         kind=$(run ideviceinfo $via -u $id -k DeviceClass)
-        if [[ -n $kind ]]; then
+        # Only a full answer is kept: a lookup that timed out would leave
+        # the device named after its kind ("iPhone") for the whole run.
+        if [[ -n $name && -n $kind ]]; then
             mkdir -p $JOBS/devices && print -r -- "${name//$'\t'/ }"$'\t'"$kind" >|$known
         fi
     fi
@@ -537,21 +568,32 @@ devices_on() {
 
 # The idevices reading (runs in the background, see start_job). Devices on
 # Wi-Fi are read every WIFI_POLL seconds; in between, their last lines (in
-# $JOBS/wifi.lines) stand in, unless one of them is now on USB.
+# $JOBS/wifi.lines) stand in, unless one of them is now on USB. The ids
+# read over USB are kept in $JOBS/usb.ids for the next reading.
 idevices_read() {
     if [[ -z $BIN ]]; then
         print -r -- '{"error":"not-installed","devices":[]}'
         return
     fi
     local -A seen
-    local -a found wifi mtime
+    local -a found wifi mtime usb
     local line id
     # USB first: it answers faster and also works without Wi-Fi sync.
     found=(${(f)"$(devices_on -l)"})
     for line in $found; do
         id=${${line#*\"id\":\"}%%\"*}
         seen[$id]=1
+        [[ $line == *'"kind":"watch"'* ]] || usb+=$id
     done
+    # A device just unplugged from USB is in neither list: the Wi-Fi lines
+    # were read while it was on USB, so they skip it. Read Wi-Fi again now
+    # rather than leave it out until they are WIFI_POLL seconds old.
+    if [[ -r $JOBS/usb.ids ]]; then
+        for id in ${(f)"$(<$JOBS/usb.ids)"}; do
+            [[ -n $id && -z ${seen[$id]:-} ]] && { rm -f $JOBS/wifi.lines; break }
+        done
+    fi
+    print -rl -- $usb >|$JOBS/usb.ids
     zstat -A mtime +mtime -- $JOBS/wifi.lines 2>/dev/null
     if (( ${mtime[1]:-0} && EPOCHSECONDS - mtime[1] < WIFI_POLL )); then
         for line in ${(f)"$(<$JOBS/wifi.lines)"}; do
@@ -885,12 +927,24 @@ alerted_load() {
     done
 }
 
+# Meetings over a day old leave the file and this run's memory alike
+# (alerted and alert_tries), so neither grows for as long as the provider
+# runs. The two are rebuilt rather than unset key by key, as unset would
+# read brackets in a link as part of the subscript.
 alerted_save() {
     local key
     local -a keep
+    local -A fresh tries
     for key in ${(k)alerted}; do
-        [[ ${alerted[$key]} == 1 && ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < 86400 )) && keep+=$key
+        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < 86400 )) || continue
+        fresh[$key]=$alerted[$key]
+        [[ ${alerted[$key]} == 1 ]] && keep+=$key
     done
+    for key in ${(k)alert_tries}; do
+        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < 86400 )) && tries[$key]=$alert_tries[$key]
+    done
+    alerted=("${(@kv)fresh}")
+    alert_tries=("${(@kv)tries}")
     mkdir -p $CACHE 2>/dev/null && print -rl -- $keep >|$ALERTED.new && mv -f $ALERTED.new $ALERTED
 }
 

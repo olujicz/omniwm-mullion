@@ -5,6 +5,11 @@
 -- Default style (lib/audio.luau, lib/calendar.luau) keep their own copies,
 -- so they stay easy to compare with upstream.
 
+-- The tiles below come from pills and glass, not lib/look.luau: look
+-- requires workspace-hooks, which requires this module.
+local glass = require("./glass")
+local pills = require("./pills")
+
 local util = {}
 
 -- A widget setting's value, or `default` when it is unset or of another type.
@@ -54,6 +59,37 @@ function util.once(name: string, seconds: number): boolean
     end
     ran[name] = now
     return true
+end
+
+-- A tile in the bottom pills (look.tile) that glides in and out (look.presence).
+function util.slot(size: number, child, props)
+    return pills.tile(size, child, glass.presence(props or {}))
+end
+
+-- A symbol over a caption in the bottom pills (look.captionedTile), gliding
+-- in and out like util.slot.
+function util.captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
+    return pills.captionedTile(ctx, size, glyph, symbol, text, color, glass.presence(props))
+end
+
+-- An inset hairline between a pill's sections: put after the first `count`
+-- items when both sections have any.
+function util.insertDivider(ctx, items, count: number, size: number, key: string)
+    if count > 0 and #items > count then
+        table.insert(items, count + 1,
+            ui.stack{ key = key, w = size, h = 5, decorative = true,
+                ui.box{ w = math.max(12, size - 12), h = glass.hairlineFor(ctx), fill = glass.SEPARATOR,
+                    decorative = true } })
+    end
+end
+
+-- A lone single-symbol tile in a pill renders as a true circular macOS 27
+-- glass orb (size x size inner) instead of a squashed oval.
+function util.loneOrb(items, size: number)
+    if #items == 1 and type(items[1]) == "table" and items[1].h == glass.tileHeight(size) then
+        items[1].h = size
+        items[1].radius = size / 2
+    end
 end
 
 return table.freeze(util)

@@ -12,7 +12,8 @@
 -- Bluetooth or power away. Once the helper stops (taken off the bar) it
 -- publishes "off" and every tile shows too; a reading older than STALE
 -- seconds counts as off, in case the helper died without saying so (it
--- republishes once a minute).
+-- republishes once a minute). That age is judged when the tile draws, so a
+-- hidden tile whose own data stays still can wait for its next redraw.
 
 local vars = require("./vars")
 

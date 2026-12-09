@@ -120,6 +120,17 @@ menubar_read_at=$(( SECONDS - 61 ))
 menubar_refresh
 check "menubar: read once a minute" "$(grep -c '^defaults' $CALLS)" "6"
 
+# statusBar.showIcon is read again when settings.luau changes within the
+# same second: the size counts as well as the modification time.
+print -r -- 'statusBar = { showIcon = true }' >|$SETTINGS
+touch -t 202601010000.00 $SETTINGS
+omniwm_icon
+check "icon: read" "$icon_value" "true"
+print -r -- 'statusBar = { showIcon = false }' >|$SETTINGS
+touch -t 202601010000.00 $SETTINGS
+omniwm_icon
+check "icon: same second, read again" "$icon_value" "false"
+
 # ---- Meetings: a reading that says why there are none ----
 
 : >|$CALLS

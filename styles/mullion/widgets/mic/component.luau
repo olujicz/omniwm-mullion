@@ -8,6 +8,7 @@
 -- through OmniWM's own microphone control.
 
 local look = require("../lib/look")
+local util = require("../lib/mullion/util")
 
 return {
     views = {
@@ -43,12 +44,9 @@ return {
                     look.presence({ key = "mic", help = help, onClick = if canMute then "microphone mute" else nil }))
             end
 
-            -- A lone privacy indicator (camera or mic alone) renders as a true
-            -- circular macOS 27 glass orb instead of a squashed oval.
-            if #items == 1 and type(items[1]) == "table" then
-                items[1].h = size
-                items[1].radius = size / 2
-            end
+            -- A lone privacy indicator (camera or mic alone) renders as a
+            -- round orb.
+            util.loneOrb(items, size)
 
             return look.pill(items, ctx)
         end,

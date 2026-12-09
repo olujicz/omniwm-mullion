@@ -31,15 +31,7 @@ local SOON = 15
 local SOON_HOT = 5
 local LATE = 5
 
-local setting = util.setting
-
-local function slot(size: number, child, props)
-    return look.tile(size, child, look.presence(props or {}))
-end
-
-local function captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
-    return look.captionedTile(ctx, size, glyph, symbol, text, color, look.presence(props))
-end
+local setting, slot, captioned = util.setting, util.slot, util.captioned
 
 local function alertValue(ctx, key: string): number?
     if key == "thermal" then
@@ -190,23 +182,14 @@ function render(ctx)
 
     addMedia(ctx, items, size)
 
-    if statusCount > 0 and #items > statusCount then
-        table.insert(items, statusCount + 1,
-            ui.stack{ key = "live-divider", w = size, h = 5, decorative = true,
-                ui.box{ w = math.max(12, size - 12), h = look.hairlineFor(ctx), fill = look.separator,
-                    decorative = true } })
-    end
+    util.insertDivider(ctx, items, statusCount, size, "live-divider")
 
     if #items == 0 then
         return ui.box{ w = 0, h = 0 }
     end
     -- A lone single-symbol Live Activity (window mode, Keep Awake, Secure
-    -- Input, Wi-Fi alert) renders as a true circular macOS 27 glass orb
-    -- (size x size inner) instead of a squashed oval.
-    if #items == 1 and type(items[1]) == "table" and items[1].h == look.tileHeight(size) then
-        items[1].h = size
-        items[1].radius = size / 2
-    end
+    -- Input, Wi-Fi alert) renders as a round orb.
+    util.loneOrb(items, size)
     return look.pill(items, ctx)
 end
 

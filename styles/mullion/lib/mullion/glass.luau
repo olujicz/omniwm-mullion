@@ -60,8 +60,7 @@ end
 
 -- glass.hairline for the bar a widget is drawn on; without a context, Retina.
 function glass.hairlineFor(ctx): number
-    local height = ctx and ctx.select("bar", "style", "height")
-    return if (height or 44) >= 48 then 1 else 0.5
+    return glass.hairline(ctx and { height = ctx.select("bar", "style", "height") })
 end
 
 -- Hairline dividers between sections of a panel, and in the bottom pills.

@@ -65,6 +65,18 @@ do
     check("live: release counted once", #applied, 2)
 end
 
+-- A live slider skips steps within the percentage it last applied.
+do
+    local owner, applied, send = slider(true)
+    send("changed", 0.501)
+    send("changed", 0.503)
+    send("changed", 0.512)
+    check("live: same percent skipped", #applied, 2)
+    check("live: thumb still follows", owner.state.level, 0.512)
+    send("ended", 0.514)
+    check("live: same percent on release skipped", #applied, 2)
+end
+
 -- A slider that is not live applies only on release.
 do
     local owner, applied, send = slider()

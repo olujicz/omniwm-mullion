@@ -25,7 +25,7 @@ local util = require("../lib/mullion/util")
 local batteriesPanel = require("../lib/mullion/batteries-panel")
 local meetings = require("../lib/mullion/meetings")
 
-local setting = util.setting
+local setting, slot, captioned = util.setting, util.slot, util.captioned
 
 -- A tile that opens `panel` (see popout below) next to itself: the click
 -- names the panel first, then OmniWM opens this widget's popout anchored at
@@ -48,14 +48,6 @@ local function mainLayout(ctx, layout)
         end
     end
     return nil
-end
-
-local function slot(size: number, child, props)
-    return look.tile(size, child, look.presence(props or {}))
-end
-
-local function captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
-    return look.captionedTile(ctx, size, glyph, symbol, text, color, look.presence(props))
 end
 
 -- Connectivity (Wi-Fi, Bluetooth when hidden from the macOS menu bar) and
@@ -189,12 +181,7 @@ function render(ctx)
     addBatteries(ctx, items, size, glyph, caption, output, volume.muted)
     addVolume(ctx, items, size, glyph, caption, output, volume)
 
-    if topCount > 0 and #items > topCount then
-        table.insert(items, topCount + 1,
-            ui.stack{ key = "controls-divider", w = size, h = 5, decorative = true,
-                ui.box{ w = math.max(12, size - 12), h = look.hairlineFor(ctx), fill = look.separator,
-                    decorative = true } })
-    end
+    util.insertDivider(ctx, items, topCount, size, "controls-divider")
 
     if #items == 0 then
         return ui.box{ w = 0, h = 0 }
