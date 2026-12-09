@@ -46,10 +46,14 @@ end
 -- Shared column for the bottom pills (controls, AirPods, mic): the same
 -- footprint as a workspace group, on its own glass capsule. No outer vertical
 -- spacers, so the first and last tiles sit 3 pt from the capsule edge and
--- stay concentric with its 16 pt corner radius.
+-- stay concentric with its 16 pt corner radius. Animating both columns lets
+-- the glass capsule spring smoothly when tiles enter, leave, or expand.
 function pills.pill(items, ctx)
     items.w = pillWidth(ctx)
-    return ui.column(capsulePresence(glass.props({ ui.column(items) }, ctx), ctx))
+    items.animate = items.animate or glass.SPRING
+    local outer = glass.props({ ui.column(items) }, ctx)
+    outer.animate = outer.animate or glass.SPRING
+    return ui.column(capsulePresence(outer, ctx))
 end
 
 -- A tile in the bottom pills (see widgets/controls): `size` wide, one symbol

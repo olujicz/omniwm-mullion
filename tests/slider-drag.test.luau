@@ -89,13 +89,32 @@ do
     check("release only: level", applied[1], 0.5)
 end
 
--- A cancelled drag applies nothing and lets go.
+-- A cancelled drag applies nothing and lets go without holding.
 do
     local owner, applied, send = slider()
     send("changed", 0.5)
     send("cancelled", 0.5)
     check("cancelled: nothing applied", #applied, 0)
     check("cancelled: released", owner.state.level, nil)
+    check("cancelled: no settled hold", drag.level(owner.state, "level", 0.2), 0.2)
+end
+
+-- Release holds the settled level briefly so stale system readings don't snap
+-- the thumb back, then clears as soon as the reported value catches up or ages out.
+do
+    local owner, _, send = slider(true)
+    send("began", 0.3)
+    send("changed", 0.8)
+    send("ended", 0.8)
+    check("settled: no longer active", drag.active(owner.state, "level"), false)
+    check("settled: holds against stale report", drag.level(owner.state, "level", 0.3), 0.8)
+    check("settled: clears when report catches up", drag.level(owner.state, "level", 0.801), 0.801)
+    check("settled: follows external change after catch-up", drag.level(owner.state, "level", 0.4), 0.4)
+
+    send("changed", 0.7)
+    send("ended", 0.7)
+    owner.state["level:settled"].at = os.time() - 2
+    check("settled: expires after timeout", drag.level(owner.state, "level", 0.2), 0.2)
 end
 
 -- Levels outside 0 to 1 are clamped.

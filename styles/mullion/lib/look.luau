@@ -95,8 +95,10 @@ local hooks = {
     button = function(name, action, props)
         local color = props.color
         local size = props.size or 14
+        local pulse = props.pulse
         props.color = nil
         props.size = nil
+        props.pulse = nil
         props.w = props.w or 28
         props.h = props.h or 28
         props.radius = props.radius or math.min(props.w, props.h) / 2
@@ -108,7 +110,8 @@ local hooks = {
             glass.pressable(props)
         end
         props.onClick = action
-        props[#props + 1] = L.glyph{ name = name, size = size, weight = "medium", color = color }
+        props[#props + 1] = L.glyph{ name = name, size = size, weight = "medium", color = color,
+            pulse = pulse, animate = glass.GENTLE }
         return ui.stack(props)
     end,
     -- Corner radius for tiles and buttons inside the capsules (concentric).
@@ -371,9 +374,10 @@ local hooks = {
     divider = glass.divider,
     separator = SEPARATOR,
     -- A panel row's icon on a round badge, accent when on (glass.badge).
-    badge = function(symbol: string, on: boolean)
+    badge = function(symbol: string, on: boolean, pulseKey: (string | number)?)
         return glass.badge(on, L.glyph{ name = symbol, size = 13, w = 15, h = 15,
-            color = if on then "accentForeground" else "secondaryForeground" })
+            color = if on then "accentForeground" else "secondaryForeground",
+            animate = glass.GENTLE }, nil, pulseKey)
     end,
     -- A speaker button that mutes and unmutes, red while muted. symbol
     -- replaces the unmuted speaker, as the app mixer's rows show a level.
@@ -383,6 +387,7 @@ local hooks = {
         props.fill = if muted then "error/0.18" else nil
         props.color = if muted then "error" else "secondaryForeground"
         props.help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute")
+        props.pulse = props.pulse or glass.mutePulse(muted, props.key or command)
         local name = if muted then "speaker.slash.fill" else (symbol or "speaker.fill")
         return L.button(name, command, props)
     end,
@@ -398,7 +403,10 @@ local hooks = {
     pressable = glass.pressable,
     presence = glass.presence,
     bounce = glass.bounce,
+    mutePulse = glass.mutePulse,
+    speakerIcon = glass.speakerIcon,
     spring = glass.SPRING,
+    gentle = glass.GENTLE,
 
     -- Control Center and Weather: standalone circular/captioned glass tiles.
     controlCenterBar = pills.controlCenterBar,

@@ -12,7 +12,11 @@
 
 local glass = require("./glass")
 
-local SLIDER_MOTION = table.freeze({ duration = 0.12, curve = "fastEffects" })
+-- Critically damped spring for external/stepped slider changes (retargets
+-- cleanly mid-flight across rapid volume-key or scroll steps without stutter),
+-- and a taut bouncy spring for the thumb's Liquid Glass morph on grab/release.
+local SLIDER_MOTION = table.freeze({ response = 0.18, bounce = 0 })
+local THUMB_MORPH = table.freeze({ response = 0.22, bounce = 0.16 })
 local CONTROLS = {}
 
 local emptyTrack = glass.emptyTrack
@@ -20,6 +24,9 @@ local emptyTrack = glass.emptyTrack
 -- macOS 27 Golden Gate Liquid Glass linear slider: slim accent-filled track
 -- with a horizontal lozenge thumb that expands and morphs into a translucent
 -- Liquid Glass lens while actively dragged (HIG › Materials & Sliders › macOS).
+-- The position carrier tracks the pointer 1:1 while dragging (no lag) and
+-- springs on external updates, while the visual thumb inside it always springs
+-- smoothly between solid white and the inflated Liquid Glass lens.
 -- Enlarges only the invisible hit target (touch-on-mac.md).
 -- Sizes from the macOS 27 UI Kit (track 4 pt; knob Regular 20x16, Small
 -- 18x14, Mini 16x12), and its soft knob shadow: black 12%, blur 6.
@@ -34,35 +41,64 @@ function CONTROLS.slider(ctx, opts)
     local muted = opts.muted == true
     local light = ctx and ctx.data.appearance == "light"
     local hairline = glass.hairlineFor(ctx)
-    local activeW = if dragging then thumbW + 6 else thumbW
-    local activeH = if dragging then thumbH + 5 else thumbH
+    local keyPrefix = opts.key or "slider"
+    local growW = 6
+    local activeW = thumbW + growW
+    local activeH = thumbH + 5
     local travel = math.max(0, width - thumbW)
     local restX = math.round(travel * level)
-    local thumbX = if dragging then math.clamp(restX - 3, 0, math.max(0, width - activeW)) else restX
     local fillW = math.max(trackH, math.round(restX + thumbW / 2))
-    local animate = if dragging then nil else SLIDER_MOTION
-    local thumbProps = {
+    local trackAnimate = if dragging then nil else SLIDER_MOTION
+    -- Carrier stays centered over restX + thumbW/2 even at 0% and 100%, so
+    -- inflating the lens never jumps asymmetrically at the track ends.
+    local carrier = ui.stack{
+        key = keyPrefix .. ":carrier",
         align = "leading",
-        dx = thumbX,
+        dx = restX - growW / 2,
         w = activeW,
-        h = activeH,
-        radius = activeH / 2,
-        material = if dragging then "glass" else nil,
-        fill = if dragging then (if light then "#FFFFFF32" else "#FFFFFF20")
-            elseif muted then "foreground/0.65"
-            else "#FFFFFFFF",
-        border = if dragging then "#FFFFFF55" else nil,
-        borderWidth = if dragging then hairline else nil,
-        shadow = if dragging then "#00000028" else "#0000001F",
-        shadowRadius = if dragging then 4 else 3,
-        shadowOffset = if dragging then nil else { x = 0, y = 0.5 },
-        animate = animate,
+        h = hitH,
+        animate = trackAnimate,
+        decorative = true,
+        -- Solid white lozenge: expands and fades to a soft core while held.
+        ui.box{
+            key = keyPrefix .. ":thumb-solid",
+            w = if dragging then activeW else thumbW,
+            h = if dragging then activeH else thumbH,
+            radius = (if dragging then activeH else thumbH) / 2,
+            fill = if muted then "foreground/0.65" else "#FFFFFFFF",
+            opacity = if dragging then 0.16 else 1,
+            shadow = "#0000001F",
+            shadowRadius = 3,
+            shadowOffset = { x = 0, y = 0.5 },
+            animate = THUMB_MORPH,
+            decorative = true,
+        },
+        -- Liquid Glass lens: always mounted so material never swaps class;
+        -- blooms up from inside the solid thumb on grab and collapses on release.
+        ui.box{
+            key = keyPrefix .. ":thumb-glass",
+            w = activeW,
+            h = activeH,
+            radius = activeH / 2,
+            material = "glass",
+            fill = if light then "#FFFFFF32" else "#FFFFFF20",
+            border = "#FFFFFF55",
+            borderWidth = hairline,
+            shadow = "#00000028",
+            shadowRadius = 4,
+            opacity = if dragging then 1 else 0,
+            scale = if dragging then 1 else 0.78,
+            animate = THUMB_MORPH,
+            decorative = true,
+        },
     }
-    return ui.stack{ w = width, h = hitH,
-        ui.box{ w = width, h = trackH, radius = trackH / 2, fill = emptyTrack(ctx) },
-        ui.box{ align = "leading", w = fillW, h = trackH, radius = trackH / 2,
-            fill = if muted then "mutedForeground" else (opts.color or "accent"), animate = animate },
-        ui.box(thumbProps),
+    return ui.stack{ key = keyPrefix .. ":root", w = width, h = hitH,
+        ui.box{ key = keyPrefix .. ":track", w = width, h = trackH, radius = trackH / 2,
+            fill = emptyTrack(ctx), decorative = true },
+        ui.box{ key = keyPrefix .. ":fill", align = "leading", w = fillW, h = trackH, radius = trackH / 2,
+            fill = if muted then "mutedForeground" else (opts.color or "accent"),
+            animate = trackAnimate, decorative = true },
+        carrier,
         ui.slider{ key = opts.key, value = level, w = width, h = hitH, opacity = 0.001,
             help = opts.help, onChange = opts.onChange } }
 end

@@ -81,40 +81,59 @@ function airpods.ancPill(ctx)
     local size = look.pillWidth(ctx)
     local glyph = look.controlGlyph * look.scale(ctx)
     local open = ctx.state.airpodsOpen == true
-    local iconSize = glyph * (if open then 1.05 else 1.15)
+    -- Keep symbol point size constant and scale smoothly instead of changing
+    -- font size across open/closed states (avoids discrete raster pops).
+    local iconSize = glyph * 1.15
+    local pendingId = instance.state.pending
+    local displayMode = if type(pendingId) == "string" and supported[pendingId] then pendingId else state.mode
     local items = { gap = 2, center = true }
 
+    local revealIndex = 0
     for _, mode in MODES do
         local current = state.mode == mode.id
-        local pending = instance.state.pending == mode.id
-        if supported[mode.id] and (current or open) then
-            local selected = open and current
-            local activePill = not open and current and mode.id ~= "off"
+        local pending = pendingId == mode.id
+        local shown = mode.id == displayMode
+        if supported[mode.id] and (shown or open) then
+            local selected = open and shown
+            local activePill = not open and shown and mode.id ~= "off"
             local fill = if selected then look.selectionFill(ctx)
                 elseif activePill then glass.sidebarSelectionFill(ctx) else nil
             local border = if activePill then glass.sidebarSelectionRim(ctx) else nil
             local hover = if selected then "accent/0.75" elseif activePill then "accent/0.30" else nil
             local glyphColor = if selected then "accentForeground"
-                elseif activePill then glass.sidebarActiveSymbol(ctx)
                 elseif pending then "accent"
+                elseif activePill then glass.sidebarActiveSymbol(ctx)
                 elseif current then look.controlTint else "secondaryForeground"
+            local delay = 0
+            if not shown then
+                revealIndex += 1
+                delay = revealIndex * 0.025
+            end
             items[#items + 1] = look.tile(size,
-                look.barGlyph(ctx, { name = mode.symbol, size = iconSize, color = glyphColor,
-                    pulse = if current and not open then look.bounce(state.mode) else nil }),
-                look.presence({ key = mode.id,
+                look.barGlyph(ctx, { key = "glyph:" .. mode.id, name = mode.symbol, size = iconSize,
+                    color = glyphColor,
+                    scale = if open then 0.91 else 1,
+                    animate = glass.SPRING,
+                    -- Keep pulse keyed continuously on the confirmed mode so
+                    -- closing without switching doesn't re-fire a bounce, and
+                    -- switching fires a single confirmation bounce once settled.
+                    pulse = if current and not pending then look.bounce(state.mode) else nil }),
+                { key = mode.id,
                     h = size,
                     fill = fill,
                     border = border,
                     borderWidth = if border then glass.hairlineFor(ctx) else nil,
                     hover = hover,
-                    opacity = if pending then 0.55 else nil,
-                    help = if current and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
+                    opacity = if pending then 0.62 else nil,
+                    appear = { opacity = 0, scale = 0.85, dy = -5, delay = delay, animate = glass.SPRING },
+                    exit = { opacity = 0, scale = 0.85, dy = -4, animate = glass.GENTLE },
+                    help = if shown and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
                     onClick = function(next)
-                        if next.state.airpodsOpen and not current then
+                        if next.state.airpodsOpen and not shown then
                             send(instance, "airpods-set", { mode = mode.id, device = output.name })
                         end
                         toggleModes(next)
-                    end }))
+                    end })
         end
     end
 

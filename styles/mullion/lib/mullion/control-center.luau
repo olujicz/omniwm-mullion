@@ -349,16 +349,21 @@ local function soundPill(L, ctx, outerW: number)
     end
     local muted = ctx.data.muted == true
     local inner = outerW - 24
+    local level = drag.level(ctx.state, "volumeDrag", math.clamp(vol / 100, 0, 1))
     return sliderPill(L, ctx, outerW, omniwm.l10n("Sound"), ui.row{ w = inner, gap = 8,
-        L.muteButton(muted, "volume mute", { w = 18, h = 20, radius = 9 }),
+        L.muteButton(muted, "volume mute", { key = "cc-sound-mute", w = 18, h = 20, radius = 9 }),
         controls.slider(ctx, {
             key = "cc-sound-volume", w = inner - 54, h = 24,
             trackH = 4, thumbW = 20, thumbH = 16, muted = muted,
-            value = drag.level(ctx.state, "volumeDrag", math.clamp(vol / 100, 0, 1)),
+            value = level,
             dragging = drag.active(ctx.state, "volumeDrag"),
             onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true),
         }),
-        L.glyph{ name = "speaker.wave.3.fill", size = 14, w = 20, h = 18, color = "secondaryForeground" } })
+        L.glyph{ key = "cc-sound-max", name = "speaker.wave.3.fill", size = 14, w = 20, h = 18,
+            color = "secondaryForeground",
+            opacity = if muted then 0.38 else 1,
+            animate = glass.GENTLE,
+            pulse = if not muted and level >= 0.995 then glass.bounce("cc-sound-max") else nil } })
 end
 
 -- The Overview tab's floating modules, top to bottom.

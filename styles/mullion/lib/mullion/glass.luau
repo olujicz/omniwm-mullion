@@ -67,9 +67,14 @@ function glass.divider(ctx, width: number)
 end
 
 -- The 26 pt round badge behind a panel row's icon: filled when on (accent,
--- or onFill), grey when off.
-function glass.badge(on: boolean, child, onFill: string?)
-    return ui.stack{ w = 26, h = 26, radius = 13, fill = if on then (onFill or "accent") else "foreground/0.12", child }
+-- or onFill), grey when off. Animates fill transitions smoothly, and pulses
+-- subtly when a keyed active state changes.
+function glass.badge(on: boolean, child, onFill: string?, pulseKey: (string | number)?)
+    return ui.stack{ w = 26, h = 26, radius = 13,
+        fill = if on then (onFill or "accent") else "foreground/0.12",
+        animate = glass.GENTLE,
+        pulse = if on and pulseKey ~= nil then glass.bounce(pulseKey) else nil,
+        child }
 end
 
 -- The Bluetooth rune, a stroked path in a 24 x 24 view box.
@@ -93,6 +98,104 @@ function glass.wifiFan(level: number, size: number, color: string, dim: string?)
         stack[#stack + 1] = ui.path{ w = size, h = size, viewBox = { 0, 0, 24, 24 },
             d = wifiSector(band[1], band[2]), fill = if index - 1 <= level then color else (dim or "foreground/0.2") }
     end
+    return ui.stack(stack)
+end
+
+-- Layered vector speaker with three independent sound-wave arcs and a mute
+-- slash in a 24 x 24 view box. Waves ripple outward with progressively slower
+-- springs across volume thresholds (1%, 34%, 67%), while dim ghost arcs keep
+-- the silhouette balanced; muting or hitting 0% collapses the waves, centers
+-- the speaker cone, and springs the diagonal slash across it.
+local SPEAKER_BODY = "M2.0 10.0 Q2.0 8.8 3.2 8.8 L5.5 8.8 L9.8 5.2 Q11.0 4.3 11.0 5.8 L11.0 18.2 Q11.0 19.7 9.8 18.8 L5.5 15.2 L3.2 15.2 Q2.0 15.2 2.0 14.0 Z"
+local SPEAKER_WAVES = {
+    { r = 3.8, spread = math.rad(38), min = 1 },
+    { r = 7.0, spread = math.rad(43), min = 34 },
+    { r = 10.2, spread = math.rad(47), min = 67 },
+}
+
+local function speakerWavePath(r: number, spread: number, half: number): string
+    local cx, cy = 10.5, 12.0
+    local ro, ri = r + half, r - half
+    local cosA, sinA = math.cos(spread), math.sin(spread)
+    local otx, oty = cx + ro * cosA, cy - ro * sinA
+    local obx, oby = cx + ro * cosA, cy + ro * sinA
+    local ibx, iby = cx + ri * cosA, cy + ri * sinA
+    local itx, ity = cx + ri * cosA, cy - ri * sinA
+    return string.format(
+        "M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f Z",
+        otx, oty, ro, ro, obx, oby, half, half, ibx, iby, ri, ri, itx, ity, half, half, otx, oty)
+end
+
+local function speakerSlashPath(x1: number, y1: number, x2: number, y2: number, half: number): string
+    local d = half / math.sqrt(2)
+    return string.format(
+        "M%.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f Z",
+        x1 + d, y1 - d, x2 + d, y2 - d, half, half, x2 - d, y2 + d, x1 - d, y1 + d, half, half, x1 + d, y1 - d)
+end
+
+local SPEAKER_WAVE_PATHS = {
+    speakerWavePath(SPEAKER_WAVES[1].r, SPEAKER_WAVES[1].spread, 0.85),
+    speakerWavePath(SPEAKER_WAVES[2].r, SPEAKER_WAVES[2].spread, 0.85),
+    speakerWavePath(SPEAKER_WAVES[3].r, SPEAKER_WAVES[3].spread, 0.85),
+}
+local SPEAKER_SLASH = speakerSlashPath(4.2, 4.2, 19.8, 19.8, 0.95)
+local WAVE_MOTION = table.freeze({
+    table.freeze({ response = 0.22, bounce = 0.14 }),
+    table.freeze({ response = 0.26, bounce = 0.14 }),
+    table.freeze({ response = 0.30, bounce = 0.14 }),
+})
+
+function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color: string, dimColor: string?)
+    local silent = muted == true or volume == 0
+    local level = volume or 0
+    local activeColor = if silent then (dimColor or "secondaryForeground") else color
+    local stack: { [any]: any } = {
+        key = "speaker-icon",
+        w = size,
+        h = size,
+        pulse = glass.mutePulse(silent, "speaker"),
+        decorative = true,
+        ui.path{
+            key = "speaker-body",
+            w = size,
+            h = size,
+            viewBox = { 0, 0, 24, 24 },
+            d = SPEAKER_BODY,
+            fill = activeColor,
+            dx = if silent or volume == nil then size * 0.17 else 0,
+            animate = glass.SPRING,
+            decorative = true,
+        },
+    }
+    for index, wave in SPEAKER_WAVES do
+        local lit = not silent and volume ~= nil and level >= wave.min
+        local visible = not silent and volume ~= nil
+        stack[#stack + 1] = ui.path{
+            key = "speaker-wave-" .. tostring(index),
+            w = size,
+            h = size,
+            viewBox = { 0, 0, 24, 24 },
+            d = SPEAKER_WAVE_PATHS[index],
+            fill = color,
+            opacity = if lit then 1 elseif visible then 0.22 else 0,
+            scale = if lit then 1 elseif visible then 0.92 else 0.65,
+            dx = if lit then 0 elseif visible then -size * 0.03 else -size * 0.10,
+            animate = WAVE_MOTION[index],
+            decorative = true,
+        }
+    end
+    stack[#stack + 1] = ui.path{
+        key = "speaker-slash",
+        w = size,
+        h = size,
+        viewBox = { 0, 0, 24, 24 },
+        d = SPEAKER_SLASH,
+        fill = activeColor,
+        opacity = if silent then 1 else 0,
+        scale = if silent then 1 else 0.45,
+        animate = glass.SPRING,
+        decorative = true,
+    }
     return ui.stack(stack)
 end
 
@@ -209,11 +312,21 @@ function glass.panelEnter(ctx)
     return { opacity = 0, scale = 0.96, dx = sign * 6, curve = "fastSpatial" }
 end
 
--- SF Symbols Bounce-style one-shot pulse for discrete state toggles (mute,
--- Night Shift, AirPods noise control, play/pause); never used on frequent nav.
+-- SF Symbols Bounce-style one-shot pulse for discrete state toggles (Night
+-- Shift, AirPods noise control, play/pause); never used on frequent nav.
 -- OmniWM pulse keyframes are additive deltas that return to 0 at rest.
 function glass.bounce(key: string | number)
     return { key = key, duration = 0.26, scale = { 0, 0.16, -0.03, 0 } }
+end
+
+-- Asymmetric mute/unmute pulse: muting gives a brief damped recoil and subtle
+-- head-shake (silencing), while unmuting blooms outward crisply.
+function glass.mutePulse(muted: boolean, prefix: string?)
+    local tag = (prefix or "mute") .. (if muted then ":muted" else ":on")
+    if muted then
+        return { key = tag, duration = 0.28, scale = { 0, -0.08, 0.02, 0 }, rotate = { 0, -5, 4, -1.5, 0 } }
+    end
+    return { key = tag, duration = 0.24, scale = { 0, 0.14, -0.02, 0 } }
 end
 
 -- Tiles inside a pill that come and go (alerts, media, AirPods modes, mic)

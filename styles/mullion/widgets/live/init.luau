@@ -137,31 +137,185 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
     end
 end
 
+local MEDIA_DROP_GRACE = 0.85
+local MEDIA_ART_GRACE = 1.2
+local MEDIA_PAUSE_GRACE = 0.75
+local MEDIA_PAUSE_DEBOUNCE = 0.25
+local MEDIA_SWITCH_WINDOW = 0.9
+local ART_FADE = 0.24
+local ART_PRESENCE = table.freeze({ opacity = 0, animate = ART_FADE })
+
+local function cancelTimer(state, key: string)
+    local handle = state[key]
+    if handle then
+        handle:cancel()
+        state[key] = nil
+    end
+end
+
+-- Stabilizes macOS MediaRemote hiccups during song switches:
+-- * holds the tile across brief empty-title gaps so the center capsule does
+--   not slide off-screen and back in between tracks;
+-- * holds the previous cover for the same app while new artwork downloads so
+--   the orb crossfades directly Cover A -> Cover B without flashing the app icon;
+-- * holds playing=true briefly during a track switch so buffering does not
+--   flicker or double-bounce the play/pause badge (manual pause stays instant).
+local function stabilizedMedia(ctx)
+    local state = ctx.state
+    local raw = media.state(ctx)
+    if not raw then
+        local cached = state.mediaLast
+        if not cached then
+            return nil
+        end
+        state.mediaSwitching = true
+        if not state.mediaDropTimer then
+            state.mediaDropTimer = omniwm.after(MEDIA_DROP_GRACE, function()
+                state.mediaDropTimer = nil
+                cancelTimer(state, "mediaArtTimer")
+                cancelTimer(state, "mediaPauseTimer")
+                cancelTimer(state, "mediaSwitchTimer")
+                state.mediaLast = nil
+                state.mediaTrack = nil
+                state.mediaArt = nil
+                state.mediaArtBundle = nil
+                state.mediaSwitching = false
+                state.mediaHoldPlaying = false
+                state.mediaManualPause = false
+                state.mediaPauseExpired = false
+            end)
+        end
+        return cached
+    end
+
+    cancelTimer(state, "mediaDropTimer")
+    local bundle = ctx.select("media", "bundle")
+    local rawArtwork = ctx.select("media", "artwork")
+    local trackId = raw.title .. "\0" .. (raw.artist or "")
+
+    if state.mediaTrack ~= nil and state.mediaTrack ~= trackId then
+        state.mediaTrack = trackId
+        state.mediaSwitching = true
+        cancelTimer(state, "mediaSwitchTimer")
+        state.mediaSwitchTimer = omniwm.after(MEDIA_SWITCH_WINDOW, function()
+            state.mediaSwitchTimer = nil
+            state.mediaSwitching = false
+        end)
+    elseif state.mediaTrack == nil then
+        state.mediaTrack = trackId
+    end
+
+    local effectiveArtwork: string?
+    if rawArtwork then
+        cancelTimer(state, "mediaArtTimer")
+        effectiveArtwork = rawArtwork
+        state.mediaArt = rawArtwork
+        state.mediaArtBundle = bundle
+    elseif state.mediaArt ~= nil and state.mediaArtBundle == bundle then
+        effectiveArtwork = state.mediaArt
+        if not state.mediaArtTimer then
+            state.mediaArtTimer = omniwm.after(MEDIA_ART_GRACE, function()
+                state.mediaArtTimer = nil
+                state.mediaArt = nil
+                state.mediaArtBundle = nil
+            end)
+        end
+    else
+        cancelTimer(state, "mediaArtTimer")
+        effectiveArtwork = nil
+        state.mediaArt = nil
+        state.mediaArtBundle = nil
+    end
+
+    local effectivePlaying: boolean
+    if raw.playing then
+        cancelTimer(state, "mediaPauseTimer")
+        state.mediaHoldPlaying = false
+        state.mediaManualPause = false
+        state.mediaPauseExpired = false
+        effectivePlaying = true
+    elseif state.mediaManualPause or state.mediaPauseExpired then
+        cancelTimer(state, "mediaPauseTimer")
+        state.mediaHoldPlaying = false
+        effectivePlaying = false
+    elseif state.mediaLast and state.mediaLast.playing then
+        -- Hold playing=true across brief unsolicited pauses (players often flip
+        -- playing=false right before updating title/artwork on song switch).
+        -- Manual right-click pause bypasses this immediately.
+        local grace = if state.mediaSwitching or state.mediaHoldPlaying
+            then MEDIA_PAUSE_GRACE else MEDIA_PAUSE_DEBOUNCE
+        effectivePlaying = true
+        state.mediaHoldPlaying = true
+        if not state.mediaPauseTimer then
+            state.mediaPauseTimer = omniwm.after(grace, function()
+                state.mediaPauseTimer = nil
+                state.mediaHoldPlaying = false
+                state.mediaSwitching = false
+                state.mediaPauseExpired = true
+            end)
+        end
+    else
+        cancelTimer(state, "mediaPauseTimer")
+        state.mediaHoldPlaying = false
+        effectivePlaying = false
+    end
+
+    local resolved = {
+        title = raw.title,
+        artist = raw.artist,
+        playing = effectivePlaying,
+        toggle = raw.toggle,
+        help = raw.help,
+        bundle = bundle,
+        artwork = effectiveArtwork,
+    }
+    state.mediaLast = resolved
+    return resolved
+end
+
 local function addMedia(ctx, items, size: number)
-    local playing = media.state(ctx)
+    local playing = stabilizedMedia(ctx)
     if not playing then
         return
     end
-    local artwork = ctx.select("media", "artwork")
     local cover = size - 4
     local artRadius = cover / 2
     local opacity = if playing.playing then 1 else 0.65
-    local art = if artwork
-        then ui.image{ image = artwork, w = cover, h = cover, radius = artRadius,
-            opacity = opacity, animate = 0.2 }
-        else ui.stack{ w = cover, h = cover, radius = artRadius, fill = "foreground/0.06",
-            opacity = opacity, animate = 0.2,
-            ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.68, h = cover * 0.68, placeholder = "music.note" } }
+    -- Keep one stable ui.image slot instead of re-keying per cover: OmniShell
+    -- runs a single native CATransition(.fade) directly from old cover to new
+    -- cover with no exiting/entering double motion.
+    local artStack: { [any]: any } = {
+        key = "media-art-frame",
+        w = cover,
+        h = cover,
+        radius = artRadius,
+        opacity = opacity,
+        animate = look.gentle,
+        ui.stack{ key = "media-art-fallback", w = cover, h = cover, radius = artRadius, fill = "foreground/0.06",
+            ui.icon{ app = playing.bundle, w = cover * 0.68, h = cover * 0.68, placeholder = "music.note" } },
+    }
+    if playing.artwork then
+        artStack[#artStack + 1] = ui.image{ key = "media-art", image = playing.artwork,
+            w = cover, h = cover, radius = artRadius,
+            animate = ART_FADE, appear = ART_PRESENCE, exit = ART_PRESENCE }
+    end
+    local artFrame = ui.stack(artStack)
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
         radius = size / 2, hover = look.controlHover,
         onClick = ui.popout, popout = true,
-        onRightClick = playing.toggle, help = playing.help,
-        ui.stack{ w = cover, h = cover, art,
-            ui.stack{ align = "bottomTrailing", dx = -1, dy = -1, w = 13, h = 13, radius = 6.5,
+        onRightClick = function(next)
+            if playing.playing then
+                next.state.mediaManualPause = true
+            end
+            omniwm.run(playing.toggle)
+        end,
+        help = playing.help,
+        ui.stack{ w = cover, h = cover, artFrame,
+            ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = 13, h = 13, radius = 6.5,
                 fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
-                pulse = look.bounce(if playing.playing then "play" else "pause"),
-                ui.symbol{ name = if playing.playing then "play.fill" else "pause.fill",
-                    size = 6.5, dx = if playing.playing then 0.5 else 0, color = "foreground" } } } })))
+                ui.symbol{ key = "media-badge-glyph", name = if playing.playing then "play.fill" else "pause.fill",
+                    size = 6.5, dx = if playing.playing then 0.5 else 0, color = "foreground",
+                    pulse = look.bounce(if playing.playing then "play" else "pause") } } } })))
 end
 
 function render(ctx)

@@ -134,26 +134,49 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
 end
 
 -- Volume: scroll changes it, middle click mutes or unmutes, click opens the
--- sound panel.
+-- sound panel. Keeps one stable container kind under key = "volume" so muting
+-- Bluetooth headphones never tears down the tile, and uses the layered vector
+-- speaker for non-Bluetooth outputs so waves ripple smoothly across levels.
 local function addVolume(ctx, items, size: number, glyph: number, caption, output, volume)
     local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") }, true)
     local volumeGlyph = glyph * 1.1
-    if output and output.transport == "bluetooth" and not volume.muted then
+    local isBluetooth = output ~= nil and output.transport == "bluetooth"
+    if isBluetooth then
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
         local level = devices.battery(ctx, output)
-        volumeProps.help = output.name
-        if level then
-            local percent = ctx.format.percent(level / 100)
-            volumeProps.help = output.name .. " " .. percent
-            items[#items + 1] = captioned(ctx, size, glyph, symbol, caption(percent), power.tint(level), volumeProps)
+        local percent = if level then ctx.format.percent(level / 100) else nil
+        local shownCaption = if percent and not volume.muted then caption(percent) else nil
+        volumeProps.help = if percent then (output.name .. " " .. percent) else output.name
+        local icon = if volume.muted
+            then look.speakerIcon(0, true, volumeGlyph, look.controlTint, "secondaryForeground")
+            else look.barGlyph(ctx, { key = "bt-volume-glyph", name = symbol,
+                size = if shownCaption then glyph else volumeGlyph,
+                color = if level then power.tint(level) else look.controlTint,
+                pulse = look.mutePulse(false, "bt-volume") })
+        local col = look.presence(look.pressable(volumeProps))
+        col.w = size
+        col.gap = 1
+        col.center = true
+        col.radius = size / 2
+        col.hover = col.hover or look.hover
+        if shownCaption then
+            col[1] = ui.box{ key = "bt-pad-top", w = 1, h = 2, decorative = true }
+            col[2] = icon
+            col[3] = ui.text(look.presence({ key = "bt-caption", text = shownCaption,
+                size = look.captionSize(size), weight = "semibold",
+                color = if level then power.tint(level) else "secondaryForeground",
+                maxWidth = size - 2 }))
+            col[4] = ui.box{ key = "bt-pad-bottom", w = 1, h = 2, decorative = true }
         else
-            items[#items + 1] = slot(size, look.barGlyph(ctx, { name = symbol, size = volumeGlyph, color = look.controlTint }),
-                volumeProps)
+            col.h = look.tileHeight(size)
+            col.radius = math.min(size, col.h) / 2
+            col[1] = icon
         end
+        items[#items + 1] = ui.column(col)
     else
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = volume.symbol, size = volumeGlyph,
-            color = if volume.muted then "secondaryForeground" else look.controlTint,
-            pulse = look.bounce(if volume.muted then "muted" else "on") }), volumeProps)
+        items[#items + 1] = slot(size,
+            look.speakerIcon(volume.volume, volume.muted, volumeGlyph, look.controlTint, "secondaryForeground"),
+            volumeProps)
     end
 end
 

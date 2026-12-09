@@ -40,7 +40,7 @@ return {
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
                         color = if muted then "error" else "warning",
-                        pulse = look.bounce(if muted then "muted" else "live") }),
+                        pulse = look.mutePulse(muted == true, "mic") }),
                     look.presence({ key = "mic", h = size, fill = if muted then "error/0.18" else "warning/0.16",
                         help = help, onClick = if canMute then "microphone mute" else nil }))
             end

@@ -110,18 +110,24 @@ function audio.model(ctx)
     return m
 end
 
--- Local change: the volume follows the slider while it is dragged.
+-- Local change: the volume follows the slider while it is dragged, with
+-- keyed controls and subtle muted/max feedback on the right speaker glyph.
 local function soundSliderRow(ctx, width: number, m)
     if not m.volume then
         return look.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" }
     end
+    local level = drag.level(ctx.state, "volumeDrag", m.level or 0)
     return ui.row{ w = width, gap = 8,
-        look.muteButton(m.muted, m.mute, { w = 18, h = 22, radius = 9 }),
-        look.slider(ctx, { w = math.max(80, width - 54), h = 24, trackH = 4, thumbW = 20, thumbH = 16,
-            value = drag.level(ctx.state, "volumeDrag", m.level or 0), muted = m.muted,
+        look.muteButton(m.muted, m.mute, { key = "sound-mute", w = 18, h = 22, radius = 9 }),
+        look.slider(ctx, { key = "sound-volume", w = math.max(80, width - 54), h = 24, trackH = 4,
+            thumbW = 20, thumbH = 16, value = level, muted = m.muted,
             dragging = drag.active(ctx.state, "volumeDrag"),
             onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true) }),
-        look.glyph{ name = "speaker.wave.3.fill", size = 14, w = 20, h = 18, color = "secondaryForeground" } }
+        look.glyph{ key = "sound-max", name = "speaker.wave.3.fill", size = 14, w = 20, h = 18,
+            color = "secondaryForeground",
+            opacity = if m.muted then 0.38 else 1,
+            animate = look.gentle,
+            pulse = if not m.muted and level >= 0.995 then look.bounce("sound-max") else nil } }
 end
 
 -- Local change: the optional width gets its own name, so the type checker
@@ -148,24 +154,27 @@ local function microphoneRow(ctx, width: number)
     local row = { w = width, gap = 8 }
     if mic.muted ~= nil then
         row[#row + 1] = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
-            { w = 18, h = 22, radius = 9, size = 12, fill = if muted then "error/0.18" else nil,
+            { key = "mic-mute", w = 18, h = 22, radius = 9, size = 12,
+              fill = if muted then "error/0.18" else nil,
               color = if muted then "error" else "secondaryForeground",
+              pulse = look.mutePulse(muted, "mic-mute"),
               help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute") })
     else
         row[#row + 1] = look.glyph{ name = "mic.fill", size = 12, w = 18, h = 22, color = "secondaryForeground" }
     end
     if mic.volume then
-        row[#row + 1] = look.slider(ctx, { w = math.max(80, width - 64), h = 24, trackH = 4, thumbW = 20, thumbH = 16,
-            value = drag.level(ctx.state, "micDrag", mic.volume / 100), muted = muted,
+        local micLevel = drag.level(ctx.state, "micDrag", mic.volume / 100)
+        row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 64), h = 24, trackH = 4,
+            thumbW = 20, thumbH = 16, value = micLevel, muted = muted,
             dragging = drag.active(ctx.state, "micDrag"),
             onChange = drag.handler("micDrag", drag.setPercent("microphone"), true) })
-        row[#row + 1] = look.text{ text = ctx.format.percent(mic.volume / 100), size = 11, w = 30,
+        row[#row + 1] = look.text{ text = ctx.format.percent(micLevel), size = 11, w = 30,
             color = "secondaryForeground", reserve = ctx.format.percent(1) }
     else
         row[#row + 1] = look.text{ text = if muted then omniwm.l10n("Muted") else omniwm.l10n("On"), size = 12,
             grow = 1, color = "secondaryForeground" }
     end
-    return ui.column{ w = width, gap = 4, center = false,
+    return ui.column{ key = "microphone-section", w = width, gap = 4, center = false,
         look.text{ text = omniwm.l10n("Microphone"), size = 12, weight = "semibold", color = "secondaryForeground" },
         ui.row(row) }
 end
@@ -188,11 +197,12 @@ function audio.content(ctx, requested: number?, m)
         local outputs = { w = width, gap = 2, center = false,
             look.text{ text = omniwm.l10n("Output"), size = 12, weight = "semibold", color = "secondaryForeground" } }
         for _, output in m.outputs do
-            outputs[#outputs + 1] = ui.row(look.pressable({ w = width, gap = 10, pad = 3, radius = look.radius(10),
+            outputs[#outputs + 1] = ui.row(look.presence(look.pressable({ key = "output:" .. output.select,
+                w = width, gap = 10, pad = 3, radius = look.radius(10),
                 hover = look.hover, onClick = output.select,
-                look.badge(output.symbol, output.default),
+                look.badge(output.symbol, output.default, output.select),
                 look.text{ text = output.name, size = 13, grow = 1, maxWidth = width - 44,
-                    weight = if output.default then "medium" else "regular" } }, 0.98))
+                    weight = if output.default then "medium" else "regular" } }, 0.98)))
         end
         rows[#rows + 1] = ui.column(outputs)
     end
@@ -212,14 +222,16 @@ function audio.content(ctx, requested: number?, m)
             look.text{ text = omniwm.l10n("Applications"), size = 12, weight = "semibold", color = "secondaryForeground" } }
         for _, app in m.apps do
             local key = "volumeDrag:" .. app.id
-            mixer[#mixer + 1] = ui.row{ w = width, gap = 8,
-                ui.icon{ app = app.id, w = 18, h = 18, opacity = if app.playing then 1 else 0.6 },
+            mixer[#mixer + 1] = ui.row(look.presence({ key = "app:" .. app.id, w = width, gap = 8,
+                ui.icon{ app = app.id, w = 18, h = 18, opacity = if app.playing then 1 else 0.6,
+                    animate = look.gentle },
                 look.text{ text = app.name, size = 12, w = 78, maxWidth = 78 },
-                look.slider(ctx, { w = math.max(60, width - 146), h = 22, trackH = 4, thumbW = 16, thumbH = 12,
+                look.slider(ctx, { key = "app-slider:" .. app.id, w = math.max(60, width - 146), h = 22,
+                    trackH = 4, thumbW = 16, thumbH = 12,
                     value = drag.level(ctx.state, key, app.level), muted = app.muted,
                     dragging = drag.active(ctx.state, key),
                     onChange = drag.handler(key, drag.setPercent(app.command), true) }),
-                look.muteButton(app.muted, app.mute, { w = 22, h = 22 }, app.symbol) }
+                look.muteButton(app.muted, app.mute, { key = "app-mute:" .. app.id, w = 22, h = 22 }, app.symbol) }))
         end
         rows[#rows + 1] = ui.column(mixer)
     end
