@@ -297,7 +297,8 @@ local function addMedia(ctx, items, size: number)
     if playing.artwork then
         artStack[#artStack + 1] = ui.image{ key = "media-art", image = playing.artwork,
             w = cover, h = cover, radius = artRadius,
-            animate = ART_FADE, appear = ART_PRESENCE, exit = ART_PRESENCE }
+            animate = ART_FADE, appear = ART_PRESENCE, exit = ART_PRESENCE,
+            pulse = { key = "art-breath:" .. playing.artwork, duration = 0.26, scale = { 0, -0.04, 0 } } }
     end
     local artFrame = ui.stack(artStack)
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,

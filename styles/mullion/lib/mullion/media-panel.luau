@@ -14,6 +14,13 @@ local PANEL_ART_GRACE = 1.2
 local ART_FADE = 0.24
 local TEXT_FADE = 0.20
 local ART_PRESENCE = table.freeze({ opacity = 0, animate = ART_FADE })
+local EQ_MOTION = table.freeze({ response = 0.16, bounce = 0 })
+local EQ_MASK = "M0 0 H1 V1 H0 Z"
+local EQ_BARS = table.freeze({
+    table.freeze({ rest = 9.0, loop = table.freeze({ dy = table.freeze({ 8.5, 2.0, 0.78 }) }) }),
+    table.freeze({ rest = 7.5, loop = table.freeze({ dy = table.freeze({ 9.0, 0.5, 0.58 }) }) }),
+    table.freeze({ rest = 9.0, loop = table.freeze({ dy = table.freeze({ 8.0, 3.0, 0.92 }) }) }),
+})
 local LYRIC_APPEAR = table.freeze({ opacity = 0, animate = glass.GENTLE })
 local LYRIC_EXIT = table.freeze({ opacity = 0, animate = TEXT_FADE })
 
@@ -89,7 +96,8 @@ local function cover(ctx, m)
     }
     if artwork then
         artStack[#artStack + 1] = ui.image{ key = "panel-art", image = artwork, w = ART, h = ART, radius = 12,
-            animate = ART_FADE, appear = ART_PRESENCE, exit = ART_PRESENCE }
+            animate = ART_FADE, appear = ART_PRESENCE, exit = ART_PRESENCE,
+            pulse = { key = "panel-art-breath:" .. artwork, duration = 0.26, scale = { 0, -0.03, 0 } } }
     end
     local inner: { [any]: any } = { w = ART, h = ART, ui.stack(artStack) }
     if artwork and m.bundle and m.bundle ~= "" then
@@ -102,9 +110,76 @@ local function cover(ctx, m)
         onClick = m.open, help = omniwm.l10n("Open"), ui.stack(inner) }, 0.96))
 end
 
--- Title and artist, crossfading in place on track switches, with a waveform
--- button that opens the app.
-local function titleRow(L, m, rightW: number)
+-- Mini 3-bar equalizer button in the title row: reacts to live system audio
+-- spectrum when audio capture permission is already granted, otherwise runs a
+-- lightweight GPU loop while playing and settles flat when paused.
+local function equalizerButton(ctx, m)
+    local liveBars: { number }? = nil
+    if m.playing and ctx.select("audioApps", "access") == "granted" then
+        local spec = ctx.data.spectrum
+        if spec and spec.access == "granted" and type(spec.bars) == "table" and #spec.bars >= 3 then
+            local bars = spec.bars
+            local count = #bars
+            liveBars = {
+                bars[1] or 0,
+                bars[math.max(2, math.floor(count * 0.45))] or 0,
+                bars[math.max(3, math.floor(count * 0.80))] or 0,
+            }
+        end
+    end
+
+    local color = if m.playing then "foreground/0.72" else "secondaryForeground/0.48"
+    local barW, barH, gap = 2.5, 12, 1.5
+    local eqW = barW * 3 + gap * 2
+    local row: { [any]: any } = { key = "eq-bars", w = eqW, h = barH, gap = gap, center = false }
+    for index, spec in EQ_BARS do
+        local dy: number
+        local loopSpec = nil
+        if liveBars then
+            local energy = math.clamp(liveBars[index], 0, 1)
+            local litH = 3 + energy * (barH - 3)
+            dy = barH - litH
+        elseif m.playing then
+            dy = 0
+            loopSpec = spec.loop
+        else
+            dy = spec.rest
+        end
+        row[#row + 1] = ui.box{
+            key = "eq-bar-" .. tostring(index),
+            w = barW,
+            h = barH,
+            radius = barW / 2,
+            fill = color,
+            dy = dy,
+            loop = loopSpec,
+            animate = if liveBars then EQ_MOTION else glass.GENTLE,
+            decorative = true,
+        }
+    end
+    local eq = ui.stack{
+        key = "eq-clip",
+        w = eqW,
+        h = barH,
+        decorative = true,
+        ui.path{ key = "eq-mask", d = EQ_MASK, viewBox = { 0, 0, 1, 1 }, w = eqW, h = barH, mask = true },
+        ui.row(row),
+    }
+    return ui.stack(glass.pressable({
+        key = "panel-eq-btn",
+        w = 22,
+        h = 22,
+        radius = 11,
+        hover = glass.HOVER,
+        onClick = m.open,
+        help = omniwm.l10n("Open"),
+        eq,
+    }))
+end
+
+-- Title and artist, crossfading in place on track switches, with a live
+-- equalizer button that opens the app.
+local function titleRow(L, ctx, m, rightW: number)
     local textW = rightW - 28
     return ui.row{ w = rightW, gap = 6,
         ui.column{ key = "panel-meta", gap = 1, grow = 1, center = false,
@@ -112,11 +187,7 @@ local function titleRow(L, m, rightW: number)
                 maxWidth = textW, animate = TEXT_FADE },
             L.text{ key = "panel-subtitle", text = media.subtitle(m), size = 12,
                 color = "secondaryForeground", maxWidth = textW, animate = TEXT_FADE } },
-        L.button("waveform", m.open, {
-            w = 22, h = 22, radius = 11, size = 13,
-            color = if m.playing then "foreground/0.65" else "secondaryForeground/0.55",
-            help = omniwm.l10n("Open"),
-        }) }
+        equalizerButton(ctx, m) }
 end
 
 -- Previous, play or pause, and next, between shuffle and repeat when the
@@ -258,7 +329,7 @@ function media.panel(L, ctx, m, width: number)
     local gap = 14
     local rightW = contentW - ART - gap
     local rightCol = { w = rightW, h = ART, gap = 0, center = false,
-        titleRow(L, m, rightW),
+        titleRow(L, ctx, m, rightW),
         ui.box{ grow = 1 },
         transportRow(L, ctx, m, rightW),
         ui.box{ grow = 1 } }

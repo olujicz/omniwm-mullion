@@ -108,9 +108,9 @@ end
 -- the speaker cone, and springs the diagonal slash across it.
 local SPEAKER_BODY = "M2.0 10.0 Q2.0 8.8 3.2 8.8 L5.5 8.8 L9.8 5.2 Q11.0 4.3 11.0 5.8 L11.0 18.2 Q11.0 19.7 9.8 18.8 L5.5 15.2 L3.2 15.2 Q2.0 15.2 2.0 14.0 Z"
 local SPEAKER_WAVES = {
-    { r = 3.8, spread = math.rad(38), min = 1 },
-    { r = 7.0, spread = math.rad(43), min = 34 },
-    { r = 10.2, spread = math.rad(47), min = 67 },
+    { r = 3.8, spread = math.rad(38), lo = 0, hi = 34 },
+    { r = 7.0, spread = math.rad(43), lo = 33, hi = 67 },
+    { r = 10.2, spread = math.rad(47), lo = 66, hi = 100 },
 }
 
 local function speakerWavePath(r: number, spread: number, half: number): string
@@ -168,8 +168,8 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
         },
     }
     for index, wave in SPEAKER_WAVES do
-        local lit = not silent and volume ~= nil and level >= wave.min
         local visible = not silent and volume ~= nil
+        local fill = if visible then math.clamp((level - wave.lo) / (wave.hi - wave.lo), 0, 1) else 0
         stack[#stack + 1] = ui.path{
             key = "speaker-wave-" .. tostring(index),
             w = size,
@@ -177,9 +177,9 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
             viewBox = { 0, 0, 24, 24 },
             d = SPEAKER_WAVE_PATHS[index],
             fill = color,
-            opacity = if lit then 1 elseif visible then 0.22 else 0,
-            scale = if lit then 1 elseif visible then 0.92 else 0.65,
-            dx = if lit then 0 elseif visible then -size * 0.03 else -size * 0.10,
+            opacity = if visible then (0.20 + 0.80 * fill) else 0,
+            scale = if visible then (0.90 + 0.10 * fill) else 0.65,
+            dx = if visible then (-size * 0.04 * (1 - fill)) else -size * 0.10,
             animate = WAVE_MOTION[index],
             decorative = true,
         }
