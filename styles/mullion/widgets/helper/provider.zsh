@@ -117,7 +117,7 @@ JQ=/usr/bin/jq
 [[ -x $JQ ]] || JQ=${commands[jq]:-}
 typeset -A SOURCE_SHA256=(
     status-icon.awk 5aa01035ba4797970b53a0c1d78c0b544332684276e54165c7224c72d6dd52f1
-    meetings.jq d4f6d4d242b9c44f7abb260f49f97bd42c5eac43ccbe85590ce3fcff74e585ab
+    meetings.jq 85a8f6c2cbf54e46e7fad35300789f1121b30bf9b5649dfc257f6bbe5547a09f
     watch-battery.c d2451c9a92c32e9faa9d98f5392d9a57547139a7cbff69dfef1c9fb0fc1ce4c7
 )
 MENU_POLL=3
@@ -251,7 +251,10 @@ find_bin() {
 # background reading in widgets/helper), the tool's pid is noted in
 # $JOBS/$JOB_NAME.child while it runs, so the provider's stop() can end it
 # too, and no tool starts once the job's run file (JOB_RUN) is gone: a job
-# stopped between two tools does not start the next.
+# stopped between two tools does not start the next. In the provider's own
+# shell the pid is kept in timed_pid instead, for stop() to end: once the
+# provider exits, nothing would enforce the time limit any more.
+timed_pid=
 timed() {
     local out=$1 child=
     shift
@@ -261,6 +264,8 @@ timed() {
     if [[ -n ${JOB_NAME:-} ]]; then
         child=$JOBS/$JOB_NAME.child
         print -r -- $pid >|$child
+    elif [[ $ZSH_SUBSHELL == 0 ]]; then
+        timed_pid=$pid
     fi
     while kill -0 $pid 2>/dev/null; do
         if (( SECONDS >= deadline )); then
@@ -275,6 +280,7 @@ timed() {
     local result=$?
     # Gone, so stop() must not signal a pid the system may hand out again.
     [[ -n $child ]] && rm -f $child
+    [[ $timed_pid == $pid ]] && timed_pid=
     return $result
 }
 
@@ -710,7 +716,9 @@ APPLE_EPOCH=978307200
 calendar_sql() {
     local sql=$1
     shift
-    /usr/bin/sqlite3 -readonly "$@" "file:$CALENDAR_DB?mode=ro" "$sql"
+    # A busy timeout, so a moment's lock while Calendar writes is waited out
+    # instead of reading as a failed query.
+    /usr/bin/sqlite3 -readonly -cmd '.timeout 2000' "$@" "file:$CALENDAR_DB?mode=ro" "$sql"
 }
 
 # The conditions that leave out cancelled and all-day events and meetings
@@ -770,7 +778,9 @@ meetings_refresh() {
         return
     fi
     [[ -n $calendar_checked ]] || calendar_filters
-    local from=$(( EPOCHSECONDS - 900 - APPLE_EPOCH )) to=$(( EPOCHSECONDS + 36 * 3600 - APPLE_EPOCH ))
+    # From 12 hours back, so a meeting that is still on keeps its Join
+    # button until it ends (meetings.jq drops the finished ones).
+    local from=$(( EPOCHSECONDS - 12 * 3600 - APPLE_EPOCH )) to=$(( EPOCHSECONDS + 36 * 3600 - APPLE_EPOCH ))
     # Occurrences, so repeating meetings count too, with the text a link can
     # be in. Read-only: Calendar keeps writing the database meanwhile.
     local rows
@@ -1030,8 +1040,12 @@ refresh() {
 # The three values are set at once, each within a second, since OmniWM
 # kills the provider two seconds after asking it to stop.
 stop() {
+    # Once only: OmniWM's SIGTERM comes while the end of input is still
+    # being handled, and a second run would send every value twice.
+    trap '' TERM HUP INT
     local name
     local -a sets
+    [[ -n $timed_pid ]] && kill $timed_pid 2>/dev/null
     for name in ${(k)job_pid}; do
         stop_job $name
     done

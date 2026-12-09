@@ -609,6 +609,16 @@ end
 -- Scratchpads: same panel, group shape, spacing and icon hover as workspaces.
 function hooks.scratchpadMetrics(ctx, style, m)
     currentCtx = ctx
+    -- The scratchpads widget runs its own copy of this module, where
+    -- workspaceMetrics never runs: work out the display's focus here too, or
+    -- it stays true and scratchpads look focused on every display.
+    currentDisplayFocused = true
+    local bar = ctx.data.bar
+    for _, workspace in (bar and bar.workspaces) or {} do
+        if workspace.focused then
+            currentDisplayFocused = displayHasFocus(ctx, workspace)
+        end
+    end
     if style.vertical then
         -- Match workspaces' slot sizing and tight edge padding; focusCue
         -- suppresses OmniWM's accent outline border so paintGroup owns selection.

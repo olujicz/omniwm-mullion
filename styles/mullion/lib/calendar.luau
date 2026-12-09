@@ -40,9 +40,6 @@ local function countdown(now: number, event): string?
     return nil
 end
 
--- Join shows from JOIN_BEFORE seconds before a meeting until it ends.
-local JOIN_BEFORE = 30 * 60
-
 -- How many of today's finished events the agenda keeps, greyed.
 local PAST = 3
 
@@ -134,38 +131,44 @@ function calendar.model(ctx, compact: boolean?)
         local tomorrow = dayKey(ctx, os.time(noon) + 86400)
         m.agenda = {}
         local past, later, beyond, upcoming = {}, {}, {}, 0
+        -- Each event's bucket is decided before its entry is built: the open
+        -- panel redraws every second, and of up to a hundred events in the
+        -- week only a handful are shown.
+        local function entryFor(event, key: string, over: boolean)
+            local when = if event.allDay then omniwm.l10n("All day") else timeRange(ctx, event)
+            return { title = event.title, color = event.color, day = event.day,
+                allDay = event.allDay, when = when, past = over, location = event.location,
+                key = key, header = dayHeader(ctx, event, key == today or key == tomorrow),
+                countdown = if event.allDay or over then nil else countdown(now, event),
+                join = if event.allDay or over then nil else meetings.link(links, event),
+                open = "calendar open " .. event.id }
+        end
         for _, event in data.events do
             local key = dayKey(ctx, event.start)
             local over = event["end"] <= now
             -- Today's finished events stay, greyed (the last few); older ones go.
-            if not over or key == today then
-                local when = if event.allDay then omniwm.l10n("All day") else timeRange(ctx, event)
-                local entry = { title = event.title, color = event.color, day = event.day,
-                    allDay = event.allDay, when = when, past = over, location = event.location,
-                    key = key, header = dayHeader(ctx, event, key == today or key == tomorrow),
-                    countdown = if event.allDay or over then nil else countdown(now, event),
-                    join = if event.allDay or over then nil else meetings.link(links, event),
-                    open = "calendar open " .. event.id }
-                -- Finished events are collected from the whole list, not only
-                -- before the first upcoming one: an event that started earlier
-                -- and is still on (a working day, say) comes before them.
-                if over then
-                    past[#past + 1] = entry
+            -- Finished events are collected from the whole list, not only
+            -- before the first upcoming one: an event that started earlier
+            -- and is still on (a working day, say) comes before them.
+            if over then
+                if key == today then
+                    past[#past + 1] = entryFor(event, key, true)
                     if #past > PAST then
                         table.remove(past, 1)
                     end
-                elseif key > tomorrow then
-                    -- Day keys sort as text (yyyyMMdd); events come in order.
-                    if #beyond < FALLBACK then
-                        beyond[#beyond + 1] = entry
-                    end
-                elseif upcoming < limit then
-                    upcoming += 1
-                    later[#later + 1] = entry
-                    if m.upcoming == nil and not event.allDay and event.start - now < SOON then
-                        m.upcoming = entry
-                        entry.soon = event.start - now <= JOIN_BEFORE
-                    end
+                end
+            elseif key > tomorrow then
+                -- Day keys sort as text (yyyyMMdd); events come in order.
+                if #beyond < FALLBACK then
+                    beyond[#beyond + 1] = entryFor(event, key, false)
+                end
+            elseif upcoming < limit then
+                upcoming += 1
+                local entry = entryFor(event, key, false)
+                later[#later + 1] = entry
+                if m.upcoming == nil and not event.allDay and event.start - now < SOON then
+                    m.upcoming = entry
+                    entry.soon = event.start - now <= meetings.JOIN_BEFORE
                 end
             end
         end

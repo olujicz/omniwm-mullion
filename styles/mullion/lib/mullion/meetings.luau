@@ -35,8 +35,9 @@ function meetings.problem(ctx): string?
 end
 
 -- Join opens from JOIN_BEFORE seconds before a meeting until it ends, as
--- the calendar panel's Join button does.
+-- the calendar panel's Join button does (it reads meetings.JOIN_BEFORE).
 local JOIN_BEFORE = 30 * 60
+meetings.JOIN_BEFORE = JOIN_BEFORE
 
 -- The meeting to join now: of those with a call link that run now or start
 -- within JOIN_BEFORE, the one whose start is closest. nil when none.

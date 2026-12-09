@@ -11,8 +11,10 @@
 # matched whole, so a lookalike (evilzoom.us, zoom.us.example.com) is no
 # link. Links in HTML notes lose their &amp; escapes, and punctuation that
 # ends a sentence after a link is not part of it. Meetings without a link are
-# left out. At most 50 meetings, the soonest, so the reading stays well
-# under OmniShell's limits.
+# left out, and so are finished ones: the rows reach back 12 hours, so a
+# meeting that is still on keeps its link (one without an end counts as on
+# for 15 minutes after it starts). At most 50 meetings, the soonest, so the
+# reading stays well under OmniShell's limits.
 
 def call_link:
   [scan("https://(?:meet\\.google\\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}(?![a-z])|(?:[a-z0-9-]+\\.)*zoom\\.us/(?:j|my|w)/[^\\s<>\"']+|teams\\.microsoft\\.com/(?:l/meetup-join|meet)/[^\\s<>\"']+|teams\\.live\\.com/meet/[^\\s<>\"']+)"; "i")]
@@ -21,5 +23,5 @@ def call_link:
 
 {at: $at, meetings: ([(. // [])[]
   | {start, finish, title: (.title // ""), calendar: (.calendar // ""), url: ((.text // "") | call_link)}
-  | select(.url != null)]
+  | select(.url != null and (.finish > $at or .start > $at - 900))]
   | unique_by([.start, .title, .url]) | sort_by(.start) | .[:50])}

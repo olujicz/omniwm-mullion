@@ -43,6 +43,17 @@ check "html escapes" "$(link_of '<a href="https://zoom.us/j/1?a=1&amp;b=2">join<
 check "trailing punctuation" "$(link_of 'Join (https://zoom.us/j/1).')" "https://zoom.us/j/1"
 check "no link" "$(link_of 'Lunch at the usual place')" "none"
 
+# The rows reach back 12 hours: finished meetings go, running ones stay.
+kept_at() {
+    /usr/bin/jq -r --argjson at 1000 -f $HELPER_DIR/meetings.jq \
+        <<<"[{\"start\": $1, \"finish\": $2, \"title\": \"m\", \"text\": \"https://zoom.us/j/1\"}]" \
+        | /usr/bin/jq -r '.meetings | length'
+}
+check "running meeting kept" "$(kept_at 0 2000)" "1"
+check "finished meeting dropped" "$(kept_at 0 900)" "0"
+check "endless meeting kept briefly" "$(kept_at 500 500)" "1"
+check "endless meeting dropped later" "$(kept_at 50 50)" "0"
+
 # ---- status-icon.awk: statusBar.showIcon ----
 
 icon_of() {

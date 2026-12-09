@@ -14,8 +14,9 @@ end
 -- The video service of a call link: "Google Meet", "Zoom" or "Microsoft
 -- Teams". Judged by the link's host, so a lookalike such as evilzoom.us or
 -- zoom.us.example.com is not one; nil for anything else, http included.
+-- The scheme is matched in any case, as the helper finds links.
 function links.service(url: string): string?
-    local host = string.match(url, "^https://([^/?#:@]+)[/?#]")
+    local host = string.match(url, "^[hH][tT][tT][pP][sS]://([^/?#:@]+)[/?#]")
     if not host then
         return nil
     end

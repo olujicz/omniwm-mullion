@@ -19,6 +19,7 @@ check("teams live", links.service("https://teams.live.com/meet/1"), "Microsoft T
 check("lookalike prefix", links.service("https://evilzoom.us/j/1"), nil)
 check("lookalike suffix", links.service("https://zoom.us.evil.com/j/1"), nil)
 check("userinfo", links.service("https://zoom.us@evil.com/j/1"), nil)
+check("upper scheme", links.service("HTTPS://zoom.us/j/1"), "Zoom")
 check("http", links.service("http://zoom.us/j/1"), nil)
 check("no path", links.service("https://zoom.us"), nil)
 

@@ -15,9 +15,9 @@ local media = require("../lib/media")
 local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
 
--- Refresh every 2 s so alerts follow load without waking the static bottom
--- System capsule.
-interval = 2
+-- No declared interval: reading the sampled stats already refreshes every
+-- 2 s, and with the alerts off a declared one would wake every 2 s for a
+-- clock that changes once a minute.
 
 local ALERTS = {
     { key = "cpu", option = "cpuAlert", symbol = "cpu", show = 70, margin = 20, hot = 90, unit = "%", label = "CPU" },
