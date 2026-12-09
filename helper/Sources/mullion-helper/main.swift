@@ -18,6 +18,7 @@ enum Exit {
 let usage = """
     usage: mullion-helper capabilities
            mullion-helper watch-hyper <path-to-omniwmctl> [modifiers]
+           mullion-helper idevices --route usb|network [--lib <dir>] [--deadline <seconds>]
            mullion-helper --version
 
     """
@@ -34,6 +35,24 @@ case "capabilities":
 case "watch-hyper":
     guard args.count >= 2, !args[1].isEmpty else { fail(usage, Exit.usage) }
     watchHyper(ctl: args[1], modifiers: args.count >= 3 ? args[2] : nil)
+case "idevices":
+    var route: String?
+    var libDir: String?
+    var deadline = 8.0
+    var rest = args.dropFirst()
+    while let flag = rest.popFirst() {
+        guard let value = rest.popFirst() else { fail(usage, Exit.usage) }
+        switch flag {
+        case "--route": route = value
+        case "--lib": libDir = value
+        case "--deadline":
+            guard let seconds = Double(value), seconds > 0 else { fail(usage, Exit.usage) }
+            deadline = seconds
+        default: fail(usage, Exit.usage)
+        }
+    }
+    guard route == "usb" || route == "network" else { fail(usage, Exit.usage) }
+    idevices(network: route == "network", libDir: libDir, deadline: deadline)
 case "--version":
     print(Capabilities.version)
 default:
