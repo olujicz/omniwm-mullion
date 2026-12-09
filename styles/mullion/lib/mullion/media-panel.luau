@@ -78,6 +78,21 @@ local function stableArtwork(ctx, m): string?
     return nil
 end
 
+-- Opens the playing app. "media open" only activates the player process, which
+-- shows nothing when the app has no open window (Spotifast, Spotify with its
+-- window closed). Relaunching by bundle id sends a reopen event, so the app
+-- brings its main window back. Runs on press-up (fired just before the click,
+-- and only when released inside), so onClick stays ui.popout: the click then
+-- closes the popout this panel sits in.
+local function openPlayer(m)
+    local command = if m.bundle and m.bundle ~= "" then "notifications open " .. m.bundle else m.open
+    return function(_ctx, event)
+        if event.phase == "up" then
+            omniwm.run(command)
+        end
+    end
+end
+
 -- Album artwork, with the playing app's icon in its corner; opens the app.
 -- Uses one stable ui.image slot so track switches perform a single native
 -- contents crossfade directly from Cover A to Cover B.
@@ -107,7 +122,7 @@ local function cover(ctx, m)
             ui.icon{ app = m.bundle, w = 15, h = 15, placeholder = "music.note" } }))
     end
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
-        onClick = m.open, help = omniwm.l10n("Open"), ui.stack(inner) }, 0.96))
+        onClick = ui.popout, onPress = openPlayer(m), help = omniwm.l10n("Open"), ui.stack(inner) }, 0.96))
 end
 
 -- Mini 3-bar equalizer button in the title row: reacts to live system audio
@@ -171,7 +186,7 @@ local function equalizerButton(ctx, m)
         h = 22,
         radius = 11,
         hover = glass.HOVER,
-        onClick = m.open,
+        onClick = ui.popout, onPress = openPlayer(m),
         help = omniwm.l10n("Open"),
         eq,
     }))
