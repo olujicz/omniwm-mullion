@@ -18,15 +18,19 @@ local glass = {}
 -- wallpapers in Dark Mode. The tall workspace column crosses the most
 -- wallpaper and takes a slightly steadier tint.
 local TINT = table.freeze({ light = "background/0.08", dark = "background/0.24" })
-local COLUMN_TINT = table.freeze({ light = "background/0.12", dark = "background/0.30" })
+local COLUMN_TINT = table.freeze({ light = "background/0.09", dark = "background/0.25" })
 local POPOVER_TINT = table.freeze({ light = "background/0.10", dark = "background/0.28" })
 local SELECTION_TINT = table.freeze({ light = "accent/0.82", dark = "accent/0.58" })
--- The sidebar's selection follows the macOS 27 UI Kit's sidebar row: a
--- neutral wash (the kit has white or black at 11% under 50% opacity on a
--- solid sidebar; a little more here to show over glass) with the symbol in
--- accent. On a display without keyboard focus the wash stays and only the
--- symbol turns grey, as the kit's inactive sidebars do.
-local SIDEBAR_TINT = table.freeze({ light = "foreground/0.08", dark = "foreground/0.10" })
+-- Active workspace lens over Liquid Glass (Option B: subtle accent-tinted
+-- glass): a translucent accent wash with a crisp accent hairline rim on the
+-- keyboard-focused display, clearly readable from peripheral vision without
+-- turning into an opaque block. Displays without keyboard focus keep a calm
+-- neutral lens so accent color always marks where keyboard input goes.
+local SIDEBAR_TINT = table.freeze({ light = "accent/0.16", dark = "accent/0.22" })
+local SIDEBAR_AWAY_TINT = table.freeze({ light = "foreground/0.08", dark = "foreground/0.11" })
+local SIDEBAR_RIM = table.freeze({ light = "accent/0.26", dark = "accent/0.34" })
+local SIDEBAR_AWAY_RIM = table.freeze({ light = "foreground/0.06", dark = "foreground/0.07" })
+local SIDEBAR_ACTIVE_SYMBOL = table.freeze({ light = "accent", dark = "foreground" })
 
 local function tint(ctx, tints): string
     local appearance = ctx and ctx.data.appearance
@@ -98,31 +102,55 @@ function glass.wifiFan(level: number, size: number, color: string, dim: string?)
     return ui.stack(stack)
 end
 
--- ctx: the widget's context, for the appearance; without one the glass
--- takes the Dark Mode tint.
-function glass.props(items, ctx)
-    items.material = "glass"
-    items.fill = tint(ctx, TINT)
-    items.radius = 16 -- generous macOS 27 capsule curve
-    items.pad = 3
-    return items
-end
-
--- The bar is 44 pt wide and the default item 40 pt. Tiles are 32 pt, just
--- wider than the 30.8 pt icon slot; with the capsule's 3 pt padding the glass
--- is 38 pt wide.
+-- The bar is 44 pt wide and the default item 40 pt. Tiles are 32 pt wide;
+-- with the capsule's 3 pt padding the glass is 38 pt wide (scaling cleanly
+-- for 40 and 48 pt bars).
 local INSET = 8
+local CAPSULE_PAD = 3
 function glass.inner(m) return m.item - INSET end
 
 -- Inner width of the bottom pills, from the bar width like the workspace
 -- metrics (item = bar width - 4), so the pills line up with the workspace tiles.
 function glass.pillWidth(ctx)
-    return math.max(16, ctx.select("bar", "style", "height") - 4) - INSET
+    local height = ctx and ctx.select("bar", "style", "height") or 44
+    return math.max(16, height - 4) - INSET
 end
 
--- Tile corners: 13 = the capsule's 16 minus its 3 pt padding, so tiles follow
--- the capsule's curve concentrically.
-glass.RADIUS = 13
+-- True macOS 27 capsule corner radius: half the capsule's outer width
+-- (19 pt on the 38 pt capsule of a 44 pt bar; 17 on 40 pt; 21 on 48 pt), and
+-- the concentric inner tile radius (capsuleRadius - CAPSULE_PAD).
+function glass.capsuleRadius(ctx): number
+    return (glass.pillWidth(ctx) + CAPSULE_PAD * 2) / 2
+end
+
+function glass.tileRadiusFor(ctx): number
+    return glass.pillWidth(ctx) / 2
+end
+
+-- Default inner tile corner radius (16 = 19 - 3 on the 44 pt bar, concentric
+-- with the capsule's top and bottom curves).
+glass.RADIUS = 16
+
+-- Elevated capsule surface when the bar itself is non-transparent
+-- (transparentBackground = false), where a bare glass material blends into
+-- the dark/light bar strip without a visible capsule boundary.
+local BAR_CAPSULE_FILL = table.freeze({ light = "foreground/0.04", dark = "foreground/0.055" })
+local BAR_CAPSULE_RIM = table.freeze({ light = "foreground/0.09", dark = "foreground/0.10" })
+
+-- ctx: the widget's context, for the appearance and bar width; without one
+-- the glass takes the Dark Mode tint and the 44 pt capsule radius.
+function glass.props(items, ctx)
+    local opaqueBar = ctx ~= nil and ctx.select("bar", "style", "transparent") == false
+    items.material = "glass"
+    items.fill = if opaqueBar then tint(ctx, BAR_CAPSULE_FILL) else tint(ctx, TINT)
+    if opaqueBar then
+        items.border = tint(ctx, BAR_CAPSULE_RIM)
+        items.borderWidth = glass.hairlineFor(ctx)
+    end
+    items.radius = glass.capsuleRadius(ctx)
+    items.pad = CAPSULE_PAD
+    return items
+end
 
 -- Selection on the glass: on a display without keyboard focus the active
 -- workspace takes a quiet grey fill (AWAY). Other groups stay bare until hovered.
@@ -137,8 +165,16 @@ glass.SEL_SYMBOL = "accentForeground"
 
 -- The vertical bar's selection lens and its symbol, focus pill and counts.
 glass.SIDEBAR_SYMBOL = "accent"
-function glass.sidebarSelectionFill(ctx): string
-    return tint(ctx, SIDEBAR_TINT)
+function glass.sidebarSelectionFill(ctx, away: boolean?): string
+    return tint(ctx, if away then SIDEBAR_AWAY_TINT else SIDEBAR_TINT)
+end
+
+function glass.sidebarSelectionRim(ctx, away: boolean?): string
+    return tint(ctx, if away then SIDEBAR_AWAY_RIM else SIDEBAR_RIM)
+end
+
+function glass.sidebarActiveSymbol(ctx): string
+    return tint(ctx, SIDEBAR_ACTIVE_SYMBOL)
 end
 
 -- Appearance-aware accent lens fill: stronger in Light Mode so white symbols
@@ -218,25 +254,40 @@ function glass.capsulePresence(props, ctx)
 end
 
 -- Column shared by the workspaces and scratchpads: one glass capsule, with
--- a steadier tint than the bottom capsules (COLUMN_TINT above).
+-- a steadier tint than the bottom capsules (COLUMN_TINT above) when floating.
 function glass.panel(items, ctx)
     items.pad = 0
     glass.props(items, ctx)
-    items.fill = tint(ctx, COLUMN_TINT)
+    if ctx == nil or ctx.select("bar", "style", "transparent") ~= false then
+        items.fill = tint(ctx, COLUMN_TINT)
+    end
     return ui.column(glass.capsulePresence(items, ctx))
 end
 
 -- Group look shared by workspaces and scratchpads: accent fill when active
 -- (grey on a display without keyboard focus; no nested glass material or
--- border), bare otherwise.
--- quiet: the vertical bar's light sidebar lens instead of the solid accent.
+-- border), bare otherwise. Clears any default occupiedBackground fill set by
+-- OmniWM's workspaces widget so inactive groups sit cleanly on the shared
+-- capsule instead of stacking into separate oval pills.
+-- quiet: the vertical bar's luminous frosted glass lens instead of solid accent.
 function glass.paintGroup(node, active, away: boolean?, ctx, quiet: boolean?)
-    node.radius = glass.RADIUS
+    node.radius = if ctx then glass.tileRadiusFor(ctx) else glass.RADIUS
     if active then
-        node.fill = if quiet then glass.sidebarSelectionFill(ctx)
-            elseif away then glass.AWAY else glass.selectionFill(ctx)
+        if quiet then
+            node.fill = glass.sidebarSelectionFill(ctx, away)
+            node.border = glass.sidebarSelectionRim(ctx, away)
+            node.borderWidth = glass.hairlineFor(ctx)
+        else
+            node.fill = if away then glass.AWAY else glass.selectionFill(ctx)
+            node.border = nil
+            node.borderWidth = nil
+        end
+    else
+        node.fill = nil
+        node.border = nil
+        node.borderWidth = nil
     end
-    node.hover = glass.HOVER
+    node.hover = if active and quiet then nil else glass.HOVER
     -- The selection glides between workspaces; a click dips the group.
     glass.pressable(node, 0.96)
 end

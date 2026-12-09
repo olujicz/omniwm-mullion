@@ -58,7 +58,7 @@ function pills.tile(size: number, child, props)
     props = props or {}
     props.w = size
     props.h = props.h or tileHeight(size)
-    props.radius = RADIUS
+    props.radius = size / 2
     if props.onClick or props.onRightClick or props.onScroll then
         props.hover = props.hover or HOVER
         pressable(props)
@@ -81,7 +81,7 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     props.w = size
     props.gap = 1
     props.center = true
-    props.radius = RADIUS
+    props.radius = size / 2
     if props.onClick or props.onRightClick or props.onScroll then
         props.hover = props.hover or HOVER
         pressable(props)
@@ -221,19 +221,20 @@ function pills.barButton(ctx, props)
     props.gap = props.gap or 1
     props.pad = 0
     props.center = true
-    props.radius = RADIUS
+    props.radius = w / 2
     local interactive = props.onClick ~= nil or props.onRightClick ~= nil or props.onScroll ~= nil
     if interactive then
         pressable(props)
     elseif props.hover then
         props.hoverAnimate = props.hoverAnimate or "smooth"
     end
-    -- A lone symbol sits in a tile like the controls pill's; more than one
-    -- child (symbol and caption) keeps its vertical breathing room inside
-    -- the tile so the hover highlight stays concentric with the 3 pt capsule.
+    -- A lone standalone symbol sits in a true circular macOS 27 Liquid Glass
+    -- button (w x w, matching Titlebars and Toolbars XL 36x36 circles) instead
+    -- of a squashed oval; multi-child tiles (symbol + caption) keep vertical
+    -- breathing room concentric with the 3 pt capsule pad.
     local outer
     if #props <= 1 then
-        props.h = props.h or tileHeight(w)
+        props.h = props.h or w
         outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
     else
         table.insert(props, 1, ui.box{ w = 1, h = 3 })
@@ -337,6 +338,7 @@ function pills.clockBar(ctx, m)
             color = IDLE_HINT, maxWidth = w - 2 }
         props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = smallSize + 1, weight = "semibold",
             style = "rounded", color = "foreground/0.9", maxWidth = w - 2 }
+        props[#props + 1] = ui.box{ w = 1, h = 1.5 }
     end
     props.help = m.date .. " " .. m.time
     return pills.barButton(ctx, props)

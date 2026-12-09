@@ -192,18 +192,19 @@ local function addStatus(ctx, items, size: number, glyph: number)
                 break
             end
         end
-        -- Native macOS menu bar keycap outline (thin rounded border on main
-        -- layout, warm amber cue when away from the main layout). Left-click
-        -- cycles to the next layout; right-click opens the Input Source menu.
+        -- Concentric macOS 27 over-glass pill for the keyboard layout (soft
+        -- neutral pill on main layout, warm amber pill when away) so its
+        -- curves harmonize with the semicircular top of the Controls capsule.
+        -- Left-click cycles to the next layout; right-click opens the menu.
         local away = main ~= nil and layout.id ~= main.id
         local hairline = look.hairlineFor(ctx)
         items[#items + 1] = slot(size,
-            ui.stack{ w = size - 4, h = 17, radius = 5,
-                fill = if away then "warning/0.16" else nil,
-                border = if away then "warning/0.60" else "foreground/0.68",
-                borderWidth = if hairline >= 1 then 1 else 0.9,
-                ui.text{ text = layout.short, size = 9.5, weight = "semibold",
-                    color = if away then "warning" else "foreground/0.92", maxWidth = size - 8 } },
+            ui.stack{ w = size - 6, h = 17, radius = 8.5,
+                fill = if away then "warning/0.20" else "foreground/0.12",
+                border = if away then "warning/0.50" else nil,
+                borderWidth = if away then hairline else nil,
+                ui.text{ text = layout.short, size = 9.5, weight = "semibold", style = "rounded",
+                    color = if away then "warning" else "foreground/0.92", maxWidth = size - 10 } },
             { key = "layout", onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
               -- The right button names the panel as it goes down, before
               -- onRightClick opens the popout.
@@ -299,7 +300,7 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         if setting(ctx, "volumeWithAirPods", true) then
             -- A speaker with the level in its waves, not a second AirPods glyph.
             items[#items + 1] = slot(size, look.barGlyph(ctx, { name = audio.symbol(volume.volume, volume.muted), size = glyph,
-                color = if volume.muted then "secondaryForeground/0.55" else look.controlTint,
+                color = if volume.muted then "secondaryForeground" else look.controlTint,
                 pulse = look.bounce(if volume.muted then "muted" else "on") }), volumeProps)
         end
     elseif output and output.transport == "bluetooth" and not volume.muted then
@@ -316,7 +317,7 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         end
     else
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = volume.symbol, size = glyph,
-            color = if volume.muted then "secondaryForeground/0.55" else look.controlTint,
+            color = if volume.muted then "secondaryForeground" else look.controlTint,
             pulse = look.bounce(if volume.muted then "muted" else "on") }), volumeProps)
     end
 end

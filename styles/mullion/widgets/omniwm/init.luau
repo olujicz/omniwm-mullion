@@ -14,14 +14,14 @@ local layoutMark = require("../lib/layout-mark")
 local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
 
-local TERRACOTTA = "#B66545FF"
-
 local function iconColor(settings): string
     local color = settings.iconColor
     if type(color) == "string" and (#color == 7 or #color == 9) and string.match(color, "^#%x+$") then
         return color
     end
-    return TERRACOTTA
+    -- Monochrome foreground vibrancy by default on Liquid Glass (HIG › Liquid
+    -- Glass › Color on glass); a custom hex color in Settings still overrides it.
+    return look.controlTint
 end
 
 function render(ctx: Context)
@@ -29,7 +29,7 @@ function render(ctx: Context)
         return ui.box{ w = 0, h = 0 }
     end
     local locked = ctx.select("bar", "style", "secureInput") == true
-    local size = math.round(look.pillWidth(ctx) * 0.55)
+    local size = math.round(look.pillWidth(ctx) * 0.48)
     local props = {
         onClick = "shell menu",
         onRightClick = "shell menu",

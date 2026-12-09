@@ -12,7 +12,7 @@ A vertical bar of Liquid Glass capsules floating over the wallpaper along the le
 
 ### Look and motion
 
-- Workspaces and scratchpads sit on one tall Liquid Glass capsule. The active workspace is an accent-tinted lens that glides to the next one when you switch; the focused app has a Dock-style edge indicator, and empty workspaces recede.
+- Workspaces and scratchpads sit on one tall Liquid Glass capsule with subtle hairlines between unselected workspaces. The active workspace glides inside a translucent accent-tinted glass lens with full Dock-proportioned app icons and a Dock-style focus dot; inactive occupied workspaces compress to compact mini-icons (single icon or 2×2 folder-style cluster, keeping unread notification dots visible), and empty workspaces recede.
 - Windows that share a column are outlined together; in a tabbed column the tabs behind the active one are dimmed until you hover them.
 - The bottom capsule's alerts show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts.
 - The command palette is plain Liquid Glass with round corners, and the selected row is in your accent colour like Spotlight.

@@ -6,7 +6,7 @@ return {
         iconColor = {
             type = "string",
             title = "Icon color",
-            default = "#B66545FF",
+            default = "",
             maxLength = 9,
         },
     },
