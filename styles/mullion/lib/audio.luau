@@ -155,7 +155,8 @@ local function microphoneRow(ctx, width: number)
     end
     if mic.volume then
         local micLevel = drag.level(ctx.state, "micDrag", mic.volume / 100)
-        row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 72), h = 24, trackH = 4,
+        -- 22 pt button + three 8 pt gaps + 34 pt for "100 %" in 11 pt mono.
+        row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 80), h = 24, trackH = 4,
             thumbW = 20, thumbH = 16, value = micLevel, muted = muted,
             dragging = drag.active(ctx.state, "micDrag"),
             onChange = drag.handler("micDrag", drag.setPercent("microphone"), true) })

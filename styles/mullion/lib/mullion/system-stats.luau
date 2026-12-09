@@ -29,16 +29,26 @@ local function speed(ctx, rate: number?): string
 end
 
 local function hostSymbol(host, hasBattery: boolean?): string
-    -- Apple Silicon model identifiers ("Mac16,10") carry no product name, so
-    -- also match the host's friendly name and fall back to battery presence.
-    local lower = string.lower((host.model or "") .. " " .. (host.name or ""))
-    if string.find(lower, "mini", 1, true) then
-        return "macmini"
-    elseif string.find(lower, "studio", 1, true) then
-        return "macstudio"
-    elseif string.find(lower, "book", 1, true) or hasBattery then
+    -- A battery means a laptop. Older model identifiers ("Macmini9,1",
+    -- "MacBookPro18,3") name the product; Apple Silicon ones ("Mac16,10") do
+    -- not, so then match whole words in the host's friendly name, never parts
+    -- of words ("Dominik" is not a "mini", "Projector" is not a "Pro").
+    if hasBattery then
         return "laptopcomputer"
-    elseif string.find(lower, "pro", 1, true) then
+    end
+    local model = string.lower(host.model or "")
+    local name = " " .. string.lower(host.name or "") .. " "
+    local function says(word: string): boolean
+        return string.find(model, word, 1, true) ~= nil
+            or string.find(name, "%f[%w]" .. word .. "%f[%W]") ~= nil
+    end
+    if says("mini") then
+        return "macmini"
+    elseif says("studio") then
+        return "macstudio"
+    elseif says("macbook") then
+        return "laptopcomputer"
+    elseif says("pro") then
         return "macpro.gen3"
     end
     return "desktopcomputer"
