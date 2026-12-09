@@ -51,6 +51,7 @@ return {
     ["R %@"] = "R %@",
     ["Repeat"] = "Repeat",
     ["Show AirPods noise control"] = "Show AirPods noise control",
+    ["Show shortcut hints on Hyper hold"] = "Show shortcut hints on Hyper hold",
     ["Show battery percentage"] = "Show battery percentage",
     ["Show the camera while it is in use"] = "Show the camera while it is in use",
     ["Show when Keep Awake is on"] = "Show when Keep Awake is on",

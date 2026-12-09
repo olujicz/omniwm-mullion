@@ -553,6 +553,16 @@ function hooks.workspaceGroup(ctx, pills, cells, _style, m)
     return wrapSelection(ctx, withSeparators(ctx, pills, paddedCells, m), paddedCells, pills, m)
 end
 
+local function hintsActive(ctx, style): boolean
+    local hyper = if ctx then vars.read(ctx, "mullion.hyper") else nil
+    if hyper ~= nil and hyper.enabled == false then
+        return false
+    end
+    local mode = style.keyboardMode
+    return (hyper ~= nil and hyper.hyper == true)
+        or mode == "prefix" or mode == "window" or mode == "named"
+end
+
 -- SF Symbols for workspace headers: monochrome by default on Liquid Glass
 -- (HIG › Liquid Glass › Color on glass), with only the active workspace on the
 -- keyboard-focused display taking the accent color.
@@ -615,11 +625,7 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
         frame[2] = ui.text{ text = info.hint, size = if compact then 7 else 8, weight = "bold",
             align = "topTrailing", dx = -1, dy = 0, color = hint }
     else
-        local mode = style.keyboardMode
-        local hyper = vars.read(ctx, "mullion.hyper")
-        local showHint = type(info.hint) == "string" and info.hint ~= ""
-            and ((hyper ~= nil and hyper.hyper == true)
-                or mode == "prefix" or mode == "window" or mode == "named")
+        local showHint = type(info.hint) == "string" and info.hint ~= "" and hintsActive(ctx, style)
         if type(info.hint) == "string" and info.hint ~= "" then
             -- Crossfade and scale between the SF Symbol and its shortcut hint
             -- in place when Hyper is held (mullion.hyper) or OmniWM enters a
@@ -752,9 +758,30 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
         else IDLE_SYMBOL
     local h = math.round(m.icon * (if duoQuiet then 0.68 else 0.80))
     local size = math.round(m.icon * (if duoQuiet then 0.56 else 0.62))
+    local weight = if active then "semibold" else "medium"
+    local hints = if currentCtx then vars.read(currentCtx, "mullion.scratchpadHints") else nil
+    local labelHint = hints and hints[tostring(scratchpad.id)]
+    if type(labelHint) ~= "string" or labelHint == "" then
+        local info = WORKSPACES[scratchpad.name]
+        labelHint = if type(info) == "table" and type(info.hint) == "string" then info.hint else nil
+    end
+    if type(labelHint) == "string" and labelHint ~= "" then
+        local showHint = hintsActive(currentCtx, style)
+        local multi = (utf8.len(labelHint) or #labelHint) > 1
+        local hintSize = if multi then math.max(9, math.round(size * 0.78)) else math.round(size * 1.04)
+        local hintColor = if active and currentDisplayFocused then glass.sidebarActiveSymbol(currentCtx)
+            else "foreground/0.92"
+        return ui.stack{ w = inner(m), h = h,
+            ui.symbol{ key = "symbol", name = "tray.fill", size = size, weight = weight, color = color,
+                opacity = if showHint then 0 else 1, scale = if showHint then 0.65 else 1,
+                animate = HINT_SWAP, decorative = true },
+            ui.text{ key = "hint", text = labelHint, size = hintSize,
+                weight = if active then "bold" else "semibold", style = "rounded", color = hintColor,
+                maxWidth = inner(m) - 4, opacity = if showHint then 1 else 0,
+                scale = if showHint then 1 else 0.65, animate = HINT_SWAP, decorative = true } }
+    end
     return ui.stack{ w = inner(m), h = h,
-        ui.symbol{ name = "tray.fill", size = size,
-            weight = if active then "semibold" else "medium", color = color } }
+        ui.symbol{ name = "tray.fill", size = size, weight = weight, color = color } }
 end
 
 -- A count in a capsule at least as wide as it is tall: `props` places and

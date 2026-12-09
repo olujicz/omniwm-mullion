@@ -120,7 +120,7 @@ typeset -A SOURCE_SHA256=(
     status-icon.awk 5aa01035ba4797970b53a0c1d78c0b544332684276e54165c7224c72d6dd52f1
     meetings.jq 85a8f6c2cbf54e46e7fad35300789f1121b30bf9b5649dfc257f6bbe5547a09f
     watch-battery.c d2451c9a92c32e9faa9d98f5392d9a57547139a7cbff69dfef1c9fb0fc1ce4c7
-    watch-hyper.c d376941728b7831c5c247e26fcde1cd39a175ac1d14875111ae4965a39ffaa81
+    watch-hyper.c 6ccc1836d38cffc3963a9b17a2a61a64f4890efa681c5392c7fa19f8853bd76d
 )
 MENU_POLL=3
 MENU_FILES=($HOME/Library/Preferences/com.apple.controlcenter.plist
@@ -188,6 +188,9 @@ AP_OUTPUT=$JOBS/airpods.out
 airpods_device=
 # Noise control runs unless the noiseControl option is false.
 airpods_enabled=$($JQ -r 'if (objects | .noiseControl == false) then "" else "1" end' \
+    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
+# Shortcut hints run unless the shortcutHints option is false.
+hyper_enabled=$($JQ -r 'if (objects | .shortcutHints == false) then "" else "1" end' \
     <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
 
 # Publish a reading ($1: shell value name) for the widgets. omniwmctl gets
@@ -1074,6 +1077,11 @@ handle() {
 # Build and start the Hyper modifier watcher (watch-hyper.c) once per run;
 # it publishes mullion.hyper directly via omniwmctl on hold/release.
 hyper_start() {
+    if [[ -z $hyper_enabled ]]; then
+        publish mullion.hyper '{"enabled":false,"hyper":false}'
+        return 0
+    fi
+    publish mullion.hyper '{"enabled":true,"hyper":false}'
     if [[ -n $hyper_pid ]] && kill -0 $hyper_pid 2>/dev/null; then
         return 0
     fi
@@ -1097,10 +1105,48 @@ hyper_start() {
     hyper_pid=$!
 }
 
+# Publish scratchpad shortcut letters (toggleScratchpad.<id>) from
+# settings.luau as mullion.scratchpadHints whenever settings.luau changes.
+hints_key=
+hints_last=
+scratchpad_hints_refresh() {
+    [[ -n $hyper_enabled ]] || return 0
+    local -A st
+    if ! zstat -H st -- $SETTINGS 2>/dev/null; then
+        hints_key=
+        return
+    fi
+    [[ "$st[mtime] $st[size]" == $hints_key ]] && return
+    hints_key="$st[mtime] $st[size]"
+    local parsed
+    parsed=$(awk '
+        /\{/ { b = ""; id = "" }
+        /binding *= *"/ {
+            s = $0; sub(/.*binding *= *"/, "", s); sub(/".*/, "", s); b = s
+        }
+        /id *= *"toggleScratchpad\.[0-9]+"/ {
+            s = $0; sub(/.*toggleScratchpad\./, "", s); sub(/".*/, "", s); id = s
+        }
+        /\}/ {
+            if (id != "" && b != "" && b != "Unassigned") {
+                sub(/.*\+/, "", b)
+                if (b != "") print id "\t" b
+            }
+            b = ""; id = ""
+        }
+    ' "$SETTINGS" 2>/dev/null | $JQ -Rnc 'reduce inputs as $line ({}; ($line | split("\t")) as $p | if ($p | length) == 2 then .[$p[0]] = $p[1] else . end)' 2>/dev/null)
+    [[ -n $parsed ]] || parsed='{}'
+    if [[ $parsed != $hints_last ]]; then
+        hints_last=$parsed
+        publish mullion.scratchpadHints "$parsed"
+    fi
+}
+
 # Every reading that is due.
 refresh() {
     collect_jobs
     menubar_refresh
+    scratchpad_hints_refresh
     if (( SECONDS >= next_idevices )); then
         next_idevices=$(( SECONDS + DEVICE_POLL ))
         # Here, not in the job, so the tools found and the watch helper
@@ -1141,7 +1187,7 @@ stop() {
     local -A off=(
         mullion.menubar '{"off":true}'
         mullion.airpods '{"off":true}'
-        mullion.hyper '{"hyper":false}'
+        mullion.hyper '{"enabled":true,"hyper":false}'
         mullion.idevices '{"devices":[]}'
         mullion.logitech '{"devices":[]}'
     )

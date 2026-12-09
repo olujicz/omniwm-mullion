@@ -90,5 +90,12 @@ return {
             title = "Show AirPods noise control",
             default = true,
         },
+        -- Morph workspace and scratchpad symbols into their shortcut hints
+        -- while holding Hyper or in a keyboard mode (lib/mullion/workspace-hooks.luau).
+        shortcutHints = {
+            type = "boolean",
+            title = "Show shortcut hints on Hyper hold",
+            default = true,
+        },
     },
 }

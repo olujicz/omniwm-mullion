@@ -84,7 +84,7 @@ static void publish_state(bool active) {
         "shell",
         "set",
         "mullion.hyper",
-        active ? "{\"hyper\":true}" : "{\"hyper\":false}",
+        active ? "{\"enabled\":true,\"hyper\":true}" : "{\"enabled\":true,\"hyper\":false}",
         NULL,
     };
     posix_spawn_file_actions_t actions;
