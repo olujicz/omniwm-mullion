@@ -37,7 +37,7 @@ function pills.modeChip(style, w: number)
         elseif mode == "prefix" then omniwm.l10n("Prefix: the next key runs an OmniWM command. Escape cancels.")
         elseif mode == "named" then omniwm.l10n("Key mode: its keys run their commands until you press Escape.")
         else omniwm.l10n("Window mode: keys run OmniWM commands until you press Escape.")
-    return ui.stack(presence({ key = "mode", w = w, h = tileHeight(w), radius = RADIUS, fill = tint .. "/0.18",
+    return ui.stack(presence({ key = "mode", w = w, h = tileHeight(w), radius = w / 2, fill = tint .. "/0.18",
         help = help,
         ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
             weight = "semibold", color = tint } }))
@@ -134,35 +134,40 @@ local function steadyWifiLevel(ctx, state): number
     return level
 end
 
--- A weak signal (no bar past the first) turns the fan amber, as the
--- controls pill's alerts do, since that is when calls start to break up.
-function pills.wifiBar(ctx, state)
+-- A weak signal (no bar past the first) turns the fan amber, as alerts do,
+-- since that is when calls start to break up.
+function pills.wifiIcon(ctx, state)
     local glyph = L.controlGlyph * L.scale(ctx)
-    local icon
     if state.wired then
-        icon = L.barGlyph(ctx, { name = "network", size = glyph * 1.25, color = IDLE_SYMBOL })
+        return L.barGlyph(ctx, { name = "network", size = glyph * 1.15, color = IDLE_SYMBOL })
     elseif not state.power then
-        icon = L.barGlyph(ctx, { name = "wifi.slash", size = glyph * 1.25, color = IDLE_HINT })
-    else
-        local level = steadyWifiLevel(ctx, state)
-        local weak = state.connected and level == 0
-        icon = glass.wifiFan(level, glyph * 1.25, if weak then "warning" else IDLE_SYMBOL,
-            if weak then "warning/0.3" else nil)
+        return L.barGlyph(ctx, { name = "wifi.slash", size = glyph * 1.15, color = IDLE_HINT })
     end
-    return menuBarTile(ctx, "wifi", icon)
+    local level = steadyWifiLevel(ctx, state)
+    local weak = state.connected and level == 0
+    return glass.wifiFan(level, glyph * 1.15, if weak then "warning" else IDLE_SYMBOL,
+        if weak then "warning/0.3" else nil)
 end
 
-function pills.bluetoothBar(ctx, state)
-    local size = L.controlGlyph * L.scale(ctx) * 1.2
+function pills.bluetoothIcon(ctx, state)
+    local size = L.controlGlyph * L.scale(ctx) * 1.12
     local rune = size * 0.85
     local stack = { w = size, h = size,
         ui.path{ w = rune, h = rune, viewBox = { 0, 0, 24, 24 }, d = glass.BT_RUNE,
-            border = if state.power then IDLE_SYMBOL else IDLE_HINT, borderWidth = 1.7 } }
+            border = if state.power then IDLE_SYMBOL else IDLE_HINT, borderWidth = 1.65 } }
     if state.power and state.connected > 0 then
         stack[#stack + 1] = ui.box{ align = "bottomTrailing", w = size / 4, h = size / 4, radius = size / 8,
             fill = "accent" }
     end
-    return menuBarTile(ctx, "bluetooth", ui.stack(stack))
+    return ui.stack(stack)
+end
+
+function pills.wifiBar(ctx, state)
+    return menuBarTile(ctx, "wifi", pills.wifiIcon(ctx, state))
+end
+
+function pills.bluetoothBar(ctx, state)
+    return menuBarTile(ctx, "bluetooth", pills.bluetoothIcon(ctx, state))
 end
 
 function pills.controlCenterBar(ctx, state)
@@ -260,7 +265,7 @@ local ROLL = table.freeze({ response = 0.42, bounce = 0.08 })
 local function rolling(key: string, text: string, label: { [string]: any })
     local size = label.size
     local width = math.ceil(size * 0.64)
-    local height = math.ceil(size * 1.22)
+    local height = math.ceil(size * 1.12)
     local count = utf8.len(text) or 0
     local row = { key = key, gap = 0 }
     local index = 0

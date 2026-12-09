@@ -26,10 +26,10 @@ local SELECTION_TINT = table.freeze({ light = "accent/0.82", dark = "accent/0.58
 -- keyboard-focused display, clearly readable from peripheral vision without
 -- turning into an opaque block. Displays without keyboard focus keep a calm
 -- neutral lens so accent color always marks where keyboard input goes.
-local SIDEBAR_TINT = table.freeze({ light = "accent/0.16", dark = "accent/0.22" })
-local SIDEBAR_AWAY_TINT = table.freeze({ light = "foreground/0.08", dark = "foreground/0.11" })
-local SIDEBAR_RIM = table.freeze({ light = "accent/0.26", dark = "accent/0.34" })
-local SIDEBAR_AWAY_RIM = table.freeze({ light = "foreground/0.06", dark = "foreground/0.07" })
+local SIDEBAR_TINT = table.freeze({ light = "accent/0.18", dark = "accent/0.22" })
+local SIDEBAR_AWAY_TINT = table.freeze({ light = "foreground/0.09", dark = "foreground/0.11" })
+local SIDEBAR_RIM = table.freeze({ light = "accent/0.32", dark = "accent/0.34" })
+local SIDEBAR_AWAY_RIM = table.freeze({ light = "foreground/0.08", dark = "foreground/0.07" })
 local SIDEBAR_ACTIVE_SYMBOL = table.freeze({ light = "accent", dark = "foreground" })
 
 local function tint(ctx, tints): string
@@ -132,10 +132,10 @@ end
 glass.RADIUS = 16
 
 -- Elevated capsule surface when the bar itself is non-transparent
--- (transparentBackground = false), where a bare glass material blends into
--- the dark/light bar strip without a visible capsule boundary.
-local BAR_CAPSULE_FILL = table.freeze({ light = "foreground/0.04", dark = "foreground/0.055" })
-local BAR_CAPSULE_RIM = table.freeze({ light = "foreground/0.09", dark = "foreground/0.10" })
+-- (transparentBackground = false): luminous frosted white glass in Light Mode
+-- and subtle white vibrancy in Dark Mode, matching macOS 27's glass cards.
+local BAR_CAPSULE_FILL = table.freeze({ light = "#FFFFFF4A", dark = "foreground/0.055" })
+local BAR_CAPSULE_RIM = table.freeze({ light = "foreground/0.11", dark = "foreground/0.10" })
 
 -- ctx: the widget's context, for the appearance and bar width; without one
 -- the glass takes the Dark Mode tint and the 44 pt capsule radius.

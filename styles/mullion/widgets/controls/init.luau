@@ -1,69 +1,42 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- One pill at the bottom of the vertical bar: a bare column, see look.pill
--- (AirPods get their own pill above it, see widgets/helper). Alerts show
--- only when they matter (a meeting soon, another keyboard layout, heavy CPU,
--- memory pressure, hot CPU, a full disk, no network over Wi-Fi, Keep Awake
--- on, Secure Input on; the
--- camera sits with the microphone, see widgets/mic); below them sit the
--- batteries (see widgets/batteries), volume (headphones with battery when connected)
--- and now playing. Each button opens its panel as this widget's own popout,
--- so the panel appears next to the tile clicked; the batteries, volume and
--- media widgets stay in the bar lanes, drawing nothing, for "shell toggle".
+-- Unified System & Connectivity capsule at the bottom of the vertical bar
+-- (see look.pill): Wi-Fi and Bluetooth (while hidden from the macOS menu bar),
+-- keyboard layout, batteries, and volume. Transient live states (Now Playing,
+-- meeting countdown, CPU/thermal/disk/memory alerts, Keep Awake, Secure Input,
+-- window mode) live in the center-lane Live Activity capsule (widgets/live)
+-- so this hardware rail keeps a calm, stable height.
+-- Each tile opens its popover directly beside itself; the wifi, bluetooth,
+-- batteries, volume and media widgets remain in the bar as empty anchors for
+-- "shell toggle" keyboard shortcuts.
 -- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent,
--- cpuAlert, temperatureAlert, diskAlert, memoryAlert, meetingMinutes, wifiAlert,
--- volumeWithAirPods, keepAwake, secureInput.
+-- volumeWithAirPods.
 
 local look = require("../lib/look")
 local audio = require("../lib/audio")
-local media = require("../lib/media")
-local devices = require("../lib/mullion/devices")
+local bluetooth = require("../lib/bluetooth")
+local wifi = require("../lib/wifi")
 local battery = require("../lib/battery")
+local devices = require("../lib/mullion/devices")
+local menubar = require("../lib/mullion/menubar")
 local power = require("../lib/mullion/power")
 local util = require("../lib/mullion/util")
 local batteriesPanel = require("../lib/mullion/batteries-panel")
 local meetings = require("../lib/mullion/meetings")
 
--- Refresh every 2 s so the alerts follow the load.
-interval = 2
-
--- Each alert shows from `show` and hides again below `show - margin`, so it
--- does not blink when a value hovers around one point; from `hot` (or from
--- `show`, if that is higher) it turns red. `option` names the setting that
--- moves `show`; 0 turns the alert off.
-local ALERTS = {
-    { key = "cpu", option = "cpuAlert", symbol = "cpu", show = 70, margin = 20, hot = 90, unit = "%", label = "CPU" },
-    { key = "thermal", option = "temperatureAlert", symbol = "thermometer.medium", show = 95, margin = 7, hot = 100,
-      unit = "°", label = "CPU temperature" },
-    { key = "disk", option = "diskAlert", symbol = "internaldrive", show = 90, margin = 3, hot = 97, unit = "%",
-      label = "Disk" },
-}
-
 local setting = util.setting
 
 -- A tile that opens `panel` (see popout below) next to itself: the click
 -- names the panel first, then OmniWM opens this widget's popout anchored at
--- the tile. "shell toggle <widget>" would open it at that widget's own,
--- hidden place in the bar instead.
+-- the tile.
 local function opens(props, panel: string)
     props.onClick = function(next) next.state.panel = panel end
     props.popout = true
     return props
 end
 
--- Next meeting: a chip from SOON minutes before it starts (the
--- meetingMinutes setting; 0 turns it off) until LATE minutes after; orange
--- in the last SOON_HOT minutes.
-local SOON = 15
-local SOON_HOT = 5
-local LATE = 5
-
--- The keyboard layout you normally type in; any other shows a chip.
--- The mainLayout setting names it by input source ID (such as
--- "com.apple.keylayout.US"). Left empty, the first layout in System
--- Settings > Keyboard > Input Sources is the main one. A configured layout
--- that is not enabled shows no chip, since clicking it could not switch back.
+-- The keyboard layout you normally type in; any other shows an amber pill.
 local function mainLayout(ctx, layout)
     local wanted = setting(ctx, "mainLayout", "")
     if wanted == "" then
@@ -77,7 +50,6 @@ local function mainLayout(ctx, layout)
     return nil
 end
 
--- Tiles in this pill come and go with a spring (alerts, batteries).
 local function slot(size: number, child, props)
     return look.tile(size, child, look.presence(props or {}))
 end
@@ -86,102 +58,25 @@ local function captioned(ctx, size: number, glyph: number, symbol: string, text:
     return look.captionedTile(ctx, size, glyph, symbol, text, color, look.presence(props))
 end
 
-local function alertValue(ctx, key: string): number?
-    if key == "thermal" then
-        return ctx.select("thermal", "cpu")
-    end
-    return ctx.data[key]
-end
-
--- The next timed calendar event within the chip window, if any.
-local function nextMeeting(ctx)
-    local soon = setting(ctx, "meetingMinutes", SOON)
-    if soon <= 0 then
-        return nil
-    end
-    local data = ctx.data.calendar
-    if not data or data.access ~= "full" then
-        return nil
-    end
-    -- os.time(), not ctx.data.seconds: reading that feed would redraw the
-    -- whole pill on every timed update. The clock text changes once a
-    -- minute, so reading it redraws the pill as often as the chip's
-    -- minutes change, even with every timed alert turned off.
-    local _ = ctx.data.clock
-    local now = os.time()
-    for _, event in data.events do
-        if not event.allDay and event.start - now <= soon * 60 and now - event.start < LATE * 60
-            and event["end"] > now then
-            return event
-        end
-    end
-    return nil
-end
-
--- Alerts: CPU, temperature and disk while high (with hysteresis), memory
--- pressure, the next meeting and calendar access.
-local function addAlerts(ctx, items, size: number, glyph: number)
-    -- Which alerts are showing, for the hysteresis above. ctx.state is
-    -- already per display and placement, and goes with them, so nothing
-    -- piles up when a display's ID changes after it reconnects. Changed
-    -- during render, not in a callback, so it asks for no extra redraw.
-    local shown = ctx.state.shownAlerts
-    if not shown then
-        shown = {}
-        ctx.state.shownAlerts = shown
-    end
-    for _, alert in ALERTS do
-        local show = setting(ctx, alert.option, alert.show)
-        local value = if show > 0 then alertValue(ctx, alert.key) else nil
-        if show <= 0 then
-            shown[alert.key] = nil
-        elseif value then
-            shown[alert.key] = if shown[alert.key] then value >= show - alert.margin else value >= show
-        end
-        if shown[alert.key] and value then
-            local color = if value >= math.max(alert.hot, show) then "error" else "warning"
-            local text = if alert.unit == "%" then ctx.format.percent(value / 100)
-                else ctx.format.number(math.round(value), 0) .. alert.unit
-            items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
-                { key = alert.key, fill = color .. "/0.14", onClick = "toggle-system-stats",
-                  help = omniwm.l10n(alert.label) .. " " .. text })
+-- Connectivity (Wi-Fi, Bluetooth when hidden from the macOS menu bar) and
+-- keyboard layout: top sub-section of the unified System capsule.
+local function addConnectivityAndInput(ctx, items, size: number)
+    if menubar.shows(ctx, "wifi") then
+        local state = wifi.state(ctx)
+        if state then
+            items[#items + 1] = slot(size, look.wifiIcon(ctx, state),
+                opens({ key = "wifi", help = state.help }, "wifi"))
         end
     end
 
-    -- Memory pressure, as macOS reports it, rather than how full memory is:
-    -- macOS keeps memory full on purpose, so only pressure means trouble.
-    local pressure = setting(ctx, "memoryAlert", true) and ctx.select("system", "memory", "pressure")
-    if pressure == "warning" or pressure == "critical" then
-        local used = ctx.data.memory
-        local text = if used then ctx.format.percent(used / 100) else "!"
-        local color = if pressure == "critical" then "error" else "warning"
-        items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text, color,
-            { key = "memory", fill = color .. "/0.14", onClick = "toggle-system-stats",
-              help = omniwm.l10n("Memory pressure: %@", omniwm.l10n(if pressure == "critical" then "Critical" else "Warning")) })
+    if menubar.shows(ctx, "bluetooth") then
+        local state = bluetooth.state(ctx)
+        if state then
+            items[#items + 1] = slot(size, look.bluetoothIcon(ctx, state),
+                opens({ key = "bluetooth", help = state.help }, "bluetooth"))
+        end
     end
 
-    -- Next meeting: from SOON minutes before until LATE minutes after it starts.
-    local event = nextMeeting(ctx)
-    if event then
-        local minutes = math.ceil((event.start - os.time()) / 60)
-        local text = if minutes <= 0 then omniwm.l10n("now") else omniwm.l10n("%lldm", minutes)
-        local hot = minutes <= SOON_HOT
-        items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
-            { key = "meeting", fill = if hot then "warning/0.14" else nil, onClick = "calendar open " .. event.id,
-              help = event.title .. " · " .. event.time .. (if event.location then " · " .. event.location else "") })
-    end
-
-    -- Calendar not yet allowed: one button to ask (gone once answered).
-    if ctx.select("calendar", "access") == "notDetermined" then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
-            { key = "calendar-access", onClick = "calendar authorize", help = omniwm.l10n("Allow calendar access for meeting reminders") })
-    end
-end
-
--- Status chips: keyboard layout, Wi-Fi, Keep Awake and Secure Input.
-local function addStatus(ctx, items, size: number, glyph: number)
-    -- Keyboard layout, while more than one is enabled: its short name, always
-    -- shown; a click switches to the next layout, so the chip stays put.
     local layout = ctx.data.inputSource
     if layout and #layout.sources > 1 then
         local main = mainLayout(ctx, layout)
@@ -193,9 +88,8 @@ local function addStatus(ctx, items, size: number, glyph: number)
             end
         end
         -- Concentric macOS 27 over-glass pill for the keyboard layout (soft
-        -- neutral pill on main layout, warm amber pill when away) so its
-        -- curves harmonize with the semicircular top of the Controls capsule.
-        -- Left-click cycles to the next layout; right-click opens the menu.
+        -- neutral pill on main layout, warm amber pill when away). Left-click
+        -- cycles to the next layout; right-click opens the Input Source menu.
         local away = main ~= nil and layout.id ~= main.id
         local hairline = look.hairlineFor(ctx)
         items[#items + 1] = slot(size,
@@ -206,8 +100,6 @@ local function addStatus(ctx, items, size: number, glyph: number)
                 ui.text{ text = layout.short, size = 9.5, weight = "semibold", style = "rounded",
                     color = if away then "warning" else "foreground/0.92", maxWidth = size - 10 } },
             { key = "layout", onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
-              -- The right button names the panel as it goes down, before
-              -- onRightClick opens the popout.
               onPress = function(next, event)
                   if event.button == "right" and event.phase == "down" then
                       next.state.panel = "layout"
@@ -215,54 +107,14 @@ local function addStatus(ctx, items, size: number, glyph: number)
               end,
               help = omniwm.l10n("%@ (click for %@)", layout.name, nextSource.name) })
     end
-
-    -- Wi-Fi off or not connected while nothing else (such as Ethernet)
-    -- connects the Mac: a grey slashed Wi-Fi; click for Wi-Fi settings.
-    -- Single fields, so signal and channel changes do not redraw the pill.
-    if setting(ctx, "wifiAlert", true) then
-        local power = ctx.select("wifi", "power")
-        if power ~= nil and (not power or not ctx.select("wifi", "connected")) then
-            local link = ctx.select("connection", "kind")
-            if link == nil or link == "wifi" or link == "none" then
-                items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = look.controlTint }),
-                    { key = "wifi", onClick = "wifi settings",
-                      help = if power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
-            end
-        end
-    end
-
-    -- Keep Awake (OmniWM menu > Keep Awake): a cup while sleep is blocked.
-    if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
-            { key = "awake", help = omniwm.l10n("Keep Awake is on") })
-    end
-
-    -- Secure Input (a password field or an app that holds it): OmniWM's
-    -- Option shortcuts are paused until it ends, so say why keys do nothing.
-    -- A click opens the OmniWM menu, whose Secure Input item explains it and
-    -- names the app macOS reports as holding it.
-    if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
-            { key = "secure-input", onClick = "shell menu",
-              help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
-    end
 end
 
--- Batteries: the Mac's own, on Macs with one, coloured when charging or
--- low; on a Mac without one, the lowest connected device instead. Any
--- other device at power.LOW or below adds an alert, except AirPods
--- (their pill shows their battery while they are connected) and the
--- headphones the volume button shows with their battery (the sound
--- output, not muted). Each opens the batteries panel. Every tile here shows
--- a battery symbol filled to the level, whatever the device: the panel and
--- the tooltip name it.
--- The batteryPercent setting (default on) puts the level under each
--- battery symbol; off, the symbols stand alone and the tooltips keep it.
+-- Batteries: the Mac's own, or the lowest connected device on a Mac without
+-- one; low keyboards and mice add an alert tile.
 local function addBatteries(ctx, items, size: number, glyph: number, caption, output, muted: boolean)
     local mac = battery.state(ctx)
     local others = power.devices(ctx)
     local shownDevice = nil
-    -- The headphones whose battery the volume button shows, by name.
     local headphonesShown = output and output.transport == "bluetooth"
         and not devices.isAirPods(output) and not muted
         and devices.battery(ctx, output) ~= nil and output.name or nil
@@ -281,7 +133,6 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
         if device ~= shownDevice and device.level <= power.LOW and device.name ~= headphonesShown
             and not device.airpods then
             local level = ctx.format.percent(device.level / 100)
-            -- Keyed by name, so each alert keeps its spring when the order changes.
             items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(device.level, device.charging), caption(level),
                 power.tint(device.level, device.charging),
                 opens({ key = "battery-low-" .. device.name, help = device.name .. " " .. level }, "batteries"))
@@ -290,15 +141,11 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
 end
 
 -- Volume: scroll changes it, middle click mutes or unmutes, click opens the
--- panel. Bluetooth headphones show their own symbol and battery instead;
--- AirPods keep the speaker here (volumeWithAirPods) and add their pill above.
+-- sound panel.
 local function addVolume(ctx, items, size: number, glyph: number, caption, output, volume)
     local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") }, true)
     if devices.isAirPods(output) then
-        -- AirPods: their battery and noise control are in the AirPods pill
-        -- (lib/mullion/airpods.luau); the volume stays here unless turned off.
         if setting(ctx, "volumeWithAirPods", true) then
-            -- A speaker with the level in its waves, not a second AirPods glyph.
             items[#items + 1] = slot(size, look.barGlyph(ctx, { name = audio.symbol(volume.volume, volume.muted), size = glyph,
                 color = if volume.muted then "secondaryForeground" else look.controlTint,
                 pulse = look.bounce(if volume.muted then "muted" else "on") }), volumeProps)
@@ -322,54 +169,16 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
     end
 end
 
--- Now playing: the artwork, with the play state on its corner.
-local function addMedia(ctx, items, size: number)
-    local playing = media.state(ctx)
-    if not playing then
-        return
-    end
-    -- Single fields, so playback-position updates do not redraw the pill.
-    local artwork = ctx.select("media", "artwork")
-    -- Artwork a little smaller than the column, so it weighs about as much
-    -- as an app icon; it recedes while paused.
-    local cover = size - 4
-    local opacity = if playing.playing then 1 else 0.6
-    local art = if artwork
-        then ui.image{ image = artwork, w = cover, h = cover, radius = 10,
-            opacity = opacity, animate = 0.2 }
-        else ui.stack{ w = cover, h = cover, radius = 10, fill = "foreground/0.06",
-            opacity = opacity, animate = 0.2,
-            ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
-    items[#items + 1] = ui.stack(look.presence(look.pressable(opens({ key = "media", w = size, h = size,
-        radius = look.tileRadius, hover = look.controlHover,
-        onRightClick = playing.toggle, help = playing.help,
-        -- Play state as a small translucent disc lifted by a soft shadow so
-        -- it reads over both light and dark album art.
-        ui.stack{ w = cover, h = cover, art,
-            ui.stack{ align = "bottomTrailing", dx = 0, dy = 0, w = 14, h = 14, radius = 7,
-                fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
-                pulse = look.bounce(if playing.playing then "play" else "pause"),
-                ui.symbol{ name = if playing.playing then "play.fill" else "pause.fill",
-                    size = 7, dx = if playing.playing then 0.5 else 0, color = "foreground" } } } }, "media"))))
-end
-
 function render(ctx)
     if not ctx.select("bar", "style", "vertical") then
         return ui.box{ w = 0, h = 0 }
     end
-    local size = look.pillWidth(ctx) -- same inner width as the other panels
+    local size = look.pillWidth(ctx)
     local glyph = look.controlGlyph * look.scale(ctx)
-    local items = { gap = 4, center = true }
+    local items = { gap = 2, center = true }
 
-    -- Window mode / prefix / paused: a tile at the top of the pill.
-    local chip = look.modeChip({ keyboardMode = ctx.select("bar", "style", "keyboardMode") }, size)
-    if chip then
-        items[#items + 1] = chip
-    end
-
-    addAlerts(ctx, items, size, glyph)
-    addStatus(ctx, items, size, glyph)
-    local statusCount = #items
+    addConnectivityAndInput(ctx, items, size)
+    local topCount = #items
 
     local showPercent = setting(ctx, "batteryPercent", true)
     local function caption(text: string): string?
@@ -379,12 +188,12 @@ function render(ctx)
     local volume = audio.state(ctx)
     addBatteries(ctx, items, size, glyph, caption, output, volume.muted)
     addVolume(ctx, items, size, glyph, caption, output, volume)
-    addMedia(ctx, items, size)
 
-    if statusCount > 0 and #items > statusCount then
-        table.insert(items, statusCount + 1,
-            ui.box{ key = "controls-divider", w = size - 10, h = look.hairlineFor(ctx), fill = look.separator,
-                decorative = true })
+    if topCount > 0 and #items > topCount then
+        table.insert(items, topCount + 1,
+            ui.stack{ key = "controls-divider", w = size, h = 5, decorative = true,
+                ui.box{ w = math.max(12, size - 12), h = look.hairlineFor(ctx), fill = look.separator,
+                    decorative = true } })
     end
 
     if #items == 0 then
@@ -393,7 +202,7 @@ function render(ctx)
     return look.pill(items, ctx)
 end
 
--- Right-clicking the keyboard layout keycap opens a native macOS Input Source
+-- Right-clicking the keyboard layout pill opens a native macOS Input Source
 -- menu with solid keycap badges and a leading checkmark on the active layout.
 local function layoutMenu(ctx)
     local layout = ctx.data.inputSource
@@ -418,15 +227,17 @@ local function layoutMenu(ctx)
     return look.panel(ctx, rows)
 end
 
--- The panel the last tile clicked asked for, next to that tile.
+-- The panel the last tile clicked asked for, anchored directly next to it.
 function popout(ctx)
     local panel = ctx.state.panel
-    if panel == "batteries" then
+    if panel == "wifi" then
+        return wifi.popout(ctx)
+    elseif panel == "bluetooth" then
+        return bluetooth.popout(ctx)
+    elseif panel == "batteries" then
         return batteriesPanel.panel(ctx)
     elseif panel == "volume" then
         return look.panel(ctx, { w = look.width + 28, audio.content(ctx, nil, audio.model(ctx)) })
-    elseif panel == "media" then
-        return look.mediaPanel(ctx, media.model(ctx))
     end
     return layoutMenu(ctx)
 end
@@ -436,7 +247,6 @@ end
 --   join      opens the call link of the meeting running now or starting
 --             within 30 minutes (the closest start), as Join does
 --   mic-mute  mutes or unmutes the default input, as the mic tile does
--- The hook runs once per display, so each acts once (util.once).
 function trigger(ctx, event)
     if event.source == "host" then
         return

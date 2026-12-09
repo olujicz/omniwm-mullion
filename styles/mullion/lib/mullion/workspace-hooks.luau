@@ -197,7 +197,7 @@ local function splitWorkspaceGroup(ctx, pills, cells, m)
     local tileH = math.max(26, math.round(w * 0.88))
     local tileRadius = glass.tileRadiusFor(ctx)
     local hairline = glass.hairlineFor(ctx)
-    local sepWidth = math.round(w * 0.56)
+    local sepWidth = math.max(12, w - 12)
 
     local switcherPills = {}
     local switcherCells = {}
@@ -374,7 +374,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
     local w = inner(m)
     local tileRadius = glass.tileRadiusFor(ctx)
     local hairline = glass.hairlineFor(ctx)
-    local sepWidth = math.round(w * 0.56)
+    local sepWidth = math.max(12, w - 12)
     local emptyH = math.max(22, math.round(w * 0.72))
 
     local duoPills = {}
@@ -488,7 +488,7 @@ function hooks.workspaceGroup(ctx, pills, cells, _style, m)
     -- to the active lens without shifting layout (as in macOS 27's floating
     -- toolbar segmented controls).
     local hairline = glass.hairlineFor(ctx)
-    local sepWidth = math.round(inner(m) * 0.56)
+    local sepWidth = math.max(12, inner(m) - 12)
     local spaced: { [any]: any } = { gap = DIVIDER_GAP, onScroll = scrollWorkspaces }
     for index, pill in ipairs(pills) do
         spaced[#spaced + 1] = pill

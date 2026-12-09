@@ -124,7 +124,7 @@ function airpods.pill(ctx)
         local level = devices.battery(ctx, output)
         local active = output.default
         local muted = active and volume.muted
-        local color = if muted then "secondaryForeground/0.55" elseif level then power.tint(level) else nil
+        local color = if muted then "secondaryForeground" elseif level then power.tint(level) else nil
         local props = { key = "airpods", opacity = if active then 1 else 0.55,
             onRightClick = function(next)
                 if hasModes then

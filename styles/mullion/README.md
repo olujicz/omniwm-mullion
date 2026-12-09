@@ -8,13 +8,13 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A vertical bar of Liquid Glass capsules floating over the wallpaper along the left (or right) edge of every display, with its space reserved so windows tile beside it. Workspaces and scratchpads sit on one tall capsule at the top; volume, now playing, batteries and alerts share a capsule at the bottom; a clock and tiles for what the macOS menu bar hides sit around them. Colours follow the macOS appearance and your accent colour.
+A vertical bar of Liquid Glass capsules floating over the wallpaper along the left (or right) edge of every display, with its space reserved so windows tile beside it. Three primary capsules anchor the bar at rest — Workspaces at the top, System & Connectivity (Wi-Fi, Bluetooth, keyboard layout, batteries, volume) above the bottom, and an independent Clock pill at the bottom corner — while a center-lane Live Activity capsule glides in only while media, a call, a meeting, or an alert is active. Colours follow the macOS appearance and your accent colour.
 
 ### Look and motion
 
 - Workspaces and scratchpads sit on one tall Liquid Glass capsule with subtle hairlines between unselected workspaces. The active workspace glides inside a translucent accent-tinted glass lens with full Dock-proportioned app icons and a Dock-style focus dot; inactive occupied workspaces compress to compact mini-icons (single icon or 2×2 folder-style cluster, keeping unread notification dots visible), and empty workspaces recede.
 - Windows that share a column are outlined together; in a tabbed column the tabs behind the active one are dimmed until you hover them.
-- The bottom capsule's alerts show only when they matter: a meeting soon, another keyboard layout, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts.
+- The center-lane Live Activity capsule stays hidden at rest and appears only while something is live: a meeting soon, Now Playing, heavy CPU, memory pressure (as macOS reports it, not how full memory is), a hot CPU, a nearly full disk, no network while Wi-Fi is off or disconnected, Keep Awake on, or Secure Input pausing OmniWM's shortcuts — keeping the top and bottom capsules' heights steady.
 - The command palette is plain Liquid Glass with round corners, and the selected row is in your accent colour like Spotlight.
 - Buttons dip when pressed, alerts and pills grow in and out with a spring, and panels open cleanly as a single Liquid Glass sheet.
 - The clock's digits roll to the next minute like an odometer.

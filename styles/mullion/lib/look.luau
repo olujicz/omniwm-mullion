@@ -400,17 +400,17 @@ local hooks = {
     bounce = glass.bounce,
     spring = glass.SPRING,
 
-    -- Wi-Fi, Bluetooth, Control Center and Weather: rendered on Mullion's glass
-    -- tile with unified optical symbol sizing and vibrancy; menu bar duplicates
-    -- still follow the helper's visibility options (lib/mullion/menubar).
-    wifiBar = pills.wifiBar,
-    bluetoothBar = pills.bluetoothBar,
+    -- Control Center and Weather: standalone circular/captioned glass tiles.
     controlCenterBar = pills.controlCenterBar,
     weatherBar = pills.weatherBar,
 
-    -- Media, volume and stats are drawn by the shared controls pill
-    -- (widgets/controls) on the vertical bar; these empty slots only
-    -- anchor each widget's own panel.
+    -- Wi-Fi, Bluetooth, Media and Volume are drawn inside the shared System
+    -- and Live Activity capsules on the vertical bar; these empty slots only
+    -- anchor each widget's own panel for "shell toggle" keyboard shortcuts.
+    wifiIcon = pills.wifiIcon,
+    bluetoothIcon = pills.bluetoothIcon,
+    wifiBar = pills.anchor,
+    bluetoothBar = pills.anchor,
     mediaBar = pills.anchor,
     volumeBar = pills.anchor,
 

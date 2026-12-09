@@ -23,13 +23,21 @@ return {
         "workspaces",
         "scratchpads",
     },
-    center = {},
+    center = {
+        -- Vertical Live Activity zone (hidden at rest, iPhone Duo Dynamic
+        -- Island model): active mic/camera, meeting countdown, Now Playing,
+        -- window mode, and system alerts without shifting the top or bottom
+        -- capsules.
+        "mic",
+        "live",
+    },
     trailing = {
         -- Hidden widgets that draw nothing: their panels open from
         -- "shell toggle <name>" (keyboard shortcuts), and System Stats from
-        -- the controls pill's alerts. The pill opens the batteries, volume
-        -- and media panels itself, next to the tile clicked. Listed first
-        -- so their spacing sits above the pill, not under it.
+        -- Live Activity alerts. The System capsule (controls) draws Wi-Fi,
+        -- Bluetooth, batteries and volume itself, next to the tile clicked;
+        -- Live Activity draws Now Playing. Listed first so their anchor
+        -- spacing sits above the pill, not under it.
         "system-stats",
         -- Batteries panel (Mac and Bluetooth devices).
         "batteries",
@@ -48,8 +56,8 @@ return {
         -- auto, always or never), and the iPhone, iPad, Apple Watch
         -- (libimobiledevice) and Logitech (OpenLogi) batteries.
         "helper",
-        -- Microphone in use, with mute: a pill while an app records.
-        "mic",
+        -- Unified System & Connectivity capsule (Wi-Fi, Bluetooth, keyboard
+        -- layout, batteries, volume).
         "controls",
         -- Hours over minutes and the date; click for the calendar.
         "clock",
@@ -61,6 +69,7 @@ return {
         "workspaces",
         "controls",
         "clock",
+        "live",
         "scratchpads",
         "mic",
         "helper",
