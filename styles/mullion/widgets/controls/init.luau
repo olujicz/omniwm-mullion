@@ -10,8 +10,7 @@
 -- Each tile opens its popover directly beside itself; the wifi, bluetooth,
 -- batteries, volume and media widgets remain in the bar as empty anchors for
 -- "shell toggle" keyboard shortcuts.
--- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent,
--- volumeWithAirPods.
+-- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent.
 
 local look = require("../lib/look")
 local audio = require("../lib/audio")
@@ -84,12 +83,15 @@ local function addConnectivityAndInput(ctx, items, size: number)
         -- cycles to the next layout; right-click opens the Input Source menu.
         local away = main ~= nil and layout.id ~= main.id
         local hairline = look.hairlineFor(ctx)
+        local factor = size / 32
+        local pillH = math.round(17 * factor)
+        local fontSize = math.max(8.5, math.round(9.5 * factor * 2) / 2)
         items[#items + 1] = slot(size,
-            ui.stack{ w = size - 6, h = 17, radius = 8.5,
+            ui.stack{ w = size - 6, h = pillH, radius = pillH / 2,
                 fill = if away then "warning/0.20" else "foreground/0.12",
                 border = if away then "warning/0.50" else nil,
                 borderWidth = if away then hairline else nil,
-                ui.text{ text = layout.short, size = 9.5, weight = "semibold", style = "rounded",
+                ui.text{ text = layout.short, size = fontSize, weight = "semibold", style = "rounded",
                     color = if away then "warning" else "foreground/0.92", maxWidth = size - 10 } },
             { key = "layout", onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
               onPress = function(next, event)
@@ -108,7 +110,7 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
     local others = power.devices(ctx)
     local shownDevice = nil
     local headphonesShown = output and output.transport == "bluetooth"
-        and not devices.isAirPods(output) and not muted
+        and not muted
         and devices.battery(ctx, output) ~= nil and output.name or nil
     if mac then
         items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.percent),
@@ -122,8 +124,7 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
             opens({ key = "battery", help = shownDevice.name .. " " .. level }, "batteries"))
     end
     for _, device in others do
-        if device ~= shownDevice and device.level <= power.LOW and device.name ~= headphonesShown
-            and not device.airpods then
+        if device ~= shownDevice and device.level <= power.LOW and device.name ~= headphonesShown then
             local level = ctx.format.percent(device.level / 100)
             items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(device.level, device.charging), caption(level),
                 power.tint(device.level, device.charging),
@@ -136,13 +137,8 @@ end
 -- sound panel.
 local function addVolume(ctx, items, size: number, glyph: number, caption, output, volume)
     local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") }, true)
-    if devices.isAirPods(output) then
-        if setting(ctx, "volumeWithAirPods", true) then
-            items[#items + 1] = slot(size, look.barGlyph(ctx, { name = audio.symbol(volume.volume, volume.muted), size = glyph,
-                color = if volume.muted then "secondaryForeground" else look.controlTint,
-                pulse = look.bounce(if volume.muted then "muted" else "on") }), volumeProps)
-        end
-    elseif output and output.transport == "bluetooth" and not volume.muted then
+    local volumeGlyph = glyph * 1.1
+    if output and output.transport == "bluetooth" and not volume.muted then
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
         local level = devices.battery(ctx, output)
         volumeProps.help = output.name
@@ -151,11 +147,11 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
             volumeProps.help = output.name .. " " .. percent
             items[#items + 1] = captioned(ctx, size, glyph, symbol, caption(percent), power.tint(level), volumeProps)
         else
-            items[#items + 1] = slot(size, look.barGlyph(ctx, { name = symbol, size = glyph, color = look.controlTint }),
+            items[#items + 1] = slot(size, look.barGlyph(ctx, { name = symbol, size = volumeGlyph, color = look.controlTint }),
                 volumeProps)
         end
     else
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = volume.symbol, size = glyph,
+        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = volume.symbol, size = volumeGlyph,
             color = if volume.muted then "secondaryForeground" else look.controlTint,
             pulse = look.bounce(if volume.muted then "muted" else "on") }), volumeProps)
     end
@@ -186,6 +182,7 @@ function render(ctx)
     if #items == 0 then
         return ui.box{ w = 0, h = 0 }
     end
+    util.loneOrb(items, size)
     return look.pill(items, ctx)
 end
 
@@ -225,8 +222,10 @@ function popout(ctx)
         return batteriesPanel.panel(ctx)
     elseif panel == "volume" then
         return look.panel(ctx, { w = look.width + 28, audio.content(ctx, nil, audio.model(ctx)) })
+    elseif panel == "layout" then
+        return layoutMenu(ctx)
     end
-    return layoutMenu(ctx)
+    return nil
 end
 
 -- Commands for keyboard shortcuts and scripts, run with

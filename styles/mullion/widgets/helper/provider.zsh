@@ -71,19 +71,19 @@
 #   file is read and written under a lock, so two helper instances (two bars
 #   or profiles) alert each meeting once.
 #
-# AirPods noise control, for the AirPods pill this component draws: not a
-# shell value but the provider's own "mode" state, which only this component
-# reads. pods-control (brew install raulgg/tap/pods-control) is read every
+# AirPods noise control, for the Sound panel (lib/mullion/airpods.luau):
+# published as the shell value mullion.airpods (and the provider's "mode"
+# state). pods-control (brew install raulgg/tap/pods-control) is read every
 # AIRPODS_POLL seconds while AirPods are connected, only every
-# AIRPODS_IDLE_POLL seconds while not (the pill sends airpods-refresh when
-# AirPods become the sound output, so they show at once), and every
+# AIRPODS_IDLE_POLL seconds while not (the helper sends airpods-refresh when
+# AirPods connect or become the sound output, so they show at once), and every
 # AIRPODS_MISSING_POLL seconds while it is not installed, in the background
 # like the device readings:
-#   {"device": name, "mode": id, "modes": [id], "error": null | "not-installed" | ...}
+#   {"device": name, "mode": id, "modes": [id], "error": null | "not-installed" | ..., "at": seconds}
 # Actions: airpods-refresh {device?} reads it now, airpods-set {mode, device?}
 # switches the mode. The device name is remembered and passed on, which
 # matters when more than one pair is connected. Turned off (no pods-control
-# runs) when the pill or its noise control is off in the options.
+# runs) when noise control is off in the options.
 #
 # libimobiledevice, OpenLogi and pods-control are optional and looked up again now and then
 # while missing, so installing them later works without restarting OmniWM.
@@ -182,8 +182,8 @@ AIRPODS_MISSING_POLL=300
 AIRPODS_TIMEOUT=5
 AP_OUTPUT=$JOBS/airpods.out
 airpods_device=
-# Noise control runs unless the airpods or noiseControl option is false.
-airpods_enabled=$($JQ -r 'if (objects | (.airpods == false or .noiseControl == false)) then "" else "1" end' \
+# Noise control runs unless the noiseControl option is false.
+airpods_enabled=$($JQ -r 'if (objects | .noiseControl == false) then "" else "1" end' \
     <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
 
 # Publish a reading ($1: shell value name) for the widgets. omniwmctl gets
@@ -694,12 +694,15 @@ airpods_read() {
 airpods_state='{}'
 airpods_apply() {
     local -a out
-    out=("${(@f)$($JQ -r 'objects | (["state", "mode", .] | tojson), (.error // "" | tostring)' <<<"$1" 2>/dev/null)}")
+    out=("${(@f)$($JQ -r --argjson at "$EPOCHSECONDS" \
+        'objects | (["state", "mode", .] | tojson), (. + {at: $at} | tojson), (.error // "" | tostring)' \
+        <<<"$1" 2>/dev/null)}")
     [[ ${out[1]:-} == '["state",'* ]] || return
     airpods_state=$1
     print -r -- $out[1]
+    publish mullion.airpods "$out[2]"
     local wait
-    case ${out[2]:-} in
+    case ${out[3]:-} in
         '') wait=$AIRPODS_POLL ;;
         not-installed) wait=$AIRPODS_MISSING_POLL ;;
         *) wait=$AIRPODS_IDLE_POLL ;;
@@ -1106,6 +1109,7 @@ stop() {
     # Device batteries the helper no longer renews go too.
     local -A off=(
         mullion.menubar '{"off":true}'
+        mullion.airpods '{"off":true}'
         mullion.idevices '{"devices":[]}'
         mullion.logitech '{"devices":[]}'
     )

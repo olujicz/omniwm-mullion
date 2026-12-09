@@ -7,7 +7,7 @@
 -- on its own glass tile with the layout mark under the logo (niri or
 -- dwindle, while Settings > Workspace Bar > Show Layout is on); the logo
 -- turns into a lock while Secure Input pauses Option shortcuts. Local change:
--- no window-mode chip here, the controls pill shows it.
+-- no window-mode chip here, the live activity pill shows it.
 -- Settings (settings.luau): iconColor.
 
 local layoutMark = require("../lib/layout-mark")

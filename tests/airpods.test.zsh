@@ -24,8 +24,10 @@ source $ROOT/styles/mullion/widgets/helper/provider.zsh
 trap 'rm -rf $JOBS $WORK' EXIT
 check "on by default" "$airpods_enabled" "1"
 
-# omniwmctl stand-in, so a refresh publishes nowhere.
-print -r -- '#!/bin/sh' >|$WORK/omniwmctl
+# omniwmctl stand-in: records published shell values.
+PUBLISHED=$WORK/published
+print -r -- '#!/bin/sh
+printf "%s\n" "$*" >> '$PUBLISHED >|$WORK/omniwmctl
 chmod +x $WORK/omniwmctl
 CTL=$WORK/omniwmctl
 
@@ -52,6 +54,7 @@ action airpods-refresh '{"device":"Pods"}' >|$WORK/out
 out=$(<$WORK/out)
 check "refresh state" "$(head -1 <<<$out)" "[\"state\",\"mode\",$STATE]"
 check "refresh result" "$(tail -1 <<<$out)" "[\"result\",\"1\",true,$STATE]"
+check "published to shell var" "$(grep -c '^shell set mullion\.airpods ' $PUBLISHED)" "1"
 check "device passed on" "$(head -1 $CALLS)" "--device Pods listening-mode list --json"
 
 check "set" "$(action airpods-set '{"mode":"off"}' | tail -1 | $JQ -c '.[2]')" "true"
@@ -81,7 +84,6 @@ refresh >/dev/null
 wait
 check "off: not run" "$(wc -l <$CALLS | tr -d ' ')" "0"
 check "off by option" "$(OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c "source $ROOT/styles/mullion/widgets/helper/provider.zsh; print -r -- \${airpods_enabled:-off}")" "off"
-check "pill off by option" "$(OMNIWM_PROVIDER_OPTIONS='{"airpods":false}' zsh -c "source $ROOT/styles/mullion/widgets/helper/provider.zsh; print -r -- \${airpods_enabled:-off}")" "off"
 airpods_enabled=1
 
 # Next reading: soon while no AirPods answer, later while they do.

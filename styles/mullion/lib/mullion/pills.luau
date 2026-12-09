@@ -26,7 +26,7 @@ function pills.bind(look)
 end
 
 -- Window mode / prefix / paused chip, shaped like a workspace tile: a faint
--- green (amber when paused) tile with the symbol. Drawn by the controls pill.
+-- green (amber when paused) tile with the symbol. Drawn by the live activity pill.
 function pills.modeChip(style, w: number)
     local mode = style.keyboardMode
     if mode == nil or mode == "normal" then
@@ -37,7 +37,8 @@ function pills.modeChip(style, w: number)
         elseif mode == "prefix" then omniwm.l10n("Prefix: the next key runs an OmniWM command. Escape cancels.")
         elseif mode == "named" then omniwm.l10n("Key mode: its keys run their commands until you press Escape.")
         else omniwm.l10n("Window mode: keys run OmniWM commands until you press Escape.")
-    return ui.stack(presence({ key = "mode", w = w, h = tileHeight(w), radius = w / 2, fill = tint .. "/0.18",
+    local h = tileHeight(w)
+    return ui.stack(presence({ key = "mode", w = w, h = h, radius = math.min(w, h) / 2, fill = tint .. "/0.18",
         help = help,
         ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
             weight = "semibold", color = tint } }))
@@ -58,7 +59,7 @@ function pills.tile(size: number, child, props)
     props = props or {}
     props.w = size
     props.h = props.h or tileHeight(size)
-    props.radius = size / 2
+    props.radius = math.min(size, props.h) / 2
     if props.onClick or props.onRightClick or props.onScroll then
         props.hover = props.hover or HOVER
         pressable(props)
@@ -70,7 +71,7 @@ end
 -- Symbol over a small caption, as the alerts, batteries and headphones in
 -- the bottom pills show them. text nil: the symbol alone, larger, centred
 -- in a plain tile (the room the caption took goes to the symbol).
-local CAPTIONLESS = 1.3
+local CAPTIONLESS = 1.15
 
 function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
     if not text then

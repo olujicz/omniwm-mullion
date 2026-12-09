@@ -118,8 +118,8 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
         if power ~= nil and (not power or not ctx.select("wifi", "connected")) then
             local link = ctx.select("connection", "kind")
             if link == nil or link == "wifi" or link == "none" then
-                items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = look.controlTint }),
-                    { key = "wifi", onClick = "wifi settings",
+                items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "warning" }),
+                    { key = "wifi", fill = "warning/0.14", onClick = "wifi settings",
                       help = if power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
             end
         end
@@ -127,12 +127,12 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
-            { key = "awake", help = omniwm.l10n("Keep Awake is on") })
+            { key = "awake", fill = "warning/0.14", help = omniwm.l10n("Keep Awake is on") })
     end
 
     if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
-            { key = "secure-input", onClick = "shell menu",
+            { key = "secure-input", fill = "warning/0.14", onClick = "shell menu",
               help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
     end
 end
@@ -144,23 +144,24 @@ local function addMedia(ctx, items, size: number)
     end
     local artwork = ctx.select("media", "artwork")
     local cover = size - 4
+    local artRadius = cover / 2
     local opacity = if playing.playing then 1 else 0.65
     local art = if artwork
-        then ui.image{ image = artwork, w = cover, h = cover, radius = 10,
+        then ui.image{ image = artwork, w = cover, h = cover, radius = artRadius,
             opacity = opacity, animate = 0.2 }
-        else ui.stack{ w = cover, h = cover, radius = 10, fill = "foreground/0.06",
+        else ui.stack{ w = cover, h = cover, radius = artRadius, fill = "foreground/0.06",
             opacity = opacity, animate = 0.2,
-            ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.7, h = cover * 0.7, placeholder = "music.note" } }
+            ui.icon{ app = ctx.select("media", "bundle"), w = cover * 0.68, h = cover * 0.68, placeholder = "music.note" } }
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
         radius = size / 2, hover = look.controlHover,
         onClick = ui.popout, popout = true,
         onRightClick = playing.toggle, help = playing.help,
         ui.stack{ w = cover, h = cover, art,
-            ui.stack{ align = "bottomTrailing", dx = 0, dy = 0, w = 14, h = 14, radius = 7,
+            ui.stack{ align = "bottomTrailing", dx = 1, dy = 1, w = 13, h = 13, radius = 6.5,
                 fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
                 pulse = look.bounce(if playing.playing then "play" else "pause"),
                 ui.symbol{ name = if playing.playing then "play.fill" else "pause.fill",
-                    size = 7, dx = if playing.playing then 0.5 else 0, color = "foreground" } } } })))
+                    size = 6.5, dx = if playing.playing then 0.5 else 0, color = "foreground" } } } })))
 end
 
 function render(ctx)
@@ -169,7 +170,7 @@ function render(ctx)
     end
     local size = look.pillWidth(ctx)
     local glyph = look.controlGlyph * look.scale(ctx)
-    local items = { gap = 4, center = true }
+    local items = { gap = 2, center = true }
 
     local chip = look.modeChip({ keyboardMode = ctx.select("bar", "style", "keyboardMode") }, size)
     if chip then

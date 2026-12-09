@@ -4,8 +4,8 @@
 -- Mullion's helper: one program (provider.zsh), so there is one approval.
 -- It tells the bar what the macOS menu bar shows, reads iPhone, iPad and
 -- Apple Watch batteries (libimobiledevice, optional) and Logitech batteries
--- (OpenLogi, optional) for the batteries panel, and draws the AirPods pill,
--- whose noise control (pods-control, optional) it runs.
+-- (OpenLogi, optional) for the batteries panel, and runs pods-control
+-- (optional) for AirPods noise control inside the Sound panel.
 --
 -- Its options choose when each tile that repeats a menu bar item shows:
 -- "auto" only while the menu bar does not show that item (it hides itself,
@@ -84,18 +84,7 @@ return {
             default = {},
             maxLength = 100,
         },
-        -- The AirPods pill (lib/mullion/airpods.luau), above the controls
-        -- pill while AirPods are connected.
-        airpods = {
-            type = "boolean",
-            title = "Show AirPods",
-            default = true,
-        },
-        airpodsPercent = {
-            type = "boolean",
-            title = "Show AirPods battery percentage",
-            default = true,
-        },
+        -- AirPods noise control in the Sound panel (lib/mullion/airpods.luau).
         noiseControl = {
             type = "boolean",
             title = "Show AirPods noise control",

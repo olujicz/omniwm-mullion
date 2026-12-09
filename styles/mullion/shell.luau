@@ -47,14 +47,14 @@ return {
         "bluetooth",
         "control-center",
         "notifications",
-        "volume",
         "media",
-        -- Mullion's helper, one approval. It draws the AirPods pill (battery,
-        -- volume, noise control) above the controls pill while AirPods are
-        -- connected, and reads what the macOS menu bar shows, so tiles that
-        -- repeat it show only while it doesn't (its options set each to
-        -- auto, always or never), and the iPhone, iPad, Apple Watch
-        -- (libimobiledevice) and Logitech (OpenLogi) batteries.
+        "volume",
+        -- Mullion's helper, one approval (invisible on the bar). It reads what
+        -- the macOS menu bar shows, so tiles that repeat it show only while it
+        -- doesn't (its options set each to auto, always or never), bridges
+        -- AirPods noise control (pods-control) into the Sound panel, and reads
+        -- iPhone, iPad, Apple Watch (libimobiledevice) and Logitech (OpenLogi)
+        -- batteries.
         "helper",
         -- Unified System & Connectivity capsule (Wi-Fi, Bluetooth, keyboard
         -- layout, batteries, volume).
@@ -69,9 +69,9 @@ return {
         "workspaces",
         "controls",
         "clock",
+        "mic",
         "live",
         "scratchpads",
-        "mic",
         "helper",
         "omniwm",
         "notifications",

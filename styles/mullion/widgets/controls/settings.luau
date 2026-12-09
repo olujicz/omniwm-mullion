@@ -17,10 +17,5 @@ return {
             title = "Show battery percentage",
             default = true,
         },
-        volumeWithAirPods = {
-            type = "boolean",
-            title = "Show volume while AirPods are connected",
-            default = true,
-        },
     },
 }

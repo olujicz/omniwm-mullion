@@ -19,6 +19,9 @@ local VOLUME_STEP = 2
 function devices.volumeControls(props, inPlace: boolean?)
     props.onClick = function(next, event)
         if event.button == "middle" then
+            if inPlace then
+                next.state.panel = nil
+            end
             omniwm.run("volume mute")
         elseif inPlace then
             next.state.panel = "volume"

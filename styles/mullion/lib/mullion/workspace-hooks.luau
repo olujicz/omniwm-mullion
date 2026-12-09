@@ -11,8 +11,7 @@ local util = require("./util")
 -- Workspace labels by name; see lib/mullion/workspaces.luau to customize them.
 local WORKSPACES = require("./workspaces")
 
--- The vertical bar's active count tint and idle monochrome tones.
-local SEL_SYMBOL = glass.SIDEBAR_SYMBOL
+-- The vertical bar's idle monochrome tones.
 local IDLE_SYMBOL, IDLE_HINT = "foreground/0.82", glass.IDLE_HINT
 local inner, panel, paintGroup = glass.inner, glass.panel, glass.paintGroup
 
@@ -25,7 +24,7 @@ local function workspaceLabel(name: string)
         return info
     end
     if string.match(name, "^%d+$") then
-        return { text = name }
+        return { text = name, numeric = true }
     end
     -- Any other name as text: short ones in full at the label size, longer
     -- ones smaller and cut to the group's width (the tooltip has it all).
@@ -299,7 +298,7 @@ local function splitWorkspaceGroup(ctx, pills, cells, m)
                 fill = "foreground/0.45", decorative = true }
         end
         if not focused and workspace ~= nil and hasUnreadBadge(ctx, workspace) then
-            tile[#tile + 1] = unreadDot(-4, 3.5, 5.5)
+            tile[#tile + 1] = unreadDot(-5, 5, 5)
         end
 
         switcherPills[#switcherPills + 1] = ui.stack(tile)
@@ -370,6 +369,7 @@ local function miniIcon(item, size: number, hitW: number, hitH: number)
     else
         iconProps.onClick = "window focus " .. item.id
     end
+    glass.pressable(iconProps, 0.92)
     return ui.stack(iconProps)
 end
 
@@ -386,27 +386,27 @@ local function duoMiniCluster(apps, w: number, m)
         local hitH = size + 2
         return ui.stack{ w = w, h = hitH, opacity = 0.88, miniIcon(apps[1], size, size + 6, hitH) }, hitH
     end
-    local gap = 2
-    local size = math.max(10, math.floor((w - 4 - gap) / 2))
+    local gap = 1
+    local size = math.max(9, math.floor((w - 6 - gap) / 2))
     local hit = size + 1
-    local row1 = ui.row{ gap = 1, center = true, miniIcon(apps[1], size, hit, hit), miniIcon(apps[2], size, hit, hit) }
+    local row1 = ui.row{ gap = gap, center = true, miniIcon(apps[1], size, hit, hit), miniIcon(apps[2], size, hit, hit) }
     if count == 2 then
         return ui.stack{ w = w, h = hit, opacity = 0.88, row1 }, hit
     end
     local second
     if count == 3 then
-        second = ui.row{ gap = 1, center = true, miniIcon(apps[3], size, hit, hit) }
+        second = ui.row{ gap = gap, center = true, miniIcon(apps[3], size, hit, hit) }
     elseif count == 4 then
-        second = ui.row{ gap = 1, center = true, miniIcon(apps[3], size, hit, hit), miniIcon(apps[4], size, hit, hit) }
+        second = ui.row{ gap = gap, center = true, miniIcon(apps[3], size, hit, hit), miniIcon(apps[4], size, hit, hit) }
     else
         local more = ui.stack{ w = hit, h = hit, radius = math.max(3, math.round(size * 0.26)),
             fill = "foreground/0.14",
             ui.text{ text = "+" .. tostring(count - 3), size = math.max(7, math.round(size * 0.62)),
                 weight = "bold", style = "rounded", color = "foreground/0.88", maxWidth = hit - 2 } }
-        second = ui.row{ gap = 1, center = true, miniIcon(apps[3], size, hit, hit), more }
+        second = ui.row{ gap = gap, center = true, miniIcon(apps[3], size, hit, hit), more }
     end
-    local totalH = hit * 2 + 1
-    return ui.column{ w = w, h = totalH, gap = 1, center = true, opacity = 0.88, row1, second }, totalH
+    local totalH = hit * 2 + gap
+    return ui.column{ w = w, h = totalH, gap = gap, center = true, opacity = 0.88, row1, second }, totalH
 end
 
 local function duoWorkspaceGroup(ctx, pills, cells, m)
@@ -445,9 +445,11 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
                     then mark.h else math.round(m.icon * 0.68)
                 local cluster, clusterH = duoMiniCluster(apps, w, m)
                 local innerGap = if #apps == 1 then 2 else 3
-                local padV = 5
-                tileH = padV + markH + innerGap + clusterH + padV
-                local body: { [any]: any } = { w = w, gap = innerGap, center = true }
+                local padTop = 5
+                local padBottom = if #apps == 1 then 5 else 7
+                tileH = padTop + markH + innerGap + clusterH + padBottom
+                local body: { [any]: any } = { w = w, gap = innerGap, center = true,
+                    dy = if padBottom > padTop then -((padBottom - padTop) / 2) else nil }
                 if mark ~= nil then
                     body[#body + 1] = mark
                 end
@@ -462,7 +464,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
                 w = w,
                 h = tileH,
                 radius = tileRadius,
-                opacity = if occupied then 1 else 0.44,
+                opacity = if occupied then 1 else 0.48,
                 hover = glass.HOVER,
                 help = help,
             }, 0.96)
@@ -471,7 +473,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
             end
             -- iPhone Duo priority rule: unread badges survive compression.
             if hasUnreadBadge(ctx, workspace) then
-                tile[#tile + 1] = unreadDot(-3, 4, 5)
+                tile[#tile + 1] = unreadDot(-5, 5, 5)
             end
 
             duoPills[#duoPills + 1] = ui.stack(tile)
@@ -522,7 +524,7 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
     -- (14 pt active, 13 pt inactive occupied in Duo, 11–12 pt empty on 44 pt bar).
     local size = math.round(m.icon * (if compact then 0.50 elseif duoQuiet then 0.56 else 0.62))
     local idle = if style.textColor ~= nil then "foreground"
-        elseif compact then IDLE_HINT elseif duoQuiet then "foreground/0.76" else IDLE_SYMBOL
+        elseif duoQuiet then "foreground/0.76" else IDLE_SYMBOL
     local activeColor = glass.sidebarActiveSymbol(ctx)
     local color = if workspace.focused and not soft then activeColor
         elseif soft then "foreground/0.88" else idle
@@ -538,8 +540,10 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
     local frame = { w = inner(m), h = h, target = "workspace " .. workspace.id, help = help }
     if info.text then
         -- A number or a short name, sized like a symbol; a longer name
-        -- smaller, cut to fit.
+        -- smaller, cut to fit. Numeric labels use rounded numerals to match
+        -- the clock and badge counts.
         frame[1] = ui.text{ text = info.text, weight = weight, color = color,
+            style = if info.numeric then "rounded" else nil,
             size = if info.long then math.max(9, math.round(size * 0.6)) else size,
             maxWidth = inner(m) - 4 }
     elseif MARKER == "row" and info.hint then
@@ -673,7 +677,7 @@ end
 function hooks.scratchpadCount(text, scratchpad, _style, m)
     local active = scratchpad.revealed or scratchpad.focused
     return countCapsule(m, { fill = if active then "accent/0.18" else "foreground/0.12" },
-        { text = text, weight = "semibold", color = if active then SEL_SYMBOL else "foreground" })
+        { text = text, weight = "semibold", color = if active then glass.sidebarActiveSymbol(currentCtx) else "foreground" })
 end
 
 -- App badges (unread etc.) sit at the icon's top-right corner like the Dock,
