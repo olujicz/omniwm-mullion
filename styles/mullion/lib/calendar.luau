@@ -202,10 +202,6 @@ local function agendaRow(event, width: number)
     return ui.row(look.pressable(row, 0.98))
 end
 
-local function dayTitle(text: string, width: number)
-    return look.text{ text = text, size = 12, weight = "semibold", color = "secondaryForeground",
-        maxWidth = width }
-end
 
 -- The next timed event within 12 hours, on an accent highlight card under
 -- the month; the agenda below leaves it out.
@@ -279,7 +275,7 @@ function calendar.content(ctx, width: number?, m)
                 if shown ~= nil then
                     agenda[#agenda + 1] = ui.box{ w = 1, h = 4 }
                 end
-                agenda[#agenda + 1] = dayTitle(event.header or event.day, width)
+                agenda[#agenda + 1] = look.sectionLabel(event.header or event.day, width)
                 shown = event.key
             end
             agenda[#agenda + 1] = agendaRow(event, width)

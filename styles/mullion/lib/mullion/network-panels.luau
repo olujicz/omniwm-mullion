@@ -7,6 +7,9 @@ local glass = require("./glass")
 local footer = require("./footer")
 
 local panels = {}
+
+-- Room a device's battery reading and pill take from its name.
+local BATTERY_ROOM = 60
 local function batteryPill(level: number, low: boolean)
     local fillW = math.max(2, math.round(20 * math.clamp(level, 0, 100) / 100))
     return ui.row{ gap = 1.5,
@@ -19,7 +22,7 @@ end
 -- A panel whose reading is missing: its title over "Unavailable".
 local function unavailable(L, ctx, title: string, width: number)
     return L.panel(ctx, { w = width + 28,
-        L.text{ text = title, size = 13, weight = "semibold" },
+        L.panelTitle(title, width),
         glass.divider(ctx, width),
         L.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" } })
 end
@@ -42,27 +45,17 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
     if not m then
         return unavailable(L, ctx, omniwm.l10n("Bluetooth"), width)
     end
-    local header = { w = width,
-        L.text{ text = omniwm.l10n("Bluetooth"), size = 13, weight = "semibold", grow = 1 } }
-    if m.status then
-        header[#header + 1] = L.text{ text = m.status, size = 12, color = "secondaryForeground" }
-    end
-    local rows = { w = width + 28, gap = 8, ui.row(header) }
+    local rows = { w = width + 28, gap = 8, L.panelTitle(omniwm.l10n("Bluetooth"), width, m.status) }
     if m.power and #m.devices > 0 then
         rows[#rows + 1] = divider()
         local list = { w = width, gap = 2, center = false }
         for _, entry in m.devices do
-            local row = { w = width, gap = 10, pad = 3, radius = 10,
-                L.badge(entry.symbol, entry.connected),
-                L.text{ text = entry.name, size = 13, grow = 1,
-                    weight = if entry.connected then "medium" else "regular",
-                    color = "foreground",
-                    maxWidth = width - (if entry.battery then 102 else 42) } }
-            if entry.battery then
-                row[#row + 1] = L.text{ text = entry.batteryText, size = 12, color = "secondaryForeground" }
-                row[#row + 1] = batteryPill(entry.battery, entry.lowBattery == true)
-            end
-            list[#list + 1] = ui.row(row)
+            list[#list + 1] = L.listRow{ w = width, badge = L.badge(entry.symbol, entry.connected),
+                title = entry.name, selected = entry.connected,
+                trailing = if entry.battery then {
+                    L.text{ text = entry.batteryText, size = 12, color = "secondaryForeground" },
+                    batteryPill(entry.battery, entry.lowBattery == true) } else nil,
+                reserve = if entry.battery then BATTERY_ROOM else nil }
         end
         rows[#rows + 1] = ui.column(list)
     end
@@ -82,19 +75,14 @@ function panels.wifiPanel(L, ctx, m, width: number)
     end
     local rows = { w = width + 28, gap = 8 }
     if m.wired then
-        rows[#rows + 1] = ui.row{ w = width, gap = 10, pad = 3,
-            L.badge("network", true),
-            ui.column{ gap = 1, grow = 1, center = false,
-                L.text{ text = omniwm.l10n("Ethernet"), size = 13, weight = "medium", maxWidth = width - 42 },
-                L.text{ text = omniwm.l10n("Connected"), size = 11, color = "secondaryForeground" } } }
+        rows[#rows + 1] = L.listRow{ w = width, badge = L.badge("network", true),
+            title = omniwm.l10n("Ethernet"), selected = true, subtitle = omniwm.l10n("Connected") }
         if m.available then
             rows[#rows + 1] = divider()
         end
     end
     if m.available then
-        rows[#rows + 1] = ui.row{ w = width,
-            L.text{ text = omniwm.l10n("Wi-Fi"), size = 13, weight = "semibold", grow = 1 },
-            L.text{ text = m.status, size = 12, color = "secondaryForeground" } }
+        rows[#rows + 1] = L.panelTitle(omniwm.l10n("Wi-Fi"), width, m.status)
         if m.power then
             rows[#rows + 1] = divider()
             if m.connected then
@@ -102,15 +90,11 @@ function panels.wifiPanel(L, ctx, m, width: number)
                 for _, entry in m.details do
                     summaryParts[#summaryParts + 1] = entry.value
                 end
-                local textCol = { gap = 2, grow = 1, center = false,
-                    L.text{ text = m.name, size = 13, weight = "medium", maxWidth = width - 42 } }
-                if #summaryParts > 0 then
-                    textCol[#textCol + 1] = L.text{ text = table.concat(summaryParts, " · "),
-                        size = 11, color = "secondaryForeground", maxWidth = width - 42, lines = 2 }
-                end
-                rows[#rows + 1] = ui.row{ w = width, gap = 10, pad = 3,
-                    glass.badge(true, glass.wifiFan(m.level, 15, "accentForeground", "accentForeground/0.32")),
-                    ui.column(textCol) }
+                rows[#rows + 1] = L.listRow{ w = width,
+                    badge = glass.badge(true, glass.wifiFan(m.level, 15, "accentForeground", "accentForeground/0.32")),
+                    title = m.name, selected = true,
+                    subtitle = if #summaryParts > 0 then table.concat(summaryParts, " · ") else nil,
+                    subtitleLines = 2 }
             else
                 rows[#rows + 1] = L.text{ text = omniwm.l10n("Not Connected"), size = 13, color = "secondaryForeground" }
             end

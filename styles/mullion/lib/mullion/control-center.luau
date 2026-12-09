@@ -317,7 +317,7 @@ end
 local function sliderPill(L, ctx, outerW: number, title: string, row)
     return ui.column(floatingModule(ctx, {
         w = outerW, radius = 24, pad = 12, gap = 4, center = false,
-        L.text{ text = title, size = 13, weight = "semibold", maxWidth = outerW - 24 },
+        L.panelTitle(title, outerW - 24),
         row,
     }))
 end

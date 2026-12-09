@@ -42,7 +42,7 @@ end
 
 local function header(look, m, width: number)
     if not m.host then
-        return look.text{ text = omniwm.l10n("System"), size = 13, weight = "semibold", maxWidth = width }
+        return look.panelTitle(omniwm.l10n("System"), width)
     end
     return ui.row{ w = width, gap = 10,
         ui.stack{ w = 28, h = 28, radius = 14, fill = "foreground/0.12",
@@ -102,7 +102,7 @@ local function network(look, ctx, m, width: number)
     end
     return ui.column{ w = width, gap = 7, center = false,
         ui.row{ w = width, gap = 6,
-            look.text{ text = omniwm.l10n("Network"), size = 12, weight = "semibold", color = "secondaryForeground", grow = 1 },
+            look.sectionLabel(omniwm.l10n("Network"), nil, 1),
             ui.row{ gap = 4, center = true,
                 ui.box{ w = 10, h = 2, radius = 1, fill = DOWN_COLOR },
                 look.text{ text = omniwm.l10n("Down"), size = 11, color = "secondaryForeground" },

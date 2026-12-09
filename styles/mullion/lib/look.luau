@@ -25,6 +25,8 @@ local workspaceHooks = require("./mullion/workspace-hooks")
 -- The command palette in the same glass (lib/mullion/palette.luau).
 local palette = require("./mullion/palette")
 local systemStats = require("./mullion/system-stats")
+-- Panel titles, section labels and list rows (lib/mullion/parts.luau).
+local parts = require("./mullion/parts")
 
 local HOVER, SEL_SYMBOL = glass.HOVER, glass.SEL_SYMBOL
 local IDLE_SYMBOL, RADIUS = glass.IDLE_SYMBOL, glass.RADIUS
@@ -455,6 +457,19 @@ local hooks = {
     hairlineFor = glass.hairlineFor,
     divider = glass.divider,
     separator = SEPARATOR,
+    -- A panel's title, with an optional status on its right.
+    panelTitle = function(text: string, width: number, status: string?)
+        return parts.panelTitle(L, text, width, status)
+    end,
+    -- A section's grey label in a panel.
+    sectionLabel = function(text: string, width: number?, grow: number?)
+        return parts.sectionLabel(L, text, width, grow)
+    end,
+    -- A panel's list row: badge, name, optional line under it and trailing
+    -- elements (parts.ListRow).
+    listRow = function(props: parts.ListRow)
+        return parts.listRow(L, props)
+    end,
     -- A panel row's icon on a round badge, accent when on (glass.badge).
     badge = function(symbol: string, on: boolean, pulseKey: (string | number)?)
         return glass.badge(on, L.glyph{ name = symbol, size = 13, w = 15, h = 15,

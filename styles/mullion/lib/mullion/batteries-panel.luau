@@ -139,7 +139,7 @@ local function hero(ctx, mac, width: number)
     local labelColor = power.tint(mac.level, charging)
     local textWidth = width - HERO - 38
     local lines = { gap = 2, grow = 1, center = false,
-        look.text{ text = omniwm.l10n("This Mac"), size = 12, weight = "semibold", color = "secondaryForeground" },
+        look.sectionLabel(omniwm.l10n("This Mac"), textWidth),
         percent(ctx, mac.level, charging, labelColor, 22, true),
         look.text{ text = mac.status, size = 11, color = "secondaryForeground", maxWidth = textWidth } }
     local time = timeLine(ctx, charging)
@@ -161,7 +161,7 @@ function batteries.panel(ctx)
         return look.divider(ctx, width)
     end
     local props = { w = width + 28, gap = 10, scroll = true,
-        look.text{ text = omniwm.l10n("Batteries"), size = 13, weight = "semibold", maxWidth = width },
+        look.panelTitle(omniwm.l10n("Batteries"), width),
         divider() }
 
     local mac = battery.model(ctx)

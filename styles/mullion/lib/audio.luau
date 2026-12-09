@@ -128,7 +128,7 @@ function audio.level(ctx, requested: number?, m)
     m = m or audio.state(ctx)
     local inner = width - 24
     return look.group{ w = width, gap = 6,
-        look.text{ text = omniwm.l10n("Sound"), size = 13, weight = "semibold", maxWidth = inner },
+        look.panelTitle(omniwm.l10n("Sound"), inner),
         soundSliderRow(ctx, inner, m) }
 end
 
@@ -166,7 +166,7 @@ local function microphoneRow(ctx, width: number)
             grow = 1, color = "secondaryForeground" }
     end
     return ui.column{ key = "microphone-section", w = width, gap = 4, center = false,
-        look.text{ text = omniwm.l10n("Microphone"), size = 12, weight = "semibold", color = "secondaryForeground" },
+        look.sectionLabel(omniwm.l10n("Microphone"), width),
         ui.row(row) }
 end
 
@@ -175,7 +175,7 @@ function audio.content(ctx, requested: number?, m)
     m = m or audio.model(ctx)
     local rows = { w = width, gap = 8, center = false,
         ui.column{ w = width, gap = 4, center = false,
-            look.text{ text = omniwm.l10n("Sound"), size = 13, weight = "semibold", maxWidth = width },
+            look.panelTitle(omniwm.l10n("Sound"), width),
             soundSliderRow(ctx, width, m) } }
 
     local microphone = microphoneRow(ctx, width)
@@ -186,14 +186,11 @@ function audio.content(ctx, requested: number?, m)
     if #m.outputs > 0 then
         rows[#rows + 1] = look.divider(ctx, width)
         local outputs = { w = width, gap = 2, center = false,
-            look.text{ text = omniwm.l10n("Output"), size = 12, weight = "semibold", color = "secondaryForeground" } }
+            look.sectionLabel(omniwm.l10n("Output"), width) }
         for _, output in m.outputs do
-            outputs[#outputs + 1] = ui.row(look.presence(look.pressable({ key = "output:" .. output.select,
-                w = width, gap = 10, pad = 3, radius = look.radius(10),
-                hover = look.hover, onClick = output.select,
-                look.badge(output.symbol, output.default, output.select),
-                look.text{ text = output.name, size = 13, grow = 1, maxWidth = width - 44,
-                    weight = if output.default then "medium" else "regular" } }, 0.98)))
+            outputs[#outputs + 1] = look.listRow{ key = "output:" .. output.select, w = width,
+                badge = look.badge(output.symbol, output.default, output.select),
+                title = output.name, selected = output.default, onClick = output.select }
         end
         rows[#rows + 1] = ui.column(outputs)
     end
@@ -210,7 +207,7 @@ function audio.content(ctx, requested: number?, m)
     if #m.apps > 0 then
         rows[#rows + 1] = look.divider(ctx, width)
         local mixer = { w = width, gap = 6, center = false,
-            look.text{ text = omniwm.l10n("Applications"), size = 12, weight = "semibold", color = "secondaryForeground" } }
+            look.sectionLabel(omniwm.l10n("Applications"), width) }
         for _, app in m.apps do
             local key = "volumeDrag:" .. app.id
             mixer[#mixer + 1] = ui.row(look.presence({ key = "app:" .. app.id, w = width, gap = 8,

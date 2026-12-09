@@ -246,7 +246,7 @@ end
 -- Synced lyrics, the current line highlighted; a line seeks to it.
 local function lyricsSection(L, lyric, contentW: number, trackKey: string)
     local rows = { key = "panel-lyrics", w = contentW, gap = 3, center = false,
-        L.text{ text = omniwm.l10n("Lyrics"), size = 12, weight = "semibold", color = "secondaryForeground" } }
+        L.sectionLabel(omniwm.l10n("Lyrics"), contentW) }
     if lyric.visible then
         for _, line in lyric.visible do
             rows[#rows + 1] = ui.row(glass.pressable({ key = trackKey .. ":" .. line.seek,
@@ -278,7 +278,7 @@ function media.panel(L, ctx, fresh, width: number)
     local m = hold.media(ctx, "panelHold", fresh)
     if not m then
         return L.panel(ctx, { w = width + 28, gap = 10,
-            L.text{ text = omniwm.l10n("Media"), size = 13, weight = "semibold" },
+            L.panelTitle(omniwm.l10n("Media"), width),
             glass.divider(ctx, width),
             L.text{ text = omniwm.l10n("Nothing is playing"), size = 13, color = "secondaryForeground" } })
     end
