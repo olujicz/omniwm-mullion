@@ -18,13 +18,11 @@
 local look = require("./look")
 local actions = require("./actions")
 local meetings = require("./mullion/meetings")
+local agenda = require("./mullion/agenda")
 
 local calendar = {}
 local SOON = 12 * 3600
 local AGENDA = 6
--- Events from later in the week the agenda shows when today and tomorrow
--- have none left.
-local FALLBACK = 3
 local PRECISE_POINTS_PER_STEP = 12
 local PREVIOUS = "calendar month previous"
 local NEXT = "calendar month next"
@@ -39,9 +37,6 @@ local function countdown(now: number, event): string?
     end
     return nil
 end
-
--- How many of today's finished events the agenda keeps, greyed.
-local PAST = 3
 
 -- A day's sort key, the same for every event that starts on it.
 local function dayKey(ctx, seconds: number): string
@@ -124,59 +119,26 @@ function calendar.model(ctx, compact: boolean?)
         local links = meetings.list(ctx)
         m.linksProblem = meetings.problem(ctx)
         local today = dayKey(ctx, now)
-        -- Tomorrow from today's noon, so a day of 23 or 25 hours (a clock
-        -- change) cannot skip to the day after or stay on today.
-        local noon = os.date("*t", math.floor(now))
-        noon.hour, noon.min, noon.sec = 12, 0, 0
-        local tomorrow = dayKey(ctx, os.time(noon) + 86400)
-        m.agenda = {}
-        local past, later, beyond, upcoming = {}, {}, {}, 0
-        -- Each event's bucket is decided before its entry is built: the open
-        -- panel redraws every second, and of up to a hundred events in the
-        -- week only a handful are shown.
-        local function entryFor(event, key: string, over: boolean)
-            local when = if event.allDay then omniwm.l10n("All day") else timeRange(ctx, event)
-            return { title = event.title, color = event.color, day = event.day,
-                allDay = event.allDay, when = when, past = over, location = event.location,
-                key = key, header = dayHeader(ctx, event, key == today or key == tomorrow),
-                countdown = if event.allDay or over then nil else countdown(now, event),
-                join = if event.allDay or over then nil else meetings.link(links, event),
-                open = "calendar open " .. event.id }
-        end
-        for _, event in data.events do
-            local key = dayKey(ctx, event.start)
-            local over = event["end"] <= now
-            -- Today's finished events stay, greyed (the last few); older ones go.
-            -- Finished events are collected from the whole list, not only
-            -- before the first upcoming one: an event that started earlier
-            -- and is still on (a working day, say) comes before them.
-            if over then
-                if key == today then
-                    past[#past + 1] = entryFor(event, key, true)
-                    if #past > PAST then
-                        table.remove(past, 1)
-                    end
-                end
-            elseif key > tomorrow then
-                -- Day keys sort as text (yyyyMMdd); events come in order.
-                if #beyond < FALLBACK then
-                    beyond[#beyond + 1] = entryFor(event, key, false)
-                end
-            elseif upcoming < limit then
-                upcoming += 1
-                local entry = entryFor(event, key, false)
-                later[#later + 1] = entry
-                if m.upcoming == nil and not event.allDay and event.start - now < SOON then
-                    m.upcoming = entry
-                    entry.soon = event.start - now <= meetings.JOIN_BEFORE
-                end
-            end
-        end
-        for _, done in past do
-            m.agenda[#m.agenda + 1] = done
-        end
-        for _, entry in if #later > 0 then later else beyond do
-            m.agenda[#m.agenda + 1] = entry
+        local tomorrow = dayKey(ctx, agenda.tomorrowNoon(now))
+        local first, firstEvent
+        m.agenda, first, firstEvent = agenda.pick(data.events, {
+            now = now, today = today, tomorrow = tomorrow, limit = limit,
+            dayKey = function(seconds: number): string
+                return dayKey(ctx, seconds)
+            end,
+            build = function(event, key: string, over: boolean)
+                local when = if event.allDay then omniwm.l10n("All day") else timeRange(ctx, event)
+                return { title = event.title, color = event.color, day = event.day,
+                    allDay = event.allDay, when = when, past = over, location = event.location,
+                    key = key, header = dayHeader(ctx, event, key == today or key == tomorrow),
+                    countdown = if event.allDay or over then nil else countdown(now, event),
+                    join = if event.allDay or over then nil else meetings.link(links, event),
+                    open = "calendar open " .. event.id }
+            end,
+        }, SOON)
+        if first then
+            m.upcoming = first
+            first.soon = firstEvent.start - now <= meetings.JOIN_BEFORE
         end
     elseif data.access == "notDetermined" then
         m.action = { symbol = "calendar.badge.plus", text = omniwm.l10n("Allow Calendar Access"),

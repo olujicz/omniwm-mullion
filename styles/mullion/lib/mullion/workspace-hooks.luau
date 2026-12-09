@@ -582,8 +582,10 @@ function hooks.workspacePill(pill, workspace, style, m, occupied)
         pill.w = inner(m)
     end
     -- On the vertical bar the active workspace's selection lens is the sliding
-    -- box behind the groups (slidingSelection), not the group's own.
-    paintGroup(pill, workspace.focused and not style.vertical, false, currentCtx)
+    -- box behind the groups (slidingSelection), not the group's own. On a
+    -- display without keyboard focus that lens is the quieter one, as on the
+    -- vertical bar.
+    paintGroup(pill, workspace.focused and not style.vertical, not currentDisplayFocused, currentCtx)
     if style.vertical and workspace.focused then
         -- Selected glass segments hold steady under the pointer (macOS 27 kit).
         pill.hover = nil
