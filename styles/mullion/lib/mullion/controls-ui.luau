@@ -35,6 +35,9 @@ local emptyTrack = glass.emptyTrack
 function CONTROLS.slider(ctx, opts)
     local width: number = opts.w
     local trackH: number = opts.trackH or 4
+    -- macOS 27 Over-glass slider: 6 pt unfilled pill track housing a 4 pt
+    -- filled accent track nested inside (1 pt rim top, bottom, and leading).
+    local unfilledH: number = opts.unfilledH or (trackH + 2)
     local thumbW: number = opts.thumbW or 20
     local thumbH: number = opts.thumbH or 16
     local hitH: number = opts.h or math.max(26, thumbH + 10)
@@ -49,7 +52,8 @@ function CONTROLS.slider(ctx, opts)
     local activeH = thumbH + 5
     local travel = math.max(0, width - thumbW)
     local restX = math.round(travel * level)
-    local fillW = math.max(trackH, math.round(restX + thumbW / 2))
+    local fillInset = math.max(0, (unfilledH - trackH) / 2)
+    local fillW = math.max(trackH, math.round(restX + thumbW / 2) - fillInset)
     local trackAnimate = if dragging then nil else SLIDER_MOTION
     -- Carrier stays centered over restX + thumbW/2 even at 0% and 100%, so
     -- inflating the lens never jumps asymmetrically at the track ends.
@@ -95,9 +99,10 @@ function CONTROLS.slider(ctx, opts)
         },
     }
     return ui.stack{ key = keyPrefix .. ":root", w = width, h = hitH,
-        ui.box{ key = keyPrefix .. ":track", w = width, h = trackH, radius = trackH / 2,
+        ui.box{ key = keyPrefix .. ":track", w = width, h = unfilledH, radius = unfilledH / 2,
             fill = emptyTrack(ctx), decorative = true },
-        ui.box{ key = keyPrefix .. ":fill", align = "leading", w = fillW, h = trackH, radius = trackH / 2,
+        ui.box{ key = keyPrefix .. ":fill", align = "leading", dx = fillInset, w = fillW, h = trackH,
+            radius = trackH / 2,
             fill = if muted then "mutedForeground" else (opts.color or "accent"),
             animate = trackAnimate, decorative = true },
         carrier,
@@ -130,7 +135,7 @@ end
 function CONTROLS.scrubBar(ctx, opts)
     local width: number = opts.w
     local trackH: number = opts.trackH or 4.5
-    local hitH: number = opts.h or 16
+    local hitH: number = opts.h or 20
     local level = math.clamp(opts.value or 0, 0, 1)
     local dragging = opts.dragging == true
     local light = ctx and ctx.data.appearance == "light"
@@ -168,13 +173,14 @@ function CONTROLS.volumeRow(L, ctx, opts)
     local key: string = opts.key
     local level: number = opts.value
     local muted = opts.muted == true
+    local muteH = math.max(22, opts.muteH or 22)
     return ui.row{ w = opts.w, gap = 8,
-        L.muteButton(muted, opts.mute, { key = key .. "-mute", w = 18, h = opts.muteH, radius = 9 }),
+        L.muteButton(muted, opts.mute, { key = key .. "-mute", w = 22, h = muteH, radius = 11, size = 13 }),
         CONTROLS.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = 24, trackH = 4,
             thumbW = 20, thumbH = 16, value = level, muted = muted,
             dragging = drag.active(ctx.state, "volumeDrag"),
             onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true) }),
-        L.glyph{ key = key .. "-max", name = "speaker.wave.3.fill", size = 14, w = 20, h = 18,
+        L.glyph{ key = key .. "-max", name = "speaker.wave.3.fill", size = 13, w = 20, h = 18,
             color = "secondaryForeground",
             opacity = if muted then MUTED_GLYPH else 1,
             animate = glass.GENTLE,

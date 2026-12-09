@@ -50,14 +50,18 @@ function popout(ctx: Context)
                         look.divider(ctx, WIDTH - 12) }
                 end
                 added += 1
-                local row = { key = action.option, w = WIDTH, gap = 8, pad = 6, onClick = action.command,
+                -- Horizontal spacers instead of all-sides pad so the 24 pt
+                -- menu row keeps its full vertical height for 13 pt text.
+                local inner = { gap = 8, grow = 1,
                     ui.stack{ w = 16, look.glyph{ name = action.symbol, size = 13, color = "foreground" } },
                     look.text{ text = omniwm.l10n(action.title), size = 13, weight = "medium", grow = 1,
                         color = "foreground" } }
                 if action.shortcut then
-                    row[#row + 1] = look.text{ text = action.shortcut, size = 13, weight = "medium",
+                    inner[#inner + 1] = look.text{ text = action.shortcut, size = 13, weight = "medium",
                         color = "secondaryForeground" }
                 end
+                local row = { key = action.option, w = WIDTH, gap = 0, pad = 0, onClick = action.command,
+                    ui.box{ w = 6, h = 1 }, ui.row(inner), ui.box{ w = 6, h = 1 } }
                 rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, action.option))
             end
         end

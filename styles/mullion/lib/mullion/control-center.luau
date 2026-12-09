@@ -14,30 +14,29 @@ local power = require("./power")
 -- Gate interactive toggle switches (Night Shift) and brightness sliders.
 -- The labels and drag state are looked up once by the caller, not at each
 -- node of the tree.
-type Labels = { on: string, off: string, dark: string, night: string, dragId: string? }
+type Labels = { on: string, off: string, night: string, dragId: string? }
 
 local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels)
     if type(node) ~= "table" or depth <= 0 then
         return
     end
-    local onLabel, offLabel, darkLabel, nightLabel = labels.on, labels.off, labels.dark, labels.night
+    local onLabel, offLabel, nightLabel = labels.on, labels.off, labels.night
     local dragId = labels.dragId
 
-    -- Interactive Dark Mode / Night Shift cards: replace plain "On"/"Off" text
-    -- with a real macOS 27 Liquid Glass toggle switch + circular icon badge.
-    if node.onClick == "appearance toggle" or node.onClick == "night-shift on" or node.onClick == "night-shift off" then
+    -- Interactive Night Shift card in the Displays sub-tab: replace plain
+    -- "On"/"Off" text with a real macOS 27 Liquid Glass toggle switch + badge.
+    if node.onClick == "night-shift on" or node.onClick == "night-shift off" then
         local row = node[1]
         if type(row) == "table" and type(row[1]) == "table" and type(row[2]) == "table" and type(row[3]) == "table" then
             local label = row[2].text
             local stateText = row[3].text
-            if (label == darkLabel or label == nightLabel) and (stateText == onLabel or stateText == offLabel) then
+            if label == nightLabel and (stateText == onLabel or stateText == offLabel) then
                 local isOn = stateText == onLabel
                 local glyph = row[1]
-                local badgeColor = if label == nightLabel then "warning" else "accent"
                 glyph.w, glyph.h = 14, 14
                 glyph.color = if isOn then "accentForeground" else "secondaryForeground"
-                row[1] = glass.badge(isOn, glyph, badgeColor)
-                row[3] = controls.toggle(ctx, isOn, { color = badgeColor })
+                row[1] = glass.badge(isOn, glyph, "warning")
+                row[3] = controls.toggle(ctx, isOn, { color = "warning" })
                 return
             end
         end
@@ -90,48 +89,32 @@ local function capsuleTile(L, ctx, opts)
     local icon = if opts.rune
         then ui.path{ w = 18, h = 18, viewBox = { 0, 0, 24, 24 }, d = glass.BT_RUNE,
             border = iconColor, borderWidth = 1.8 }
-        else L.glyph{ name = opts.symbol, w = 17, h = 17, color = iconColor }
+        else L.glyph{ name = opts.symbol, w = 17, h = 17, color = iconColor, pulse = opts.pulse }
     return ui.row(floatingModule(ctx, {
         w = w, h = h, radius = h / 2, pad = 10, gap = 9,
-        onClick = opts.onClick, help = opts.help,
-        ui.stack{ w = 36, h = 36, radius = 18, fill = badgeFill, icon },
+        onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
+        ui.stack{ w = 36, h = 36, radius = 18, fill = badgeFill, animate = glass.GENTLE, icon },
         ui.column{ gap = 1, grow = 1, center = false,
             L.text{ text = opts.title, size = 13, weight = "semibold", maxWidth = textW },
             L.text{ text = opts.subtitle, size = 11, color = "secondaryForeground", maxWidth = textW } },
     }))
 end
 
+-- Compact 56 pt Liquid Glass circular toggle holding a centered 36 pt badge
+-- (matching capsuleTile's 10 pt ring and badge rhythm, never an opaque white disc).
 local function circleToggle(L, ctx, opts)
     local size: number = opts.size or 56
-    local light = ctx.data.appearance == "light"
     local on = opts.active == true
-    local iconColor = if not on then (if opts.disabled then "secondaryForeground" else "foreground")
-        elseif light then "accentForeground"
-        else (opts.onIconColor or "#000000E6")
+    local badgeFill, iconColor = activeBadgeColors(ctx, on, opts.tint)
     local props = {
         w = size, h = size, radius = size / 2,
-        onClick = opts.onClick, help = opts.help,
-        L.glyph{ name = opts.symbol, w = opts.iconSize or 21, h = opts.iconSize or 21,
-            color = iconColor, pulse = opts.pulse },
+        onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
+        opacity = if opts.disabled then 0.55 else nil,
+        ui.stack{ w = 36, h = 36, radius = 18, fill = badgeFill, animate = glass.GENTLE,
+            L.glyph{ name = opts.symbol, w = opts.iconSize or 17, h = opts.iconSize or 17,
+                color = iconColor, pulse = opts.pulse } },
     }
-    if on then
-        props.fill = if light then (opts.lightFill or "accent") else "#FFFFFFFF"
-        props.shadow = "#00000032"
-        props.shadowRadius = 5
-        props.shadowOffset = { x = 0, y = 1 }
-        if opts.onClick then
-            if light then
-                props.hoverOpacity = 0.90
-                props.pressOpacity = 0.80
-            else
-                props.hover = "#FFFFFFEA"
-                props.pressFill = "#FFFFFFD0"
-            end
-            glass.pressable(props, 0.94)
-        end
-    else
-        floatingModule(ctx, props)
-    end
+    floatingModule(ctx, props)
     return ui.stack(props)
 end
 
@@ -141,20 +124,30 @@ local function mediaSquircle(L, ctx, w: number, h: number)
     local inner = w - 24
     local artSize = 38
     local cover
+    -- Concentric with the 24 pt squircle outer radius (24 - 12 pad = 12).
     if hasMedia and m.artwork then
-        cover = ui.image{ image = m.artwork, w = artSize, h = artSize, radius = 9,
+        cover = ui.image{ image = m.artwork, w = artSize, h = artSize, radius = 12,
             shadow = "#00000036", shadowRadius = 4, shadowOffset = { x = 0, y = 1 } }
     elseif hasMedia then
-        cover = ui.stack{ w = artSize, h = artSize, radius = 9, fill = "foreground/0.10",
+        cover = ui.stack{ w = artSize, h = artSize, radius = 12, fill = "foreground/0.10",
             ui.icon{ app = m.bundle, w = 22, h = 22, placeholder = "music.note" } }
     else
-        cover = ui.stack{ w = artSize, h = artSize, radius = 9, fill = "foreground/0.10",
+        cover = ui.stack{ w = artSize, h = artSize, radius = 12, fill = "foreground/0.10",
             L.glyph{ name = "music.note", w = 18, h = 18, color = "secondaryForeground" } }
     end
+    -- Reopen by bundle id like media-panel.luau so players whose main window
+    -- is closed (Spotifast, Spotify) actually reappear, then close the popout.
+    local openCmd = if hasMedia and m.bundle and m.bundle ~= "" then "notifications open " .. m.bundle else "media open"
     local artRow = if hasMedia
         then ui.row{ w = inner,
-            ui.stack(glass.pressable({ w = artSize, h = artSize, radius = 9,
-                onClick = "media open", help = omniwm.l10n("Open"), cover }, 0.94)),
+            ui.stack(glass.pressable({ w = artSize, h = artSize, radius = 12,
+                onClick = ui.popout,
+                onPress = function(_c, event)
+                    if event.phase == "up" then
+                        omniwm.run(openCmd)
+                    end
+                end,
+                help = omniwm.l10n("Open"), cover }, 0.94)),
             ui.box{ grow = 1 } }
         else ui.row{ w = inner, cover, ui.box{ grow = 1 } }
 
@@ -181,7 +174,7 @@ local function mediaSquircle(L, ctx, w: number, h: number)
         ui.box{ grow = 1 } }
 
     return ui.column(floatingModule(ctx, {
-        w = w, h = h, radius = 26, pad = 12, gap = 6, center = false,
+        w = w, h = h, radius = 24, pad = 12, gap = 6, center = false,
         artRow,
         ui.column{ w = inner, gap = 1, center = false,
             L.text{ text = title, size = 13, weight = "semibold", maxWidth = inner },
@@ -270,47 +263,58 @@ local function heroRow(L, ctx, outerW: number)
         mediaSquircle(L, ctx, halfW, PILL_H * 2 + GAP) }
 end
 
--- The battery, or the appearance when the Mac has no battery.
-local function trailingPill(L, ctx, w: number)
-    if ctx.data.battery ~= nil then
-        local level = ctx.data.battery
-        local charging = ctx.data.charging == true
-        return capsuleTile(L, ctx, {
-            w = w, h = PILL_H, active = true,
-            tint = if level <= power.LOW and not charging then "warning" else "success",
-            symbol = L.batterySymbol(level, charging), title = omniwm.l10n("Battery"),
-            subtitle = ctx.format.percent(level / 100), onClick = "battery settings",
-        })
-    end
-    local isDark = ctx.data.appearance == "dark"
-    return capsuleTile(L, ctx, {
-        w = w, h = PILL_H, active = isDark, symbol = "paintpalette.fill",
-        title = omniwm.l10n("Appearance"),
-        subtitle = if isDark then omniwm.l10n("Dark") else omniwm.l10n("Light"),
-        onClick = "appearance settings",
-    })
-end
-
--- Quick toggles: Dark Mode and Night Shift circles, then the trailing pill.
+-- Quick toggles row: on Macs with a battery, Dark Mode and Night Shift sit as
+-- compact glass circles beside the Battery capsule; on desktop Macs they expand
+-- into two balanced half-width capsules aligned with the columns above, avoiding
+-- a redundant Appearance pill beside Dark Mode.
 local function togglesRow(L, ctx, outerW: number)
     local isDark = ctx.data.appearance == "dark"
     local night = ctx.data.nightShift
     local nightAvail = night ~= nil and night.available
     local nightOn = nightAvail and night.enabled
+    local nightCmd = if not nightAvail then nil elseif nightOn then "night-shift off" else "night-shift on"
+    local darkPulse = glass.bounce(if isDark then "cc-dark" else "cc-light")
+    local nightPulse = if nightAvail then glass.bounce(if nightOn then "cc-night-on" else "cc-night-off") else nil
+
+    if ctx.data.battery ~= nil then
+        local level = ctx.data.battery
+        local charging = ctx.data.charging == true
+        return ui.row{ w = outerW, gap = GAP,
+            circleToggle(L, ctx, {
+                size = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
+                onClick = "appearance toggle", onRightClick = "appearance settings",
+                help = omniwm.l10n("Dark Mode"), pulse = darkPulse,
+            }),
+            circleToggle(L, ctx, {
+                size = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
+                tint = "warning", onClick = nightCmd, onRightClick = "brightness settings",
+                help = omniwm.l10n("Night Shift"), pulse = nightPulse,
+            }),
+            capsuleTile(L, ctx, {
+                w = outerW - PILL_H * 2 - GAP * 2, h = PILL_H, active = true,
+                tint = if level <= power.LOW and not charging then "warning" else "success",
+                symbol = L.batterySymbol(level, charging), title = omniwm.l10n("Battery"),
+                subtitle = ctx.format.percent(level / 100), onClick = "battery settings",
+            }) }
+    end
+
+    local halfW = (outerW - GAP) / 2
+    local nightSub = if not nightAvail then omniwm.l10n("Unavailable")
+        elseif nightOn then omniwm.l10n("On") else omniwm.l10n("Off")
     return ui.row{ w = outerW, gap = GAP,
-        circleToggle(L, ctx, {
-            size = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
-            onIconColor = "#000000E6", onClick = "appearance toggle", help = omniwm.l10n("Dark Mode"),
-            pulse = glass.bounce(if isDark then "cc-dark" else "cc-light"),
+        capsuleTile(L, ctx, {
+            w = halfW, h = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
+            title = omniwm.l10n("Dark Mode"),
+            subtitle = if isDark then omniwm.l10n("On") else omniwm.l10n("Off"),
+            onClick = "appearance toggle", onRightClick = "appearance settings",
+            pulse = darkPulse,
         }),
-        circleToggle(L, ctx, {
-            size = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
-            onIconColor = "warning", lightFill = "warning",
-            onClick = if not nightAvail then nil elseif nightOn then "night-shift off" else "night-shift on",
-            help = omniwm.l10n("Night Shift"),
-            pulse = if nightAvail then glass.bounce(if nightOn then "cc-night-on" else "cc-night-off") else nil,
-        }),
-        trailingPill(L, ctx, outerW - PILL_H * 2 - GAP * 2) }
+        capsuleTile(L, ctx, {
+            w = halfW, h = PILL_H, active = nightOn, tint = "warning", symbol = "sun.horizon.fill",
+            title = omniwm.l10n("Night Shift"), subtitle = nightSub,
+            onClick = nightCmd, onRightClick = "brightness settings",
+            pulse = nightPulse,
+        }) }
 end
 
 -- A floating pill with a title over a slider row.
@@ -351,7 +355,7 @@ local function soundPill(L, ctx, outerW: number)
     local inner = outerW - 24
     local level = drag.level(ctx.state, "volumeDrag", math.clamp(vol / 100, 0, 1))
     return sliderPill(L, ctx, outerW, omniwm.l10n("Sound"), controls.volumeRow(L, ctx, { key = "cc-sound",
-        w = inner, sliderW = inner - 54, muteH = 20, muted = muted, mute = "volume mute", value = level }))
+        w = inner, sliderW = inner - 58, muteH = 22, muted = muted, mute = "volume mute", value = level }))
 end
 
 -- The Overview tab's floating modules, top to bottom.
@@ -402,6 +406,7 @@ local function controlCenterPanel(L, ctx, props, panelOpen: number, panelClose: 
                 tab.fill = if active then "foreground/0.16" else nil
                 tab.hover = if active then nil else glass.HOVER
                 tab.pressFill = if active then nil else glass.PRESS_FILL
+                tab.pressScale = if active then nil else glass.PRESS
                 local glyph = tab[1]
                 if type(glyph) == "table" then
                     glyph.color = if active then "foreground" else glass.IDLE_SYMBOL
@@ -430,11 +435,14 @@ local function controlCenterPanel(L, ctx, props, panelOpen: number, panelClose: 
 
     upgradeControlCenterNode(ctx, props[3], 6, {
         on = omniwm.l10n("On"), off = omniwm.l10n("Off"),
-        dark = omniwm.l10n("Dark Mode"), night = omniwm.l10n("Night Shift"),
+        night = omniwm.l10n("Night Shift"),
         -- Only the slider being dragged shows the lens, not every display's.
         dragId = (ctx.state.brightnessDrag or {}).id,
     })
-    shell[#shell + 1] = L.panel(ctx, { w = outerW, props[1], props[3] })
+    -- audio.content already starts with its own "Sound" panelTitle, so omit
+    -- the duplicate "Audio" tab heading above it.
+    local sheet = if tabId == "audio" then { w = outerW, props[3] } else { w = outerW, props[1], props[3] }
+    shell[#shell + 1] = L.panel(ctx, sheet)
     return ui.column(shell)
 end
 

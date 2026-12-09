@@ -139,12 +139,16 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
 end
 
 -- The media to draw, steadied across song switches (lib/mullion/media-hold).
+-- Read artwork from ctx.data.media directly (like media.model) rather than
+-- ctx.select("media", "artwork"), which does not deliver artwork updates to
+-- the bar tile.
 local function stabilizedMedia(ctx)
     local raw = media.state(ctx)
     if raw then
-        raw.album = ctx.select("media", "album")
-        raw.bundle = ctx.select("media", "bundle")
-        raw.artwork = ctx.select("media", "artwork")
+        local data = ctx.data.media
+        raw.album = if data then data.album else ctx.select("media", "album")
+        raw.bundle = if data then data.bundle else ctx.select("media", "bundle")
+        raw.artwork = if data then data.artwork else nil
     end
     return hold.media(ctx, "mediaHold", raw)
 end
@@ -154,9 +158,11 @@ local function addMedia(ctx, items, size: number)
     if not playing then
         return
     end
-    local cover = size - 4
+    -- Fill the tile concentrically (36 pt on the 48 pt bar, matching the mic
+    -- orb's circle and keeping a uniform 3 pt glass rim around the artwork).
+    local cover = size
     local artRadius = cover / 2
-    local opacity = if playing.playing then 1 else 0.65
+    local opacity = if playing.playing then 1 else 0.72
     -- Keep one stable ui.image slot instead of re-keying per cover: OmniShell
     -- runs a single native CATransition(.fade) directly from old cover to new
     -- cover with no exiting/entering double motion.
@@ -168,12 +174,13 @@ local function addMedia(ctx, items, size: number)
         opacity = opacity,
         animate = look.gentle,
         ui.stack{ key = "media-art-fallback", w = cover, h = cover, radius = artRadius, fill = "foreground/0.06",
-            ui.icon{ app = playing.bundle, w = cover * 0.68, h = cover * 0.68, placeholder = "music.note" } },
+            ui.icon{ app = playing.bundle, w = math.round(cover * 0.62), h = math.round(cover * 0.62),
+                placeholder = "music.note" } },
     }
     if playing.artwork then
         artStack[#artStack + 1] = ui.image{ key = "media-art", image = playing.artwork,
             w = cover, h = cover, radius = artRadius,
-            animate = hold.ART_FADE, appear = hold.ART_PRESENCE, exit = hold.ART_PRESENCE,
+            animate = hold.ART_FADE,
             pulse = hold.breath("art-breath:", playing.artwork, 0.04) }
     end
     local artFrame = ui.stack(artStack)
@@ -187,12 +194,12 @@ local function addMedia(ctx, items, size: number)
             omniwm.run(playing.toggle)
         end,
         help = playing.help,
-        ui.stack{ w = cover, h = cover, artFrame,
-            ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = 13, h = 13, radius = 6.5,
-                fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
-                ui.symbol{ key = "media-badge-glyph", name = if playing.playing then "play.fill" else "pause.fill",
-                    size = 6.5, dx = if playing.playing then 0.5 else 0, color = "foreground",
-                    pulse = look.bounce(if playing.playing then "play" else "pause") } } } })))
+        artFrame,
+        ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = 13, h = 13, radius = 6.5,
+            fill = "background/0.88", shadow = "#00000040", shadowRadius = 2,
+            ui.symbol{ key = "media-badge-glyph", name = if playing.playing then "play.fill" else "pause.fill",
+                size = 6.5, dx = if playing.playing then 0.5 else 0, color = "foreground",
+                pulse = look.bounce(if playing.playing then "play" else "pause") } } })))
 end
 
 function render(ctx)

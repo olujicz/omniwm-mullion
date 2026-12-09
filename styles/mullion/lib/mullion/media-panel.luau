@@ -81,10 +81,11 @@ local function cover(m)
     end
     local inner: { [any]: any } = { w = ART, h = ART, ui.stack(artStack) }
     if artwork and m.bundle and m.bundle ~= "" then
+        -- Concentric with the 12 pt cover radius: inset 4 pt -> radius 8 pt.
         inner[#inner + 1] = ui.stack(glass.presence({ key = "panel-app-badge",
-            align = "bottomTrailing", dx = 0, dy = 0, w = 20, h = 20, radius = 6,
-            fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
-            ui.icon{ app = m.bundle, w = 15, h = 15, placeholder = "music.note" } }))
+            align = "bottomTrailing", dx = -4, dy = -4, w = 20, h = 20, radius = 8,
+            fill = "background/0.88", shadow = "#00000040", shadowRadius = 2,
+            ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }))
     end
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
         onClick = ui.popout, onPress = openPlayer(m), help = omniwm.l10n("Open"), ui.stack(inner) }, 0.96))
@@ -233,13 +234,13 @@ local function scrubRow(L, ctx, m, rightW: number)
     local onSeek = drag.handler("mediaDrag", function(level: number)
         omniwm.run(string.format("media seek %.1f", level * duration))
     end)
-    return ui.column{ key = "panel-scrub", w = rightW, gap = 2, center = false,
-        controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 14, trackH = 4.5,
+    return ui.column{ key = "panel-scrub", w = rightW, gap = 1, center = false,
+        controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 20, trackH = 4.5,
             value = fraction, dragging = dragging, onChange = onSeek }),
         ui.row{ w = rightW,
-            L.text{ text = formatClock(position), size = 11, color = "secondaryForeground" },
+            L.text{ text = formatClock(position), size = 11, style = "mono", color = "secondaryForeground" },
             ui.box{ grow = 1 },
-            L.text{ text = "-" .. formatClock(math.max(0, duration - position)), size = 11,
+            L.text{ text = "-" .. formatClock(math.max(0, duration - position)), size = 11, style = "mono",
                 color = "secondaryForeground" } } }
 end
 
@@ -302,7 +303,7 @@ function media.panel(L, ctx, fresh, width: number)
         rightCol[#rightCol + 1] = scrubRow(L, ctx, m, rightW)
     end
 
-    local panelRows = { w = contentW + 28, gap = 10, radius = 22,
+    local panelRows = { w = contentW + 28, gap = 10,
         ui.row{ w = contentW, gap = gap, cover(m), ui.column(rightCol) } }
     if m.lyrics then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)

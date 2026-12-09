@@ -157,7 +157,7 @@ end
 
 local function grid(month, width: number)
     local cell = width / 7
-    local rows = { w = width, gap = 1, center = false }
+    local rows = { w = width, gap = 2, center = false }
     local header = { gap = 0 }
     for _, symbol in month.weekdays do
         header[#header + 1] = ui.stack{ w = cell, h = 20,
@@ -166,12 +166,12 @@ local function grid(month, width: number)
     rows[#rows + 1] = ui.row(header)
     local week = { gap = 0 }
     for _ = 1, month.offset do
-        week[#week + 1] = ui.box{ w = cell, h = 28 }
+        week[#week + 1] = ui.box{ w = cell, h = 30 }
     end
     for day = 1, month.days do
         local today = day == month.today
-        week[#week + 1] = ui.column{ w = cell, h = 28, gap = 1, center = true,
-            ui.stack{ w = 24, h = 24, radius = look.radius(12), fill = if today then "accent" else nil,
+        week[#week + 1] = ui.column{ w = cell, h = 30, gap = 1.5, center = true,
+            ui.stack{ w = 22, h = 22, radius = look.radius(11), fill = if today then "accent" else nil,
                 look.text{ text = tostring(day), size = 12, weight = if today then "semibold" else nil,
                     color = if today then "accentForeground" else "foreground" } },
             ui.box{ w = 4, h = 4, radius = 2,
@@ -190,13 +190,13 @@ end
 -- One event under its day's header: title, then its times and countdown.
 -- Finished events recede.
 local function agendaRow(event, width: number)
-    local row = { w = width, gap = 8, pad = 4, radius = look.radius(10), hover = look.hover, onClick = event.open,
+    local row = { w = width, gap = 8, pad = 3, radius = look.radius(10), hover = look.hover, onClick = event.open,
         opacity = if event.past then 0.45 else nil,
         ui.box{ w = 3, h = 32, radius = 1.5, fill = event.color },
         ui.column{ gap = 2, center = false,
-            look.text{ text = event.title, size = 13, weight = "medium", maxWidth = width - 24 },
+            look.text{ text = event.title, size = 13, weight = "medium", maxWidth = width - 22 },
             ui.row{ gap = 0,
-                look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = width - 24 },
+                look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = width - 22 },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
                     weight = "semibold", color = "accent" } else nil } } }
     return ui.row(look.pressable(row, 0.98))
@@ -250,14 +250,16 @@ function calendar.content(ctx, width: number?, m)
     local rows = { w = width, gap = 10, center = false }
     if m.month then
         rows[#rows + 1] = ui.column{ w = width, gap = 8, center = false, onScroll = m.scroll,
-            ui.row{ w = width, gap = 4,
-                look.text{ text = m.month.title, size = 13, weight = "semibold", grow = 1, maxWidth = width - 96 },
-                look.button("chevron.left", m.previous, { w = 24, h = 24, size = 11, fill = "foreground/0.08",
-                    help = omniwm.l10n("Previous") }),
-                look.button("circle.fill", m.today, { w = 24, h = 24, size = 5, color = "secondaryForeground",
-                    fill = "foreground/0.08", help = omniwm.l10n("Today") }),
-                look.button("chevron.right", m.next, { w = 24, h = 24, size = 11, fill = "foreground/0.08",
-                    help = omniwm.l10n("Next") }) },
+            ui.row{ w = width, gap = 8,
+                look.text{ text = m.month.title, size = 13, weight = "semibold", grow = 1, maxWidth = width - 84 },
+                -- macOS 27 toolbar button group: 24 pt capsule holding 20 pt buttons (2 pt inset).
+                ui.row{ h = 24, pad = 2, gap = 0, radius = 12, fill = "foreground/0.08",
+                    look.button("chevron.left", m.previous, { w = 22, h = 20, radius = 10, size = 10,
+                        help = omniwm.l10n("Previous") }),
+                    look.button("smallcircle.filled.circle", m.today, { w = 22, h = 20, radius = 10, size = 10,
+                        color = "secondaryForeground", help = omniwm.l10n("Today") }),
+                    look.button("chevron.right", m.next, { w = 22, h = 20, radius = 10, size = 10,
+                        help = omniwm.l10n("Next") }) } },
             grid(m.month, width) }
     end
     if m.upcoming then

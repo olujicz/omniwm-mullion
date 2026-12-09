@@ -28,25 +28,29 @@ local function speed(ctx, rate: number?): string
     return ctx.format.bytes(bytes, "file") .. "/s"
 end
 
-local function hostSymbol(model: string?): string
-    local lower = string.lower(model or "")
+local function hostSymbol(host, hasBattery: boolean?): string
+    -- Apple Silicon model identifiers ("Mac16,10") carry no product name, so
+    -- also match the host's friendly name and fall back to battery presence.
+    local lower = string.lower((host.model or "") .. " " .. (host.name or ""))
     if string.find(lower, "mini", 1, true) then
         return "macmini"
     elseif string.find(lower, "studio", 1, true) then
         return "macstudio"
-    elseif string.find(lower, "book", 1, true) then
+    elseif string.find(lower, "book", 1, true) or hasBattery then
         return "laptopcomputer"
+    elseif string.find(lower, "pro", 1, true) then
+        return "macpro.gen3"
     end
     return "desktopcomputer"
 end
 
-local function header(look, m, width: number)
+local function header(look, ctx, m, width: number)
     if not m.host then
         return look.panelTitle(omniwm.l10n("System"), width)
     end
     return ui.row{ w = width, gap = 10,
         ui.stack{ w = 28, h = 28, radius = 14, fill = "foreground/0.12",
-            look.glyph{ name = hostSymbol(m.host.model), w = 14, h = 14, color = "foreground/0.85" } },
+            look.glyph{ name = hostSymbol(m.host, ctx.data.battery ~= nil), w = 14, h = 14, color = "foreground/0.85" } },
         ui.column{ gap = 1, center = false, grow = 1,
             look.text{ text = m.host.name, size = 13, weight = "semibold", maxWidth = width - 104 },
             look.text{ text = m.host.chip, size = 11, color = "secondaryForeground", maxWidth = width - 104 } },
@@ -77,11 +81,14 @@ local function metrics(look, ctx, m, width: number)
     return ui.column(rows)
 end
 
-local function line(look, symbol: string, label: string, value: string, width: number, color: string?, reserve: string?)
+local function line(look, symbol: string, label: string, value: string, width: number, color: string?)
+    -- Omit `reserve` on the trailing value: `label` has grow = 1 so the value
+    -- hugs the right edge flush with `Total` instead of sitting left-aligned
+    -- inside a wide reserved box.
     return ui.row{ w = width, gap = 8,
         look.glyph{ name = symbol, w = 15, h = 15, color = color or "secondaryForeground" },
         look.text{ text = label, size = 13, grow = 1 },
-        look.text{ text = value, size = 13, weight = "medium", reserve = reserve } }
+        look.text{ text = value, size = 13, weight = "medium" } }
 end
 
 local function network(look, ctx, m, width: number)
@@ -110,8 +117,8 @@ local function network(look, ctx, m, width: number)
                 ui.box{ w = 10, h = 2, radius = 1, fill = UP_COLOR },
                 look.text{ text = omniwm.l10n("Up"), size = 11, color = "secondaryForeground" } } },
         ui.stack(graph),
-        line(look, "arrow.down", omniwm.l10n("Download"), speed(ctx, rates and rates.down), width, DOWN_COLOR, "000.0 MB/s"),
-        line(look, "arrow.up", omniwm.l10n("Upload"), speed(ctx, rates and rates.up), width, UP_COLOR, "000.0 MB/s"),
+        line(look, "arrow.down", omniwm.l10n("Download"), speed(ctx, rates and rates.down), width, DOWN_COLOR),
+        line(look, "arrow.up", omniwm.l10n("Upload"), speed(ctx, rates and rates.up), width, UP_COLOR),
         line(look, "arrow.up.arrow.down", omniwm.l10n("Total"), m.network.total, width) }
 end
 
@@ -150,7 +157,7 @@ end
 -- The hook: a unified hairline-panel section for every kind.
 function stats.section(look, ctx, kind: string, m, width: number)
     if kind == "header" then
-        return header(look, m, width)
+        return header(look, ctx, m, width)
     elseif kind == "metrics" then
         return metrics(look, ctx, m, width)
     elseif kind == "network" and m.network then

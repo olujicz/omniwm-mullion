@@ -282,7 +282,10 @@ local ROLL = table.freeze({ response = 0.42, bounce = 0.08 })
 
 local function rolling(key: string, text: string, label: { [string]: any })
     local size = label.size
-    local width = math.ceil(size * 0.64)
+    -- 0.60 gives both the 18 pt hour and 17 pt minute an equal 11 pt cell
+    -- width on the 48 pt bar, keeping stacked digits aligned and preventing
+    -- narrow digits like "1" from drifting apart.
+    local width = math.ceil(size * 0.60)
     local height = math.ceil(size * 1.12)
     local count = utf8.len(text) or 0
     local row = { key = key, gap = 0 }
@@ -333,6 +336,9 @@ function pills.clockBar(ctx, m)
     if m.showIcon then
         props[#props + 1] = L.glyph{ name = "calendar", size = iconSize, color = IDLE_SYMBOL }
         props[#props + 1] = ui.box{ w = 1, h = 2 }
+    else
+        -- Clear the top 21 pt capsule curve evenly with the date at the bottom.
+        props[#props + 1] = ui.box{ w = 1, h = 2.5 }
     end
     -- The hour leads, bold; the minutes sit lighter under it. A subtle 1 pt
     -- shadow keeps white digits crisp over bright wallpaper in Dark Mode,

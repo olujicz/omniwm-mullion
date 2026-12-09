@@ -120,16 +120,33 @@ local function healthCells(ctx, width: number)
         return nil
     end
     local gap = 6
-    local cellWidth = math.floor((width - gap * (#cells - 1)) / #cells)
-    local row = { w = width, gap = gap }
-    for _, entry in cells do
-        row[#row + 1] = ui.column{ w = cellWidth, gap = 2, pad = 6, radius = 10, fill = "foreground/0.05",
-            look.glyph{ name = entry.symbol, size = 12, color = entry.color or "secondaryForeground" },
-            look.text{ text = entry.value, size = 13, weight = "semibold", style = "rounded",
-                color = entry.color, maxWidth = cellWidth - 8 },
-            look.text{ text = entry.label, size = 10, color = "secondaryForeground", maxWidth = cellWidth - 8 } }
+    local function buildRow(slice)
+        local cellWidth = math.floor((width - gap * (#slice - 1)) / #slice)
+        local row = { w = width, gap = gap }
+        for _, entry in slice do
+            row[#row + 1] = ui.column{ w = cellWidth, gap = 2, pad = 6, radius = 10, fill = "foreground/0.05",
+                look.glyph{ name = entry.symbol, size = 12, color = entry.color or "secondaryForeground" },
+                look.text{ text = entry.value, size = 13, weight = "semibold", style = "rounded",
+                    color = entry.color, maxWidth = cellWidth - 12 },
+                look.text{ text = entry.label, size = 10, color = "secondaryForeground", maxWidth = cellWidth - 12 } }
+        end
+        return ui.row(row)
     end
-    return ui.row(row)
+    if #cells <= 3 then
+        return buildRow(cells)
+    end
+    -- Split 4-5 metrics into two balanced rows so labels like "Temperature"
+    -- and "Low Power" never truncate inside narrow cells.
+    local split = math.ceil(#cells / 2)
+    local first, second = {}, {}
+    for index, entry in cells do
+        if index <= split then
+            first[#first + 1] = entry
+        else
+            second[#second + 1] = entry
+        end
+    end
+    return ui.column{ w = width, gap = gap, center = false, buildRow(first), buildRow(second) }
 end
 
 -- The Mac on top, larger, with how long the charge lasts or takes.

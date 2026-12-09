@@ -27,11 +27,27 @@ local function unavailable(L, ctx, title: string, width: number)
         L.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" } })
 end
 
--- The settings and action rows at the foot of a panel: look.panel draws
--- the hairline above them and sets them close to the panel's edge.
-local function addFooter(L, rows, list, width: number)
+-- Permission prompts sit in their own separated section above the settings
+-- footer (matching audio.luau and batteries-panel.luau), while plain settings
+-- links become footer rows that look.panel sets apart with a hairline.
+local function addActions(L, ctx, rows, list, width: number)
+    local hasPrompt = false
     for _, action in list do
-        rows[#rows + 1] = footer.row(L, action.text, action.command, width, action.wrap)
+        if action.prompt then
+            if not hasPrompt then
+                rows[#rows + 1] = glass.divider(ctx, width)
+                hasPrompt = true
+            end
+            rows[#rows + 1] = ui.row(L.pressable({ w = width, gap = 8, pad = 6, radius = L.radius(10),
+                hover = glass.HOVER, onClick = action.command,
+                L.glyph{ name = action.symbol or "lock.fill", w = 15, h = 15, color = "accent" },
+                L.text{ text = action.text, size = 12, grow = 1, maxWidth = width - 35, lines = 2 } }, 0.98))
+        end
+    end
+    for _, action in list do
+        if not action.prompt then
+            rows[#rows + 1] = footer.row(L, action.text, action.command, width, action.wrap)
+        end
     end
 end
 
@@ -59,7 +75,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
         end
         rows[#rows + 1] = ui.column(list)
     end
-    addFooter(L, rows, m.actions, width)
+    addActions(L, ctx, rows, m.actions, width)
     return L.panel(ctx, rows)
 end
 
@@ -100,7 +116,7 @@ function panels.wifiPanel(L, ctx, m, width: number)
             end
         end
     end
-    addFooter(L, rows, m.actions, width)
+    addActions(L, ctx, rows, m.actions, width)
     return L.panel(ctx, rows)
 end
 

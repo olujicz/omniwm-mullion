@@ -138,7 +138,7 @@ local hooks = {
     volumeGlyph = 1.1,
     -- The keyboard layout chip in the controls pill, in points per 32 pt of
     -- tile width: its height and its text size.
-    layoutChip = table.freeze({ base = 32, h = 17, text = 9.5 }),
+    layoutChip = table.freeze({ base = 32, h = 17, text = 9 }),
     -- A status tile's fill: color at the opacity for kind (STATUS_FILL).
     statusFill = function(color: string, kind: string): string
         return color .. "/" .. tostring(STATUS_FILL[kind])
@@ -198,6 +198,7 @@ local hooks = {
         local footer = if props.pad > FOOTER_BOTTOM then footerOf(props, 3) else nil
         if footer then
             local inset = props.pad - FOOTER_BOTTOM
+            local bleed = math.min(6, inset)
             local body = { pad = inset, gap = props.gap, center = false }
             for index, child in ipairs(props) do
                 body[index] = child
@@ -206,14 +207,39 @@ local hooks = {
                 props[index] = nil
             end
             -- Rows follow each other with no gap, as menu rows do; only the
-            -- hairline keeps FOOTER_GAP from the first one.
-            if separators[footer[1]] then
-                table.insert(footer, 2, ui.box{ w = 1, h = FOOTER_GAP })
+            -- hairline keeps FOOTER_GAP from the first one. Footer rows widen
+            -- symmetrically by `bleed` into the panel margin so their text
+            -- lines up flush with the panel header and hairline while hover
+            -- highlights still keep comfortable horizontal padding.
+            local aligned = { gap = 0, center = false }
+            for index, child in ipairs(footer) do
+                if separators[child] then
+                    aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
+                        ui.box{ w = inset, h = 1 }, child }
+                    if index == 1 then
+                        aligned[#aligned + 1] = ui.box{ w = 1, h = FOOTER_GAP }
+                    end
+                elseif marks.actions[child] then
+                    local baseW = marks.actions[child]
+                    if bleed > 0 and type(child.w) == "number" then
+                        child.w = baseW + 2 * bleed
+                        if type(child[1]) == "table" and type(child[1].w) == "number" then
+                            child[1].w = bleed
+                        end
+                        if type(child[3]) == "table" and type(child[3].w) == "number" then
+                            child[3].w = bleed
+                        end
+                    end
+                    aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
+                        ui.box{ w = inset - bleed, h = 1 }, child }
+                else
+                    aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
+                        ui.box{ w = inset, h = 1 }, child }
+                end
             end
-            footer.gap, footer.center = 0, false
             props.pad, props.gap = FOOTER_BOTTOM, 0
             props[1] = ui.column(body)
-            props[2] = ui.row{ gap = 0, center = false, ui.box{ w = inset, h = 1 }, ui.column(footer) }
+            props[2] = ui.column(aligned)
         end
         return ui.column(props)
     end,
@@ -327,21 +353,36 @@ local hooks = {
 
         if #m.days > 0 then
             rows[#rows + 1] = divider()
-            local track = math.max(36, width - 178)
-            local daily = { w = width, gap = 6, center = false }
-            for index, day in m.days do
-                if index > 5 then
+            local shown = math.min(#m.days, 5)
+            local hasRain = false
+            for index = 1, shown do
+                local rain = m.days[index].rain
+                if rain and rain ~= "" then
+                    hasRain = true
                     break
                 end
-                daily[#daily + 1] = ui.row{ w = width, gap = 6,
+            end
+            -- Reserve the rain column only when at least one shown day has rain;
+            -- widen low/high to 30 pt so negative double-digit temperatures fit.
+            local fixed = 52 + 16 + (if hasRain then 28 + 6 else 0) + 30 + 30 + 6 * 4
+            local track = math.max(36, width - fixed)
+            local daily = { w = width, gap = 6, center = false }
+            for index = 1, shown do
+                local day = m.days[index]
+                local row = { w = width, gap = 6,
                     L.text{ text = day.label, size = 12, weight = "medium", w = 52, maxWidth = 52 },
-                    L.glyph{ name = day.symbol, w = 16, h = 16, help = day.condition, color = "foreground" },
-                    L.text{ text = day.rain or "", size = 10, color = "accent", w = 28, maxWidth = 28 },
-                    L.text{ text = day.low, size = 12, color = "secondaryForeground", w = 26 },
-                    ui.stack{ w = track, h = 4, radius = 2, fill = "foreground/0.14",
-                        ui.box{ align = "leading", dx = day.from * track,
-                            w = math.max(4, (day.to - day.from) * track), h = 4, radius = 2, fill = "accent" } },
-                    L.text{ text = day.high, size = 12, weight = "semibold", w = 26 } }
+                    L.glyph{ name = day.symbol, w = 16, h = 16, help = day.condition, color = "foreground" } }
+                if hasRain then
+                    row[#row + 1] = L.text{ text = day.rain or "", size = 10, color = "accent", w = 28, maxWidth = 28 }
+                end
+                row[#row + 1] = ui.row{ w = 30, ui.box{ grow = 1 },
+                    L.text{ text = day.low, size = 12, color = "secondaryForeground", maxWidth = 30 } }
+                row[#row + 1] = ui.stack{ w = track, h = 4, radius = 2, fill = "foreground/0.14",
+                    ui.box{ align = "leading", dx = day.from * track,
+                        w = math.max(4, (day.to - day.from) * track), h = 4, radius = 2, fill = "accent" } }
+                row[#row + 1] = ui.row{ w = 30, ui.box{ grow = 1 },
+                    L.text{ text = day.high, size = 12, weight = "semibold", maxWidth = 30 } }
+                daily[#daily + 1] = ui.row(row)
             end
             rows[#rows + 1] = ui.column(daily)
         end
@@ -410,12 +451,17 @@ local hooks = {
                 row[1].fill = SEPARATOR
             end
         elseif kind == "item" or kind == "back" or kind == "title" then
-            row.pad = 6
+            -- Use horizontal spacers rather than all-sides pad = 6 so 24 pt
+            -- menu rows keep full vertical room for 13 pt Medium labels.
+            local side = math.max(0, 6 - (row.gap or 0))
+            row.pad = 0
             for _, child in ipairs(row) do
                 if type(child) == "table" and child.size == 13 then
                     child.weight = "medium"
                 end
             end
+            table.insert(row, 1, ui.box{ w = side, h = 1 })
+            row[#row + 1] = ui.box{ w = side, h = 1 }
         end
     end,
     -- Multi-window picker: lead the header with the app's icon and make rows

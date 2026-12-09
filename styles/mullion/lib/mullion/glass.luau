@@ -160,6 +160,11 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
     local silent = muted == true or volume == 0
     local level = volume or 0
     local activeColor = if silent then (dimColor or "secondaryForeground") else color
+    -- Optically center the speaker: the solid cone sits on the left half of
+    -- the 24x24 viewBox, so when muted or at low volume (dim outer waves) shift
+    -- right so the visible silhouette stays aligned with the capsule centerline.
+    local shift = if silent or volume == nil then size * 0.17
+        else size * (0.09 - 0.05 * math.clamp(level / 100, 0, 1))
     local stack: { [any]: any } = {
         key = "speaker-icon",
         w = size,
@@ -173,7 +178,7 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
             viewBox = { 0, 0, 24, 24 },
             d = SPEAKER_BODY,
             fill = activeColor,
-            dx = if silent or volume == nil then size * 0.17 else 0,
+            dx = shift,
             animate = glass.SPRING,
             decorative = true,
         },
@@ -190,7 +195,7 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
             fill = color,
             opacity = if visible then (0.20 + 0.80 * fill) else 0,
             scale = if visible then (0.90 + 0.10 * fill) else 0.65,
-            dx = if visible then (-size * 0.04 * (1 - fill)) else -size * 0.10,
+            dx = if visible then (shift - size * 0.04 * (1 - fill)) else -size * 0.10,
             animate = WAVE_MOTION[index],
             decorative = true,
         }
@@ -243,8 +248,8 @@ glass.RADIUS = 18
 -- Elevated capsule surface when the bar itself is non-transparent
 -- (transparentBackground = false): luminous frosted white glass in Light Mode
 -- and subtle white vibrancy in Dark Mode, matching macOS 27's glass cards.
+-- NSGlassEffectView draws its own specular rim, so no manual border is added.
 local BAR_CAPSULE_FILL = table.freeze({ light = "#FFFFFF4A", dark = "foreground/0.055" })
-local BAR_CAPSULE_RIM = table.freeze({ light = "foreground/0.11", dark = "foreground/0.10" })
 
 -- ctx: the widget's context, for the appearance and bar width; without one
 -- the glass takes the Dark Mode tint and the 48 pt capsule radius.
@@ -252,10 +257,6 @@ function glass.props(items, ctx)
     local opaqueBar = ctx ~= nil and ctx.select("bar", "style", "transparent") == false
     items.material = "glass"
     items.fill = if opaqueBar then tint(ctx, BAR_CAPSULE_FILL) else tint(ctx, TINT)
-    if opaqueBar then
-        items.border = tint(ctx, BAR_CAPSULE_RIM)
-        items.borderWidth = glass.hairlineFor(ctx)
-    end
     items.radius = glass.capsuleRadius(ctx)
     items.pad = CAPSULE_PAD
     return items
@@ -421,7 +422,7 @@ local MENU_ON = "accentForeground"
 
 local function recolor(node, depth: number)
     for _, child in ipairs(node) do
-        if type(child) == "table" then
+        if type(child) == "table" and child.fill == nil then
             if child.color ~= nil or child.text ~= nil or child.name ~= nil then
                 child.color = MENU_ON
             end
@@ -451,9 +452,20 @@ function glass.menuRow(ctx, row, key: string, enabled: boolean?)
             c.state.menuHover = nil
         end
     end
+    -- Clear hover state on activation so dismissing a menu by click never
+    -- leaves the clicked row highlighted on the next open.
+    local prevPress = row.onPress
+    row.onPress = function(c, event)
+        if event.phase == "up" and c.state.menuHover == key then
+            c.state.menuHover = nil
+        end
+        if prevPress then
+            prevPress(c, event)
+        end
+    end
     if ctx.state.menuHover == key then
         row.fill = "accent"
-        recolor(row, 2)
+        recolor(row, 3)
     end
     return row
 end

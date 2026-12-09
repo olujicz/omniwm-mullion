@@ -13,6 +13,7 @@
 -- Settings (widgets/controls/settings.luau): mainLayout, batteryPercent.
 
 local look = require("../lib/look")
+local glass = require("../lib/mullion/glass")
 local audio = require("../lib/audio")
 local bluetooth = require("../lib/bluetooth")
 local wifi = require("../lib/wifi")
@@ -88,12 +89,12 @@ local function addConnectivityAndInput(ctx, items, size: number)
         local pillH = math.round(chip.h * factor)
         local fontSize = math.max(8.5, math.round(chip.text * factor * 2) / 2)
         items[#items + 1] = slot(size,
-            ui.stack{ w = size - 6, h = pillH, radius = pillH / 2,
+            ui.stack{ w = size - 4, h = pillH, radius = pillH / 2,
                 fill = if away then "warning/0.20" else "foreground/0.12",
                 border = if away then "warning/0.50" else nil,
                 borderWidth = if away then hairline else nil,
                 ui.text{ text = layout.short, size = fontSize, weight = "semibold", style = "rounded",
-                    color = if away then "warning" else "foreground/0.92", maxWidth = size - 10 } },
+                    color = if away then "warning" else "foreground/0.92", maxWidth = size - 8 } },
             { key = "layout", onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
               onPress = function(next, event)
                   if event.button == "right" and event.phase == "down" then
@@ -192,8 +193,9 @@ function render(ctx)
     return look.pill(items, ctx)
 end
 
--- Right-clicking the keyboard layout pill opens a native macOS Input Source
--- menu with solid keycap badges and a leading checkmark on the active layout.
+-- Right-clicking the keyboard layout pill opens a native macOS 27 Input Source
+-- menu (glass.MENU: 24 pt rows, 8 pt corners, solid accent hover) with solid
+-- keycap badges and a leading checkmark on the active layout.
 local function layoutMenu(ctx)
     local layout = ctx.data.inputSource
     if not layout or #layout.sources == 0 then
@@ -203,18 +205,22 @@ local function layoutMenu(ctx)
     local keyFill = if light then "foreground" else "#FFFFFFFF"
     local keyInk = if light then "background" else "#000000E6"
     local width = 216
-    local rows = { w = width + 16, pad = 8, gap = 2, radius = 20 }
+    local rows = { w = width, gap = 0 }
     for _, entry in layout.sources do
         local current = entry.id == layout.id
-        rows[#rows + 1] = ui.row(look.pressable({ w = width, gap = 8, pad = 6, radius = 12,
-            hover = look.hover, onClick = "input-source select " .. entry.id,
-            look.glyph{ name = "checkmark", w = 12, h = 12, color = "foreground",
-                opacity = if current then 1 else 0 },
-            ui.stack{ w = 24, h = 17, radius = 4.5, fill = keyFill,
-                ui.text{ text = entry.short, size = 10, weight = "bold", color = keyInk, maxWidth = 22 } },
-            look.text{ text = entry.name, size = 13, grow = 1, maxWidth = width - 64 } }, 0.97))
+        local row = { key = entry.id, w = width, gap = 0, pad = 0,
+            onClick = "input-source select " .. entry.id,
+            ui.box{ w = 6, h = 1 },
+            ui.row{ gap = 8, grow = 1,
+                look.glyph{ name = "checkmark", w = 12, h = 12, color = "foreground",
+                    opacity = if current then 1 else 0 },
+                ui.stack{ w = 24, h = 16, radius = 4, fill = keyFill,
+                    ui.text{ text = entry.short, size = 10, weight = "bold", color = keyInk, maxWidth = 22 } },
+                look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = width - 68 } },
+            ui.box{ w = 6, h = 1 } }
+        rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, entry.id))
     end
-    return look.panel(ctx, rows)
+    return look.panel(ctx, { pad = glass.MENU.pad, gap = 0, radius = glass.MENU.radius, ui.column(rows) })
 end
 
 -- The panel the last tile clicked asked for, anchored directly next to it.
