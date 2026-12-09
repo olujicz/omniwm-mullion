@@ -33,6 +33,9 @@ local IDLE_SYMBOL, RADIUS = glass.IDLE_SYMBOL, glass.RADIUS
 local marks = require("./mullion/marks")
 local SEPARATOR = glass.SEPARATOR
 
+-- The hairlines separateActions drew, so footerOf can take one along.
+local separators: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
 -- One hairline above each run of footer action rows (lib/actions.luau) that
 -- follows other content, as macOS sets its settings rows apart.
 local function separateActions(column, hairline: number)
@@ -40,12 +43,50 @@ local function separateActions(column, hairline: number)
     while column[index] ~= nil do
         local width = marks.actions[column[index]]
         if width and not marks.actions[column[index - 1]] then
-            table.insert(column, index, ui.box{ w = width, h = hairline, fill = SEPARATOR })
+            local line = ui.box{ w = width, h = hairline, fill = SEPARATOR }
+            separators[line] = true
+            table.insert(column, index, line)
             index += 1
         end
         index += 1
     end
 end
+
+-- Takes the run of footer rows that ends a panel, with its hairline, out of
+-- the panel's last child chain (columns without their own padding or
+-- scrolling, `depth` deep), and returns it; nil when the panel does not end
+-- with one.
+local function footerOf(node, depth: number)
+    local last = node[#node]
+    if type(last) ~= "table" then
+        return nil
+    end
+    if not marks.actions[last] then
+        if depth <= 1 or (last.pad or 0) ~= 0 or last.scroll then
+            return nil
+        end
+        return footerOf(last, depth - 1)
+    end
+    local first = #node
+    while first > 1 and marks.actions[node[first - 1]] do
+        first -= 1
+    end
+    if first > 1 and separators[node[first - 1]] then
+        first -= 1
+    end
+    local footer = {}
+    for index = first, #node do
+        footer[#footer + 1] = node[index]
+    end
+    for _ = first, #node do
+        table.remove(node)
+    end
+    return footer
+end
+
+-- Space around a panel's footer, from the macOS 27 UI Kit's menus: 6 pt
+-- under the last row and 5 pt between the hairline and the row.
+local FOOTER_BOTTOM, FOOTER_GAP = 6, 5
 
 local function separateIn(node, hairline: number, depth: number)
     separateActions(node, hairline)
@@ -149,6 +190,24 @@ local hooks = {
         props.close = props.close or PANEL_CLOSE
         props.enter = props.enter or glass.panelEnter(ctx)
         separateIn(props, glass.hairlineFor(ctx), 3)
+        -- A footer sits closer to the panel's edge than the content above
+        -- it, as in macOS menus: the panel keeps FOOTER_BOTTOM padding, the
+        -- content the rest of it.
+        local footer = if props.pad > FOOTER_BOTTOM then footerOf(props, 3) else nil
+        if footer then
+            local inset = props.pad - FOOTER_BOTTOM
+            local body = { pad = inset, gap = props.gap, center = false }
+            for index, child in ipairs(props) do
+                body[index] = child
+            end
+            for index = #props, 1, -1 do
+                props[index] = nil
+            end
+            footer.gap, footer.center = FOOTER_GAP, false
+            props.pad, props.gap = FOOTER_BOTTOM, 0
+            props[1] = ui.column(body)
+            props[2] = ui.row{ gap = 0, center = false, ui.box{ w = inset, h = 1 }, ui.column(footer) }
+        end
         return ui.column(props)
     end,
     -- A control module card inside a glass popover, matching macOS 27 Golden
