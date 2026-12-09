@@ -107,7 +107,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
 
     if ctx.select("calendar", "access") == "notDetermined" then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
-            { key = "calendar-access", onClick = "calendar authorize", help = omniwm.l10n("Allow calendar access for meeting reminders") })
+            { key = "calendar-access", h = size, onClick = "calendar authorize", help = omniwm.l10n("Allow calendar access for meeting reminders") })
     end
 end
 
@@ -119,7 +119,7 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
             local link = ctx.select("connection", "kind")
             if link == nil or link == "wifi" or link == "none" then
                 items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "warning" }),
-                    { key = "wifi", fill = "warning/0.14", onClick = "wifi settings",
+                    { key = "wifi", h = size, fill = "warning/0.14", onClick = "wifi settings",
                       help = if power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
             end
         end
@@ -127,12 +127,12 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
-            { key = "awake", fill = "warning/0.14", help = omniwm.l10n("Keep Awake is on") })
+            { key = "awake", h = size, fill = "warning/0.14", help = omniwm.l10n("Keep Awake is on") })
     end
 
     if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
-            { key = "secure-input", fill = "warning/0.14", onClick = "shell menu",
+            { key = "secure-input", h = size, fill = "warning/0.14", onClick = "shell menu",
               help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
     end
 end
@@ -157,7 +157,7 @@ local function addMedia(ctx, items, size: number)
         onClick = ui.popout, popout = true,
         onRightClick = playing.toggle, help = playing.help,
         ui.stack{ w = cover, h = cover, art,
-            ui.stack{ align = "bottomTrailing", dx = 1, dy = 1, w = 13, h = 13, radius = 6.5,
+            ui.stack{ align = "bottomTrailing", dx = -1, dy = -1, w = 13, h = 13, radius = 6.5,
                 fill = "background/0.85", shadow = "#00000040", shadowRadius = 2,
                 pulse = look.bounce(if playing.playing then "play" else "pause"),
                 ui.symbol{ name = if playing.playing then "play.fill" else "pause.fill",

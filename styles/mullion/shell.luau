@@ -87,7 +87,7 @@ return {
     workspaceBar = {
         position = "left",
         fullWidth = true,
-        height = 44,
+        height = 48,
         reserveLayoutSpace = true,
         -- Transparent bar: the Liquid Glass capsules (lib/mullion/glass.luau)
         -- float directly over the wallpaper with no frosted strip behind them.

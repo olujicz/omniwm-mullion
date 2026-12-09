@@ -48,14 +48,9 @@ end
 -- and #363636 (black about 79%) in Light; 90% sits between the two.
 glass.IDLE_SYMBOL, glass.IDLE_HINT = "foreground/0.9", "secondaryForeground"
 
--- Hairline width for a bar this wide. 0.5 pt is one pixel on Retina, but half
--- a pixel on a 1x display such as a 1080p monitor, where it blurs into a faint,
--- broken edge. OmniWM doesn't tell styles the display's scale, so the bar width
--- stands in for it: 48 pt and wider is the width for a 1x display
--- (docs/bar-size.md) and gets a 1 pt hairline, one pixel there too. The 44 pt
--- default and anything narrower are taken as Retina.
-function glass.hairline(style): number
-    return if style and (style.height or 44) >= 48 then 1 else 0.5
+-- Retina hairline width (0.5 pt = 1 physical pixel on 2x displays).
+function glass.hairline(_style): number
+    return 0.5
 end
 
 -- glass.hairline for the bar a widget is drawn on; without a context, Retina.
@@ -101,9 +96,10 @@ function glass.wifiFan(level: number, size: number, color: string, dim: string?)
     return ui.stack(stack)
 end
 
--- The bar is 44 pt wide and the default item 40 pt. Tiles are 32 pt wide;
--- with the capsule's 3 pt padding the glass is 38 pt wide (scaling cleanly
--- for 40 and 48 pt bars).
+-- The bar is 48 pt wide and the default item 44 pt. Tiles are 36 pt wide
+-- (matching macOS 27's 36x36 circular toolbar buttons); with the capsule's
+-- 3 pt padding the glass is 42 pt wide (scaling cleanly for 40, 44 and 50 pt
+-- bars).
 local INSET = 8
 local CAPSULE_PAD = 3
 function glass.inner(m) return m.item - INSET end
@@ -111,12 +107,12 @@ function glass.inner(m) return m.item - INSET end
 -- Inner width of the bottom pills, from the bar width like the workspace
 -- metrics (item = bar width - 4), so the pills line up with the workspace tiles.
 function glass.pillWidth(ctx)
-    local height = ctx and ctx.select("bar", "style", "height") or 44
+    local height = ctx and ctx.select("bar", "style", "height") or 48
     return math.max(16, height - 4) - INSET
 end
 
 -- True macOS 27 capsule corner radius: half the capsule's outer width
--- (19 pt on the 38 pt capsule of a 44 pt bar; 17 on 40 pt; 21 on 48 pt), and
+-- (21 pt on the 42 pt capsule of a 48 pt bar; 19 on 44 pt; 22 on 50 pt), and
 -- the concentric inner tile radius (capsuleRadius - CAPSULE_PAD).
 function glass.capsuleRadius(ctx): number
     return (glass.pillWidth(ctx) + CAPSULE_PAD * 2) / 2
@@ -126,9 +122,9 @@ function glass.tileRadiusFor(ctx): number
     return glass.pillWidth(ctx) / 2
 end
 
--- Default inner tile corner radius (16 = 19 - 3 on the 44 pt bar, concentric
+-- Default inner tile corner radius (18 = 21 - 3 on the 48 pt bar, concentric
 -- with the capsule's top and bottom curves).
-glass.RADIUS = 16
+glass.RADIUS = 18
 
 -- Elevated capsule surface when the bar itself is non-transparent
 -- (transparentBackground = false): luminous frosted white glass in Light Mode
@@ -137,7 +133,7 @@ local BAR_CAPSULE_FILL = table.freeze({ light = "#FFFFFF4A", dark = "foreground/
 local BAR_CAPSULE_RIM = table.freeze({ light = "foreground/0.11", dark = "foreground/0.10" })
 
 -- ctx: the widget's context, for the appearance and bar width; without one
--- the glass takes the Dark Mode tint and the 44 pt capsule radius.
+-- the glass takes the Dark Mode tint and the 48 pt capsule radius.
 function glass.props(items, ctx)
     local opaqueBar = ctx ~= nil and ctx.select("bar", "style", "transparent") == false
     items.material = "glass"

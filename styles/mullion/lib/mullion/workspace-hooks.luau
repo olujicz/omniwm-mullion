@@ -152,7 +152,7 @@ local function slidingSelection(ctx, cells, pills, m, stepGap: number)
     -- displays without keyboard focus); the active workspace symbol inside
     -- carries the accent color on the focused display.
     return ui.box{ key = "selection", align = "top", dy = active.start, w = inner(m), h = active.length,
-        radius = glass.tileRadiusFor(ctx),
+        radius = math.min(glass.tileRadiusFor(ctx), active.length / 2),
         fill = glass.sidebarSelectionFill(ctx, active.away),
         border = glass.sidebarSelectionRim(ctx, active.away),
         borderWidth = glass.hairlineFor(ctx),
@@ -309,7 +309,7 @@ local function splitWorkspaceGroup(ctx, pills, cells, m)
         local tile = pillTile(pill, {
             w = w,
             h = tileH,
-            radius = tileRadius,
+            radius = math.min(tileRadius, tileH / 2),
             opacity = if occupied or focused then 1 else 0.45,
             hover = if focused then nil else glass.HOVER,
             help = if type(mark) == "table" then mark.help else nil,
@@ -512,7 +512,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
             local tile = pillTile(pill, {
                 w = w,
                 h = tileH,
-                radius = tileRadius,
+                radius = math.min(tileRadius, tileH / 2),
                 opacity = if occupied then 1 else 0.48,
                 hover = glass.HOVER,
                 help = help,

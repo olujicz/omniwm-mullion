@@ -37,8 +37,7 @@ function pills.modeChip(style, w: number)
         elseif mode == "prefix" then omniwm.l10n("Prefix: the next key runs an OmniWM command. Escape cancels.")
         elseif mode == "named" then omniwm.l10n("Key mode: its keys run their commands until you press Escape.")
         else omniwm.l10n("Window mode: keys run OmniWM commands until you press Escape.")
-    local h = tileHeight(w)
-    return ui.stack(presence({ key = "mode", w = w, h = h, radius = math.min(w, h) / 2, fill = tint .. "/0.18",
+    return ui.stack(presence({ key = "mode", w = w, h = w, radius = w / 2, fill = tint .. "/0.18",
         help = help,
         ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
             weight = "semibold", color = tint } }))

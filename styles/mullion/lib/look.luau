@@ -77,9 +77,9 @@ local L
 local hooks = {
     width = PANEL_WIDTH,
     widths = PANEL_WIDTHS,
-    -- Status glyphs in the bottom pills (before the bar scale): 16.5 pt on the
-    -- default 44 pt bar, a step above the 13.6 pt workspace symbols, and secondary like them
-    -- so nothing at rest outshines the selection.
+    -- Status glyphs in the bottom pills (before the bar scale): 18 pt on the
+    -- default 48 pt bar, a step above the workspace symbols, and secondary like
+    -- them so nothing at rest outshines the selection.
     controlGlyph = 12,
     controlTint = IDLE_SYMBOL,
     capsules = true,
@@ -352,13 +352,13 @@ local hooks = {
             end
         end
     end,
-    -- Bar scale is 1.375 at the default 44 pt (44 / 32): icon 16.5 -> 22.7 pt
-    -- (~60% of the 38 pt glass capsule, matching the macOS 27 Dock's 62%
-    -- icon-to-glass ratio) in a 25.4 pt slot (18.5), keeping multi-app active
+    -- Bar scale is 1.5 at the default 48 pt (48 / 32): icon 16.5 -> 24.75 pt
+    -- (~59% of the 42 pt glass capsule, matching the macOS 27 Dock's ~62%
+    -- icon-to-glass ratio) in a 27.75 pt slot (18.5), keeping multi-app active
     -- workspaces compact while leaving clean breathing room for the focused-app
-    -- Dock dot. The same ratio holds at 40 and 48 pt. barSymbol and symbol:
-    -- OmniWM widgets' bar glyphs, the controls pill's 12 pt (16.5 pt on the
-    -- bar) instead of the Default skin's larger ones.
+    -- Dock dot. The same ratio holds at 40, 44 and 50 pt. barSymbol and symbol:
+    -- OmniWM widgets' bar glyphs, the controls pill's 12 pt (18 pt on the
+    -- 48 pt bar) instead of the Default skin's larger ones.
     size = { icon = 16.5, slot = 18.5, barSymbol = 12, symbol = 12 },
 
     bar = pills.barButton,
