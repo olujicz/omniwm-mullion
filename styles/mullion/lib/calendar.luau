@@ -206,7 +206,8 @@ local function dayTitle(text: string, width: number)
         maxWidth = width }
 end
 
--- The next timed event within 12 hours, on an accent highlight card at the top.
+-- The next timed event within 12 hours, on an accent highlight card under
+-- the month; the agenda below leaves it out.
 local function upcomingCard(event, width: number)
     local lead = omniwm.l10n("Next meeting")
     if event.countdown then
@@ -246,9 +247,6 @@ function calendar.content(ctx, width: number?, m)
         return look.divider(ctx, width)
     end
     local rows = { w = width, gap = 10, center = false }
-    if m.upcoming then
-        rows[#rows + 1] = upcomingCard(m.upcoming, width)
-    end
     if m.month then
         rows[#rows + 1] = ui.column{ w = width, gap = 8, center = false, onScroll = m.scroll,
             ui.row{ w = width, gap = 4,
@@ -261,13 +259,17 @@ function calendar.content(ctx, width: number?, m)
                     help = omniwm.l10n("Next") }) },
             grid(m.month, width) }
     end
+    if m.upcoming then
+        rows[#rows + 1] = upcomingCard(m.upcoming, width)
+    end
     if m.agenda then
-        if m.month or m.upcoming then
-            rows[#rows + 1] = divider()
-        end
         local agenda = { w = width, gap = 4, center = false }
         local shown = nil
         for _, event in m.agenda do
+            -- The next meeting has its own card above.
+            if event == m.upcoming then
+                continue
+            end
             if event.key ~= shown then
                 if shown ~= nil then
                     agenda[#agenda + 1] = ui.box{ w = 1, h = 4 }
@@ -277,7 +279,7 @@ function calendar.content(ctx, width: number?, m)
             end
             agenda[#agenda + 1] = agendaRow(event, width)
         end
-        if #agenda == 0 then
+        if #agenda == 0 and not m.upcoming then
             agenda[#agenda + 1] = look.text{ text = omniwm.l10n("No upcoming events"), size = 13,
                 color = "secondaryForeground", maxWidth = width }
         end
@@ -288,7 +290,12 @@ function calendar.content(ctx, width: number?, m)
                 look.glyph{ name = "exclamationmark.triangle.fill", size = 11, color = "warning" },
                 look.text{ text = m.linksProblem, size = 11, color = "secondaryForeground", maxWidth = width - 20 } }
         end
-        rows[#rows + 1] = ui.column(agenda)
+        if #agenda > 0 then
+            if m.month or m.upcoming then
+                rows[#rows + 1] = divider()
+            end
+            rows[#rows + 1] = ui.column(agenda)
+        end
     elseif m.action then
         rows[#rows + 1] = actions.row(m.action.symbol, m.action.text, m.action.command, width, true)
     end
