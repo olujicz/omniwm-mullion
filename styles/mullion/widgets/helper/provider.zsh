@@ -120,6 +120,7 @@ typeset -A SOURCE_SHA256=(
     status-icon.awk 5aa01035ba4797970b53a0c1d78c0b544332684276e54165c7224c72d6dd52f1
     meetings.jq 85a8f6c2cbf54e46e7fad35300789f1121b30bf9b5649dfc257f6bbe5547a09f
     watch-battery.c d2451c9a92c32e9faa9d98f5392d9a57547139a7cbff69dfef1c9fb0fc1ce4c7
+    watch-hyper.c d376941728b7831c5c247e26fcde1cd39a175ac1d14875111ae4965a39ffaa81
 )
 MENU_POLL=3
 MENU_FILES=($HOME/Library/Preferences/com.apple.controlcenter.plist
@@ -152,6 +153,9 @@ SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
 CACHE=$HOME/Library/Caches/mullion
 HELPER=$JOBS/watch-battery
+HYPER_HELPER=$JOBS/watch-hyper
+hyper_pid=
+hyper_failed=
 helper_key=
 helper_hash=
 helper_stamp=
@@ -1067,6 +1071,32 @@ handle() {
     result "$id" true null
 }
 
+# Build and start the Hyper modifier watcher (watch-hyper.c) once per run;
+# it publishes mullion.hyper directly via omniwmctl on hold/release.
+hyper_start() {
+    if [[ -n $hyper_pid ]] && kill -0 $hyper_pid 2>/dev/null; then
+        return 0
+    fi
+    hyper_pid=
+    [[ -n $hyper_failed ]] && return 1
+    source_ok watch-hyper.c || return 1
+    if [[ ! -x $HYPER_HELPER ]]; then
+        local src=$(source_path watch-hyper.c)
+        if ! xcode-select -p >/dev/null 2>&1 || ! TOOL_TIMEOUT=60 timed /dev/null /usr/bin/clang -O2 \
+            -framework CoreGraphics -framework CoreFoundation -o $HYPER_HELPER $src; then
+            rm -f $HYPER_HELPER
+            hyper_failed=1
+            return 1
+        fi
+    fi
+    local hyper_mods=
+    if [[ -r $SETTINGS ]]; then
+        hyper_mods=$(sed -n 's/.*hyperKeyModifiers *= *"\([^"]*\)".*/\1/p' "$SETTINGS" 2>/dev/null | head -n 1)
+    fi
+    "$HYPER_HELPER" "$CTL" "$hyper_mods" </dev/null >/dev/null 2>&1 &
+    hyper_pid=$!
+}
+
 # Every reading that is due.
 refresh() {
     collect_jobs
@@ -1103,6 +1133,7 @@ stop() {
     local name
     local -a sets
     [[ -n $timed_pid ]] && kill $timed_pid 2>/dev/null
+    [[ -n $hyper_pid ]] && kill $hyper_pid 2>/dev/null
     for name in ${(k)job_pid}; do
         stop_job $name
     done
@@ -1110,6 +1141,7 @@ stop() {
     local -A off=(
         mullion.menubar '{"off":true}'
         mullion.airpods '{"off":true}'
+        mullion.hyper '{"hyper":false}'
         mullion.idevices '{"devices":[]}'
         mullion.logitech '{"devices":[]}'
     )
@@ -1158,6 +1190,7 @@ main() {
     fi
     trap stop TERM HUP INT
     verify_sources
+    hyper_start
     rm -f $CACHE/watch-battery $CACHE/watch-battery.key 2>/dev/null # older versions built it there
     refresh
     local line

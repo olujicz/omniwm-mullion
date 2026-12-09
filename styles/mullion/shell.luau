@@ -5,7 +5,7 @@
 return {
     theme = "native",
     widgets = {
-        workspaces = { occupiedBackground = true, showColumnGroups = true, compact = false },
+        workspaces = { occupiedBackground = true, showColumnGroups = false, compact = false },
         -- The controls pill's settings (alerts, main keyboard layout) are
         -- declared in widgets/controls/settings.luau and edited in Settings,
         -- like those of power, brightness, tray and the column map.

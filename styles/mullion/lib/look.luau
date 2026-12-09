@@ -354,12 +354,12 @@ local hooks = {
     end,
     -- Bar scale is 1.375 at the default 44 pt (44 / 32): icon 16.5 -> 22.7 pt
     -- (~60% of the 38 pt glass capsule, matching the macOS 27 Dock's 62%
-    -- icon-to-glass ratio) in a 28.2 pt slot (20.5), leaving clean breathing
-    -- room for the focused-app Dock dot and OmniWM's 1.1x focus zoom. The same
-    -- ratio holds at 40 and 48 pt. barSymbol and symbol: OmniWM widgets' bar
-    -- glyphs, the controls pill's 12 pt (16.5 pt on the bar) instead of the
-    -- Default skin's larger ones.
-    size = { icon = 16.5, slot = 20.5, barSymbol = 12, symbol = 12 },
+    -- icon-to-glass ratio) in a 25.4 pt slot (18.5), keeping multi-app active
+    -- workspaces compact while leaving clean breathing room for the focused-app
+    -- Dock dot. The same ratio holds at 40 and 48 pt. barSymbol and symbol:
+    -- OmniWM widgets' bar glyphs, the controls pill's 12 pt (16.5 pt on the
+    -- bar) instead of the Default skin's larger ones.
+    size = { icon = 16.5, slot = 18.5, barSymbol = 12, symbol = 12 },
 
     bar = pills.barButton,
     tileHeight = glass.tileHeight,
