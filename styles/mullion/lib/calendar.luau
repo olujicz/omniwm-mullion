@@ -143,6 +143,7 @@ function calendar.model(ctx, compact: boolean?)
         if first then
             m.upcoming = first
             first.soon = firstEvent.start - now <= meetings.JOIN_BEFORE
+            first.running = firstEvent.start <= now
         end
     elseif data.access == "notDetermined" then
         m.action = { symbol = "calendar.badge.plus", text = omniwm.l10n("Allow Calendar Access"),
@@ -209,9 +210,13 @@ end
 -- The next timed event within 12 hours, on an accent highlight card under
 -- the month; the agenda below leaves it out.
 local function upcomingCard(event, width: number)
-    local lead = omniwm.l10n("Next meeting")
-    if event.countdown then
-        lead ..= " · " .. event.countdown
+    -- A meeting under way reads "Now", not "Next meeting · Now".
+    local lead = omniwm.l10n("Now")
+    if not event.running then
+        lead = omniwm.l10n("Next meeting")
+        if event.countdown then
+            lead ..= " · " .. event.countdown
+        end
     end
     local detail = event.when
     local via = event.join and meetings.service(event.join)
