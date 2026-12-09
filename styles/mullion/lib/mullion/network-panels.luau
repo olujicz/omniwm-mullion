@@ -4,6 +4,7 @@
 -- Native macOS 27 Bluetooth and Wi-Fi popovers.
 
 local glass = require("./glass")
+local footer = require("./footer")
 
 local panels = {}
 local function batteryPill(level: number, low: boolean)
@@ -15,16 +16,6 @@ local function batteryPill(level: number, low: boolean)
         ui.box{ w = 1.5, h = 4, radius = 0.75, fill = "foreground/0.35" } }
 end
 
-local function footerRow(L, text: string, command: string, width: number, wrap: boolean?, symbol: string?)
-    local row = { w = width, gap = 8, pad = 6, radius = 10, hover = glass.HOVER, onClick = command }
-    if symbol then
-        row[#row + 1] = L.glyph{ name = symbol, w = 15, h = 15, color = "secondaryForeground" }
-    end
-    row[#row + 1] = L.text{ text = text, size = 13, color = "foreground",
-        maxWidth = width - (if symbol then 35 else 12), lines = if wrap then 2 else 1 }
-    return ui.row(glass.pressable(row, 0.98))
-end
-
 -- A panel whose reading is missing: its title over "Unavailable".
 local function unavailable(L, ctx, title: string, width: number)
     return L.panel(ctx, { w = width + 28,
@@ -33,14 +24,12 @@ local function unavailable(L, ctx, title: string, width: number)
         L.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" } })
 end
 
--- The settings and action rows at the foot of a panel.
-local function footer(L, actions, width: number)
-    local column = { w = width, gap = 2, center = false }
-    for _, action in actions do
-        column[#column + 1] = footerRow(L, action.text, action.command, width, action.wrap,
-            if action.prompt then action.symbol else nil)
+-- The settings and action rows at the foot of a panel: look.panel draws
+-- the hairline above them and sets them close to the panel's edge.
+local function addFooter(L, rows, list, width: number)
+    for _, action in list do
+        rows[#rows + 1] = footer.row(L, action.text, action.command, width, action.wrap)
     end
-    return ui.column(column)
 end
 
 -- Native macOS 27 Bluetooth popover: single smoky Liquid Glass sheet with
@@ -77,10 +66,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
         end
         rows[#rows + 1] = ui.column(list)
     end
-    if #m.actions > 0 then
-        rows[#rows + 1] = divider()
-        rows[#rows + 1] = footer(L, m.actions, width)
-    end
+    addFooter(L, rows, m.actions, width)
     return L.panel(ctx, rows)
 end
 
@@ -130,10 +116,7 @@ function panels.wifiPanel(L, ctx, m, width: number)
             end
         end
     end
-    if #m.actions > 0 then
-        rows[#rows + 1] = divider()
-        rows[#rows + 1] = footer(L, m.actions, width)
-    end
+    addFooter(L, rows, m.actions, width)
     return L.panel(ctx, rows)
 end
 

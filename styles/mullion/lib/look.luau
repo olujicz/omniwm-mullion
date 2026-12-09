@@ -85,7 +85,7 @@ local function footerOf(node, depth: number)
 end
 
 -- Space around a panel's footer, from the macOS 27 UI Kit's menus: 6 pt
--- under the last row and 5 pt between the hairline and the row.
+-- under the last row and 5 pt between the hairline and the first.
 local FOOTER_BOTTOM, FOOTER_GAP = 6, 5
 
 local function separateIn(node, hairline: number, depth: number)
@@ -203,7 +203,12 @@ local hooks = {
             for index = #props, 1, -1 do
                 props[index] = nil
             end
-            footer.gap, footer.center = FOOTER_GAP, false
+            -- Rows follow each other with no gap, as menu rows do; only the
+            -- hairline keeps FOOTER_GAP from the first one.
+            if separators[footer[1]] then
+                table.insert(footer, 2, ui.box{ w = 1, h = FOOTER_GAP })
+            end
+            footer.gap, footer.center = 0, false
             props.pad, props.gap = FOOTER_BOTTOM, 0
             props[1] = ui.column(body)
             props[2] = ui.row{ gap = 0, center = false, ui.box{ w = inset, h = 1 }, ui.column(footer) }
