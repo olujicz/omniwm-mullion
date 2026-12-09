@@ -14,11 +14,16 @@ local marks = require("./mullion/marks")
 
 local actions = {}
 
--- `symbol` is kept for the Default libs that pass one, and not drawn.
+-- The macOS 27 UI Kit's menu row: 24 pt high, SF Pro Medium 13. A wrapped
+-- row grows to fit its second line. `symbol` is kept for the Default libs
+-- that pass one, and not drawn.
+local ROW_H, INSET = 24, 6
 function actions.row(_symbol: string, text: string, command: string, width: number, wrap: boolean?)
-    local row = ui.row(look.pressable({ w = width, pad = 6, radius = look.radius(10), hover = look.hover,
-        onClick = command,
-        look.text{ text = text, size = 13, maxWidth = if wrap then width - 12 else nil, lines = if wrap then 2 else nil } }, 0.98))
+    local row = ui.row(look.pressable({ w = width, h = if wrap then nil else ROW_H, gap = 0,
+        pad = if wrap then 4 else 0, radius = look.radius(8), hover = look.hover, onClick = command,
+        ui.box{ w = if wrap then INSET - 4 else INSET, h = 1 },
+        look.text{ text = text, size = 13, weight = "medium", maxWidth = width - 2 * INSET,
+            lines = if wrap then 2 else 1 } }, 0.98))
     marks.actions[row] = width
     return row
 end
