@@ -19,10 +19,17 @@ function util.setting(ctx, key: string, default: any): any
 end
 
 -- Whole scroll steps from a scroll event: a mouse wheel notch is one step,
--- a trackpad `points` points. Fractions carry over in ctx.state[key] until
--- they make a step, and a change of direction drops them. Positive is up.
+-- a trackpad `points` points. macOS sends a wheel notch as a line delta it
+-- has accelerated (0.1 for a slow notch, 2 or more for a fast spin), so each
+-- notch counts as one step, whatever its size. Trackpad fractions carry over
+-- in ctx.state[key] until they make a step, and a change of direction drops
+-- them. Positive is up.
 function util.scrollSteps(ctx, key: string, event, points: number): number
-    local delta = if event.precise then event.dy / points else event.dy
+    if not event.precise then
+        ctx.state[key] = 0
+        return if event.dy > 0 then 1 elseif event.dy < 0 then -1 else 0
+    end
+    local delta = event.dy / points
     local total = ctx.state[key] or 0
     if total * delta < 0 then
         total = 0
