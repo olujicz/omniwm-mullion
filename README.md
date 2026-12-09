@@ -13,7 +13,8 @@ Mullion needs nothing besides OmniWM. A few extras light up when you have the de
 | You have | Install | You get |
 | --- | --- | --- |
 | AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise-control modes in the AirPods capsule |
-| iPhone, iPad or Apple Watch | [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
+| iPhone, iPad or Apple Watch | [mullion-helper](helper/README.md) and [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
+| Want shortcut hints while holding Hyper | [mullion-helper](helper/README.md) | Workspace and scratchpad shortcut keys on Hyper hold |
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
 | Meetings with a call link | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | Click the meeting notification to join (only without [Signpost](https://github.com/olujicz/omniwm-signpost)) |
 
@@ -31,7 +32,7 @@ Setup for each: [docs/optional-dependencies.md](docs/optional-dependencies.md).
 
 ## Develop
 
-The style lives in `styles/mullion/`; only that folder is installed.
+The style lives in `styles/mullion/`; only that folder is installed. The optional `mullion-helper` binary lives in `helper/` (Swift; see [helper/README.md](helper/README.md)) and is installed with Homebrew.
 
 The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, ruff, actionlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up.
 

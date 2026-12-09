@@ -24,7 +24,7 @@ Click the battery, or a low-battery alert, for the **Batteries** panel. It lists
 | Devices | Source |
 | --- | --- |
 | Bluetooth keyboards, mice, headphones | OmniWM, once it has Bluetooth access (the panel offers to ask) |
-| iPhone, iPad, Apple Watch (through its iPhone) | [libimobiledevice](optional-dependencies.md#iphone-and-ipad-batteries-libimobiledevice), optional |
+| iPhone, iPad, Apple Watch (through its iPhone) | [mullion-helper and libimobiledevice](optional-dependencies.md#iphone-ipad-and-apple-watch-batteries-mullion-helper-and-libimobiledevice), optional |
 | Logitech mice and keyboards | [OpenLogi](optional-dependencies.md#logitech-batteries-openlogi), optional |
 
 A device Bluetooth already lists isn't listed twice. Devices that report their battery neither to macOS nor through these tools, aren't listed.

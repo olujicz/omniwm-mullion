@@ -89,7 +89,7 @@ return {
 
 Your copy wins over the style's and survives updates.
 
-While you hold Hyper, or OmniWM is in a keyboard mode, each symbol turns into its `hint`, and each scratchpad's symbol into the key of its `toggleScratchpad` shortcut from `settings.luau`. Turn this off with the Mullion helper's option **Show shortcut hints on Hyper hold** (`shortcutHints`, on by default). The helper builds a small key watcher, `widgets/helper/watch-hyper.c`, when it starts, which needs the Xcode Command Line Tools (`xcode-select --install`); without them hints show only in keyboard modes.
+While you hold Hyper, or OmniWM is in a keyboard mode, each symbol turns into its `hint`, and each scratchpad's symbol into the key of its `toggleScratchpad` shortcut from `settings.luau`. Turn this off with the Mullion helper's option **Show shortcut hints on Hyper hold** (`shortcutHints`, on by default). Hints on Hyper hold need the optional [mullion-helper](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md#shortcut-hints-mullion-helper) (`brew install olujicz/tap/mullion-helper`); without it hints show only in keyboard modes.
 
 ### Bar on the right
 
@@ -112,4 +112,4 @@ Parts come from [OmniWM](https://github.com/OmniNull/OmniWM) (GPL-2.0-only, © O
 - `lib/look.luau` builds on OmniWM's Default skin.
 - `lib/actions.luau`, `lib/audio.luau`, `lib/calendar.luau`, `lib/notification-style.luau`, `lib/mullion/palette.luau`, `lib/mullion/system-stats.luau` (the system stats panel's network section) and `widgets/omniwm/` are OmniWM's Default versions with local changes, marked in their comments.
 
-Optional extras use [pods-control](https://github.com/raulgg/pods-control), [libimobiledevice](https://libimobiledevice.org) and [OpenLogi](https://github.com/AprilNEA/OpenLogi), each installed separately; Mullion includes none of them. Thanks to everyone whose work Mullion builds on: see [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md).
+Optional extras use [mullion-helper](https://github.com/olujicz/omniwm-mullion/tree/main/helper), [pods-control](https://github.com/raulgg/pods-control), [libimobiledevice](https://libimobiledevice.org) and [OpenLogi](https://github.com/AprilNEA/OpenLogi), each installed separately; the style includes none of them. Thanks to everyone whose work Mullion builds on: see [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md).
