@@ -17,6 +17,7 @@ enum Exit {
 
 let usage = """
     usage: mullion-helper capabilities
+           mullion-helper watch-hyper <path-to-omniwmctl> [modifiers]
            mullion-helper --version
 
     """
@@ -30,6 +31,9 @@ let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
 case "capabilities":
     print(Capabilities.jsonLine())
+case "watch-hyper":
+    guard args.count >= 2, !args[1].isEmpty else { fail(usage, Exit.usage) }
+    watchHyper(ctl: args[1], modifiers: args.count >= 3 ? args[2] : nil)
 case "--version":
     print(Capabilities.version)
 default:
