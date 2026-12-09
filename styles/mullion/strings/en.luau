@@ -15,6 +15,7 @@ return {
     ["Alert on memory pressure"] = "Alert on memory pressure",
     ["Alert when Wi-Fi is off or not connected"] = "Alert when Wi-Fi is off or not connected",
     ["Next meeting"] = "Next meeting",
+    ["Open Calendar…"] = "Open Calendar…",
     ["Join"] = "Join",
     ["Join on %@"] = "Join on %@",
     -- A day and its date: "Today (Mon, 7 Dec)".

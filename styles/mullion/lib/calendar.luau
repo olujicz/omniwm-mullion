@@ -304,7 +304,7 @@ function calendar.content(ctx, width: number?, m)
     elseif m.action then
         rows[#rows + 1] = actions.row(m.action.symbol, m.action.text, m.action.command, width, true)
     end
-    rows[#rows + 1] = actions.row("arrow.up.forward.app", omniwm.l10n("Open Calendar"), m.open, width, true)
+    rows[#rows + 1] = actions.row("arrow.up.forward.app", omniwm.l10n("Open Calendar…"), m.open, width, true)
     return ui.column(rows)
 end
 
