@@ -208,6 +208,21 @@ hyper_start
 check "watcher: none without helper" "${hyper_pid:-none}" "none"
 wait $first 2>/dev/null
 check "watcher: stopped without helper" "$(kill -0 $first 2>/dev/null && print alive || print gone)" "gone"
+# Found by the periodic lookup: the watcher starts at once, not at the next
+# HYPER_CHECK.
+saved_find=$functions[mh_find]
+mh_find() { MH=$WORK/watch-hyper; mh_key=$MH; mh_features=(watch-hyper 1) }
+lines=$(wc -l <$WORK/hyper)
+hyper_checked=$SECONDS
+mh_refresh
+wait_hyper $(( lines + 1 ))
+check "watcher: started when found" "$(( $(wc -l <$WORK/hyper) > lines ))" "1"
+first=$hyper_pid
+mh_refresh
+check "watcher: kept when unchanged" "$hyper_pid" "$first"
+functions[mh_find]=$saved_find
+kill $hyper_pid 2>/dev/null; wait $hyper_pid 2>/dev/null
+hyper_pid=
 functions[refresh]=$saved
 
 # Scratchpad letters: the key after the last +, Unassigned left out,

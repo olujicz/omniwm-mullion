@@ -446,6 +446,9 @@ menubar_refresh() {
 MH_PROTOCOL=1
 MH_PATHS=(/opt/homebrew/bin/mullion-helper /usr/local/bin/mullion-helper)
 MH_USE_PATH=1 # also look it up in PATH (the tests turn this off)
+# capabilities only prints a line; the handshake runs in the provider's own
+# loop, so a binary that does not answer must not hold it long.
+MH_TIMEOUT=2
 MH=
 mh_key=
 typeset -A mh_features
@@ -466,7 +469,7 @@ mh_find() {
     fi
     mh_key=
     mh_features=()
-    timed $JOBS/mh.out "$MH" capabilities || return 1
+    TOOL_TIMEOUT=$MH_TIMEOUT timed $JOBS/mh.out "$MH" capabilities || return 1
     answer=$($JQ -r --argjson want $MH_PROTOCOL 'select(type == "object"
         and (.protocol | type) == "number" and (.features | type) == "array")
         | if .protocol == $want then "ok \(.features | map(strings) | join(" "))"
@@ -488,6 +491,15 @@ mh_find() {
             ;;
         *) return 1 ;;
     esac
+}
+
+# The periodic lookup: when it finds another binary (installed, upgraded or
+# removed), the Hyper watcher follows at once rather than at the next
+# HYPER_CHECK.
+mh_refresh() {
+    local before=$mh_key
+    mh_find
+    [[ $mh_key == $before ]] || hyper_start
 }
 
 # ---- iPhone, iPad and Apple Watch (mullion-helper idevices) ----
@@ -1094,7 +1106,7 @@ refresh() {
     if (( SECONDS >= next_idevices )); then
         next_idevices=$(( SECONDS + DEVICE_POLL ))
         # Here, not in the job, so what is found is remembered.
-        mh_find
+        mh_refresh
         start_job idevices idevices_read
     fi
     if (( SECONDS >= next_logitech )); then

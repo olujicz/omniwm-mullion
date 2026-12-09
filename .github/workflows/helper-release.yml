@@ -64,9 +64,22 @@ jobs:
           security import "$RUNNER_TEMP/id.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
           rm -f "$RUNNER_TEMP/id.p12"
+          # The hardened runtime's library validation would stop idevices from
+          # loading Homebrew's libimobiledevice: the entitlements turn it off.
           codesign --force --options runtime --timestamp --keychain "$keychain" \
+            --entitlements helper/mullion-helper.entitlements \
             --identifier rs.in.olujic.mullion-helper --sign "$IDENTITY" "$RUNNER_TEMP/out/mullion-helper"
           codesign --verify --strict --verbose=2 "$RUNNER_TEMP/out/mullion-helper"
+
+      # The signed binary must still load libimobiledevice: exit 0 (no device
+      # needed), not 69.
+      - name: Check the signed binary loads libimobiledevice
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          brew install libimobiledevice
+          "$RUNNER_TEMP/out/mullion-helper" idevices --route usb --deadline 3
 
       - name: Notarize
         env:

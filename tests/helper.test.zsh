@@ -340,9 +340,11 @@ mh_find
 check "mh: garbage" "$? ${#mh_features} ${mh_key:-none}" "1 0 none"
 ln -sf hang $WORK/mh/mullion-helper
 started=$SECONDS
-TOOL_TIMEOUT=1 mh_find
+mh_find
 check "mh: no answer" "$? ${#mh_features} ${mh_key:-none}" "1 0 none"
-check "mh: no answer, stopped" "$(( SECONDS - started < 4 ))" "1"
+# The handshake runs in the provider's own loop: a binary that does not
+# answer must not hold it for the usual TOOL_TIMEOUT.
+check "mh: no answer, stopped soon" "$(( SECONDS - started < 4 ))" "1"
 # Missing, then installed: found without a restart.
 MH_PATHS=($WORK/none)
 mh_find
