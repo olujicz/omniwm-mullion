@@ -155,11 +155,19 @@ exec sleep 30' >|$WORK/watch-hyper
 chmod +x $WORK/watch-hyper
 HYPER_HELPER=$WORK/watch-hyper
 : >|$WORK/hyper
+# Waits (up to 3 s) until the stand-in watcher has written $1 lines.
+wait_hyper() {
+    local i
+    for i in {1..100}; do
+        (( $(wc -l <$WORK/hyper) >= $1 )) && return
+        zselect -t 3
+    done
+}
 : >|$CALLS
 print -r -- '-- hyperKeyModifiers = "Shift"
 hyperKeyModifiers = "Control+Option" -- not "Command"' >|$SETTINGS
 hyper_start
-zselect -t 30
+wait_hyper 1
 check "watcher: published" "$(grep -c 'shell set mullion.hyper {"enabled":true,"hyper":false}' $CALLS)" "1"
 check "watcher: comment skipped" "$(head -1 $WORK/hyper)" "Control+Option"
 first=$hyper_pid
@@ -167,7 +175,7 @@ hyper_start
 check "watcher: kept" "$hyper_pid" "$first"
 print -r -- 'hyperKeyModifiers = "Command+Option"' >|$SETTINGS
 hyper_start
-zselect -t 30
+wait_hyper 2
 check "watcher: restarted on change" "$(tail -1 $WORK/hyper)" "Command+Option"
 check "watcher: old one stopped" "$(kill -0 $first 2>/dev/null && print alive || print gone)" "gone"
 kill $hyper_pid; wait $hyper_pid 2>/dev/null
