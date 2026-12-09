@@ -57,6 +57,8 @@ jobs:
         with:
           version: 2026.12.4
       - run: actionlint
+      # mullion-helper (helper/) needs Swift 6.
+      - run: swift --version
       # The headers for compiling the Apple Watch helper in make check.
       - run: brew install libimobiledevice
         env:

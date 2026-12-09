@@ -17,6 +17,8 @@ KEEP    := 5
 # `omniwmctl query shell-widgets` for load errors.
 check: lint
 	@sh tools/check.sh $(SRC)
+	@if xcode-select -p >/dev/null 2>&1; then swift build -q --package-path helper -Xswiftc -warnings-as-errors; \
+	else echo "check: Swift skipped (needs the Command Line Tools)"; fi
 
 # The tools' own scripts: shellcheck and ruff, each skipped with a warning
 # when it is not installed; and the syntax of the zsh tests (shellcheck
@@ -32,13 +34,15 @@ lint:
 # parser, the Calendar query, meeting alerts, device readings, AirPods
 # actions, background reads, timeouts) and the Luau libraries
 # (tests/*.test.luau: call links, shell values, batteries, menu bar tiles,
-# slider drags, scroll steps),
-# those skipped with a warning without luau (mise install reads the version
-# from mise.toml).
+# slider drags, scroll steps), and mullion-helper's Swift tests (helper/),
+# each skipped with a warning without its tool: luau (mise install reads the version
+# from mise.toml) or the Command Line Tools.
 test:
 	@for t in tests/*.test.zsh; do zsh $$t || exit 1; done
 	@if luau -h >/dev/null 2>&1; then for t in tests/*.test.luau; do luau $$t || exit 1; done; \
 	else echo "test: Luau tests skipped (luau not installed)"; fi
+	@if xcode-select -p >/dev/null 2>&1; then swift test -q --package-path helper; \
+	else echo "test: Swift tests skipped (swift not installed)"; fi
 
 # Backs up the installed copy, then updates it in place: only changed files
 # are written, each into a hidden temporary file that is renamed into place

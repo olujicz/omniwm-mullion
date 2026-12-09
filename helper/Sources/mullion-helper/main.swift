@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 olujicz
+//
+// mullion-helper: optional companion binary for the Mullion OmniWM style.
+// Mullion's provider (styles/mullion/widgets/helper/provider.zsh) runs it;
+// see helper/README.md for the commands and the capabilities handshake.
+
+import Darwin
+import MullionHelperCore
+
+/// Exit codes shared by every command.
+enum Exit {
+    static let ok: Int32 = 0
+    static let usage: Int32 = 64 // EX_USAGE
+    static let unavailable: Int32 = 69 // EX_UNAVAILABLE: a library is missing
+}
+
+let usage = """
+    usage: mullion-helper capabilities
+           mullion-helper --version
+
+    """
+
+func fail(_ message: String, _ code: Int32) -> Never {
+    fputs(message, stderr)
+    exit(code)
+}
+
+let args = Array(CommandLine.arguments.dropFirst())
+switch args.first {
+case "capabilities":
+    print(Capabilities.jsonLine())
+case "--version":
+    print(Capabilities.version)
+default:
+    fail(usage, Exit.usage)
+}
