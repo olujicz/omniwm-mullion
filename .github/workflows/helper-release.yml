@@ -99,7 +99,7 @@ jobs:
         run: |
           gh release create "$TAG" "$RUNNER_TEMP/$ARCHIVE" "$RUNNER_TEMP/$ARCHIVE.sha256" \
             --title "mullion-helper $VERSION" \
-            --notes "mullion-helper $VERSION for Apple Silicon. Install with: brew install olujicz/tap/mullion-helper"
+            --notes "mullion-helper $VERSION for Apple Silicon, GPL-2.0-only. Install with: brew install olujicz/tap/mullion-helper. The source code archives attached to this release are its complete corresponding source."
 
       - name: Remove the signing keychain
         if: always()
