@@ -13,10 +13,11 @@
 --   does not flicker or bounce twice. A pause by hand (hold.pauseByHand) shows
 --   at once.
 --
--- Each hold is a deadline on os.clock(), compared while rendering; nothing
--- here starts a timer, since render may not start services. While a hold is
--- pending the view subscribes to the seconds feed, so the host redraws it at
--- least once a second until the hold ends, even when the media stays quiet.
+-- Each hold is a deadline on os.clock(), compared while rendering. A paused
+-- player sends nothing more, and the seconds feed does not redraw an island
+-- root, so one timer per view wakes it when the earliest deadline passes;
+-- the deadlines, not the timer, decide what shows, so a timer the host
+-- refuses or delivers late only delays the change.
 
 local hold = {}
 
@@ -95,6 +96,26 @@ local function pauseHold(state, h, playing: boolean, now: number): boolean
     return false
 end
 
+-- Redraws the view once the earliest pending deadline has passed. The
+-- callback changes widget state, which rerenders the widget.
+local function wake(state, name: string, h, now: number)
+    local due = math.min(h.dropUntil or math.huge, h.artUntil or math.huge, h.pauseUntil or math.huge)
+    if due == math.huge or (h.wakeAt ~= nil and h.wakeAt <= due) then
+        return
+    end
+    if h.wakeTimer then
+        h.wakeTimer:cancel()
+    end
+    h.wakeAt = due
+    h.wakeTimer = omniwm.after(math.max(0.01, due - now + 0.02), function()
+        h.wakeTimer, h.wakeAt = nil, nil
+        state[name .. "Woke"] = os.clock()
+    end)
+    if not h.wakeTimer then
+        h.wakeAt = nil
+    end
+end
+
 -- m: the fresh media (title, artist, album, bundle, artwork, playing), or nil
 -- while the player reports none. Returns a copy to draw with the held
 -- artwork and playing, the last one drawn while a drop is held, or nil.
@@ -128,12 +149,7 @@ function hold.media(ctx, name: string, m)
         return nil
     end
     h.playing = shown.playing
-    -- The seconds feed redraws its readers every second: read only while a
-    -- hold is pending, so the hold ends within a second even when the media
-    -- stays quiet, and the view goes back to redrawing on changes alone.
-    if h.dropUntil or h.artUntil or h.pauseUntil then
-        local _ = ctx.select("seconds")
-    end
+    wake(state, name, h, now)
     return shown
 end
 
