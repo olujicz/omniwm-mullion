@@ -150,10 +150,13 @@ check "stop: values" "$(sed 's/^shell set \([^ ]*\) .*/\1/' $CALLS | sort | tr '
 # restarted when they change or when it died, checked at most every
 # HYPER_CHECK seconds.
 print -r -- '#!/bin/sh
-printf "%s\n" "$2" >> '$WORK'/hyper
+[ "$1" = watch-hyper ] || exit 64
+printf "%s\n" "$3" >> '$WORK'/hyper
 exec sleep 30' >|$WORK/watch-hyper
 chmod +x $WORK/watch-hyper
-HYPER_HELPER=$WORK/watch-hyper
+MH=$WORK/watch-hyper
+mh_key=$MH
+mh_features=(watch-hyper 1)
 : >|$WORK/hyper
 # Waits (up to 3 s) until the stand-in watcher has written $1 lines.
 wait_hyper() {
@@ -190,8 +193,21 @@ hyper_checked=$(( SECONDS - HYPER_CHECK ))
 refresh
 check "watcher: dead one restarted" "$(( hyper_pid != first ))" "1"
 check "watcher: published once" "$(grep -c 'shell set mullion.hyper' $CALLS)" "1"
-kill $hyper_pid; wait $hyper_pid 2>/dev/null
-hyper_pid=
+# A new mullion-helper (brew upgrade: another resolved path) restarts it.
+first=$hyper_pid
+lines=$(wc -l <$WORK/hyper)
+mh_key=$WORK/upgraded
+hyper_start
+wait_hyper $(( lines + 1 ))
+check "watcher: restarted on upgrade" "$(( hyper_pid != first ))" "1"
+check "watcher: old one stopped on upgrade" "$(kill -0 $first 2>/dev/null && print alive || print gone)" "gone"
+# Without mullion-helper (uninstalled): the watcher stops, none starts.
+first=$hyper_pid
+MH= mh_key= mh_features=()
+hyper_start
+check "watcher: none without helper" "${hyper_pid:-none}" "none"
+wait $first 2>/dev/null
+check "watcher: stopped without helper" "$(kill -0 $first 2>/dev/null && print alive || print gone)" "gone"
 functions[refresh]=$saved
 
 # Scratchpad letters: the key after the last +, Unassigned left out,

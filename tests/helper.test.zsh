@@ -89,7 +89,7 @@ verify_sources
 check "copies used" "$(source_ok meetings.jq && source_path meetings.jq)" "$JOBS/src/meetings.jq"
 # A changed file is reported and not used.
 mkdir -p $WORK/changed
-cp $HELPER_DIR/*.(awk|jq|c) $WORK/changed/
+cp $HELPER_DIR/*.(awk|jq) $WORK/changed/
 print '# changed' >>$WORK/changed/meetings.jq
 check "changed file reported" "$(HERE=$WORK/changed verify_sources)" \
     '["state","error","meetings.jq is not the file this helper was approved with: reinstall Mullion"]'
@@ -258,71 +258,100 @@ check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1)" 
 
 # ---- Device readings ----
 
-# libimobiledevice stand-ins: ideviceinfo answers for two devices, the watch
-# helper lists one watch.
-BIN=$WORK/bin
-mkdir -p $BIN
-print -r -- '#!/bin/sh
-case "$*" in
-    *"-u phone -q com.apple.mobile.battery"*) printf "BatteryCurrentCapacity: 42\nBatteryIsCharging: true\n" ;;
-    *"-u phone -k DeviceName"*) echo "My iPhone" ;;
-    *"-u phone -k DeviceClass"*) echo "iPhone" ;;
-    *"-u gone"*) exit 1 ;;
-esac' >|$BIN/ideviceinfo
-print -r -- '#!/bin/sh
-printf "w1\tMy Watch\t77\t1\nbad\tline\n"' >|$BIN/watch-battery
-chmod +x $BIN/ideviceinfo $BIN/watch-battery
-HELPER=$BIN/watch-battery
-helper_hash=$(/usr/bin/shasum -a 256 $HELPER | cut -d' ' -f1)
-check "device" "$(device phone '')" '{"id":"phone","name":"My iPhone","kind":"iphone","level":42,"charging":true}'
-check "device gone" "$(device gone '')" ""
-check "watches" "$(watches phone '')" '{"id":"w1","name":"My Watch","kind":"watch","level":77,"charging":true}'
+# ---- mullion-helper: lookup, handshake and the idevices reading ----
 
-# The watch helper: with the identity noted at build time its SHA-256 is
-# not read again; once the file changes, it runs only with the same SHA-256.
-helper_identity
-helper_stamp=$REPLY
-helper_hash=not-read
-check "watches: identity skips hash" "$(watches phone '' | wc -l | tr -d ' ')" "1"
-helper_hash=$(/usr/bin/shasum -a 256 $HELPER | cut -d' ' -f1)
-print -r -- '# changed' >>$HELPER
-check "watches: changed helper not run" "$(watches phone '')" ""
-helper_stamp=
+# The helper, stood in for: capabilities prints $WORK/mh-caps-answer (each
+# call noted in $WORK/mh-caps); idevices notes its arguments in
+# $WORK/mh-args and lists an iPhone and its watch on USB while $WORK/usb
+# exists, else on Wi-Fi; with $WORK/nolib it cannot load libimobiledevice.
+MH_USE_PATH=
+mkdir -p $WORK/mh
+print -r -- '#!/bin/sh
+case "$1" in
+    capabilities) echo x >>'$WORK'/mh-caps; cat '$WORK'/mh-caps-answer ;;
+    idevices)
+        echo "$*" >>'$WORK'/mh-args
+        [ -e '$WORK'/nolib ] && exit 69
+        on=network
+        [ -e '$WORK'/usb ] && on=usb
+        if [ "$3" = "$on" ]; then
+            echo "{\"id\":\"phone\",\"name\":\"My iPhone\",\"kind\":\"iphone\",\"level\":42,\"charging\":true}"
+            echo "{\"id\":\"w1\",\"name\":\"My Watch\",\"kind\":\"watch\",\"level\":77,\"charging\":true}"
+            echo "not json"
+        fi ;;
+    *) exit 64 ;;
+esac' >|$WORK/mh/stub1
+print -r -- '#!/bin/sh
+exec sleep 30' >|$WORK/mh/hang
+chmod +x $WORK/mh/stub1 $WORK/mh/hang
+cp $WORK/mh/stub1 $WORK/mh/stub2
+cp $WORK/mh/stub1 $WORK/mh/stub3
+cp $WORK/mh/stub1 $WORK/mh/stub4
+ln -sf stub1 $WORK/mh/mullion-helper
+MH_PATHS=($WORK/mh/mullion-helper)
+print -r -- '{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}' >|$WORK/mh-caps-answer
+: >|$WORK/mh-caps
 
-# A name lookup that times out is not kept: the device gets its name once
-# the lookup answers.
-print -r -- '#!/bin/sh
-case "$*" in
-    *"-u slow -q com.apple.mobile.battery"*) printf "BatteryCurrentCapacity: 9\nBatteryIsCharging: false\n" ;;
-    *"-u slow -k DeviceName"*) [ -e '$WORK'/named ] && echo "Slow iPad" ;;
-    *"-u slow -k DeviceClass"*) echo "iPad" ;;
-esac' >|$BIN/ideviceinfo
-check "device: no name" "$(device slow '' | $JQ -r .name)" "iPad"
-check "device: no name not kept" "$(print -r -- $JOBS/devices/slow(N))" ""
-: >|$WORK/named
-check "device: name later" "$(device slow '' | $JQ -r .name)" "Slow iPad"
+check "mh: found" "$(mh_find && print -r -- ${(ok)mh_features})" "idevices watch-hyper"
+mh_find
+check "mh: path" "$MH" "$WORK/mh/mullion-helper"
+mh_find
+check "mh: asked once per binary" "$(wc -l <$WORK/mh-caps | tr -d ' ')" "2"
+# brew upgrade: the link now resolves to another binary, asked again.
+ln -sf stub2 $WORK/mh/mullion-helper
+mh_find
+check "mh: asked again after upgrade" "$(wc -l <$WORK/mh-caps | tr -d ' ')" "3"
 
-# An iPhone unplugged from USB shows over Wi-Fi at the next reading, not
-# once the Wi-Fi lines are WIFI_POLL seconds old.
-print -r -- '#!/bin/sh
-case "$*" in
-    *"-u phone -q com.apple.mobile.battery"*) printf "BatteryCurrentCapacity: 42\nBatteryIsCharging: true\n" ;;
-    *"-u phone -k DeviceName"*) echo "My iPhone" ;;
-    *"-u phone -k DeviceClass"*) echo "iPhone" ;;
-esac' >|$BIN/ideviceinfo
-print -r -- '#!/bin/sh
-[ "$1" = -n ] && echo phone
-[ "$1" = -l ] && [ -e '$WORK'/usb ] && echo phone
-exit 0' >|$BIN/idevice_id
-chmod +x $BIN/idevice_id
-HELPER=$BIN/none # no watches here
+# The idevices reading: USB first; a device unplugged from USB shows over
+# Wi-Fi at the next reading, not once the Wi-Fi lines are WIFI_POLL
+# seconds old. Watches stay out of the USB ids.
 : >|$WORK/usb
+: >|$WORK/mh-args
 rm -f $JOBS/wifi.lines $JOBS/usb.ids
-check "unplug: on USB" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone"]'
+check "unplug: on USB" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone","w1"]'
+check "mh: route" "$(head -1 $WORK/mh-args)" "idevices --route usb"
 check "unplug: Wi-Fi skipped it" "$(cat $JOBS/wifi.lines)" ""
+check "unplug: USB ids" "$(cat $JOBS/usb.ids)" "phone"
 rm -f $WORK/usb
-check "unplug: on Wi-Fi at once" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone"]'
-check "unplug: Wi-Fi kept again" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone"]'
+check "unplug: on Wi-Fi at once" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone","w1"]'
+: >|$WORK/mh-args
+check "unplug: Wi-Fi kept again" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone","w1"]'
+check "unplug: Wi-Fi not asked again" "$(grep -c network $WORK/mh-args)" "0"
+check "mh: reading" "$(idevices_read | $JQ -c '.devices[0]')" \
+    '{"id":"phone","name":"My iPhone","kind":"iphone","level":42,"charging":true}'
+# Without libimobiledevice, or without the helper: not installed.
+: >|$WORK/nolib
+check "mh: no libimobiledevice" "$(idevices_read)" '{"error":"not-installed","devices":[]}'
+rm -f $WORK/nolib
+check "mh: no idevices feature" "$(mh_features=(); idevices_read)" '{"error":"not-installed","devices":[]}'
+
+# A binary for another protocol: said once, and nothing of it used.
+print -r -- '{"protocol":2,"version":"9.0.0","features":["idevices"]}' >|$WORK/mh-caps-answer
+ln -sf stub3 $WORK/mh/mullion-helper
+check "mh: protocol 2" "$(mh_find)" \
+    '["state","error","mullion-helper 9.0.0 speaks protocol 2; this Mullion needs 1: upgrade both"]'
+mh_find >/dev/null
+check "mh: protocol 2 unused" "${#mh_features}" "0"
+check "mh: protocol 2 said once" "$(mh_find)" ""
+# Garbage, or no answer in time: not used, and asked again next time.
+print -r -- 'garbage' >|$WORK/mh-caps-answer
+ln -sf stub4 $WORK/mh/mullion-helper
+mh_find
+check "mh: garbage" "$? ${#mh_features} ${mh_key:-none}" "1 0 none"
+ln -sf hang $WORK/mh/mullion-helper
+started=$SECONDS
+TOOL_TIMEOUT=1 mh_find
+check "mh: no answer" "$? ${#mh_features} ${mh_key:-none}" "1 0 none"
+check "mh: no answer, stopped" "$(( SECONDS - started < 4 ))" "1"
+# Missing, then installed: found without a restart.
+MH_PATHS=($WORK/none)
+mh_find
+check "mh: missing" "$? ${MH:-none} ${#mh_features}" "1 none 0"
+MH_PATHS=($WORK/mh/mullion-helper)
+print -r -- '{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}' >|$WORK/mh-caps-answer
+ln -sf stub1 $WORK/mh/mullion-helper
+mh_find
+check "mh: installed later" "$? ${(ok)mh_features}" "0 idevices watch-hyper"
 
 # OpenLogi's answer, as its api devices command prints it.
 OPENLOGI=$WORK/openlogi

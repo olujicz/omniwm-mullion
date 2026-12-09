@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks a style folder: the syntax of its zsh providers and that each
-# provider program is executable, its C helpers with clang, its Luau code with
+# provider program is executable, its Luau code with
 # luau-lsp, and its strings/en.luau against the text the code shows.
 #
 # With OmniWM's shell files at hand, the Luau code is type-checked the way
@@ -9,8 +9,8 @@
 # one of the default style's replaces it for OmniWM's own widgets too, so the
 # default files that require such a lib are checked against the style's copy
 # as well. Without those shell files only syntax is checked. Each check is
-# skipped with a warning when its tool is missing: luau-lsp, clang with the
-# libimobiledevice headers, or OmniWM's strings and python3.
+# skipped with a warning when its tool is missing: luau-lsp, or OmniWM's
+# strings and python3.
 #
 # OMNIWM_SHELL overrides the shell folder (default ~/.config/omniwm/shell),
 # OMNIWM_APP the app (default /Applications/OmniWM.app). Without the app,
@@ -36,18 +36,6 @@ done)
 if [ -n "$notexec" ]; then
     printf '%s\n' "$notexec"
     status=1
-fi
-
-# C helpers that a provider builds at run time: compile them here, so a
-# breaking change fails the check instead of silently losing readings.
-prefix=${HOMEBREW_PREFIX:-/opt/homebrew}
-if [ -n "$(find "$style" -name '*.c')" ]; then
-    if [ -r "$prefix/include/libimobiledevice/libimobiledevice.h" ] && xcode-select -p >/dev/null 2>&1; then
-        find "$style" -name '*.c' -exec /usr/bin/clang -fsyntax-only -Wall -Wextra -Werror \
-            -I"$prefix/include" {} + || status=1
-    else
-        echo "check: C skipped (needs clang and libimobiledevice in $prefix)"
-    fi
 fi
 
 # Strings: only with OmniWM's own strings to compare against. python3 is

@@ -12,8 +12,9 @@ KEEP    := 5
 .PHONY: check lint test install uninstall
 
 # Type-checks the style laid over the installed OmniWM default style, also
-# OmniWM's own files against the libs the style replaces, syntax-checks its C
-# helper and checks its strings (see tools/check.sh). After installing, read
+# OmniWM's own files against the libs the style replaces, and checks its
+# strings (see tools/check.sh); then builds mullion-helper (helper/) with
+# warnings as errors. After installing, read
 # `omniwmctl query shell-widgets` for load errors.
 check: lint
 	@sh tools/check.sh $(SRC)

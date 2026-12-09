@@ -26,17 +26,12 @@
 #   reads settings.luau only when it changed.
 #
 # mullion.idevices, every DEVICE_POLL seconds: the battery of every iPhone
-# and iPad that libimobiledevice reaches (brew install libimobiledevice), over
-# USB or Wi-Fi:
+# and iPad reachable over USB or Wi-Fi, and of the Apple Watches paired with
+# each iPhone (kind "watch"), read by mullion-helper idevices with
+# libimobiledevice (brew install olujicz/tap/mullion-helper libimobiledevice):
 #   {"error": null | "not-installed", "devices": [{id, name, kind, level, charging}]}
 #   A device must have trusted this Mac once over USB; for Wi-Fi, also turn
-#   on "Show this iPhone when on Wi-Fi" in Finder. Apple Watches are read
-#   through their paired iPhone (kind "watch") with watch-battery.c, built
-#   once per provider run into its private temporary folder when the Xcode
-#   Command Line Tools are installed (and again when libimobiledevice is
-#   upgraded), and checked before every run to be the binary that was built
-#   (see watches). A device's name and kind are read once per run; only the
-#   battery is read every poll.
+#   on "Show this iPhone when on Wi-Fi" in Finder.
 #   Devices over Wi-Fi are read every WIFI_POLL seconds, as each read wakes
 #   the device's radio.
 #
@@ -96,8 +91,7 @@
 # provider cannot work around.
 #
 # OmniWM's approval covers this file's bytes only, so the files it loads
-# (status-icon.awk, meetings.jq, watch-battery.c, watch-hyper.c) are copied into the
-# private temporary folder at start and used only when their SHA-256 matches
+# (status-icon.awk, meetings.jq) are copied into the private temporary folder at start and used only when their SHA-256 matches
 # SOURCE_SHA256 below; a changed file is reported as the "error" state.
 # After editing one of them, update its hash here (tests/helper.test.zsh
 # checks they match).
@@ -121,8 +115,6 @@ JQ=/usr/bin/jq
 typeset -A SOURCE_SHA256=(
     status-icon.awk 5aa01035ba4797970b53a0c1d78c0b544332684276e54165c7224c72d6dd52f1
     meetings.jq 85a8f6c2cbf54e46e7fad35300789f1121b30bf9b5649dfc257f6bbe5547a09f
-    watch-battery.c d2451c9a92c32e9faa9d98f5392d9a57547139a7cbff69dfef1c9fb0fc1ce4c7
-    watch-hyper.c 7bc12fbacebf9d723bfdca85f9be0519ecf666444e94099dac5d2647c2beb505
 )
 MENU_POLL=3
 MENU_FILES=($HOME/Library/Preferences/com.apple.controlcenter.plist
@@ -154,14 +146,7 @@ autoload -Uz is-at-least
 SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
 CACHE=$HOME/Library/Caches/mullion
-HELPER=$JOBS/watch-battery
-HYPER_HELPER=$JOBS/watch-hyper
 hyper_pid=
-hyper_failed=
-helper_key=
-helper_hash=
-helper_stamp=
-helper_failed=
 last_menubar=
 menubar_at=0
 menubar_files=
@@ -446,141 +431,82 @@ menubar_refresh() {
     publish mullion.menubar "${reading%\}},\"at\":$EPOCHSECONDS}"
 }
 
-# ---- iPhone, iPad and Apple Watch (libimobiledevice) ----
+# ---- mullion-helper (optional binary) ----
 
-# libimobiledevice is optional and looked up again on every read while
-# missing, so installing it later works without restarting OmniWM.
-BIN=
-find_tools() {
-    [[ -n $BIN && -x $BIN/ideviceinfo && -x $BIN/idevice_id ]] && return
-    local tool
-    BIN=
-    tool=$(find_bin /opt/homebrew/bin/ideviceinfo /usr/local/bin/ideviceinfo $HOME/.local/bin/ideviceinfo \
-        ${commands[ideviceinfo]:-}) || return
-    [[ -x ${tool:h}/idevice_id ]] && BIN=${tool:h}
-}
-
-# Build the watch helper against the libimobiledevice found, into the
-# private temporary folder, from the verified copy of watch-battery.c (see
-# verify_sources). Runs in the provider itself, before the idevices reading
-# starts, so what it builds is remembered: built again only when either
-# library changes (an upgrade moves them to a new Cellar path), and a failed
-# build is not retried for the same libraries until the provider restarts,
-# so installing the Command Line Tools later works after OmniWM restarts.
-# The binary's SHA-256 is kept in helper_hash, and its file identity (see
-# helper_identity) in helper_stamp; watches checks them before each run.
-# Returns 0 when the helper is ready.
-watch_helper() {
-    [[ -n $BIN ]] && source_ok watch-battery.c || return 1
-    local src=$(source_path watch-battery.c) prefix=${BIN:h}
-    local imd=$prefix/lib/libimobiledevice-1.0.dylib plist=$prefix/lib/libplist-2.0.dylib
-    [[ -r $src && -e $imd && -e $plist && -r $prefix/include/libimobiledevice/companion_proxy.h ]] || return 1
-    local key="${imd:A} ${plist:A}"
-    [[ $key == $helper_key && -n $helper_hash && -x $HELPER ]] && return 0
-    [[ $key == $helper_failed ]] && return 1
-    helper_key=
-    helper_hash=
-    helper_stamp=
-    # Without the Command Line Tools, /usr/bin/clang would offer to install
-    # them in a dialog: check first.
-    if xcode-select -p >/dev/null 2>&1 && TOOL_TIMEOUT=60 timed /dev/null /usr/bin/clang -O2 \
-        -I$prefix/include -L$prefix/lib -limobiledevice-1.0 -lplist-2.0 -o $HELPER $src; then
-        helper_identity
-        helper_stamp=$REPLY
-        helper_hash=$(/usr/bin/shasum -a 256 $HELPER 2>/dev/null)
-        helper_hash=${helper_hash%% *}
-        if [[ -n $helper_hash ]]; then
-            helper_key=$key
-            return 0
-        fi
+# mullion-helper (brew install olujicz/tap/mullion-helper) reads the Hyper
+# key and Apple devices' batteries. It is optional: without it those
+# readings stay off and nothing else changes. It is looked for every
+# DEVICE_POLL seconds, so installing, upgrading or removing it takes effect
+# without restarting OmniWM. Each binary is asked once (by its resolved
+# path, which a brew upgrade changes) for its capabilities:
+#   {"protocol": 1, "version": "…", "features": ["watch-hyper", "idevices", …]}
+# and only the features it lists are used, and only when it speaks
+# MH_PROTOCOL. OmniWM's approval does not cover it: like pods-control, it
+# runs because the user installed it.
+MH_PROTOCOL=1
+MH_PATHS=(/opt/homebrew/bin/mullion-helper /usr/local/bin/mullion-helper)
+MH_USE_PATH=1 # also look it up in PATH (the tests turn this off)
+MH=
+mh_key=
+typeset -A mh_features
+mh_find() {
+    local found key answer
+    found=$(find_bin $MH_PATHS ${MH_USE_PATH:+${commands[mullion-helper]:-}}) || found=
+    if [[ -z $found ]]; then
+        MH=
+        mh_key=
+        mh_features=()
+        return 1
     fi
-    rm -f $HELPER
-    helper_failed=$key
-    return 1
-}
-
-# The watch helper's file identity in REPLY, without starting a process:
-# inode, change time, modification time and size, empty when it is gone.
-# Writing the file or replacing it changes the change time or the inode,
-# and neither can be set back by hand (touch sets only the modification
-# time), so an unchanged identity means unchanged bytes.
-helper_identity() {
-    local -A st
-    REPLY=
-    zstat -H st -- $HELPER 2>/dev/null && REPLY="$st[inode] $st[ctime] $st[mtime] $st[size]"
-}
-
-# Watches paired with one iPhone, as JSON lines. $2: -n for Wi-Fi. The
-# helper runs only while it is the binary that was built: with the file
-# identity noted at build time its SHA-256 is not read again (shasum is a
-# Perl script, slow to start on every poll); with any other, only when the
-# SHA-256 is still the one it was built with.
-watches() {
-    local id=$1 net=$2 udid name level charging sum REPLY
-    [[ -n $helper_hash ]] || return
-    helper_identity
-    if [[ -z $REPLY || $REPLY != $helper_stamp ]]; then
-        sum=$(/usr/bin/shasum -a 256 $HELPER 2>/dev/null)
-        [[ ${sum%% *} == $helper_hash ]] || return
+    MH=$found
+    key=${found:A}
+    if [[ $key == $mh_key ]]; then
+        (( ${#mh_features} ))
+        return
     fi
-    local -a via=()
-    [[ -n $net ]] && via=(-n)
-    local out=$(BIN=${HELPER:h} run ${HELPER:t} $via $id)
-    while IFS=$'\t' read -r udid name level charging; do
-        [[ -n $udid && $level == <-> ]] || continue
-        $JQ -cn --arg id $udid --arg name "$name" --argjson level $level \
-            --argjson charging $([[ $charging == 1 ]] && print true || print false) \
-            '{id: $id, name: $name, kind: "watch", level: $level, charging: $charging}'
-    done <<<"$out"
+    mh_key=
+    mh_features=()
+    timed $JOBS/mh.out "$MH" capabilities || return 1
+    answer=$($JQ -r --argjson want $MH_PROTOCOL 'select(type == "object"
+        and (.protocol | type) == "number" and (.features | type) == "array")
+        | if .protocol == $want then "ok \(.features | map(strings) | join(" "))"
+          else "old \(.protocol) \(.version // "?")" end' $JOBS/mh.out 2>/dev/null | head -n 1)
+    case $answer in
+        ok*)
+            local name
+            for name in ${=answer#ok}; do
+                mh_features[$name]=1
+            done
+            mh_key=$key
+            ;;
+        old*)
+            # Kept, so it is said once per binary.
+            local -a words=(${=answer})
+            report "mullion-helper $words[3] speaks protocol $words[2]; this Mullion needs $MH_PROTOCOL: upgrade both"
+            mh_key=$key
+            return 1
+            ;;
+        *) return 1 ;;
+    esac
 }
 
-# Run a libimobiledevice tool and print its output; a run over TOOL_TIMEOUT
-# seconds is stopped, so an iPhone that drops off Wi-Fi cannot stall the read.
-run() {
-    timed $ID_OUTPUT "$BIN/$1" "${@:2}"
-    print -r -- "$(<$ID_OUTPUT)"
-}
+# ---- iPhone, iPad and Apple Watch (mullion-helper idevices) ----
 
-# One device as JSON, or nothing when it does not answer. $2: -n for Wi-Fi.
-# Its name and kind do not change, so they are read once per provider run
-# and kept in $JOBS/devices (this runs in the background job); every later
-# read asks only for the battery.
-device() {
-    local id=$1 net=$2 name= kind=
-    local -a via=()
-    [[ -n $net ]] && via=(-n)
-    local battery=$(run ideviceinfo $via -u $id -q com.apple.mobile.battery)
-    local level=${${(M)${(f)battery}:#BatteryCurrentCapacity: *}#*: }
-    [[ $level == <-> ]] || return
-    local charging=${${(M)${(f)battery}:#BatteryIsCharging: *}#*: }
-    local known=$JOBS/devices/${id//\//_}
-    if [[ -r $known ]]; then
-        IFS=$'\t' read -r name kind <$known
-    else
-        name=$(run ideviceinfo $via -u $id -k DeviceName)
-        kind=$(run ideviceinfo $via -u $id -k DeviceClass)
-        # Only a full answer is kept: a lookup that timed out would leave
-        # the device named after its kind ("iPhone") for the whole run.
-        if [[ -n $name && -n $kind ]]; then
-            mkdir -p $JOBS/devices && print -r -- "${name//$'\t'/ }"$'\t'"$kind" >|$known
-        fi
-    fi
-    $JQ -cn --arg id $id --arg name "${name:-$kind}" --arg kind "$kind" --argjson level $level \
-        --argjson charging $([[ $charging == true ]] && print true || print false) \
-        '{id: $id, name: $name, kind: ($kind | ascii_downcase), level: $level, charging: $charging}'
-}
+IDEVICES_TIMEOUT=10 # the helper's own deadline (8 s) ends it first
 
-# The devices (and their watches) on one route ($1: -l for USB, -n for
-# Wi-Fi), as JSON lines; ids in the seen array are skipped and added.
+# The devices and watches on one route ($1: usb or network), as JSON lines;
+# ids in the seen array are skipped. When the helper cannot load
+# libimobiledevice, $JOBS/idevices.nolib is created.
 devices_on() {
-    local route=$1 net= id line
-    [[ $route == -n ]] && net=-n
-    for id in ${(f)"$(run idevice_id $route)"}; do
+    local line id
+    TOOL_TIMEOUT=$IDEVICES_TIMEOUT timed $ID_OUTPUT "$MH" idevices --route $1
+    (( $? == 69 )) && : >|$JOBS/idevices.nolib
+    for line in ${(f)"$(<$ID_OUTPUT)"}; do
+        [[ $line == '{"id":"'* ]] || continue
+        id=${${line#*\"id\":\"}%%\"*}
         [[ -n $id && -z ${seen[$id]:-} ]] || continue
-        line=$(device $id "$net") && [[ -n $line ]] || continue
         seen[$id]=1
         print -r -- $line
-        [[ $line == *'"kind":"iphone"'* ]] && watches $id "$net"
     done
 }
 
@@ -589,15 +515,21 @@ devices_on() {
 # $JOBS/wifi.lines) stand in, unless one of them is now on USB. The ids
 # read over USB are kept in $JOBS/usb.ids for the next reading.
 idevices_read() {
-    if [[ -z $BIN ]]; then
-        print -r -- '{"error":"not-installed","devices":[]}'
+    local not_installed='{"error":"not-installed","devices":[]}'
+    if [[ -z $MH || -z ${mh_features[idevices]:-} ]]; then
+        print -r -- $not_installed
         return
     fi
     local -A seen
     local -a found wifi mtime usb
     local line id
+    rm -f $JOBS/idevices.nolib
     # USB first: it answers faster and also works without Wi-Fi sync.
-    found=(${(f)"$(devices_on -l)"})
+    found=(${(f)"$(devices_on usb)"})
+    if [[ -e $JOBS/idevices.nolib ]]; then
+        print -r -- $not_installed
+        return
+    fi
     for line in $found; do
         id=${${line#*\"id\":\"}%%\"*}
         seen[$id]=1
@@ -619,7 +551,7 @@ idevices_read() {
             [[ -n $line && -z ${seen[$id]:-} ]] && wifi+=$line
         done
     else
-        wifi=(${(f)"$(devices_on -n)"})
+        wifi=(${(f)"$(devices_on network)"})
         print -rl -- $wifi >|$JOBS/wifi.lines
     fi
     found+=($wifi)
@@ -1083,13 +1015,15 @@ handle() {
     result "$id" true null
 }
 
-# Build and start the Hyper modifier watcher (watch-hyper.c); it publishes
-# mullion.hyper directly via omniwmctl on hold/release. Called at start and
-# then from refresh at most every HYPER_CHECK seconds, so a watcher that died
-# is started again, and one is restarted when hyperKeyModifiers changes.
+# Start the Hyper modifier watcher (mullion-helper watch-hyper); it
+# publishes mullion.hyper directly via omniwmctl on hold/release. Called at
+# start and then from refresh at most every HYPER_CHECK seconds, so a
+# watcher that died is started again, and one is restarted when
+# hyperKeyModifiers changes or mullion-helper is upgraded, and stopped when
+# it is removed.
 HYPER_CHECK=10
 hyper_checked=-999
-hyper_mods_running=
+hyper_key_running=
 hyper_start() {
     if [[ -z $hyper_enabled ]]; then
         (( hyper_checked < 0 )) && publish mullion.hyper '{"enabled":false,"hyper":false}'
@@ -1104,25 +1038,16 @@ hyper_start() {
         hyper_mods=$(sed -n -e '/^[[:space:]]*--/d' -e 's/--.*//' \
             -e 's/.*hyperKeyModifiers *= *"\([^"]*\)".*/\1/p' "$SETTINGS" 2>/dev/null | head -n 1)
     fi
+    local want="$mh_key $hyper_mods"
     if [[ -n $hyper_pid ]] && kill -0 $hyper_pid 2>/dev/null; then
-        [[ $hyper_mods == $hyper_mods_running ]] && return 0
+        [[ $want == $hyper_key_running ]] && return 0
         kill $hyper_pid 2>/dev/null
     fi
     hyper_pid=
-    [[ -n $hyper_failed ]] && return 1
-    source_ok watch-hyper.c || return 1
-    if [[ ! -x $HYPER_HELPER ]]; then
-        local src=$(source_path watch-hyper.c)
-        if ! xcode-select -p >/dev/null 2>&1 || ! TOOL_TIMEOUT=60 timed /dev/null /usr/bin/clang -O2 \
-            -framework CoreGraphics -framework CoreFoundation -o $HYPER_HELPER $src; then
-            rm -f $HYPER_HELPER
-            hyper_failed=1
-            return 1
-        fi
-    fi
-    "$HYPER_HELPER" "$CTL" "$hyper_mods" </dev/null >/dev/null 2>&1 &
+    [[ -n $MH && -n ${mh_features[watch-hyper]:-} ]] || return 1
+    "$MH" watch-hyper "$CTL" "$hyper_mods" </dev/null >/dev/null 2>&1 &
     hyper_pid=$!
-    hyper_mods_running=$hyper_mods
+    hyper_key_running=$want
 }
 
 # Publish scratchpad shortcut letters (toggleScratchpad.<id>) from
@@ -1168,10 +1093,8 @@ refresh() {
     (( SECONDS - hyper_checked >= HYPER_CHECK )) && hyper_start
     if (( SECONDS >= next_idevices )); then
         next_idevices=$(( SECONDS + DEVICE_POLL ))
-        # Here, not in the job, so the tools found and the watch helper
-        # built are remembered (see watch_helper).
-        find_tools
-        watch_helper
+        # Here, not in the job, so what is found is remembered.
+        mh_find
         start_job idevices idevices_read
     fi
     if (( SECONDS >= next_logitech )); then
@@ -1255,8 +1178,8 @@ main() {
     fi
     trap stop TERM HUP INT
     verify_sources
+    mh_find
     hyper_start
-    rm -f $CACHE/watch-battery $CACHE/watch-battery.key 2>/dev/null # older versions built it there
     refresh
     local line
     while true; do

@@ -3,9 +3,10 @@
 --
 -- Mullion's helper: one program (provider.zsh), so there is one approval.
 -- It tells the bar what the macOS menu bar shows, reads iPhone, iPad and
--- Apple Watch batteries (libimobiledevice, optional) and Logitech batteries
--- (OpenLogi, optional) for the batteries panel, and runs pods-control
--- (optional) for the AirPods noise control orb it draws on the bar.
+-- Apple Watch batteries (mullion-helper with libimobiledevice, optional) and
+-- Logitech batteries (OpenLogi, optional) for the batteries panel, runs
+-- pods-control (optional) for the AirPods noise control orb it draws on the
+-- bar, and watches the Hyper key (mullion-helper, optional).
 --
 -- Its options choose when each tile that repeats a menu bar item shows:
 -- "auto" only while the menu bar does not show that item (it hides itself,
@@ -20,7 +21,7 @@ return {
     capabilities = {
         provider = true,
         -- Shown in the approval prompt. At most 300 characters.
-        purpose = "Reads the menu bar settings, macOS Calendar's database (through OmniWM's Full Disk Access) for meeting links, and device batteries; builds a small C helper for Apple Watch batteries; and sends readings to the bar with omniwmctl. Optional tools: libimobiledevice, OpenLogi, pods-control.",
+        purpose = "Reads the menu bar settings, macOS Calendar's database (through OmniWM's Full Disk Access) for meeting links, and device batteries, and sends readings to the bar with omniwmctl. Optional tools: mullion-helper, libimobiledevice, OpenLogi, pods-control.",
     },
     provider = {
         command = { "provider.zsh" },
