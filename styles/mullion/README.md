@@ -43,12 +43,12 @@ To add in **Add Widget…**, on the same glass tile:
 
 ### Menu bar tiles
 
-The clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden items and power tiles repeat what the macOS menu bar already shows. **Mullion helper** (on the bar as `helper`, where it draws the AirPods capsule) watches the menu bar, and its options set each tile to:
+The clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden items and power tiles repeat what the macOS menu bar already shows. **Mullion helper** (on the bar as `helper`, where it draws the AirPods noise control orb) watches the menu bar, and its options set each tile to:
 
 - **When the menu bar doesn't show it** (the default; the clock defaults to **Always**): the tile shows while the menu bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**), or while that item is off in the menu bar (Wi-Fi, Bluetooth, OmniWM's icon) or concealed by the Hidden Bar. Changes show within a few seconds.
 - **Always** or **Never**.
 
-Approve **Mullion helper** once under **Settings > Network & Permissions > Programs**; until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The same helper reads the iPhone, Apple Watch and Logitech batteries and the meetings' call links; see [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
+Approve **Mullion helper** once under **Settings > Network & Permissions > Programs**; until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The same helper reads the iPhone, Apple Watch and Logitech batteries and the meetings' call links, and watches the Hyper key for shortcut hints; see [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 
 ## Controls and commands
 
@@ -63,7 +63,7 @@ Approve **Mullion helper** once under **Settings > Network & Permissions > Progr
   ```lua
   profiles = { mullion = { widgets = { controls = { mainLayout = "com.apple.keylayout.US" } } } },
   ```
-- On a non-Retina display the bar can be made wider for that display only; see [Bar size per display](https://github.com/olujicz/omniwm-mullion/blob/main/docs/bar-size.md).
+- The bar is 48 pt wide; set another width for one display only (slimmer on a Retina display, say); see [Bar size per display](https://github.com/olujicz/omniwm-mullion/blob/main/docs/bar-size.md).
 
 ### Commands for shortcuts
 
@@ -88,6 +88,8 @@ return {
 ```
 
 Your copy wins over the style's and survives updates.
+
+While you hold Hyper, or OmniWM is in a keyboard mode, each symbol turns into its `hint`, and each scratchpad's symbol into the key of its `toggleScratchpad` shortcut from `settings.luau`. Turn this off with the Mullion helper's option **Show shortcut hints on Hyper hold** (`shortcutHints`, on by default). The helper builds a small key watcher, `widgets/helper/watch-hyper.c`, when it starts, which needs the Xcode Command Line Tools (`xcode-select --install`); without them hints show only in keyboard modes.
 
 ### Bar on the right
 

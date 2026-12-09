@@ -20,6 +20,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <ctype.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <spawn.h>
@@ -43,6 +44,7 @@ static CGEventFlags hyper_mask = DEFAULT_HYPER_MASK;
 static const CGKeyCode HYPER_TRIGGER_KEY = 79;
 
 static const double HOLD_DELAY_SEC = 0.08;
+static const double POLL_INTERVAL_SEC = 0.025;
 
 static bool contains_ci(const char *haystack, const char *needle) {
     size_t nlen = strlen(needle);
@@ -78,7 +80,21 @@ static bool trigger_held = false;
 static bool hyper_held = false;
 static bool published = false;
 
-static void publish_state(bool active) {
+// One omniwmctl at a time, never waited on: a wedged one must not stall the
+// event tap or the watchdog. A state asked for while one is running waits
+// in pending_state and goes out when it ends, so the latest state always
+// lands last. A child still running after CHILD_TIMEOUT_SEC is killed.
+static const double CHILD_TIMEOUT_SEC = 1.0;
+static const double PUMP_INTERVAL_SEC = 0.02;
+static pid_t child_pid = 0;
+static CFAbsoluteTime child_started = 0;
+static bool child_killed = false;
+static bool has_pending = false;
+static bool pending_state = false;
+static bool use_run_loop = false;
+static CFRunLoopTimerRef pump_timer = NULL;
+
+static void spawn_publish(bool active) {
     char *const argv[] = {
         (char *)ctl_path,
         "shell",
@@ -94,12 +110,59 @@ static void publish_state(bool active) {
 
     pid_t pid = 0;
     if (posix_spawn(&pid, ctl_path, &actions, NULL, argv, environ) == 0 && pid > 0) {
-        int status = 0;
-        while (waitpid(pid, &status, 0) < 0 && running) {
-            // retry on EINTR while still running
-        }
+        child_pid = pid;
+        child_started = CFAbsoluteTimeGetCurrent();
+        child_killed = false;
     }
     posix_spawn_file_actions_destroy(&actions);
+}
+
+// Reap the running child without blocking (killing it once it is overdue),
+// then start the pending state if there is one. True while work is left.
+static bool pump(void) {
+    if (child_pid > 0) {
+        int status = 0;
+        pid_t r = waitpid(child_pid, &status, WNOHANG);
+        if (r == child_pid || (r < 0 && errno == ECHILD)) {
+            child_pid = 0;
+        } else if (!child_killed && CFAbsoluteTimeGetCurrent() - child_started > CHILD_TIMEOUT_SEC) {
+            kill(child_pid, SIGKILL);
+            child_killed = true;
+        }
+    }
+    if (child_pid == 0 && has_pending) {
+        has_pending = false;
+        spawn_publish(pending_state);
+    }
+    return child_pid > 0 || has_pending;
+}
+
+static void on_pump_timer(CFRunLoopTimerRef timer, void *info) {
+    (void)timer;
+    (void)info;
+    if (!pump() && pump_timer) {
+        CFRunLoopTimerInvalidate(pump_timer);
+        CFRelease(pump_timer);
+        pump_timer = NULL;
+    }
+}
+
+static void publish_state(bool active) {
+    pending_state = active;
+    has_pending = true;
+    if (pump() && use_run_loop && !pump_timer) {
+        pump_timer = CFRunLoopTimerCreate(kCFAllocatorDefault,
+            CFAbsoluteTimeGetCurrent() + PUMP_INTERVAL_SEC, PUMP_INTERVAL_SEC, 0, 0, on_pump_timer, NULL);
+        if (pump_timer) CFRunLoopAddTimer(CFRunLoopGetMain(), pump_timer, kCFRunLoopCommonModes);
+    }
+}
+
+// At exit: let the last state go out, for at most two child timeouts.
+static void drain(void) {
+    CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + 2 * CHILD_TIMEOUT_SEC + 0.1;
+    while (pump() && CFAbsoluteTimeGetCurrent() < until) {
+        usleep(10000);
+    }
 }
 
 static void cancel_hold_timer(void) {
@@ -144,6 +207,12 @@ static CGEventRef on_event(CGEventTapProxy proxy, CGEventType type, CGEventRef e
     (void)info;
     if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
         if (event_tap) CGEventTapEnable(event_tap, true);
+        // Events missed while disabled (a key-up, say) would leave Hyper
+        // shown: read the keyboard's state now instead.
+        CGEventFlags flags = CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
+        mods_held = (flags & hyper_mask) == hyper_mask;
+        trigger_held = CGEventSourceKeyState(kCGEventSourceStateCombinedSessionState, HYPER_TRIGGER_KEY);
+        update_tap_state(mods_held || trigger_held);
         return event;
     }
     if (type == kCGEventFlagsChanged) {
@@ -174,27 +243,27 @@ static void on_signal(int sig) {
 }
 
 static void run_polling_fallback(void) {
-    int hold_ticks = 0;
+    CFAbsoluteTime held_since = 0;
     while (running && getppid() == parent_pid) {
+        pump();
         CGEventFlags flags = CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
         bool held = ((flags & hyper_mask) == hyper_mask)
             || CGEventSourceKeyState(kCGEventSourceStateCombinedSessionState, HYPER_TRIGGER_KEY);
         if (held) {
-            if (!published) {
-                hold_ticks++;
-                if (hold_ticks >= 3) { // ~75 ms at 25 ms/tick
-                    published = true;
-                    publish_state(true);
-                }
+            CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+            if (held_since == 0) held_since = now;
+            if (!published && now - held_since >= HOLD_DELAY_SEC) {
+                published = true;
+                publish_state(true);
             }
         } else {
-            hold_ticks = 0;
+            held_since = 0;
             if (published) {
                 published = false;
                 publish_state(false);
             }
         }
-        usleep(25000);
+        usleep((useconds_t)(POLL_INTERVAL_SEC * 1e6));
     }
 }
 
@@ -209,10 +278,16 @@ int main(int argc, char **argv) {
     }
     parent_pid = getppid();
 
-    signal(SIGTERM, on_signal);
-    signal(SIGINT, on_signal);
-    signal(SIGHUP, on_signal);
-    signal(SIGPIPE, SIG_IGN);
+    // No SA_RESTART: a signal ends a sleep at once.
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sigemptyset(&sa.sa_mask);
+    sa.sa_handler = on_signal;
+    sigaction(SIGTERM, &sa, NULL);
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGHUP, &sa, NULL);
+    sa.sa_handler = SIG_IGN;
+    sigaction(SIGPIPE, &sa, NULL);
 
     event_tap = CGEventTapCreate(
         kCGSessionEventTap,
@@ -223,6 +298,7 @@ int main(int argc, char **argv) {
         NULL);
 
     if (event_tap) {
+        use_run_loop = true;
         CFRunLoopSourceRef source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, event_tap, 0);
         CFRunLoopAddSource(CFRunLoopGetMain(), source, kCFRunLoopCommonModes);
         CGEventTapEnable(event_tap, true);
@@ -236,6 +312,12 @@ int main(int argc, char **argv) {
         CFRunLoopTimerInvalidate(watchdog);
         CFRelease(watchdog);
         cancel_hold_timer();
+        if (pump_timer) {
+            CFRunLoopTimerInvalidate(pump_timer);
+            CFRelease(pump_timer);
+            pump_timer = NULL;
+        }
+        use_run_loop = false;
         CFMachPortInvalidate(event_tap);
         CFRelease(source);
         CFRelease(event_tap);
@@ -247,5 +329,6 @@ int main(int argc, char **argv) {
     if (published) {
         publish_state(false);
     }
+    drain();
     return 0;
 }

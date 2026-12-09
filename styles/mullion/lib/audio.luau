@@ -117,17 +117,8 @@ local function soundSliderRow(ctx, width: number, m)
         return look.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" }
     end
     local level = drag.level(ctx.state, "volumeDrag", m.level or 0)
-    return ui.row{ w = width, gap = 8,
-        look.muteButton(m.muted, m.mute, { key = "sound-mute", w = 18, h = 22, radius = 9 }),
-        look.slider(ctx, { key = "sound-volume", w = math.max(80, width - 54), h = 24, trackH = 4,
-            thumbW = 20, thumbH = 16, value = level, muted = m.muted,
-            dragging = drag.active(ctx.state, "volumeDrag"),
-            onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true) }),
-        look.glyph{ key = "sound-max", name = "speaker.wave.3.fill", size = 14, w = 20, h = 18,
-            color = "secondaryForeground",
-            opacity = if m.muted then 0.38 else 1,
-            animate = look.gentle,
-            pulse = if not m.muted and level >= 0.995 then look.bounce("sound-max") else nil } }
+    return look.volumeRow(ctx, { key = "sound", w = width, sliderW = math.max(80, width - 54), muteH = 22,
+        muted = m.muted, mute = m.mute, value = level })
 end
 
 -- Local change: the optional width gets its own name, so the type checker

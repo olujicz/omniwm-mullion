@@ -6,14 +6,11 @@
 local glass = require("./glass")
 local controls = require("./controls-ui")
 local drag = require("./slider-drag")
+local hold = require("./media-hold")
 
 local media = {}
 local ART = 104
-local PANEL_DROP_GRACE = 0.85
-local PANEL_ART_GRACE = 1.2
-local ART_FADE = 0.24
 local TEXT_FADE = 0.20
-local ART_PRESENCE = table.freeze({ opacity = 0, animate = ART_FADE })
 local EQ_MOTION = table.freeze({ response = 0.16, bounce = 0 })
 local EQ_MASK = "M0 0 H1 V1 H0 Z"
 local EQ_BARS = table.freeze({
@@ -21,16 +18,10 @@ local EQ_BARS = table.freeze({
     table.freeze({ rest = 7.5, loop = table.freeze({ dy = table.freeze({ 9.0, 0.5, 0.58 }) }) }),
     table.freeze({ rest = 9.0, loop = table.freeze({ dy = table.freeze({ 8.0, 3.0, 0.92 }) }) }),
 })
+-- The spectrum's bands (of its 60, 50 Hz to 10 kHz) the three bars follow.
+local EQ_BANDS = table.freeze({ 1, 27, 48 })
 local LYRIC_APPEAR = table.freeze({ opacity = 0, animate = glass.GENTLE })
 local LYRIC_EXIT = table.freeze({ opacity = 0, animate = TEXT_FADE })
-
-local function cancelTimer(state, key: string)
-    local handle = state[key]
-    if handle then
-        handle:cancel()
-        state[key] = nil
-    end
-end
 
 local function formatClock(seconds: number): string
     local total = math.max(0, math.floor(seconds))
@@ -51,33 +42,6 @@ function media.subtitle(m): string
     return artist or album or ""
 end
 
--- Holds the previous cover briefly for the same player while new artwork
--- downloads, so track switches crossfade Cover A -> Cover B without flashing
--- the app icon in between.
-local function stableArtwork(ctx, m): string?
-    local state = ctx.state
-    if m.artwork then
-        cancelTimer(state, "panelArtTimer")
-        state.panelArt = m.artwork
-        state.panelArtBundle = m.bundle
-        return m.artwork
-    end
-    if state.panelArt ~= nil and state.panelArtBundle == m.bundle then
-        if not state.panelArtTimer then
-            state.panelArtTimer = omniwm.after(PANEL_ART_GRACE, function()
-                state.panelArtTimer = nil
-                state.panelArt = nil
-                state.panelArtBundle = nil
-            end)
-        end
-        return state.panelArt
-    end
-    cancelTimer(state, "panelArtTimer")
-    state.panelArt = nil
-    state.panelArtBundle = nil
-    return nil
-end
-
 -- Opens the playing app. "media open" only activates the player process, which
 -- shows nothing when the app has no open window (Spotifast, Spotify with its
 -- window closed). Relaunching by bundle id sends a reopen event, so the app
@@ -95,9 +59,10 @@ end
 
 -- Album artwork, with the playing app's icon in its corner; opens the app.
 -- Uses one stable ui.image slot so track switches perform a single native
--- contents crossfade directly from Cover A to Cover B.
-local function cover(ctx, m)
-    local artwork = stableArtwork(ctx, m)
+-- contents crossfade directly from Cover A to Cover B (m.artwork is held
+-- across the switch by media-hold).
+local function cover(m)
+    local artwork = m.artwork
     local artStack: { [any]: any } = {
         key = "panel-art-shadow",
         w = ART,
@@ -111,8 +76,8 @@ local function cover(ctx, m)
     }
     if artwork then
         artStack[#artStack + 1] = ui.image{ key = "panel-art", image = artwork, w = ART, h = ART, radius = 12,
-            animate = ART_FADE, appear = ART_PRESENCE, exit = ART_PRESENCE,
-            pulse = { key = "panel-art-breath:" .. artwork, duration = 0.26, scale = { 0, -0.03, 0 } } }
+            animate = hold.ART_FADE, appear = hold.ART_PRESENCE, exit = hold.ART_PRESENCE,
+            pulse = hold.breath("panel-art-breath:", artwork, 0.03) }
     end
     local inner: { [any]: any } = { w = ART, h = ART, ui.stack(artStack) }
     if artwork and m.bundle and m.bundle ~= "" then
@@ -131,15 +96,15 @@ end
 local function equalizerButton(ctx, m)
     local liveBars: { number }? = nil
     if m.playing and ctx.select("audioApps", "access") == "granted" then
-        local spec = ctx.data.spectrum
-        if spec and spec.access == "granted" and type(spec.bars) == "table" and #spec.bars >= 3 then
-            local bars = spec.bars
-            local count = #bars
-            liveBars = {
-                bars[1] or 0,
-                bars[math.max(2, math.floor(count * 0.45))] or 0,
-                bars[math.max(3, math.floor(count * 0.80))] or 0,
-            }
+        -- Three scalar bands, not ctx.data.spectrum: the whole table would
+        -- also redraw the popout on every tempo change.
+        if ctx.select("spectrum", "access") == "granted" then
+            local low = ctx.select("spectrum", "bars", EQ_BANDS[1])
+            local mid = ctx.select("spectrum", "bars", EQ_BANDS[2])
+            local high = ctx.select("spectrum", "bars", EQ_BANDS[3])
+            if type(low) == "number" and type(mid) == "number" and type(high) == "number" then
+                liveBars = { low, mid, high }
+            end
         end
     end
 
@@ -230,7 +195,7 @@ local function transportRow(L, ctx, m, rightW: number)
     })
     transport[#transport + 1] = L.button(m.playSymbol, function(next)
         if m.playing then
-            next.state.mediaManualPause = true
+            hold.pauseByHand(next.state)
         end
         omniwm.run(m.toggle)
     end, {
@@ -307,36 +272,21 @@ end
 -- bare centered transport glyphs, and thumbless accent scrub bar with elapsed
 -- and remaining (-MM:SS) timestamps on the right. Synced lyrics sit cleanly
 -- below a hairline divider on the same glass surface.
-function media.panel(L, ctx, m, width: number)
+function media.panel(L, ctx, fresh, width: number)
     local state = ctx.state
+    -- The same held media as the bar's Live Activity tile.
+    local m = hold.media(ctx, "panelHold", fresh)
     if not m then
-        if state.panelLast then
-            if not state.panelDropTimer then
-                state.panelDropTimer = omniwm.after(PANEL_DROP_GRACE, function()
-                    state.panelDropTimer = nil
-                    cancelTimer(state, "panelArtTimer")
-                    state.panelLast = nil
-                    state.panelArt = nil
-                    state.panelArtBundle = nil
-                    state.panelTrack = nil
-                end)
-            end
-            m = state.panelLast
-        else
-            return L.panel(ctx, { w = width + 28, gap = 10,
-                L.text{ text = omniwm.l10n("Media"), size = 13, weight = "semibold" },
-                glass.divider(ctx, width),
-                L.text{ text = omniwm.l10n("Nothing is playing"), size = 13, color = "secondaryForeground" } })
-        end
-    else
-        cancelTimer(state, "panelDropTimer")
-        state.panelLast = m
+        return L.panel(ctx, { w = width + 28, gap = 10,
+            L.text{ text = omniwm.l10n("Media"), size = 13, weight = "semibold" },
+            glass.divider(ctx, width),
+            L.text{ text = omniwm.l10n("Nothing is playing"), size = 13, color = "secondaryForeground" } })
     end
+    m.playSymbol = if m.playing then "pause.fill" else "play.fill"
 
-    local trackKey = m.title .. "\0" .. media.subtitle(m)
+    local trackKey = hold.trackKey(m)
     if state.panelTrack ~= nil and state.panelTrack ~= trackKey then
-        state.mediaDrag = nil
-        state["mediaDrag:settled"] = nil
+        drag.reset(state, "mediaDrag")
     end
     state.panelTrack = trackKey
 
@@ -353,7 +303,7 @@ function media.panel(L, ctx, m, width: number)
     end
 
     local panelRows = { w = contentW + 28, gap = 10, radius = 22,
-        ui.row{ w = contentW, gap = gap, cover(ctx, m), ui.column(rightCol) } }
+        ui.row{ w = contentW, gap = gap, cover(m), ui.column(rightCol) } }
     if m.lyrics then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)
         panelRows[#panelRows + 1] = lyricsSection(L, m.lyrics, contentW, trackKey)

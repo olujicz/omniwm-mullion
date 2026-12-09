@@ -6,11 +6,13 @@
 --   that morphs into a Liquid Glass lens while dragged);
 -- * Liquid Glass capsule toggle switch (for interactive On/Off controls such
 --   as Dark Mode and Night Shift in Control Center);
--- * thumbless Now Playing scrub bar.
+-- * thumbless Now Playing scrub bar;
+-- * the output volume row (mute button, slider, max-volume glyph).
 -- Used by media-panel.luau, control-center.luau and lib/audio.luau (through
 -- look.slider).
 
 local glass = require("./glass")
+local drag = require("./slider-drag")
 
 -- Critically damped spring for external/stepped slider changes (retargets
 -- cleanly mid-flight across rapid volume-key or scroll steps without stutter),
@@ -150,6 +152,33 @@ function CONTROLS.scrubBar(ctx, opts)
     stack[#stack + 1] = ui.slider{ key = opts.key, value = level, w = width, h = hitH, opacity = 0.001,
         help = opts.help, onChange = opts.onChange }
     return ui.stack(stack)
+end
+
+-- The max-volume glyph dims to this while muted, and bounces once the level
+-- reaches FULL_VOLUME.
+local MUTED_GLYPH = 0.38
+local FULL_VOLUME = 0.995
+
+-- The output volume row of the Sound panel and Control Center: a mute button,
+-- the live volume slider and a max-volume glyph that dims while muted and
+-- bounces at full volume. L is the finished look (muteButton, glyph); opts:
+-- key (prefixes the parts' keys), w, sliderW, muteH, muted, mute (command)
+-- and value (the drawn level, from drag.level on "volumeDrag").
+function CONTROLS.volumeRow(L, ctx, opts)
+    local key: string = opts.key
+    local level: number = opts.value
+    local muted = opts.muted == true
+    return ui.row{ w = opts.w, gap = 8,
+        L.muteButton(muted, opts.mute, { key = key .. "-mute", w = 18, h = opts.muteH, radius = 9 }),
+        CONTROLS.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = 24, trackH = 4,
+            thumbW = 20, thumbH = 16, value = level, muted = muted,
+            dragging = drag.active(ctx.state, "volumeDrag"),
+            onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true) }),
+        L.glyph{ key = key .. "-max", name = "speaker.wave.3.fill", size = 14, w = 20, h = 18,
+            color = "secondaryForeground",
+            opacity = if muted then MUTED_GLYPH else 1,
+            animate = glass.GENTLE,
+            pulse = if not muted and level >= FULL_VOLUME then glass.bounce(key .. "-max") else nil } }
 end
 
 return table.freeze(CONTROLS)

@@ -72,13 +72,17 @@ function pills.tile(size: number, child, props)
 end
 
 -- Symbol over a small caption, as the alerts, batteries and headphones in
--- the bottom pills show them. text nil: the symbol alone, larger, centred
--- in a plain tile (the room the caption took goes to the symbol).
-local CAPTIONLESS = 1.15
-
-function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
-    if not text then
-        return pills.tile(size, L.barGlyph(ctx, { name = symbol, size = glyph * CAPTIONLESS,
+-- the bottom pills show them. text nil: the symbol alone, larger
+-- (look.captionlessGlyph), centred in a plain tile (the room the caption took
+-- goes to the symbol).
+-- icon: an element drawn instead of the symbol (symbol is then unused). The
+-- tile then stays one column with or without its caption, so a caption coming
+-- and going (muting headphones) never rebuilds it; its parts are keyed from
+-- props.key and the caption glides in and out.
+function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props,
+    icon: any?)
+    if not text and not icon then
+        return pills.tile(size, L.barGlyph(ctx, { name = symbol, size = glyph * L.captionlessGlyph,
             color = color or IDLE_SYMBOL }), props)
     end
     props = props or {}
@@ -90,12 +94,22 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
         props.hover = props.hover or HOVER
         pressable(props)
     end
-    local captionSize = glass.captionSize(size)
-    props[1] = ui.box{ w = 1, h = 2 }
-    props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
-    props[3] = ui.text{ text = text, size = captionSize, weight = "semibold", color = color or "secondaryForeground",
-        maxWidth = size - 2 }
-    props[4] = ui.box{ w = 1, h = 2 }
+    if not text then
+        props.h = tileHeight(size)
+        props.radius = math.min(size, props.h) / 2
+        props[1] = icon
+        return ui.column(props)
+    end
+    local key = if icon then props.key else nil
+    local function part(name: string): string?
+        return if key then key .. "-" .. name else nil
+    end
+    local caption = { key = part("caption"), text = text, size = glass.captionSize(size), weight = "semibold",
+        color = color or "secondaryForeground", maxWidth = size - 2 }
+    props[1] = ui.box{ key = part("pad-top"), w = 1, h = 2, decorative = if key then true else nil }
+    props[2] = icon or L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
+    props[3] = ui.text(if key then presence(caption) else caption)
+    props[4] = ui.box{ key = part("pad-bottom"), w = 1, h = 2, decorative = if key then true else nil }
     return ui.column(props)
 end
 

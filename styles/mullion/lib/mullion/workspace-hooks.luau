@@ -14,6 +14,13 @@ local WORKSPACES = require("./workspaces")
 
 -- The vertical bar's idle monochrome tones.
 local IDLE_SYMBOL, IDLE_HINT = "foreground/0.82", glass.IDLE_HINT
+-- Label tones: inactive labels in Duo, the active one on a display without
+-- keyboard focus, and a shown shortcut hint.
+local QUIET_SYMBOL, SOFT_SYMBOL, HINT_TONE = "foreground/0.76", "foreground/0.88", "foreground/0.92"
+-- Label symbol sizes and frame heights, as parts of the icon size; quiet
+-- ones for inactive labels in Duo.
+local LABEL_SIZE, QUIET_LABEL_SIZE = 0.62, 0.56
+local LABEL_H, QUIET_LABEL_H = 0.80, 0.68
 local inner, panel, paintGroup = glass.inner, glass.panel, glass.paintGroup
 
 -- The label for a workspace: its configured symbol, or else its name as text
@@ -72,22 +79,39 @@ local function scrollWorkspaces(ctx, event)
     end
     -- Steps build on the workspace last switched to while the bar may not
     -- show it yet (until the redraw after switch-workspace), so a quick
-    -- flick of several steps is not counted as one.
+    -- flick of several steps is not counted as one. The target counts only
+    -- while the bar shows a workspace on the way from where the flick
+    -- started to it (the bar may catch up one step at a time), for at most
+    -- a second (os.clock: sub-second, unlike os.time); once the bar
+    -- reached it, or moved anywhere else, it is dropped.
     local base = current
-    local pending, at = ctx.state.workspaceTarget, ctx.state.workspaceTargetAt
-    if pending ~= nil and type(at) == "number" and os.time() - at <= 1 then
+    local state = ctx.state
+    local pending, from, at = state.workspaceTarget, state.workspaceTargetFrom, state.workspaceTargetAt
+    if pending ~= nil then
+        local fromIndex, pendingIndex
         for index, workspace in list do
-            if workspace.id == pending then
-                base = index
+            if workspace.id == from then
+                fromIndex = index
             end
+            if workspace.id == pending then
+                pendingIndex = index
+            end
+        end
+        local onTheWay = fromIndex ~= nil and pendingIndex ~= nil and current ~= pendingIndex
+            and (current - fromIndex) * (pendingIndex - current) >= 0
+        if onTheWay and type(at) == "number" and os.clock() - at <= 1 then
+            base = pendingIndex
+        else
+            state.workspaceTarget, state.workspaceTargetFrom, state.workspaceTargetAt = nil, nil, nil
         end
     end
     -- Up (positive) goes to the previous workspace, down to the next.
     local index = math.clamp(base - steps, 1, #list)
     local target = list[index]
     if target and index ~= base then
-        ctx.state.workspaceTarget = target.id
-        ctx.state.workspaceTargetAt = os.time()
+        -- A flick still under way keeps the workspace it started from.
+        local start = if state.workspaceTarget ~= nil then state.workspaceTargetFrom else list[current].id
+        state.workspaceTarget, state.workspaceTargetFrom, state.workspaceTargetAt = target.id, start, os.clock()
         omniwm.run("switch-workspace " .. target.id)
     end
 end
@@ -108,6 +132,18 @@ local function displayHasFocus(ctx, workspace): boolean
         end
     end
     return false
+end
+
+-- Whether this bar's display has keyboard focus (true when it shows no
+-- active workspace).
+local function barDisplayFocused(ctx): boolean
+    local bar = ctx.data.bar
+    for _, workspace in (bar and bar.workspaces) or {} do
+        if workspace.focused then
+            return displayHasFocus(ctx, workspace)
+        end
+    end
+    return true
 end
 
 -- The active workspace's lens as one shape behind the groups, which glides
@@ -173,13 +209,10 @@ local currentDisplayFocused: boolean = true
 
 local function findBackgroundTabs(ctx)
     currentCtx = ctx
-    currentDisplayFocused = true
+    currentDisplayFocused = barDisplayFocused(ctx)
     table.clear(backgroundTab)
     local bar = ctx.data.bar
     for _, workspace in (bar and bar.workspaces) or {} do
-        if workspace.focused then
-            currentDisplayFocused = displayHasFocus(ctx, workspace)
-        end
         local tabbed = {}
         for _, item in workspace.windows do
             if item.column ~= nil and item.activeTab then
@@ -223,7 +256,8 @@ local function pillTile(pill, tile: { [any]: any }, pressScale: number)
 end
 
 -- The unread dot at a workspace tile's top-right corner.
-local function unreadDot(dx: number, dy: number, size: number)
+local function unreadDot(dx: number?, dy: number?, size: number?)
+    dx, dy, size = dx or -5.5, dy or 6.5, size or 4.5
     return ui.box{ align = "topTrailing", dx = dx, dy = dy, w = size, h = size, radius = size / 2,
         fill = "badge", shadow = "#00000040", shadowRadius = 2, decorative = true }
 end
@@ -250,6 +284,11 @@ local function withSeparators(ctx, nodes, cells, m)
     return spaced
 end
 
+-- The glass panel's padding along the bar (3 pt top + 3 pt bottom), and the
+-- least height of a capsule that scrolls because the bar has no room for it.
+local CAPSULE_PAD = 6
+local MIN_SCROLL_H = 40
+
 local function groupHeight(cells, stepGap: number): number?
     local total = 0
     for index, cell in ipairs(cells) do
@@ -270,12 +309,11 @@ local function wrapSelection(ctx, spaced, cells, nodes, m, key: string?)
     local selection = slidingSelection(ctx, cells, nodes, m, GROUP_STEP)
     local room = ctx.data.bar and ctx.data.bar.workspacesRoom
     local contentH = groupHeight(cells, GROUP_STEP)
-    local capsulePad = 6 -- 3 pt top + 3 pt bottom (glass.panel)
-    if type(room) == "number" and room > 0 and contentH ~= nil and contentH + capsulePad > room then
+    if type(room) == "number" and room > 0 and contentH ~= nil and contentH + CAPSULE_PAD > room then
         -- Scroll inside the capsule rather than pushing trailing capsules
         -- (scratchpads, controls, clock) off the bottom of the bar.
         spaced.onScroll = nil
-        local innerH = math.max(40, room - capsulePad)
+        local innerH = math.max(MIN_SCROLL_H, room - CAPSULE_PAD)
         local body = if selection
             then ui.stack{ align = "top", selection, ui.column(spaced) }
             else ui.column(spaced)
@@ -327,7 +365,7 @@ local function splitWorkspaceGroup(ctx, pills, cells, m)
                 fill = "foreground/0.45", decorative = true }
         end
         if not focused and workspace ~= nil and hasUnreadBadge(ctx, workspace) then
-            tile[#tile + 1] = unreadDot(-5.5, 6.5, 4.5)
+            tile[#tile + 1] = unreadDot()
         end
 
         switcherPills[#switcherPills + 1] = ui.stack(tile)
@@ -522,7 +560,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
             end
             -- iPhone Duo priority rule: unread badges survive compression.
             if hasUnreadBadge(ctx, workspace) then
-                tile[#tile + 1] = unreadDot(-5.5, 6.5, 4.5)
+                tile[#tile + 1] = unreadDot()
             end
 
             duoPills[#duoPills + 1] = ui.stack(tile)
@@ -551,6 +589,25 @@ function hooks.workspaceGroup(ctx, pills, cells, _style, m)
         paddedCells[index] = padActiveBottom(pill, cells[index])
     end
     return wrapSelection(ctx, withSeparators(ctx, pills, paddedCells, m), paddedCells, pills, m)
+end
+
+-- A label's symbol (props for ui.symbol) and its shortcut hint (props for
+-- ui.text) in one frame, crossfading and scaling in place into each other
+-- when `show` changes, so the frame never changes size.
+local HINT_HIDDEN_SCALE = 0.65
+
+local function hintSwap(frame, show: boolean, symbol, hint)
+    local multi = (utf8.len(hint.text) or #hint.text) > 1
+    hint.size = if multi then math.max(9, math.round(symbol.size * 0.78)) else math.round(symbol.size * 1.04)
+    hint.maxWidth = frame.w - 4
+    symbol.key, hint.key = "symbol", "hint"
+    symbol.opacity, hint.opacity = if show then 0 else 1, if show then 1 else 0
+    symbol.scale, hint.scale = if show then HINT_HIDDEN_SCALE else 1, if show then 1 else HINT_HIDDEN_SCALE
+    symbol.animate, hint.animate = HINT_SWAP, HINT_SWAP
+    symbol.decorative, hint.decorative = true, true
+    frame[#frame + 1] = ui.symbol(symbol)
+    frame[#frame + 1] = ui.text(hint)
+    return frame
 end
 
 local function hintsActive(ctx, style): boolean
@@ -585,17 +642,17 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
     local duoQuiet = LAYOUT == "duo" and not workspace.focused and occupied
     -- Refined header scale matching macOS 27's 13 pt sidebar/toolbar symbols
     -- (14 pt active, 13 pt inactive occupied in Duo, 11–12 pt empty on 44 pt bar).
-    local size = math.round(m.icon * (if compact then 0.50 elseif duoQuiet then 0.56 else 0.62))
+    local size = math.round(m.icon * (if compact then 0.50 elseif duoQuiet then QUIET_LABEL_SIZE else LABEL_SIZE))
     local idle = if style.textColor ~= nil then "foreground"
-        elseif duoQuiet then "foreground/0.76" else IDLE_SYMBOL
+        elseif duoQuiet then QUIET_SYMBOL else IDLE_SYMBOL
     local activeColor = glass.sidebarActiveSymbol(ctx)
     local color = if workspace.focused and not soft then activeColor
-        elseif soft then "foreground/0.88" else idle
+        elseif soft then SOFT_SYMBOL else idle
     local symbolColor = color
     local hint = if workspace.focused and not soft then activeColor
         elseif soft then "secondaryForeground" elseif style.textColor ~= nil then "foreground" else IDLE_HINT
     local weight = if workspace.focused then "semibold" else "medium"
-    local h = if compact or duoQuiet then math.round(m.icon * 0.68) else math.round(m.icon * 0.80)
+    local h = math.round(m.icon * (if compact or duoQuiet then QUIET_LABEL_H else LABEL_H))
     local help = omniwm.l10n("Focus workspace %@", workspace.name)
     if info.shortcut then
         help ..= " (" .. info.shortcut .. ")"
@@ -632,18 +689,12 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
             -- keyboard mode (prefix, window, named), keeping the frame size
             -- fixed so there is zero layout shift.
             local hintNumeric = string.match(info.hint, "^%d+$") ~= nil
-            local multi = (utf8.len(info.hint) or #info.hint) > 1
-            local hintSize = if multi then math.max(9, math.round(size * 0.78)) else math.round(size * 1.04)
             local hintColor = if workspace.focused and not soft then activeColor
-                elseif soft then "foreground/0.9" else "foreground/0.92"
-            frame[1] = ui.symbol{ key = "symbol", name = info.symbol, size = size, weight = weight,
-                color = symbolColor, opacity = if showHint then 0 else 1, scale = if showHint then 0.65 else 1,
-                animate = HINT_SWAP, decorative = true }
-            frame[2] = ui.text{ key = "hint", text = info.hint, size = hintSize,
-                weight = if workspace.focused then "bold" else "semibold",
-                style = if hintNumeric then "rounded" else nil, color = hintColor, maxWidth = inner(m) - 4,
-                opacity = if showHint then 1 else 0, scale = if showHint then 1 else 0.65,
-                animate = HINT_SWAP, decorative = true }
+                elseif soft then "foreground/0.9" else HINT_TONE
+            hintSwap(frame, showHint,
+                { name = info.symbol, size = size, weight = weight, color = symbolColor },
+                { text = info.hint, weight = if workspace.focused then "bold" else "semibold",
+                    style = if hintNumeric then "rounded" else nil, color = hintColor })
         else
             frame[1] = ui.symbol{ name = info.symbol, size = size, weight = weight, color = symbolColor }
         end
@@ -693,13 +744,7 @@ function hooks.scratchpadMetrics(ctx, style, m)
     -- The scratchpads widget runs its own copy of this module, where
     -- workspaceMetrics never runs: work out the display's focus here too, or
     -- it stays true and scratchpads look focused on every display.
-    currentDisplayFocused = true
-    local bar = ctx.data.bar
-    for _, workspace in (bar and bar.workspaces) or {} do
-        if workspace.focused then
-            currentDisplayFocused = displayHasFocus(ctx, workspace)
-        end
-    end
+    currentDisplayFocused = barDisplayFocused(ctx)
     if style.vertical then
         -- Match workspaces' slot sizing and tight edge padding; focusCue
         -- suppresses OmniWM's accent outline border so paintGroup owns selection.
@@ -753,11 +798,11 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
     local active = scratchpad.revealed or scratchpad.focused
     local duoQuiet = LAYOUT == "duo" and not active
     local color = if active and currentDisplayFocused then glass.sidebarActiveSymbol(currentCtx)
-        elseif active then "foreground/0.88"
-        elseif duoQuiet then "foreground/0.76"
+        elseif active then SOFT_SYMBOL
+        elseif duoQuiet then QUIET_SYMBOL
         else IDLE_SYMBOL
-    local h = math.round(m.icon * (if duoQuiet then 0.68 else 0.80))
-    local size = math.round(m.icon * (if duoQuiet then 0.56 else 0.62))
+    local h = math.round(m.icon * (if duoQuiet then QUIET_LABEL_H else LABEL_H))
+    local size = math.round(m.icon * (if duoQuiet then QUIET_LABEL_SIZE else LABEL_SIZE))
     local weight = if active then "semibold" else "medium"
     local hints = if currentCtx then vars.read(currentCtx, "mullion.scratchpadHints") else nil
     local labelHint = hints and hints[tostring(scratchpad.id)]
@@ -766,19 +811,12 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
         labelHint = if type(info) == "table" and type(info.hint) == "string" then info.hint else nil
     end
     if type(labelHint) == "string" and labelHint ~= "" then
-        local showHint = hintsActive(currentCtx, style)
-        local multi = (utf8.len(labelHint) or #labelHint) > 1
-        local hintSize = if multi then math.max(9, math.round(size * 0.78)) else math.round(size * 1.04)
         local hintColor = if active and currentDisplayFocused then glass.sidebarActiveSymbol(currentCtx)
-            else "foreground/0.92"
-        return ui.stack{ w = inner(m), h = h,
-            ui.symbol{ key = "symbol", name = "tray.fill", size = size, weight = weight, color = color,
-                opacity = if showHint then 0 else 1, scale = if showHint then 0.65 else 1,
-                animate = HINT_SWAP, decorative = true },
-            ui.text{ key = "hint", text = labelHint, size = hintSize,
-                weight = if active then "bold" else "semibold", style = "rounded", color = hintColor,
-                maxWidth = inner(m) - 4, opacity = if showHint then 1 else 0,
-                scale = if showHint then 1 else 0.65, animate = HINT_SWAP, decorative = true } }
+            else HINT_TONE
+        return ui.stack(hintSwap({ w = inner(m), h = h }, hintsActive(currentCtx, style),
+            { name = "tray.fill", size = size, weight = weight, color = color },
+            { text = labelHint, weight = if active then "bold" else "semibold", style = "rounded",
+                color = hintColor }))
     end
     return ui.stack{ w = inner(m), h = h,
         ui.symbol{ name = "tray.fill", size = size, weight = weight, color = color } }

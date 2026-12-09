@@ -2,7 +2,8 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Shell values the Mullion providers publish as JSON objects (widgets/helper:
--- mullion.menubar, mullion.meetings, mullion.idevices, mullion.logitech).
+-- mullion.menubar, mullion.meetings, mullion.idevices, mullion.logitech,
+-- mullion.hyper, mullion.scratchpadHints).
 
 local vars = {}
 

@@ -71,6 +71,11 @@ local PANEL_WIDTHS = table.freeze({
     workspaces = 252,
 })
 
+-- Tile fills behind status symbols in the bottom pills, by kind: an alert
+-- (the Live Activity's CPU, memory, meeting, Wi-Fi, Keep Awake and Secure
+-- Input tiles), a privacy indicator in use (camera, microphone), and muted.
+local STATUS_FILL = table.freeze({ alert = 0.14, privacy = 0.16, muted = 0.18 })
+
 -- Filled in below; hooks reach the finished look helpers through it.
 local L
 
@@ -82,6 +87,19 @@ local hooks = {
     -- them so nothing at rest outshines the selection.
     controlGlyph = 12,
     controlTint = IDLE_SYMBOL,
+    -- A symbol alone in a pill tile takes the room a caption would: this
+    -- times controlGlyph (pills.captionedTile, the AirPods orb).
+    captionlessGlyph = 1.15,
+    -- The volume tile's speaker and headphones: a step under that, since the
+    -- vector speaker fills more of its box than an SF Symbol.
+    volumeGlyph = 1.1,
+    -- The keyboard layout chip in the controls pill, in points per 32 pt of
+    -- tile width: its height and its text size.
+    layoutChip = table.freeze({ base = 32, h = 17, text = 9.5 }),
+    -- A status tile's fill: color at the opacity for kind (STATUS_FILL).
+    statusFill = function(color: string, kind: string): string
+        return color .. "/" .. tostring(STATUS_FILL[kind])
+    end,
     capsules = true,
     -- Hover for buttons in the bottom pills and pop-up panels, the same as
     -- the workspace tiles.
@@ -384,7 +402,7 @@ local hooks = {
     muteButton = function(muted: boolean, command: string, props, symbol: string?)
         props = props or {}
         props.size = props.size or 12
-        props.fill = if muted then "error/0.18" else nil
+        props.fill = if muted then L.statusFill("error", "muted") else nil
         props.color = if muted then "error" else "secondaryForeground"
         props.help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute")
         props.pulse = props.pulse or glass.mutePulse(muted, props.key or command)
@@ -394,6 +412,10 @@ local hooks = {
     glass = glass.props,
     selectionFill = glass.selectionFill,
     slider = controlsUI.slider,
+    -- The output volume row: mute, slider, max-volume glyph (controls-ui).
+    volumeRow = function(ctx, opts)
+        return controlsUI.volumeRow(L, ctx, opts)
+    end,
     toggle = controlsUI.toggle,
     clockBar = pills.clockBar,
     pillWidth = glass.pillWidth,

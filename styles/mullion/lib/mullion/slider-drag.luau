@@ -10,6 +10,8 @@
 
 local drag = {}
 
+-- How long a released level is held at most. os.clock(), not os.time():
+-- whole seconds would make a 1 s hold last anywhere from 1 to 3 s.
 local SETTLE_SECONDS = 1
 
 local function settledKey(key: string): string
@@ -31,7 +33,7 @@ function drag.level(state, key: string, reported: number): number
     local sk = settledKey(key)
     local settled = state[sk]
     if type(settled) == "table" and type(settled.value) == "number" and type(settled.at) == "number" then
-        if samePercent(settled.value, reported) or os.time() - settled.at > SETTLE_SECONDS then
+        if samePercent(settled.value, reported) or os.clock() - settled.at > SETTLE_SECONDS then
             state[sk] = nil
             return reported
         end
@@ -42,6 +44,13 @@ end
 
 function drag.active(state, key: string): boolean
     return type(state[key]) == "number"
+end
+
+-- Forgets a drag and its settled level, as when the thing it moves changes
+-- (a new track under the scrub bar).
+function drag.reset(state, key: string)
+    state[key] = nil
+    state[settledKey(key)] = nil
 end
 
 -- A slider's onChange. apply gets the level (0 to 1): on every step of the
@@ -58,7 +67,7 @@ function drag.handler(key: string, apply: (number) -> (), live: boolean?)
             if event.phase == "ended" then
                 local final = value or (if type(last) == "number" then last else nil)
                 if final ~= nil then
-                    owner.state[sk] = { value = final, at = os.time() }
+                    owner.state[sk] = { value = final, at = os.clock() }
                 else
                     owner.state[sk] = nil
                 end

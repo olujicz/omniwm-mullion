@@ -83,9 +83,10 @@ local function addConnectivityAndInput(ctx, items, size: number)
         -- cycles to the next layout; right-click opens the Input Source menu.
         local away = main ~= nil and layout.id ~= main.id
         local hairline = look.hairlineFor(ctx)
-        local factor = size / 32
-        local pillH = math.round(17 * factor)
-        local fontSize = math.max(8.5, math.round(9.5 * factor * 2) / 2)
+        local chip = look.layoutChip
+        local factor = size / chip.base
+        local pillH = math.round(chip.h * factor)
+        local fontSize = math.max(8.5, math.round(chip.text * factor * 2) / 2)
         items[#items + 1] = slot(size,
             ui.stack{ w = size - 6, h = pillH, radius = pillH / 2,
                 fill = if away then "warning/0.20" else "foreground/0.12",
@@ -139,7 +140,7 @@ end
 -- speaker for non-Bluetooth outputs so waves ripple smoothly across levels.
 local function addVolume(ctx, items, size: number, glyph: number, caption, output, volume)
     local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") }, true)
-    local volumeGlyph = glyph * 1.1
+    local volumeGlyph = glyph * look.volumeGlyph
     local isBluetooth = output ~= nil and output.transport == "bluetooth"
     if isBluetooth then
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
@@ -153,26 +154,8 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
                 size = if shownCaption then glyph else volumeGlyph,
                 color = if level then power.tint(level) else look.controlTint,
                 pulse = look.mutePulse(false, "bt-volume") })
-        local col = look.presence(look.pressable(volumeProps))
-        col.w = size
-        col.gap = 1
-        col.center = true
-        col.radius = size / 2
-        col.hover = col.hover or look.hover
-        if shownCaption then
-            col[1] = ui.box{ key = "bt-pad-top", w = 1, h = 2, decorative = true }
-            col[2] = icon
-            col[3] = ui.text(look.presence({ key = "bt-caption", text = shownCaption,
-                size = look.captionSize(size), weight = "semibold",
-                color = if level then power.tint(level) else "secondaryForeground",
-                maxWidth = size - 2 }))
-            col[4] = ui.box{ key = "bt-pad-bottom", w = 1, h = 2, decorative = true }
-        else
-            col.h = look.tileHeight(size)
-            col.radius = math.min(size, col.h) / 2
-            col[1] = icon
-        end
-        items[#items + 1] = ui.column(col)
+        items[#items + 1] = captioned(ctx, size, glyph, symbol, shownCaption,
+            if level then power.tint(level) else nil, volumeProps, icon)
     else
         items[#items + 1] = slot(size,
             look.speakerIcon(volume.volume, volume.muted, volumeGlyph, look.controlTint, "secondaryForeground"),

@@ -82,7 +82,10 @@ function calendar.state(ctx)
     end
     local now = ctx.data.seconds
     for _, event in data.events do
-        if not event.allDay and event["end"] > now then
+        -- Skip a running event that began more than the Join lead time ago
+        -- (a working day, a trip still on from yesterday): it would read
+        -- "Now" all day and hide the call after it.
+        if not event.allDay and event["end"] > now and now - event.start <= meetings.JOIN_BEFORE then
             if event.start - now < SOON then
                 state.event = { title = event.title, color = event.color,
                     countdown = countdown(now, event) or event.time }
@@ -123,6 +126,7 @@ function calendar.model(ctx, compact: boolean?)
         local first, firstEvent
         m.agenda, first, firstEvent = agenda.pick(data.events, {
             now = now, today = today, tomorrow = tomorrow, limit = limit,
+            joinBefore = meetings.JOIN_BEFORE,
             dayKey = function(seconds: number): string
                 return dayKey(ctx, seconds)
             end,

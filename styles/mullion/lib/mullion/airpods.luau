@@ -83,7 +83,7 @@ function airpods.ancPill(ctx)
     local open = ctx.state.airpodsOpen == true
     -- Keep symbol point size constant and scale smoothly instead of changing
     -- font size across open/closed states (avoids discrete raster pops).
-    local iconSize = glyph * 1.15
+    local iconSize = glyph * look.captionlessGlyph
     local pendingId = instance.state.pending
     local displayMode = if type(pendingId) == "string" and supported[pendingId] then pendingId else state.mode
     local items = { gap = 2, center = true }

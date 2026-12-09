@@ -12,6 +12,7 @@
 
 local look = require("../lib/look")
 local media = require("../lib/media")
+local hold = require("../lib/mullion/media-hold")
 local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
 
@@ -80,7 +81,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
             local text = if alert.unit == "%" then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
             items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
-                { key = alert.key, fill = color .. "/0.14", onClick = "toggle-system-stats",
+                { key = alert.key, fill = look.statusFill(color, "alert"), onClick = "toggle-system-stats",
                   help = omniwm.l10n(alert.label) .. " " .. text })
         end
     end
@@ -91,7 +92,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local text = if used then ctx.format.percent(used / 100) else "!"
         local color = if pressure == "critical" then "error" else "warning"
         items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text, color,
-            { key = "memory", fill = color .. "/0.14", onClick = "toggle-system-stats",
+            { key = "memory", fill = look.statusFill(color, "alert"), onClick = "toggle-system-stats",
               help = omniwm.l10n("Memory pressure: %@", omniwm.l10n(if pressure == "critical" then "Critical" else "Warning")) })
     end
 
@@ -101,7 +102,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local text = if minutes <= 0 then omniwm.l10n("now") else omniwm.l10n("%lldm", minutes)
         local hot = minutes <= SOON_HOT
         items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
-            { key = "meeting", fill = if hot then "warning/0.14" else nil, onClick = "calendar open " .. event.id,
+            { key = "meeting", fill = if hot then look.statusFill("warning", "alert") else nil, onClick = "calendar open " .. event.id,
               help = event.title .. " · " .. event.time .. (if event.location then " · " .. event.location else "") })
     end
 
@@ -119,7 +120,7 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
             local link = ctx.select("connection", "kind")
             if link == nil or link == "wifi" or link == "none" then
                 items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "warning" }),
-                    { key = "wifi", h = size, fill = "warning/0.14", onClick = "wifi settings",
+                    { key = "wifi", h = size, fill = look.statusFill("warning", "alert"), onClick = "wifi settings",
                       help = if power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
             end
         end
@@ -127,150 +128,25 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
-            { key = "awake", h = size, fill = "warning/0.14", help = omniwm.l10n("Keep Awake is on") })
+            { key = "awake", h = size, fill = look.statusFill("warning", "alert"), help = omniwm.l10n("Keep Awake is on") })
     end
 
     if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
-            { key = "secure-input", h = size, fill = "warning/0.14", onClick = "shell menu",
+            { key = "secure-input", h = size, fill = look.statusFill("warning", "alert"), onClick = "shell menu",
               help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
     end
 end
 
-local MEDIA_DROP_GRACE = 0.85
-local MEDIA_ART_GRACE = 1.2
-local MEDIA_PAUSE_GRACE = 0.75
-local MEDIA_PAUSE_DEBOUNCE = 0.25
-local MEDIA_SWITCH_WINDOW = 0.9
-local ART_FADE = 0.24
-local ART_PRESENCE = table.freeze({ opacity = 0, animate = ART_FADE })
-
-local function cancelTimer(state, key: string)
-    local handle = state[key]
-    if handle then
-        handle:cancel()
-        state[key] = nil
-    end
-end
-
--- Stabilizes macOS MediaRemote hiccups during song switches:
--- * holds the tile across brief empty-title gaps so the center capsule does
---   not slide off-screen and back in between tracks;
--- * holds the previous cover for the same app while new artwork downloads so
---   the orb crossfades directly Cover A -> Cover B without flashing the app icon;
--- * holds playing=true briefly during a track switch so buffering does not
---   flicker or double-bounce the play/pause badge (manual pause stays instant).
+-- The media to draw, steadied across song switches (lib/mullion/media-hold).
 local function stabilizedMedia(ctx)
-    local state = ctx.state
     local raw = media.state(ctx)
-    if not raw then
-        local cached = state.mediaLast
-        if not cached then
-            return nil
-        end
-        state.mediaSwitching = true
-        if not state.mediaDropTimer then
-            state.mediaDropTimer = omniwm.after(MEDIA_DROP_GRACE, function()
-                state.mediaDropTimer = nil
-                cancelTimer(state, "mediaArtTimer")
-                cancelTimer(state, "mediaPauseTimer")
-                cancelTimer(state, "mediaSwitchTimer")
-                state.mediaLast = nil
-                state.mediaTrack = nil
-                state.mediaArt = nil
-                state.mediaArtBundle = nil
-                state.mediaSwitching = false
-                state.mediaHoldPlaying = false
-                state.mediaManualPause = false
-                state.mediaPauseExpired = false
-            end)
-        end
-        return cached
+    if raw then
+        raw.album = ctx.select("media", "album")
+        raw.bundle = ctx.select("media", "bundle")
+        raw.artwork = ctx.select("media", "artwork")
     end
-
-    cancelTimer(state, "mediaDropTimer")
-    local bundle = ctx.select("media", "bundle")
-    local rawArtwork = ctx.select("media", "artwork")
-    local trackId = raw.title .. "\0" .. (raw.artist or "")
-
-    if state.mediaTrack ~= nil and state.mediaTrack ~= trackId then
-        state.mediaTrack = trackId
-        state.mediaSwitching = true
-        cancelTimer(state, "mediaSwitchTimer")
-        state.mediaSwitchTimer = omniwm.after(MEDIA_SWITCH_WINDOW, function()
-            state.mediaSwitchTimer = nil
-            state.mediaSwitching = false
-        end)
-    elseif state.mediaTrack == nil then
-        state.mediaTrack = trackId
-    end
-
-    local effectiveArtwork: string?
-    if rawArtwork then
-        cancelTimer(state, "mediaArtTimer")
-        effectiveArtwork = rawArtwork
-        state.mediaArt = rawArtwork
-        state.mediaArtBundle = bundle
-    elseif state.mediaArt ~= nil and state.mediaArtBundle == bundle then
-        effectiveArtwork = state.mediaArt
-        if not state.mediaArtTimer then
-            state.mediaArtTimer = omniwm.after(MEDIA_ART_GRACE, function()
-                state.mediaArtTimer = nil
-                state.mediaArt = nil
-                state.mediaArtBundle = nil
-            end)
-        end
-    else
-        cancelTimer(state, "mediaArtTimer")
-        effectiveArtwork = nil
-        state.mediaArt = nil
-        state.mediaArtBundle = nil
-    end
-
-    local effectivePlaying: boolean
-    if raw.playing then
-        cancelTimer(state, "mediaPauseTimer")
-        state.mediaHoldPlaying = false
-        state.mediaManualPause = false
-        state.mediaPauseExpired = false
-        effectivePlaying = true
-    elseif state.mediaManualPause or state.mediaPauseExpired then
-        cancelTimer(state, "mediaPauseTimer")
-        state.mediaHoldPlaying = false
-        effectivePlaying = false
-    elseif state.mediaLast and state.mediaLast.playing then
-        -- Hold playing=true across brief unsolicited pauses (players often flip
-        -- playing=false right before updating title/artwork on song switch).
-        -- Manual right-click pause bypasses this immediately.
-        local grace = if state.mediaSwitching or state.mediaHoldPlaying
-            then MEDIA_PAUSE_GRACE else MEDIA_PAUSE_DEBOUNCE
-        effectivePlaying = true
-        state.mediaHoldPlaying = true
-        if not state.mediaPauseTimer then
-            state.mediaPauseTimer = omniwm.after(grace, function()
-                state.mediaPauseTimer = nil
-                state.mediaHoldPlaying = false
-                state.mediaSwitching = false
-                state.mediaPauseExpired = true
-            end)
-        end
-    else
-        cancelTimer(state, "mediaPauseTimer")
-        state.mediaHoldPlaying = false
-        effectivePlaying = false
-    end
-
-    local resolved = {
-        title = raw.title,
-        artist = raw.artist,
-        playing = effectivePlaying,
-        toggle = raw.toggle,
-        help = raw.help,
-        bundle = bundle,
-        artwork = effectiveArtwork,
-    }
-    state.mediaLast = resolved
-    return resolved
+    return hold.media(ctx, "mediaHold", raw)
 end
 
 local function addMedia(ctx, items, size: number)
@@ -297,8 +173,8 @@ local function addMedia(ctx, items, size: number)
     if playing.artwork then
         artStack[#artStack + 1] = ui.image{ key = "media-art", image = playing.artwork,
             w = cover, h = cover, radius = artRadius,
-            animate = ART_FADE, appear = ART_PRESENCE, exit = ART_PRESENCE,
-            pulse = { key = "art-breath:" .. playing.artwork, duration = 0.26, scale = { 0, -0.04, 0 } } }
+            animate = hold.ART_FADE, appear = hold.ART_PRESENCE, exit = hold.ART_PRESENCE,
+            pulse = hold.breath("art-breath:", playing.artwork, 0.04) }
     end
     local artFrame = ui.stack(artStack)
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
@@ -306,7 +182,7 @@ local function addMedia(ctx, items, size: number)
         onClick = ui.popout, popout = true,
         onRightClick = function(next)
             if playing.playing then
-                next.state.mediaManualPause = true
+                hold.pauseByHand(next.state)
             end
             omniwm.run(playing.toggle)
         end,

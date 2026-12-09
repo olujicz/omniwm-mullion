@@ -30,6 +30,10 @@ export type Options = {
     tomorrow: string,
     -- Most unfinished events of today and tomorrow to show.
     limit: number,
+    -- How long after its start a running event can still be the next
+    -- meeting (meetings.JOIN_BEFORE): a call that began a few minutes ago
+    -- keeps the card, a working day or a trip that began hours ago does not.
+    joinBefore: number,
     -- The day key of a time.
     dayKey: (number) -> string,
     -- An event's entry: built only for the events shown, as the open panel
@@ -39,7 +43,8 @@ export type Options = {
 }
 
 -- The agenda's entries, in order, then the first upcoming one that is a
--- timed event starting within `soon` seconds and its event (nil when none):
+-- timed event starting within `soon` seconds and not more than
+-- `joinBefore` seconds ago (a call over midnight still counts), and its event (nil when none):
 -- * events still on from an earlier day (they sort first, by start), so
 --   each day's header shows once, not Today, Yesterday, then Today again;
 -- * today's last few finished events;
@@ -56,33 +61,41 @@ function agenda.pick(events, options: Options, soon: number)
         -- is still on (a working day, say) comes before them.
         if event["end"] <= now then
             if key == today then
-                past[#past + 1] = options.build(event, key, true)
+                past[#past + 1] = event
                 if #past > PAST then
                     table.remove(past, 1)
                 end
             end
         elseif key > tomorrow then
             if #beyond < FALLBACK then
-                beyond[#beyond + 1] = options.build(event, key, false)
+                beyond[#beyond + 1] = event
             end
         elseif upcoming < options.limit then
             upcoming += 1
             local entry = options.build(event, key, false)
             later[#later + 1] = entry
-            if first == nil and not event.allDay and event.start - now < soon then
+            if first == nil and not event.allDay and event.start - now < soon
+                and now - event.start <= options.joinBefore then
                 first, firstEvent = entry, event
             end
         end
     end
+    -- The week's events stand in only with today and tomorrow empty.
+    local shown = later
+    if #later == 0 then
+        for index, event in beyond do
+            beyond[index] = options.build(event, options.dayKey(event.start), false)
+        end
+        shown = beyond
+    end
     local list = {}
-    local shown = if #later > 0 then later else beyond
     local index = 1
     while shown[index] and shown[index].key < today do
         list[#list + 1] = shown[index]
         index += 1
     end
     for _, done in past do
-        list[#list + 1] = done
+        list[#list + 1] = options.build(done, today, true)
     end
     for rest = index, #shown do
         list[#list + 1] = shown[rest]

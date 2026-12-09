@@ -66,10 +66,11 @@ function util.slot(size: number, child, props)
     return pills.tile(size, child, glass.presence(props or {}))
 end
 
--- A symbol over a caption in the bottom pills (look.captionedTile), gliding
--- in and out like util.slot.
-function util.captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
-    return pills.captionedTile(ctx, size, glyph, symbol, text, color, glass.presence(props))
+-- A symbol (or an icon element) over a caption in the bottom pills
+-- (look.captionedTile), gliding in and out like util.slot.
+function util.captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props,
+    icon: any?)
+    return pills.captionedTile(ctx, size, glyph, symbol, text, color, glass.presence(props), icon)
 end
 
 -- An inset hairline between a pill's sections: put after the first `count`
@@ -78,8 +79,7 @@ function util.insertDivider(ctx, items, count: number, size: number, key: string
     if count > 0 and #items > count then
         table.insert(items, count + 1,
             ui.stack{ key = key, w = size, h = 5, decorative = true,
-                ui.box{ w = math.max(12, size - 12), h = glass.hairlineFor(ctx), fill = glass.SEPARATOR,
-                    decorative = true } })
+                glass.divider(ctx, math.max(12, size - 12)) })
     end
 end
 

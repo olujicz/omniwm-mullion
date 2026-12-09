@@ -27,6 +27,7 @@ local built = 0
 local function pick(events, now: number, limit: number?)
     return agenda.pick(events, {
         now = now, today = key(now), tomorrow = key(now + DAY), limit = limit or 6,
+        joinBefore = 30 * 60,
         dayKey = key,
         build = function(e, k: string, over: boolean)
             built += 1
@@ -71,7 +72,26 @@ do
     }, now)
     check("order", titles(list), "Trip,Standup,Review,Tomorrow")
     check("finished greyed", list[2].past, true)
-    check("first soon", first and first.title, "Trip")
+    check("first: not a trip still on from yesterday", first and first.title, "Review")
+end
+
+-- A block that began hours ago and is still on (a working day) does not
+-- take the next-meeting card from the call after it; a meeting that began
+-- within the Join lead time still does.
+do
+    local now = at(10, 14)
+    local _, first = pick({
+        event("Workday", at(10, 9), at(10, 17)),
+        event("Call", at(10, 15), at(10, 16)),
+    }, now)
+    check("running hours: skipped", first and first.title, "Call")
+    _, first = pick({
+        event("Sync", now - 10 * 60, now + 20 * 60),
+        event("Call", at(10, 15), at(10, 16)),
+    }, now)
+    check("running minutes: kept", first and first.title, "Sync")
+    _, first = pick({ event("Late", now - 40 * 60, now + 20 * 60) }, now)
+    check("running past the lead time: none", first, nil)
 end
 
 -- Only the last few of today's finished events stay; older days' go.
@@ -97,10 +117,14 @@ do
 end
 
 -- The limit counts today's and tomorrow's unfinished events, and entries
--- are built only for what is shown.
+-- are built only for what is shown: not for the week's events while today
+-- and tomorrow have some, nor for finished ones past the last few.
 do
     local now = at(10, 8)
     local events = {}
+    for hour = 1, 6 do
+        events[#events + 1] = event("P" .. hour, at(10, hour), at(10, hour) + 1800)
+    end
     for hour = 9, 20 do
         events[#events + 1] = event("H" .. hour, at(10, hour), at(10, hour) + 1800)
     end
@@ -109,8 +133,11 @@ do
     end
     built = 0
     local list = pick(events, now, 2)
-    check("limit", titles(list), "H9,H10")
-    check("built only shown and fallback", built, 2 + 3)
+    check("limit", titles(list), "P4,P5,P6,H9,H10")
+    check("built only shown", built, 3 + 2)
+    built = 0
+    list = pick({ event("W12", at(12, 9), at(12, 10)), event("W13", at(13, 9), at(13, 10)) }, now)
+    check("fallback built", built, 2)
 end
 
 -- All-day events are not the upcoming card.
@@ -118,6 +145,13 @@ do
     local now = at(10, 8)
     local _, first = pick({ event("Holiday", at(10, 0), at(11, 0), true), event("Call", at(10, 9), at(10, 10)) }, now)
     check("all day skipped", first and first.title, "Call")
+end
+
+-- A call over midnight, a few minutes in, still has the card.
+do
+    local now = at(11, 0) + 5 * 60
+    local _, first = pick({ event("Late call", at(10, 23) + 50 * 60, at(11, 0) + 30 * 60) }, now)
+    check("over midnight", first and first.title, "Late call")
 end
 
 if failures > 0 then

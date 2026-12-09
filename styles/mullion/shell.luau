@@ -6,9 +6,10 @@ return {
     theme = "native",
     widgets = {
         workspaces = { occupiedBackground = true, showColumnGroups = false, compact = false },
-        -- The controls pill's settings (alerts, main keyboard layout) are
-        -- declared in widgets/controls/settings.luau and edited in Settings,
-        -- like those of power, brightness, tray and the column map.
+        -- The controls pill's settings (main keyboard layout, battery
+        -- percentage) are declared in widgets/controls/settings.luau, the
+        -- alerts' and meetings' in widgets/live/settings.luau, and edited in
+        -- Settings, like those of power, brightness, tray and the column map.
     },
     -- Every entry is its own widget: remove, add or reorder them in Settings >
     -- Styles & Widgets > Bar, or right-click one on the bar. Also there to
@@ -49,12 +50,12 @@ return {
         "notifications",
         "media",
         "volume",
-        -- Mullion's helper, one approval (invisible on the bar). It reads what
-        -- the macOS menu bar shows, so tiles that repeat it show only while it
-        -- doesn't (its options set each to auto, always or never), bridges
-        -- AirPods noise control (pods-control) into the Sound panel, and reads
+        -- Mullion's helper, one approval. It reads what the macOS menu bar
+        -- shows, so tiles that repeat it show only while it doesn't (its
+        -- options set each to auto, always or never), draws the AirPods noise
+        -- control orb (pods-control) on the bar while AirPods play, and reads
         -- iPhone, iPad, Apple Watch (libimobiledevice) and Logitech (OpenLogi)
-        -- batteries.
+        -- batteries. Otherwise it draws nothing.
         "helper",
         -- Unified System & Connectivity capsule (Wi-Fi, Bluetooth, keyboard
         -- layout, batteries, volume).

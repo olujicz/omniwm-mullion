@@ -3,9 +3,11 @@
 # Copyright (C) 2026 olujicz
 #
 # OmniShell provider for the helper component: one program, so Mullion asks
-# for one approval. It publishes four readings as shell values (omniwmctl
-# shell set), which widgets read from ctx.data.vars, since a component's
-# provider state is not visible to them:
+# for one approval. It publishes its readings as shell values (omniwmctl
+# shell set: mullion.menubar, mullion.idevices, mullion.logitech,
+# mullion.meetings, mullion.hyper and mullion.scratchpadHints), which widgets
+# read from ctx.data.vars, since a component's provider state is not visible
+# to them:
 #
 # mullion.menubar, within MENU_POLL seconds of a change, else once a minute:
 #   {"autohide": bool, "items": {"wifi": bool, "bluetooth": bool, "omniwm": bool},
@@ -71,9 +73,9 @@
 #   file is read and written under a lock, so two helper instances (two bars
 #   or profiles) alert each meeting once.
 #
-# AirPods noise control, for the Sound panel (lib/mullion/airpods.luau):
-# published as the shell value mullion.airpods (and the provider's "mode"
-# state). pods-control (brew install raulgg/tap/pods-control) is read every
+# AirPods noise control, for the orb the helper draws on the bar
+# (lib/mullion/airpods.luau): sent as the provider's "mode" state and in the
+# answers to its actions. pods-control (brew install raulgg/tap/pods-control) is read every
 # AIRPODS_POLL seconds while AirPods are connected, only every
 # AIRPODS_IDLE_POLL seconds while not (the helper sends airpods-refresh when
 # AirPods connect or become the sound output, so they show at once), and every
@@ -94,7 +96,7 @@
 # provider cannot work around.
 #
 # OmniWM's approval covers this file's bytes only, so the files it loads
-# (status-icon.awk, meetings.jq, watch-battery.c) are copied into the
+# (status-icon.awk, meetings.jq, watch-battery.c, watch-hyper.c) are copied into the
 # private temporary folder at start and used only when their SHA-256 matches
 # SOURCE_SHA256 below; a changed file is reported as the "error" state.
 # After editing one of them, update its hash here (tests/helper.test.zsh
@@ -120,7 +122,7 @@ typeset -A SOURCE_SHA256=(
     status-icon.awk 5aa01035ba4797970b53a0c1d78c0b544332684276e54165c7224c72d6dd52f1
     meetings.jq 85a8f6c2cbf54e46e7fad35300789f1121b30bf9b5649dfc257f6bbe5547a09f
     watch-battery.c d2451c9a92c32e9faa9d98f5392d9a57547139a7cbff69dfef1c9fb0fc1ce4c7
-    watch-hyper.c 6ccc1836d38cffc3963a9b17a2a61a64f4890efa681c5392c7fa19f8853bd76d
+    watch-hyper.c 7bc12fbacebf9d723bfdca85f9be0519ecf666444e94099dac5d2647c2beb505
 )
 MENU_POLL=3
 MENU_FILES=($HOME/Library/Preferences/com.apple.controlcenter.plist
@@ -372,26 +374,35 @@ cc_flag() {
     fi
 }
 
+# A cache key for file $1 in REPLY: its modification time and size, or empty
+# when it is missing. The time counts whole seconds, so two writes within
+# one second would leave a key on the time alone stale; the size catches most.
+file_key() {
+    local -A st
+    REPLY=
+    zstat -H st -- $1 2>/dev/null && REPLY="$st[mtime] $st[size]"
+}
+
 # OmniWM's statusBar.showIcon, true unless set to false. Reads the statusBar
 # table by brace depth, so a one-line table and nested tables both count;
 # comments are ignored. Sets icon_value; cached until settings.luau
-# changes. Runs in the provider itself (not in $( )), so the cache lasts.
-# Keyed on the modification time and the size: the time counts whole
-# seconds, so two writes within one second would otherwise leave it stale.
+# changes (see file_key). Runs in the provider itself (not in $( )), so the
+# cache lasts.
 icon_key=
 icon_value=true
 omniwm_icon() {
-    local -A st
-    if ! zstat -H st -- $SETTINGS 2>/dev/null; then
+    local REPLY
+    file_key $SETTINGS
+    if [[ -z $REPLY ]]; then
         icon_key=
         icon_value=true
         return
     fi
-    if [[ "$st[mtime] $st[size]" != $icon_key ]]; then
+    if [[ $REPLY != $icon_key ]]; then
         icon_value=
         source_ok status-icon.awk && icon_value=$(awk -f $(source_path status-icon.awk) $SETTINGS 2>/dev/null)
         [[ $icon_value == (true|false) ]] || icon_value=true
-        icon_key="$st[mtime] $st[size]"
+        icon_key=$REPLY
     fi
 }
 
@@ -701,15 +712,13 @@ airpods_read() {
 airpods_state='{}'
 airpods_apply() {
     local -a out
-    out=("${(@f)$($JQ -r --argjson at "$EPOCHSECONDS" \
-        'objects | (["state", "mode", .] | tojson), (. + {at: $at} | tojson), (.error // "" | tostring)' \
+    out=("${(@f)$($JQ -r 'objects | (["state", "mode", .] | tojson), (.error // "" | tostring)' \
         <<<"$1" 2>/dev/null)}")
     [[ ${out[1]:-} == '["state",'* ]] || return
     airpods_state=$1
     print -r -- $out[1]
-    publish mullion.airpods "$out[2]"
     local wait
-    case ${out[3]:-} in
+    case ${out[2]:-} in
         '') wait=$AIRPODS_POLL ;;
         not-installed) wait=$AIRPODS_MISSING_POLL ;;
         *) wait=$AIRPODS_IDLE_POLL ;;
@@ -1074,16 +1083,30 @@ handle() {
     result "$id" true null
 }
 
-# Build and start the Hyper modifier watcher (watch-hyper.c) once per run;
-# it publishes mullion.hyper directly via omniwmctl on hold/release.
+# Build and start the Hyper modifier watcher (watch-hyper.c); it publishes
+# mullion.hyper directly via omniwmctl on hold/release. Called at start and
+# then from refresh at most every HYPER_CHECK seconds, so a watcher that died
+# is started again, and one is restarted when hyperKeyModifiers changes.
+HYPER_CHECK=10
+hyper_checked=-999
+hyper_mods_running=
 hyper_start() {
     if [[ -z $hyper_enabled ]]; then
-        publish mullion.hyper '{"enabled":false,"hyper":false}'
+        (( hyper_checked < 0 )) && publish mullion.hyper '{"enabled":false,"hyper":false}'
+        hyper_checked=$SECONDS
         return 0
     fi
-    publish mullion.hyper '{"enabled":true,"hyper":false}'
+    (( hyper_checked < 0 )) && publish mullion.hyper '{"enabled":true,"hyper":false}'
+    hyper_checked=$SECONDS
+    local hyper_mods=
+    if [[ -r $SETTINGS ]]; then
+        # The first hyperKeyModifiers = "..." outside a -- comment.
+        hyper_mods=$(sed -n -e '/^[[:space:]]*--/d' -e 's/--.*//' \
+            -e 's/.*hyperKeyModifiers *= *"\([^"]*\)".*/\1/p' "$SETTINGS" 2>/dev/null | head -n 1)
+    fi
     if [[ -n $hyper_pid ]] && kill -0 $hyper_pid 2>/dev/null; then
-        return 0
+        [[ $hyper_mods == $hyper_mods_running ]] && return 0
+        kill $hyper_pid 2>/dev/null
     fi
     hyper_pid=
     [[ -n $hyper_failed ]] && return 1
@@ -1097,12 +1120,9 @@ hyper_start() {
             return 1
         fi
     fi
-    local hyper_mods=
-    if [[ -r $SETTINGS ]]; then
-        hyper_mods=$(sed -n 's/.*hyperKeyModifiers *= *"\([^"]*\)".*/\1/p' "$SETTINGS" 2>/dev/null | head -n 1)
-    fi
     "$HYPER_HELPER" "$CTL" "$hyper_mods" </dev/null >/dev/null 2>&1 &
     hyper_pid=$!
+    hyper_mods_running=$hyper_mods
 }
 
 # Publish scratchpad shortcut letters (toggleScratchpad.<id>) from
@@ -1111,13 +1131,11 @@ hints_key=
 hints_last=
 scratchpad_hints_refresh() {
     [[ -n $hyper_enabled ]] || return 0
-    local -A st
-    if ! zstat -H st -- $SETTINGS 2>/dev/null; then
-        hints_key=
-        return
-    fi
-    [[ "$st[mtime] $st[size]" == $hints_key ]] && return
-    hints_key="$st[mtime] $st[size]"
+    local REPLY
+    file_key $SETTINGS
+    [[ -n $REPLY && $REPLY == $hints_key ]] && return
+    hints_key=$REPLY
+    [[ -n $REPLY ]] || return
     local parsed
     parsed=$(awk '
         /\{/ { b = ""; id = "" }
@@ -1147,6 +1165,7 @@ refresh() {
     collect_jobs
     menubar_refresh
     scratchpad_hints_refresh
+    (( SECONDS - hyper_checked >= HYPER_CHECK )) && hyper_start
     if (( SECONDS >= next_idevices )); then
         next_idevices=$(( SECONDS + DEVICE_POLL ))
         # Here, not in the job, so the tools found and the watch helper
@@ -1170,14 +1189,15 @@ refresh() {
 
 # Stopping: tell the widgets, so tiles do not stay hidden on a stale reading.
 # OmniWM closes stdin, then sends SIGTERM: either way, say so first.
-# The three values are set at once, each within a second, since OmniWM
+# The values are set at once, each within a second, since OmniWM
 # kills the provider two seconds after asking it to stop.
 stop() {
     # Once only: OmniWM's SIGTERM comes while the end of input is still
     # being handled, and a second run would send every value twice.
     trap '' TERM HUP INT
-    local name
+    local name hints_on=false
     local -a sets
+    [[ -n $hyper_enabled ]] && hints_on=true
     [[ -n $timed_pid ]] && kill $timed_pid 2>/dev/null
     [[ -n $hyper_pid ]] && kill $hyper_pid 2>/dev/null
     for name in ${(k)job_pid}; do
@@ -1186,8 +1206,7 @@ stop() {
     # Device batteries the helper no longer renews go too.
     local -A off=(
         mullion.menubar '{"off":true}'
-        mullion.airpods '{"off":true}'
-        mullion.hyper '{"enabled":true,"hyper":false}'
+        mullion.hyper "{\"enabled\":$hints_on,\"hyper\":false}"
         mullion.idevices '{"devices":[]}'
         mullion.logitech '{"devices":[]}'
     )

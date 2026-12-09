@@ -3,13 +3,15 @@
 --
 -- Mullion's helper (see component.manifest.luau). The provider publishes
 -- its readings as the shell values "mullion.menubar" (read by
--- lib/mullion/menubar.luau), "mullion.airpods" (read by
--- lib/mullion/airpods.luau for the Sound panel), "mullion.idevices" and
--- "mullion.logitech" (read by lib/mullion/power.luau), since widgets cannot
--- read a component's provider or options; it gets the options from OmniWM
--- when it starts, and OmniWM restarts it when they change. The bar view
--- draws nothing and bridges AirPods refresh and mode-switch requests to the
--- provider (lib/mullion/airpods.luau), so everything shares one approval.
+-- lib/mullion/menubar.luau), "mullion.idevices" and "mullion.logitech"
+-- (read by lib/mullion/power.luau), "mullion.meetings" (read by
+-- lib/mullion/meetings.luau), "mullion.hyper" and "mullion.scratchpadHints"
+-- (read by lib/mullion/workspace-hooks.luau), since widgets cannot read a
+-- component's provider or options; it gets the options from OmniWM when it
+-- starts, and OmniWM restarts it when they change. The bar view is the
+-- AirPods noise control orb (lib/mullion/airpods.luau), which reads the
+-- provider's "mode" state and sends it refresh and mode-switch actions, so
+-- everything shares one approval.
 
 local airpods = require("../lib/mullion/airpods")
 

@@ -30,6 +30,7 @@ print -r -- '#!/bin/sh
 printf "%s\n" "$*" >> '$PUBLISHED >|$WORK/omniwmctl
 chmod +x $WORK/omniwmctl
 CTL=$WORK/omniwmctl
+: >|$PUBLISHED
 
 # pods-control stand-in: records its arguments and answers like the tool.
 CALLS=$WORK/calls
@@ -54,7 +55,7 @@ action airpods-refresh '{"device":"Pods"}' >|$WORK/out
 out=$(<$WORK/out)
 check "refresh state" "$(head -1 <<<$out)" "[\"state\",\"mode\",$STATE]"
 check "refresh result" "$(tail -1 <<<$out)" "[\"result\",\"1\",true,$STATE]"
-check "published to shell var" "$(grep -c '^shell set mullion\.airpods ' $PUBLISHED)" "1"
+check "no shell value" "$(grep -c '^shell set mullion\.airpods ' $PUBLISHED)" "0"
 check "device passed on" "$(head -1 $CALLS)" "--device Pods listening-mode list --json"
 
 check "set" "$(action airpods-set '{"mode":"off"}' | tail -1 | $JQ -c '.[2]')" "true"

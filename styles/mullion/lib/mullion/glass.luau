@@ -48,9 +48,20 @@ end
 -- and #363636 (black about 79%) in Light; 90% sits between the two.
 glass.IDLE_SYMBOL, glass.IDLE_HINT = "foreground/0.9", "secondaryForeground"
 
--- Retina hairline width (0.5 pt = 1 physical pixel on 2x displays).
-function glass.hairline(_style): number
-    return 0.5
+-- Motion, after the taut Liquid Glass feel of macOS 27 Control Center and Dock:
+-- crisp springs instead of fixed fades; buttons dip slightly while held.
+glass.SPRING = table.freeze({ response = 0.26, bounce = 0.14 })
+glass.GENTLE = table.freeze({ response = 0.24, bounce = 0.08 })
+glass.PRESS = 0.94
+
+-- Hairline width for a bar this wide. 0.5 pt is one pixel on Retina, but half
+-- a pixel on a 1x display such as a 1080p monitor, where it blurs into a faint,
+-- broken edge. OmniWM doesn't tell styles the display's scale, so the bar width
+-- stands in for it: 50 pt and wider (the width docs/bar-size.md suggests for
+-- a 1x display) gets a 1 pt hairline, one pixel there too; the 48 pt default
+-- and anything narrower are taken as Retina.
+function glass.hairline(style): number
+    return if style and (style.height or 48) >= 50 then 1 else 0.5
 end
 
 -- glass.hairline for the bar a widget is drawn on; without a context, Retina.
@@ -141,7 +152,7 @@ local SPEAKER_WAVE_PATHS = {
 local SPEAKER_SLASH = speakerSlashPath(4.2, 4.2, 19.8, 19.8, 0.95)
 local WAVE_MOTION = table.freeze({
     table.freeze({ response = 0.22, bounce = 0.14 }),
-    table.freeze({ response = 0.26, bounce = 0.14 }),
+    glass.SPRING,
     table.freeze({ response = 0.30, bounce = 0.14 }),
 })
 
@@ -280,12 +291,6 @@ end
 function glass.selectionFill(ctx): string
     return tint(ctx, SELECTION_TINT)
 end
-
--- Motion, after the taut Liquid Glass feel of macOS 27 Control Center and Dock:
--- crisp springs instead of fixed fades; buttons dip slightly while held.
-glass.SPRING = table.freeze({ response = 0.26, bounce = 0.14 })
-glass.GENTLE = table.freeze({ response = 0.24, bounce = 0.08 })
-glass.PRESS = 0.94
 
 -- A soft shadow under large text on dark glass.
 glass.TEXT_SHADOW = "#00000040"

@@ -27,7 +27,7 @@ return {
             if cameraOn then
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "success" }),
-                    look.presence({ key = "camera", h = size, fill = "success/0.16", help = omniwm.l10n("Camera in use") }))
+                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"), help = omniwm.l10n("Camera in use") }))
             end
 
             if micOn then
@@ -41,7 +41,7 @@ return {
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
                         color = if muted then "error" else "warning",
                         pulse = look.mutePulse(muted == true, "mic") }),
-                    look.presence({ key = "mic", h = size, fill = if muted then "error/0.18" else "warning/0.16",
+                    look.presence({ key = "mic", h = size, fill = if muted then look.statusFill("error", "muted") else look.statusFill("warning", "privacy"),
                         help = help, onClick = if canMute then "microphone mute" else nil }))
             end
 

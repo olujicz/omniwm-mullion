@@ -131,6 +131,82 @@ touch -t 202601010000.00 $SETTINGS
 omniwm_icon
 check "icon: same second, read again" "$icon_value" "false"
 
+# ---- Shortcut hints: mullion.hyper and mullion.scratchpadHints ----
+
+# Turned off by the option: start and stop both say so.
+: >|$CALLS
+OMNIWM_PROVIDER_OPTIONS='{"shortcutHints":false}' zsh -c "source $PROVIDER; CTL=$WORK/omniwmctl; hyper_start; scratchpad_hints_refresh; ( stop )"
+check "hints off: start" "$(grep -c 'shell set mullion.hyper {"enabled":false,"hyper":false}' $CALLS)" "2"
+check "hints off: no letters" "$(grep -c 'mullion.scratchpadHints' $CALLS)" "0"
+
+# Stop: every value, and no mullion.airpods (no widget reads it).
+: >|$CALLS
+( stop )
+check "stop: hyper" "$(grep -c 'shell set mullion.hyper {"enabled":true,"hyper":false}' $CALLS)" "1"
+check "stop: values" "$(sed 's/^shell set \([^ ]*\) .*/\1/' $CALLS | sort | tr '\n' ' ')" \
+    "mullion.hyper mullion.idevices mullion.logitech mullion.menubar "
+
+# The watcher (stood in for): started with the modifiers outside comments,
+# restarted when they change or when it died, checked at most every
+# HYPER_CHECK seconds.
+print -r -- '#!/bin/sh
+printf "%s\n" "$2" >> '$WORK'/hyper
+exec sleep 30' >|$WORK/watch-hyper
+chmod +x $WORK/watch-hyper
+HYPER_HELPER=$WORK/watch-hyper
+: >|$WORK/hyper
+: >|$CALLS
+print -r -- '-- hyperKeyModifiers = "Shift"
+hyperKeyModifiers = "Control+Option" -- not "Command"' >|$SETTINGS
+hyper_start
+zselect -t 30
+check "watcher: published" "$(grep -c 'shell set mullion.hyper {"enabled":true,"hyper":false}' $CALLS)" "1"
+check "watcher: comment skipped" "$(head -1 $WORK/hyper)" "Control+Option"
+first=$hyper_pid
+hyper_start
+check "watcher: kept" "$hyper_pid" "$first"
+print -r -- 'hyperKeyModifiers = "Command+Option"' >|$SETTINGS
+hyper_start
+zselect -t 30
+check "watcher: restarted on change" "$(tail -1 $WORK/hyper)" "Command+Option"
+check "watcher: old one stopped" "$(kill -0 $first 2>/dev/null && print alive || print gone)" "gone"
+kill $hyper_pid; wait $hyper_pid 2>/dev/null
+first=$hyper_pid
+# refresh, with only the watcher check.
+saved=$functions[refresh]
+functions[refresh]=$(grep -o '.*hyper_checked >= HYPER_CHECK.*' <<<$saved)
+hyper_checked=$SECONDS
+refresh
+check "watcher: rate limited" "$hyper_pid" "$first"
+hyper_checked=$(( SECONDS - HYPER_CHECK ))
+refresh
+check "watcher: dead one restarted" "$(( hyper_pid != first ))" "1"
+check "watcher: published once" "$(grep -c 'shell set mullion.hyper' $CALLS)" "1"
+kill $hyper_pid; wait $hyper_pid 2>/dev/null
+hyper_pid=
+functions[refresh]=$saved
+
+# Scratchpad letters: the key after the last +, Unassigned left out,
+# published only when they change.
+print -r -- 'hotkeys = {
+    { id = "toggleScratchpad.1", binding = "Hyper+Shift+A" },
+    {
+        id = "toggleScratchpad.2",
+        binding = "Unassigned",
+    },
+    { binding = "Hyper+B", id = "toggleScratchpad.3" },
+    { id = "focusWorkspace.1", binding = "Hyper+1" },
+}' >|$SETTINGS
+: >|$CALLS
+scratchpad_hints_refresh
+check "hints: parsed" "$(grep 'mullion.scratchpadHints' $CALLS | sed 's/.*scratchpadHints //')" '{"1":"A","3":"B"}'
+hints_key=
+scratchpad_hints_refresh
+check "hints: unchanged, not published" "$(grep -c 'mullion.scratchpadHints' $CALLS)" "1"
+print -r -- 'hotkeys = { { id = "toggleScratchpad.1", binding = "Hyper+Shift+C" } }' >|$SETTINGS
+scratchpad_hints_refresh
+check "hints: changed, published" "$(grep 'mullion.scratchpadHints' $CALLS | tail -1 | sed 's/.*scratchpadHints //')" '{"1":"C"}'
+
 # ---- Meetings: a reading that says why there are none ----
 
 : >|$CALLS

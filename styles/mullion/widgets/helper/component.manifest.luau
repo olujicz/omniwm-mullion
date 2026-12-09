@@ -5,7 +5,7 @@
 -- It tells the bar what the macOS menu bar shows, reads iPhone, iPad and
 -- Apple Watch batteries (libimobiledevice, optional) and Logitech batteries
 -- (OpenLogi, optional) for the batteries panel, and runs pods-control
--- (optional) for AirPods noise control inside the Sound panel.
+-- (optional) for the AirPods noise control orb it draws on the bar.
 --
 -- Its options choose when each tile that repeats a menu bar item shows:
 -- "auto" only while the menu bar does not show that item (it hides itself,
@@ -84,7 +84,7 @@ return {
             default = {},
             maxLength = 100,
         },
-        -- AirPods noise control in the Sound panel (lib/mullion/airpods.luau).
+        -- The AirPods noise control orb on the bar (lib/mullion/airpods.luau).
         noiseControl = {
             type = "boolean",
             title = "Show AirPods noise control",

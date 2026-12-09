@@ -113,8 +113,21 @@ do
 
     send("changed", 0.7)
     send("ended", 0.7)
-    owner.state["level:settled"].at = os.time() - 2
-    check("settled: expires after timeout", drag.level(owner.state, "level", 0.2), 0.2)
+    owner.state["level:settled"].at = os.clock() - 0.5
+    check("settled: holds within the second", drag.level(owner.state, "level", 0.2), 0.7)
+    owner.state["level:settled"].at = os.clock() - 1.05
+    check("settled: expires just after the second", drag.level(owner.state, "level", 0.2), 0.2)
+end
+
+-- reset forgets both the drag and the settled level.
+do
+    local owner, _, send = slider()
+    send("changed", 0.6)
+    send("ended", 0.6)
+    send("changed", 0.9)
+    drag.reset(owner.state, "level")
+    check("reset: no longer active", drag.active(owner.state, "level"), false)
+    check("reset: no settled hold", drag.level(owner.state, "level", 0.2), 0.2)
 end
 
 -- Levels outside 0 to 1 are clamped.
