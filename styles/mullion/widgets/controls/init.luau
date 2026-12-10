@@ -125,12 +125,21 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
             power.tint(shownDevice.level, shownDevice.charging),
             opens({ key = "battery", help = shownDevice.name .. " " .. level }, "batteries"))
     end
+    -- Tiles are keyed by the device's id when it has one, else by its name,
+    -- with a count for a second device of the same name, so two devices
+    -- named alike get a tile each.
+    local named = {}
     for _, device in others do
         if device ~= shownDevice and device.level <= power.LOW and device.name ~= headphonesShown then
+            local id = device.id
+            if type(id) ~= "string" then
+                named[device.name] = (named[device.name] or 0) + 1
+                id = if named[device.name] > 1 then device.name .. "#" .. named[device.name] else device.name
+            end
             local level = ctx.format.percent(device.level / 100)
             items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(device.level, device.charging), caption(level),
                 power.tint(device.level, device.charging),
-                opens({ key = "battery-low-" .. device.name, help = device.name .. " " .. level }, "batteries"))
+                opens({ key = "battery-low-" .. id, help = device.name .. " " .. level }, "batteries"))
         end
     end
 end

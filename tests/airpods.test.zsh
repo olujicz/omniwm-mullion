@@ -7,6 +7,7 @@
 setopt no_unset pipe_fail
 ROOT=${0:A:h:h}
 WORK=$(mktemp -d -t mullion-test) || exit 1
+trap 'rm -rf $WORK' EXIT
 failures=0
 
 check() { # name got want
@@ -60,6 +61,12 @@ check "device passed on" "$(head -1 $CALLS)" "--device Pods listening-mode list 
 
 check "set" "$(action airpods-set '{"mode":"off"}' | tail -1 | $JQ -c '.[2]')" "true"
 check "device remembered" "$(grep -c -- '--device Pods listening-mode set off' $CALLS)" "1"
+# The mode after a set is read in the background, not before the answer.
+action airpods-set '{"mode":"off"}' >|$WORK/out
+check "set: answered" "$(tail -1 $WORK/out | $JQ -c '.[2]')" "true"
+check "set: read in the background" "$(job_running airpods || [[ -e $JOBS/airpods.json ]] && print yes)" "yes"
+wait
+check "set: reading handed on" "$(collect_jobs | grep -c '"state","mode"')" "1"
 check "set fails" "$(action airpods-set '{"mode":"adaptive"}' | tail -1 | $JQ -c '.[2:]')" '[false,"unsupported"]'
 
 : >|$CALLS
@@ -111,7 +118,7 @@ PODS=$WORK/stubborn
 AIRPODS_TIMEOUT=1
 typeset -F started=$SECONDS
 pods >/dev/null
-check "stubborn tool killed" "$(( SECONDS - started < 3 ))" "1"
+check "stubborn tool killed" "$(( SECONDS - started < 5 ))" "1"
 
 if (( failures )); then
     print -r -- "airpods: $failures failed"

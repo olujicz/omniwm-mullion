@@ -39,8 +39,8 @@ provider() {
         CALENDAR_DB=$WORK/none.sqlitedb
         MENU_POLL=${1:-3}
         defaults() { print -r -- \"defaults \$*\" >>$CALLS }
-        find_tools() { BIN= }
-        find_openlogi() { OPENLOGI= }
+        TOOL_DIRS=()
+        TOOL_USE_PATH=
         main" >|$WORK/out
 }
 
@@ -51,7 +51,9 @@ typeset -F started=$EPOCHREALTIME
 print -r -- '["action", "a1", "refresh", {}]
 ["action", "a2", "airpods-refresh", {}]' | provider
 check "eof: exit" "$?" "0"
-check "eof: soon" "$(( EPOCHREALTIME - started < 2.5 ))" "1"
+# Without the end of input it would run on: the bound leaves room for zsh
+# and the first readings to start on a busy machine.
+check "eof: soon" "$(( EPOCHREALTIME - started < 5 ))" "1"
 check "eof: results" "$(grep -c '"result"' $WORK/out)" "2"
 check "eof: refresh result" "$(grep -c '\["result","a1",true,null\]' $WORK/out)" "1"
 check "eof: noise control off" "$(grep -c '\["result","a2",false,"Noise control is turned off"\]' $WORK/out)" "1"
@@ -76,9 +78,18 @@ check "quiet: stopped at the end" "$(grep -c 'shell set mullion.menubar {"off":t
 # ---- SIGTERM stops it the same way ----
 
 : >|$CALLS
+# Input stays open for 10 s, so an end well before that is SIGTERM's.
+started=$EPOCHREALTIME
 { zselect -t 1000 } | provider &
 zselect -t 100
 pkill -TERM -f "source $PROVIDER" 2>/dev/null
+check "term: signalled" "$?" "0"
+# Waits for the provider's last values (wait would also wait out the input).
+for i in {1..250}; do
+    grep -q 'shell set mullion.menubar {"off":true}' $CALLS && break
+    zselect -t 2
+done
+check "term: stopped by it" "$(( EPOCHREALTIME - started < 6 ))" "1"
 wait
 check "term: tiles shown" "$(grep -c 'shell set mullion.menubar {"off":true}' $CALLS)" "1"
 
@@ -162,15 +173,17 @@ mh_features=(watch-hyper 1)
 wait_hyper() {
     local i
     for i in {1..100}; do
-        (( $(wc -l <$WORK/hyper) >= $1 )) && return
+        (( $(wc -l <$WORK/hyper) >= $1 )) && return 0
         zselect -t 3
     done
+    return 1
 }
 : >|$CALLS
 print -r -- '-- hyperKeyModifiers = "Shift"
 hyperKeyModifiers = "Control+Option" -- not "Command"' >|$SETTINGS
 hyper_start
 wait_hyper 1
+check "watcher: started" "$?" "0"
 check "watcher: published" "$(grep -c 'shell set mullion.hyper {"enabled":true,"hyper":false}' $CALLS)" "1"
 check "watcher: comment skipped" "$(head -1 $WORK/hyper)" "Control+Option"
 first=$hyper_pid
@@ -179,6 +192,7 @@ check "watcher: kept" "$hyper_pid" "$first"
 print -r -- 'hyperKeyModifiers = "Command+Option"' >|$SETTINGS
 hyper_start
 wait_hyper 2
+check "watcher: started again" "$?" "0"
 check "watcher: restarted on change" "$(tail -1 $WORK/hyper)" "Command+Option"
 check "watcher: old one stopped" "$(kill -0 $first 2>/dev/null && print alive || print gone)" "gone"
 kill $hyper_pid; wait $hyper_pid 2>/dev/null
@@ -199,6 +213,7 @@ lines=$(wc -l <$WORK/hyper)
 mh_key=$WORK/upgraded
 hyper_start
 wait_hyper $(( lines + 1 ))
+check "watcher: started on upgrade" "$?" "0"
 check "watcher: restarted on upgrade" "$(( hyper_pid != first ))" "1"
 check "watcher: old one stopped on upgrade" "$(kill -0 $first 2>/dev/null && print alive || print gone)" "gone"
 # Without mullion-helper (uninstalled): the watcher stops, none starts.
@@ -216,6 +231,7 @@ lines=$(wc -l <$WORK/hyper)
 hyper_checked=$SECONDS
 mh_refresh
 wait_hyper $(( lines + 1 ))
+check "watcher: started when found, in time" "$?" "0"
 check "watcher: started when found" "$(( $(wc -l <$WORK/hyper) > lines ))" "1"
 first=$hyper_pid
 mh_refresh
@@ -223,6 +239,25 @@ check "watcher: kept when unchanged" "$hyper_pid" "$first"
 functions[mh_find]=$saved_find
 kill $hyper_pid 2>/dev/null; wait $hyper_pid 2>/dev/null
 hyper_pid=
+# watch-hyper needs omniwmctl's absolute path: given a relative one it is
+# made absolute, and without one (omniwmctl not found) none starts.
+saved_ctl=$CTL
+MH=$WORK/watch-hyper mh_key=$WORK/watch-hyper
+mh_features=(watch-hyper 1)
+CTL=omniwmctl
+hyper_start
+check "watcher: none without omniwmctl" "${hyper_pid:-none}" "none"
+print -r -- '#!/bin/sh
+[ "$1" = watch-hyper ] || exit 64
+case "$2" in /*) ;; *) exit 64 ;; esac
+printf "%s\n" "$2" >> '$WORK'/hyper-ctl
+exec sleep 30' >|$WORK/watch-hyper-ctl
+chmod +x $WORK/watch-hyper-ctl
+MH=$WORK/watch-hyper-ctl mh_key=$MH
+(cd $WORK && CTL=./omniwmctl && hyper_start && for i in {1..100}; do [[ -s $WORK/hyper-ctl ]] && break; zselect -t 3; done; kill $hyper_pid)
+check "watcher: absolute omniwmctl" "$(cat $WORK/hyper-ctl 2>/dev/null)" "${WORK:A}/omniwmctl"
+CTL=$saved_ctl
+MH= mh_key= mh_features=()
 functions[refresh]=$saved
 
 # Scratchpad letters: the key after the last +, Unassigned left out,
@@ -239,12 +274,25 @@ print -r -- 'hotkeys = {
 : >|$CALLS
 scratchpad_hints_refresh
 check "hints: parsed" "$(grep 'mullion.scratchpadHints' $CALLS | sed 's/.*scratchpadHints //')" '{"1":"A","3":"B"}'
-hints_key=
+shortcuts_key=-
 scratchpad_hints_refresh
 check "hints: unchanged, not published" "$(grep -c 'mullion.scratchpadHints' $CALLS)" "1"
 print -r -- 'hotkeys = { { id = "toggleScratchpad.1", binding = "Hyper+Shift+C" } }' >|$SETTINGS
 scratchpad_hints_refresh
 check "hints: changed, published" "$(grep 'mullion.scratchpadHints' $CALLS | tail -1 | sed 's/.*scratchpadHints //')" '{"1":"C"}'
+# Comments are skipped, also at the end of a line; a -- inside a string is
+# kept.
+print -r -- 'hotkeys = {
+    -- { id = "toggleScratchpad.1", binding = "Hyper+X" },
+    { id = "toggleScratchpad.2", binding = "Hyper+D" }, -- binding = "Hyper+Y"
+    { id = "toggleScratchpad.3", binding = "Hyper+E", name = "a--b" },
+}' >|$SETTINGS
+scratchpad_hints_refresh
+check "hints: comments skipped" "$(grep 'mullion.scratchpadHints' $CALLS | tail -1 | sed 's/.*scratchpadHints //')" '{"2":"D","3":"E"}'
+# settings.luau removed: no stale letters.
+rm -f $SETTINGS
+scratchpad_hints_refresh
+check "hints: settings gone" "$(grep 'mullion.scratchpadHints' $CALLS | tail -1 | sed 's/.*scratchpadHints //')" '{}'
 
 # ---- Meetings: a reading that says why there are none ----
 

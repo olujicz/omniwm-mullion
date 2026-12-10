@@ -93,8 +93,8 @@ return {
         -- Transparent bar: the Liquid Glass capsules (lib/mullion/glass.luau)
         -- float directly over the wallpaper with no frosted strip behind them.
         transparentBackground = true,
-        -- No bar outline: its square corners clashed with the rounded panels.
-        -- barBorder = "border",
+        -- No bar outline (barBorder): its square corners clashed with the
+        -- rounded panels.
         showItemBackgrounds = true,
         -- Off: it put an accent glow behind the focused app icon. The look
         -- (lib/look.luau) colours the active workspace itself.

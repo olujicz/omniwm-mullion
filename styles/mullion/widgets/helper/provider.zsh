@@ -44,7 +44,8 @@
 # drops off Wi-Fi delays neither the menu bar, meeting alerts nor actions.
 #
 # mullion.meetings, every MEETING_POLL seconds: the video-call link of each
-# meeting from 15 minutes ago to 36 hours ahead, read from macOS Calendar's
+# meeting still on or starting within 36 hours (one without an end counts as
+# on for ENDLESS seconds after it starts), read from macOS Calendar's
 # database (OmniWM's Full Disk Access covers this helper), for the calendar
 # panel's Join buttons:
 #   {"at": seconds, "meetings": [{start, finish, title, calendar, url}]}
@@ -91,7 +92,8 @@
 # provider cannot work around.
 #
 # OmniWM's approval covers this file's bytes only, so the files it loads
-# (status-icon.awk, meetings.jq) are copied into the private temporary folder at start and used only when their SHA-256 matches
+# (status-icon.awk, shortcuts.awk, meetings.jq) are copied into the private
+# temporary folder at start and used only when their SHA-256 matches
 # SOURCE_SHA256 below; a changed file is reported as the "error" state.
 # After editing one of them, update its hash here (tests/helper.test.zsh
 # checks they match).
@@ -113,8 +115,9 @@ zmodload -F zsh/files b:rm b:mv b:mkdir
 JQ=/usr/bin/jq
 [[ -x $JQ ]] || JQ=${commands[jq]:-}
 typeset -A SOURCE_SHA256=(
-    status-icon.awk 5aa01035ba4797970b53a0c1d78c0b544332684276e54165c7224c72d6dd52f1
-    meetings.jq 85a8f6c2cbf54e46e7fad35300789f1121b30bf9b5649dfc257f6bbe5547a09f
+    status-icon.awk db4def911d415007135d1b7da359b92755c74e2fd299dade00ded15fcd9a7e89
+    shortcuts.awk 3beae6c555d47f241a2fcb9f0c3f257096430877bfe2b26771cc4b4fe8cb59f4
+    meetings.jq ecd1d700a34efd197b0b618dd4e783ed678fc18c98c92ef510e9aaf7bd356076
 )
 MENU_POLL=3
 MENU_FILES=($HOME/Library/Preferences/com.apple.controlcenter.plist
@@ -126,6 +129,9 @@ TOOL_TIMEOUT=8
 MEETING_POLL=60
 ALERT_BEFORE=60
 ALERT_AFTER=60
+ALERT_KEEP=86400 # how long an alerted meeting is remembered
+ENDLESS=900 # how long a meeting without an end counts as on (meetings.jq too)
+CALENDAR_TIMEOUT=5 # sqlite3 waits up to 2 s for Calendar's lock itself
 SIGNPOST_TRIES=3 # passes that try Signpost's card before a notification
 meeting_reading='{"meetings":[]}'
 typeset -a meeting_starts
@@ -151,18 +157,31 @@ last_menubar=
 menubar_at=0
 menubar_files=
 menubar_read_at=-999
-# Tile modes from the component's options; only known values are kept.
-modes=$($JQ -c 'objects | with_entries(select(.value == "auto" or .value == "always" or .value == "never"))' \
-    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
-[[ -n $modes ]] || modes='{}'
-# Calendars without meeting alerts, lower case, from the quietCalendars
-# option: a list of names, or (as older versions stored it) one
-# comma-separated string.
-quiet=$($JQ -c '[(objects | .quietCalendars) // []
-    | if type == "string" then split(",") elif type == "array" then map(strings) else [] end
-    | .[] | gsub("^\\s+|\\s+$"; "") | ascii_downcase | select(. != "")]' \
-    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
-[[ -n $quiet ]] || quiet='[]'
+# The component's options, read with one jq, a line each:
+# modes: the tile modes; only known values are kept.
+# quiet: calendars without meeting alerts, lower case, from the
+#   quietCalendars option: a list of names, or (as older versions stored it)
+#   one comma-separated string.
+# airpods_enabled: noise control runs unless the noiseControl option is false.
+# hyper_enabled: shortcut hints run unless the shortcutHints option is false.
+typeset -a provider_options
+provider_options=("${(@f)$($JQ -r '(objects // {}) as $o
+    | ($o | with_entries(select(.value == "auto" or .value == "always" or .value == "never")) | tojson),
+      ([$o.quietCalendars // []
+        | if type == "string" then split(",") elif type == "array" then map(strings) else [] end
+        | .[] | gsub("^\\s+|\\s+$"; "") | ascii_downcase | select(. != "")] | tojson),
+      (if $o.noiseControl == false then "off" else "on" end),
+      (if $o.shortcutHints == false then "off" else "on" end)' \
+    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)}")
+modes=${provider_options[1]:-}
+[[ $modes == '{'* ]] || modes='{}'
+quiet=${provider_options[2]:-}
+[[ $quiet == '['* ]] || quiet='[]'
+airpods_enabled=1
+[[ ${provider_options[3]:-} == off ]] && airpods_enabled=
+hyper_enabled=1
+[[ ${provider_options[4]:-} == off ]] && hyper_enabled=
+unset provider_options
 next_idevices=0
 next_logitech=0
 next_meetings=0
@@ -173,12 +192,6 @@ AIRPODS_MISSING_POLL=300
 AIRPODS_TIMEOUT=5
 AP_OUTPUT=$JOBS/airpods.out
 airpods_device=
-# Noise control runs unless the noiseControl option is false.
-airpods_enabled=$($JQ -r 'if (objects | .noiseControl == false) then "" else "1" end' \
-    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
-# Shortcut hints run unless the shortcutHints option is false.
-hyper_enabled=$($JQ -r 'if (objects | .shortcutHints == false) then "" else "1" end' \
-    <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)
 
 # Publish a reading ($1: shell value name) for the widgets. omniwmctl gets
 # CTL_TIMEOUT seconds, so a busy OmniWM cannot stall the loop.
@@ -186,11 +199,14 @@ publish() {
     TOOL_TIMEOUT=$CTL_TIMEOUT timed /dev/null "$CTL" shell set $1 "$2"
 }
 
-# Report a problem the provider cannot work around ($1: plain text without
-# quotes or backslashes) as its "error" state, which OmniShell keeps for
-# the component. Built without jq, which may be the problem.
+# Report a problem the provider cannot work around ($1: plain text) as its
+# "error" state, which OmniShell keeps for the component. Built without jq,
+# which may be the problem, so quotes, backslashes and control characters
+# are left out of the text: part of it may come from another program (a
+# mullion-helper's version).
 report() {
-    print -r -- "[\"state\",\"error\",\"$1\"]"
+    local message=${1//[\"\\[:cntrl:]]/}
+    print -r -- "[\"state\",\"error\",\"$message\"]"
 }
 
 # ---- The files this program loads ----
@@ -237,6 +253,19 @@ find_bin() {
         fi
     done
     return 1
+}
+
+# An optional tool ($1: its name), printed, as find_bin: in each of
+# TOOL_DIRS (Homebrew on Apple silicon and Intel, ~/.local/bin), then any
+# other paths given ($2...), then PATH unless TOOL_USE_PATH is empty (the
+# tests empty it). The same places for every tool: pods-control,
+# terminal-notifier, OpenLogi and mullion-helper.
+TOOL_DIRS=(/opt/homebrew/bin /usr/local/bin $HOME/.local/bin)
+TOOL_USE_PATH=1
+find_tool() {
+    local name=$1
+    shift
+    find_bin ${^TOOL_DIRS}/$name "$@" ${TOOL_USE_PATH:+${commands[$name]:-}}
 }
 
 # Run a command with its output in a file ($1), stopping it after
@@ -444,8 +473,6 @@ menubar_refresh() {
 # MH_PROTOCOL. OmniWM's approval does not cover it: like pods-control, it
 # runs because the user installed it.
 MH_PROTOCOL=1
-MH_PATHS=(/opt/homebrew/bin/mullion-helper /usr/local/bin/mullion-helper)
-MH_USE_PATH=1 # also look it up in PATH (the tests turn this off)
 # capabilities only prints a line; the handshake runs in the provider's own
 # loop, so a binary that does not answer must not hold it long.
 MH_TIMEOUT=2
@@ -454,7 +481,7 @@ mh_key=
 typeset -A mh_features
 mh_find() {
     local found key answer
-    found=$(find_bin $MH_PATHS ${MH_USE_PATH:+${commands[mullion-helper]:-}}) || found=
+    found=$(find_tool mullion-helper) || found=
     if [[ -z $found ]]; then
         MH=
         mh_key=
@@ -567,7 +594,8 @@ idevices_read() {
         print -rl -- $wifi >|$JOBS/wifi.lines
     fi
     found+=($wifi)
-    print -rl -- $found | $JQ -cs 'map(select(type == "object")) | {error: null, devices: .}'
+    # Line by line, so one line that is not JSON drops only itself.
+    print -rl -- $found | $JQ -Rcn '[inputs | fromjson? | objects] | {error: null, devices: .}'
 }
 
 # ---- Logitech (OpenLogi) ----
@@ -577,8 +605,7 @@ idevices_read() {
 OPENLOGI=
 find_openlogi() {
     [[ -n $OPENLOGI && -x $OPENLOGI ]] && return
-    OPENLOGI=$(find_bin /opt/homebrew/bin/openlogi /usr/local/bin/openlogi \
-        /Applications/OpenLogi.app/Contents/MacOS/openlogi ${commands[openlogi]:-}) || OPENLOGI=
+    OPENLOGI=$(find_tool openlogi /Applications/OpenLogi.app/Contents/MacOS/openlogi) || OPENLOGI=
 }
 
 # The logitech reading (runs in the background, see start_job).
@@ -608,8 +635,7 @@ logitech_read() {
 PODS=
 find_pods() {
     [[ -n $PODS && -x $PODS ]] && return
-    PODS=$(find_bin /opt/homebrew/bin/pods-control /usr/local/bin/pods-control \
-        $HOME/.local/bin/pods-control ${commands[pods-control]:-}) || PODS=
+    PODS=$(find_tool pods-control) || PODS=
 }
 
 # Run pods-control with --json for the remembered pair and print what it
@@ -672,7 +698,9 @@ airpods_apply() {
 
 # An AirPods action ($1: id, $2: name, $3: mode, $4: device). A background
 # reading still running is stopped first, so it cannot hand on an older mode
-# after this one.
+# after this one. airpods-set answers as soon as the mode is set (with the
+# last reading) and reads the new mode in the background, so the loop waits
+# for one pods-control run, not two.
 airpods_action() {
     local id=$1 name=$2 mode=$3
     [[ -n $4 ]] && airpods_device=$4
@@ -692,12 +720,12 @@ airpods_action() {
             esac
             local data
             data=$(pods listening-mode set "$mode")
-            airpods_apply "$(airpods_read)"
             if [[ $($JQ -r '.result' <<<"$data") == ok ]]; then
                 result "$id" true "$airpods_state"
             else
                 result "$id" false "$(text "$($JQ -r '.error // "Could not change the mode"' <<<"$data")")"
             fi
+            start_job airpods airpods_read
             ;;
     esac
 }
@@ -717,13 +745,25 @@ text() {
 # Core Data dates count from 2001-01-01.
 APPLE_EPOCH=978307200
 
-# Query Calendar's database read-only ($1: SQL; the rest: sqlite3 options).
+# Query Calendar's database read-only ($1: SQL; the rest: sqlite3 options)
+# into $JOBS/calendar.out, its errors into $JOBS/calendar.err; returns
+# sqlite3's status. Within CALENDAR_TIMEOUT seconds (see timed): this runs
+# in the loop, so a hung sqlite3 must not hold up actions and alerts.
 calendar_sql() {
     local sql=$1
     shift
     # A busy timeout, so a moment's lock while Calendar writes is waited out
     # instead of reading as a failed query.
-    /usr/bin/sqlite3 -readonly -cmd '.timeout 2000' "$@" "file:$CALENDAR_DB?mode=ro" "$sql"
+    TOOL_TIMEOUT=$CALENDAR_TIMEOUT TIMED_ERR=$JOBS/calendar.err timed $JOBS/calendar.out \
+        /usr/bin/sqlite3 -readonly -cmd '.timeout 2000' "$@" "file:$CALENDAR_DB?mode=ro" "$sql"
+}
+
+# The columns of a table ($1) in Calendar's database, space-separated and
+# with a space at each end; just "  " when they cannot be read.
+calendar_columns() {
+    local columns=
+    calendar_sql "select group_concat(name, ' ') from pragma_table_info('$1')" && columns=$(<$JOBS/calendar.out)
+    print -r -- " $columns "
 }
 
 # The conditions that leave out cancelled and all-day events and meetings
@@ -733,9 +773,9 @@ calendar_sql() {
 # once per provider run.
 calendar_filters() {
     local item participant calendar
-    item=" $(calendar_sql "select group_concat(name, ' ') from pragma_table_info('CalendarItem')" 2>/dev/null) "
-    participant=" $(calendar_sql "select group_concat(name, ' ') from pragma_table_info('Participant')" 2>/dev/null) "
-    calendar=" $(calendar_sql "select group_concat(name, ' ') from pragma_table_info('Calendar')" 2>/dev/null) "
+    item=$(calendar_columns CalendarItem)
+    participant=$(calendar_columns Participant)
+    calendar=$(calendar_columns Calendar)
     calendar_where=
     calendar_join=
     calendar_name="''"
@@ -770,6 +810,10 @@ meetings_error() {
     fi
 }
 
+# jq: the meetings that may alert ($quiet: the quietCalendars, lower case);
+# meetings in a quiet calendar are left out.
+LOUD='def loud: select((.calendar // "" | ascii_downcase) as $c | $quiet | index($c) | not);'
+
 meetings_refresh() {
     next_meetings=$(( SECONDS + MEETING_POLL ))
     if [[ ! -r $CALENDAR_DB ]]; then
@@ -789,7 +833,7 @@ meetings_refresh() {
     # Occurrences, so repeating meetings count too, with the text a link can
     # be in. Read-only: Calendar keeps writing the database meanwhile.
     local rows
-    rows=$(calendar_sql "
+    calendar_sql "
         select cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH as integer) as start,
             cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH
                 + coalesce(ci.end_date - ci.start_date, 0) as integer) as finish,
@@ -802,13 +846,15 @@ meetings_refresh() {
         left join Location l on l.ROWID = ci.location_id
         $calendar_join
         where coalesce(oc.occurrence_start_date, oc.occurrence_date) between $from and $to$calendar_where" \
-        -json 2>|$JOBS/calendar.err)
+        -json
     if (( $? )); then
         meetings_failed $(meetings_error "$(<$JOBS/calendar.err)")
         return
     fi
+    rows=$(<$JOBS/calendar.out)
     local reading
-    reading=$($JQ -c --argjson at $EPOCHSECONDS -f $(source_path meetings.jq) <<<"${rows:-[]}" 2>/dev/null)
+    reading=$($JQ -c --argjson at $EPOCHSECONDS --argjson endless $ENDLESS \
+        -f $(source_path meetings.jq) <<<"${rows:-[]}" 2>/dev/null)
     if [[ -z $reading ]]; then
         meetings_failed query-failed
         return
@@ -817,9 +863,8 @@ meetings_refresh() {
     meeting_reading=$reading
     # The alert keys ("<start> <link>", as meetings_due makes them) of the
     # meetings that may alert: quiet calendars are left out.
-    meeting_starts=(${(f)"$($JQ -r --argjson quiet "$quiet" '.meetings[]
-        | select((.calendar // "" | ascii_downcase) as $c | $quiet | index($c) | not)
-        | "\(.start) \(.url // "")"' <<<"$reading" 2>/dev/null)"})
+    meeting_starts=(${(f)"$($JQ -r --argjson quiet "$quiet" "$LOUD"'
+        .meetings[] | loud | "\(.start) \(.url // "")"' <<<"$reading" 2>/dev/null)"})
 }
 
 # Whether the installed Signpost has the alert (0.8 and later). An older one
@@ -838,7 +883,10 @@ signpost_alerts() {
 # due meetings: four
 # lines each (start, finish, link, title on one line). The alerted file is
 # read again and written under a lock meanwhile, so a second helper instance
-# (another bar or profile) does not alert the same meeting.
+# (another bar or profile) does not alert the same meeting. While the other
+# instance holds the lock, this pass leaves the alerts to it and the next
+# pass looks again; without a lock file to lock (an unwritable cache), the
+# alerts go out unlocked.
 meetings_alert() {
     local key start due=
     for key in $meeting_starts; do
@@ -849,7 +897,16 @@ meetings_alert() {
     done
     [[ -n $due ]] || return 0
     local lock=
-    { mkdir -p $CACHE && zsystem flock -t 5 -f lock $ALERTED.lock } 2>/dev/null || lock=
+    # flock needs the file to be there.
+    [[ -e $ALERTED.lock ]] || { mkdir -p $CACHE && : >>$ALERTED.lock } 2>/dev/null
+    if [[ -e $ALERTED.lock ]]; then
+        zsystem flock -t 0.3 -i 0.05 -f lock $ALERTED.lock 2>/dev/null
+        case $? in
+            0) ;;
+            2) return 0 ;; # held: the other instance is alerting
+            *) lock= ;;
+        esac
+    fi
     alerted_load
     meetings_due
     [[ -n $lock ]] && zsystem flock -u $lock
@@ -862,8 +919,8 @@ meetings_due() {
     local -a fields
     fields=("${(@f)$($JQ -r --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
         --argjson after $ALERT_AFTER --argjson quiet "$quiet" \
-        '.meetings[] | select(.start - $now <= $before and $now - .start <= $after)
-            | select((.calendar // "" | ascii_downcase) as $c | $quiet | index($c) | not)
+        "$LOUD"'
+        .meetings[] | select(.start - $now <= $before and $now - .start <= $after) | loud
             | .start, .finish, (.url // ""),
               (if (.title // "") == "" then "Meeting" else .title end | gsub("[\\r\\n\\t]"; " "))' \
         <<<"$meeting_reading" 2>/dev/null)}")
@@ -886,7 +943,7 @@ alerted_load() {
     [[ -r $ALERTED ]] || return 0
     local line
     for line in ${(f)"$(<$ALERTED)"}; do
-        [[ ${line%% *} == <-> ]] && (( EPOCHSECONDS - ${line%% *} < 86400 )) && alerted[$line]=1
+        [[ ${line%% *} == <-> ]] && (( EPOCHSECONDS - ${line%% *} < ALERT_KEEP )) && alerted[$line]=1
     done
 }
 
@@ -899,12 +956,12 @@ alerted_save() {
     local -a keep
     local -A fresh tries
     for key in ${(k)alerted}; do
-        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < 86400 )) || continue
+        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) || continue
         fresh[$key]=$alerted[$key]
         [[ ${alerted[$key]} == 1 ]] && keep+=$key
     done
     for key in ${(k)alert_tries}; do
-        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < 86400 )) && tries[$key]=$alert_tries[$key]
+        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) && tries[$key]=$alert_tries[$key]
     done
     alerted=("${(@kv)fresh}")
     alert_tries=("${(@kv)tries}")
@@ -913,8 +970,9 @@ alerted_save() {
 
 # The video service of a call link, by its host (as links.luau does).
 call_service() {
-    local host=${${1#https://}%%[/?#]*}
-    case ${host:l} in
+    local host=${${1:l}#https://}
+    host=${host%%[/?#]*}
+    case $host in
         meet.google.com) print -r -- "Google Meet" ;;
         zoom.us|*.zoom.us) print -r -- "Zoom" ;;
         teams.microsoft.com|teams.live.com) print -r -- "Microsoft Teams" ;;
@@ -929,7 +987,7 @@ meeting_alert() {
     [[ $start == <-> && $finish == <-> ]] || return
     local key="$start $url"
     alerted[$key]=1
-    (( finish > start )) || finish=$(( start + 600 ))
+    (( finish > start )) || finish=$(( start + ENDLESS ))
     local detail service
     detail="$(strftime %H:%M $start)–$(strftime %H:%M $finish)"
     service=$(call_service $url)
@@ -962,8 +1020,7 @@ meeting_alert() {
 # terminal-notifier, looked up on every use so installing it later works
 # without restarting OmniWM.
 find_notifier() {
-    find_bin /opt/homebrew/bin/terminal-notifier /usr/local/bin/terminal-notifier \
-        $HOME/.local/bin/terminal-notifier ${commands[terminal-notifier]:-}
+    find_tool terminal-notifier
 }
 
 # terminal-notifier reads its arguments as macOS defaults, which take a value
@@ -1027,12 +1084,47 @@ handle() {
     result "$id" true null
 }
 
+# The shortcut hints' settings from settings.luau, read by shortcuts.awk
+# (which skips comments as status-icon.awk does): shortcuts_hyper, the
+# hyperKeyModifiers, and shortcuts_hints, the scratchpad letters as JSON
+# ({"<id>": "<key>"}). Cached until settings.luau changes (see file_key);
+# a missing settings.luau, or a shortcuts.awk that failed verify_sources,
+# gives neither. Runs in the provider itself (not in $( )), so the cache
+# lasts.
+shortcuts_key=-
+shortcuts_hyper=
+shortcuts_hints='{}'
+shortcuts_read() {
+    local REPLY
+    file_key $SETTINGS
+    [[ $REPLY == "$shortcuts_key" ]] && return
+    shortcuts_key=$REPLY
+    shortcuts_hyper=
+    shortcuts_hints='{}'
+    [[ -n $REPLY ]] && source_ok shortcuts.awk || return 0
+    local line parsed
+    local -a fields hints
+    parsed=$(awk -f $(source_path shortcuts.awk) $SETTINGS 2>/dev/null)
+    for line in ${(f)parsed}; do
+        fields=("${(@ps:\t:)line}")
+        case $fields[1] in
+            hyper) shortcuts_hyper=${fields[2]:-} ;;
+            hint) (( ${#fields} == 3 )) && hints+=($line) ;;
+        esac
+    done
+    (( ${#hints} )) || return 0
+    shortcuts_hints=$(print -rl -- $hints | $JQ -Rnc 'reduce (inputs | split("\t")) as $p ({};
+        if ($p | length) == 3 then .[$p[1]] = $p[2] else . end)' 2>/dev/null)
+    [[ $shortcuts_hints == '{'* ]] || shortcuts_hints='{}'
+}
+
 # Start the Hyper modifier watcher (mullion-helper watch-hyper); it
 # publishes mullion.hyper directly via omniwmctl on hold/release. Called at
 # start and then from refresh at most every HYPER_CHECK seconds, so a
 # watcher that died is started again, and one is restarted when
 # hyperKeyModifiers changes or mullion-helper is upgraded, and stopped when
-# it is removed.
+# it is removed. The watcher needs omniwmctl's absolute path: without one
+# (omniwmctl not found) none starts.
 HYPER_CHECK=10
 hyper_checked=-999
 hyper_key_running=
@@ -1044,57 +1136,31 @@ hyper_start() {
     fi
     (( hyper_checked < 0 )) && publish mullion.hyper '{"enabled":true,"hyper":false}'
     hyper_checked=$SECONDS
-    local hyper_mods=
-    if [[ -r $SETTINGS ]]; then
-        # The first hyperKeyModifiers = "..." outside a -- comment.
-        hyper_mods=$(sed -n -e '/^[[:space:]]*--/d' -e 's/--.*//' \
-            -e 's/.*hyperKeyModifiers *= *"\([^"]*\)".*/\1/p' "$SETTINGS" 2>/dev/null | head -n 1)
-    fi
-    local want="$mh_key $hyper_mods"
+    shortcuts_read
+    local ctl=
+    [[ $CTL == */* && -x $CTL ]] && ctl=${CTL:a}
+    local want="$mh_key $ctl $shortcuts_hyper"
     if [[ -n $hyper_pid ]] && kill -0 $hyper_pid 2>/dev/null; then
         [[ $want == $hyper_key_running ]] && return 0
         kill $hyper_pid 2>/dev/null
     fi
     hyper_pid=
-    [[ -n $MH && -n ${mh_features[watch-hyper]:-} ]] || return 1
-    "$MH" watch-hyper "$CTL" "$hyper_mods" </dev/null >/dev/null 2>&1 &
+    [[ -n $MH && -n ${mh_features[watch-hyper]:-} && -n $ctl ]] || return 1
+    "$MH" watch-hyper "$ctl" "$shortcuts_hyper" </dev/null >/dev/null 2>&1 &
     hyper_pid=$!
     hyper_key_running=$want
 }
 
-# Publish scratchpad shortcut letters (toggleScratchpad.<id>) from
-# settings.luau as mullion.scratchpadHints whenever settings.luau changes.
-hints_key=
+# Publish the scratchpad shortcut letters (toggleScratchpad.<id>, see
+# shortcuts_read) as mullion.scratchpadHints whenever they change; {} once
+# settings.luau is gone, so no stale letters stay.
 hints_last=
 scratchpad_hints_refresh() {
     [[ -n $hyper_enabled ]] || return 0
-    local REPLY
-    file_key $SETTINGS
-    [[ -n $REPLY && $REPLY == $hints_key ]] && return
-    hints_key=$REPLY
-    [[ -n $REPLY ]] || return
-    local parsed
-    parsed=$(awk '
-        /\{/ { b = ""; id = "" }
-        /binding *= *"/ {
-            s = $0; sub(/.*binding *= *"/, "", s); sub(/".*/, "", s); b = s
-        }
-        /id *= *"toggleScratchpad\.[0-9]+"/ {
-            s = $0; sub(/.*toggleScratchpad\./, "", s); sub(/".*/, "", s); id = s
-        }
-        /\}/ {
-            if (id != "" && b != "" && b != "Unassigned") {
-                sub(/.*\+/, "", b)
-                if (b != "") print id "\t" b
-            }
-            b = ""; id = ""
-        }
-    ' "$SETTINGS" 2>/dev/null | $JQ -Rnc 'reduce inputs as $line ({}; ($line | split("\t")) as $p | if ($p | length) == 2 then .[$p[0]] = $p[1] else . end)' 2>/dev/null)
-    [[ -n $parsed ]] || parsed='{}'
-    if [[ $parsed != $hints_last ]]; then
-        hints_last=$parsed
-        publish mullion.scratchpadHints "$parsed"
-    fi
+    shortcuts_read
+    [[ $shortcuts_hints == "$hints_last" ]] && return 0
+    hints_last=$shortcuts_hints
+    publish mullion.scratchpadHints "$shortcuts_hints"
 }
 
 # Every reading that is due.

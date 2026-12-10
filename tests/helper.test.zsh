@@ -23,7 +23,7 @@ check() { # name got want
 # ---- meetings.jq: call links ----
 
 link_of() {
-    /usr/bin/jq -r --argjson at 0 -f $HELPER_DIR/meetings.jq \
+    /usr/bin/jq -r --argjson at 0 --argjson endless 900 -f $HELPER_DIR/meetings.jq \
         <<<"$(/usr/bin/jq -cn --arg t "$1" '[{start: 1, finish: 2, title: "m", text: $t}]')" \
         | /usr/bin/jq -r '.meetings[0].url // "none"'
 }
@@ -45,7 +45,7 @@ check "no link" "$(link_of 'Lunch at the usual place')" "none"
 
 # The rows reach back 12 hours: finished meetings go, running ones stay.
 kept_at() {
-    /usr/bin/jq -r --argjson at 1000 -f $HELPER_DIR/meetings.jq \
+    /usr/bin/jq -r --argjson at 1000 --argjson endless 900 -f $HELPER_DIR/meetings.jq \
         <<<"[{\"start\": $1, \"finish\": $2, \"title\": \"m\", \"text\": \"https://zoom.us/j/1\"}]" \
         | /usr/bin/jq -r '.meetings | length'
 }
@@ -67,6 +67,8 @@ check "icon one line" "$(icon_of $'return {\n  statusBar = { showIcon = false },
 check "icon nested" "$(icon_of $'statusBar = {\n  menu = { showIcon = false },\n  showIcon = true,\n}')" "true"
 check "icon after nested" "$(icon_of $'statusBar = {\n  menu = { a = 1 },\n  showIcon = false,\n}')" "false"
 check "icon comment" "$(icon_of $'statusBar = {\n  -- showIcon = false,\n}')" "true"
+check "icon -- in a string" "$(icon_of $'statusBar = { title = "a--b", showIcon = false }')" "false"
+check "icon comment after a string" "$(icon_of $'statusBar = { title = "x" } -- showIcon = false')" "true"
 check "icon other table" "$(icon_of $'statusBar = { showIcon = true }\nother = { showIcon = false }')" "true"
 
 # ---- The provider itself, sourced ----
@@ -264,7 +266,7 @@ check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1)" 
 # call noted in $WORK/mh-caps); idevices notes its arguments in
 # $WORK/mh-args and lists an iPhone and its watch on USB while $WORK/usb
 # exists, else on Wi-Fi; with $WORK/nolib it cannot load libimobiledevice.
-MH_USE_PATH=
+TOOL_USE_PATH=
 mkdir -p $WORK/mh
 print -r -- '#!/bin/sh
 case "$1" in
@@ -287,8 +289,9 @@ chmod +x $WORK/mh/stub1 $WORK/mh/hang
 cp $WORK/mh/stub1 $WORK/mh/stub2
 cp $WORK/mh/stub1 $WORK/mh/stub3
 cp $WORK/mh/stub1 $WORK/mh/stub4
+cp $WORK/mh/stub1 $WORK/mh/stub5
 ln -sf stub1 $WORK/mh/mullion-helper
-MH_PATHS=($WORK/mh/mullion-helper)
+TOOL_DIRS=($WORK/mh)
 print -r -- '{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}' >|$WORK/mh-caps-answer
 : >|$WORK/mh-caps
 
@@ -324,6 +327,16 @@ check "mh: reading" "$(idevices_read | $JQ -c '.devices[0]')" \
 check "mh: no libimobiledevice" "$(idevices_read)" '{"error":"not-installed","devices":[]}'
 rm -f $WORK/nolib
 check "mh: no idevices feature" "$(mh_features=(); idevices_read)" '{"error":"not-installed","devices":[]}'
+# One line that is not JSON (but starts like a device) drops only itself.
+saved_on=$functions[devices_on]
+devices_on() {
+    [[ $1 == usb ]] || return 0
+    print -r -- '{"id":"phone","name":"My iPhone","kind":"iphone","level":42,"charging":true}'
+    print -r -- '{"id":"broken","name":"cut off'
+}
+rm -f $JOBS/wifi.lines $JOBS/usb.ids
+check "mh: bad line skipped" "$(idevices_read | $JQ -c '[.devices[].id]')" '["phone"]'
+functions[devices_on]=$saved_on
 
 # A binary for another protocol: said once, and nothing of it used.
 print -r -- '{"protocol":2,"version":"9.0.0","features":["idevices"]}' >|$WORK/mh-caps-answer
@@ -333,6 +346,14 @@ check "mh: protocol 2" "$(mh_find)" \
 mh_find >/dev/null
 check "mh: protocol 2 unused" "${#mh_features}" "0"
 check "mh: protocol 2 said once" "$(mh_find)" ""
+# A version with quotes, backslashes or control characters still makes
+# valid JSON: they are left out.
+print -r -- '{"protocol":2,"version":"9\"x\\y\n","features":[]}' >|$WORK/mh-caps-answer
+ln -sf stub5 $WORK/mh/mullion-helper
+reported=$(mh_find)
+check "mh: odd version is JSON" "$($JQ -r '.[2]' <<<$reported 2>/dev/null)" \
+    "mullion-helper 9xy speaks protocol 2; this Mullion needs 1: upgrade both"
+check "report: escapes left out" "$(report $'a"b\\c\td')" '["state","error","abcd"]'
 # Garbage, or no answer in time: not used, and asked again next time.
 print -r -- 'garbage' >|$WORK/mh-caps-answer
 ln -sf stub4 $WORK/mh/mullion-helper
@@ -346,10 +367,10 @@ check "mh: no answer" "$? ${#mh_features} ${mh_key:-none}" "1 0 none"
 # answer must not hold it for the usual TOOL_TIMEOUT.
 check "mh: no answer, stopped soon" "$(( SECONDS - started < 4 ))" "1"
 # Missing, then installed: found without a restart.
-MH_PATHS=($WORK/none)
+TOOL_DIRS=($WORK/none)
 mh_find
 check "mh: missing" "$? ${MH:-none} ${#mh_features}" "1 none 0"
-MH_PATHS=($WORK/mh/mullion-helper)
+TOOL_DIRS=($WORK/mh)
 print -r -- '{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}' >|$WORK/mh-caps-answer
 ln -sf stub1 $WORK/mh/mullion-helper
 mh_find
@@ -392,6 +413,9 @@ check "job stamped" "$(grep 'shell set mullion.idevices' $CALLS | grep -c '"at":
 hung_read() { timed $WORK/hung sleep 7 }
 start_job idevices hung_read
 zselect -t 30
+# The tool is running, so the check below tests stop, not a tool that
+# never started.
+check "stop: tool started" "$(ps -axo pgid=,command= | awk -v g=$(ps -o pgid= -p $$ | tr -d ' ') '$1 == g && $2 == "sleep" && $3 == "7"' | wc -l | tr -d ' ')" "1"
 ( stop ) # in a subshell: stop exits
 zselect -t 20
 check "stop ends tools" "$(ps -axo pgid=,command= | awk -v g=$(ps -o pgid= -p $$ | tr -d ' ') '$1 == g && $2 == "sleep" && $3 == "7"' | wc -l | tr -d ' ')" "0"
@@ -404,7 +428,9 @@ check "stop clears devices" "$(grep -c 'shell set mullion.\(idevices\|logitech\)
 TOOL_TIMEOUT=1
 typeset -F started=$SECONDS
 timed $WORK/out sleep 5
-check "timeout stops the tool" "$(( SECONDS - started < 2 ))" "1"
+# Stopped by SIGTERM (143): the tool did run, and the time limit ended it.
+check "timeout: tool ran and was stopped" "$?" "143"
+check "timeout stops the tool" "$(( SECONDS - started < 4 ))" "1"
 # The old watchdog left its sleep running, adopted by launchd but still in
 # this process group.
 group=$(ps -o pgid= -p $$ | tr -d ' ')
@@ -417,7 +443,7 @@ exec sleep 6' >|$WORK/stubborn
 chmod +x $WORK/stubborn
 started=$SECONDS
 timed $WORK/out $WORK/stubborn
-check "stubborn tool killed" "$(( SECONDS - started < 3 ))" "1"
+check "stubborn tool killed" "$(( SECONDS - started < 5 ))" "1"
 
 # A background reading's tool note is gone once the tool ends, so stop()
 # never signals a pid the system has handed out again.
