@@ -81,11 +81,11 @@ jobs:
           # The hardened runtime and the entitlements must have landed.
           details="$(codesign -d --entitlements - --verbose=2 "$RUNNER_TEMP/out/mullion-helper" 2>&1)"
           echo "$details"
-          if ! echo "$details" | grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime'; then
+          if ! grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' <<<"$details"; then
             echo "::error::The hardened runtime flag is missing"
             exit 1
           fi
-          if ! echo "$details" | grep -q 'com.apple.security.cs.disable-library-validation'; then
+          if ! grep -q 'com.apple.security.cs.disable-library-validation' <<<"$details"; then
             echo "::error::The entitlements are missing"
             exit 1
           fi
