@@ -21,6 +21,8 @@ import Synchronization
 
 private let label = "mullion"
 private let printer = Mutex(())
+/// Set when a device listed on the route could not be reached.
+private let unreachable = Atomic<Bool>(false)
 
 private func emit(_ reading: DeviceReading) {
     let line = DeviceLine.json(reading)
@@ -70,10 +72,16 @@ private func readWatches(_ md: MobileDevice, _ device: Handle) {
 /// reports no level, prints nothing.
 private func readDevice(_ md: MobileDevice, udid: String, lookup: Int32) {
     var device: Handle?
-    guard md.deviceNew(&device, udid, lookup) == 0, let device else { return }
+    guard md.deviceNew(&device, udid, lookup) == 0, let device else {
+        unreachable.store(true, ordering: .relaxed)
+        return
+    }
     defer { _ = md.deviceFree(device) }
     var lockdown: Handle?
-    guard md.lockdownNew(device, &lockdown, label) == 0, let lockdown else { return }
+    guard md.lockdownNew(device, &lockdown, label) == 0, let lockdown else {
+        unreachable.store(true, ordering: .relaxed)
+        return
+    }
     var battery: Handle?
     var name: Handle?
     var deviceClass: Handle?
@@ -129,6 +137,14 @@ func idevices(network: Bool, deadline seconds: Double) -> Never {
         }
     }
     _ = group.wait(timeout: .now() + deadline.remaining(now: monotonicSeconds()))
+    // macOS shows no Local Network alert for a process that exits right
+    // after the connection is refused (FB16131937, TN3179). This one has no
+    // permission of its own until the user allows it, so when a device on
+    // Wi-Fi could not be reached, stay until the deadline.
+    if network, unreachable.load(ordering: .relaxed) {
+        let left = deadline.remaining(now: monotonicSeconds())
+        if left > 0 { usleep(useconds_t(left * 1_000_000)) }
+    }
     // Under the print lock, so no line is cut off. _exit, not exit: threads
     // still inside libimobiledevice must not race atexit handlers and
     // destructors tearing down what they use.

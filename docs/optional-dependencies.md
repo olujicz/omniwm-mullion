@@ -30,7 +30,7 @@ brew trust --formula olujicz/tap/mullion-helper   # Homebrew 7 and later
 brew install olujicz/tap/mullion-helper libimobiledevice
 ```
 
-Connect the iPhone by USB once and tap **Trust**. To read it without the cable, also turn on **Show this iPhone when on Wi-Fi** for it in Finder. Approve **Mullion helper**. Over USB the battery is read every minute; over Wi-Fi every three minutes, since each read wakes the device.
+Connect the iPhone by USB once and tap **Trust**. To read it without the cable, also turn on **Show this iPhone when on Wi-Fi** for it in Finder. Approve **Mullion helper**. The first Wi-Fi read asks to find devices on your local network for **Mullion helper**: choose **Allow**. Without it, only USB works. To change it later, see **System Settings > Privacy & Security > Local Network**. Over USB the battery is read every minute; over Wi-Fi every three minutes, since each read wakes the device.
 
 An Apple Watch is read through the iPhone it is paired with. It shows while that iPhone is reachable over USB or Wi-Fi; Bluetooth alone isn't enough. The level is the one the Watch last reported to the iPhone. `mullion-helper idevices` hands the reading to `mullion-helper-idevices`, installed with it, which loads libimobiledevice when it runs. With either one missing, these batteries are left out and nothing else changes.
 

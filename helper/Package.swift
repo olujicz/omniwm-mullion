@@ -20,8 +20,19 @@ let package = Package(
         .executableTarget(name: "mullion-helper", dependencies: ["MullionHelperCore"]),
         // idevices: loads Homebrew's libimobiledevice, so it is signed with
         // library validation off, and holds no permission (mullion-helper
-        // disclaims OmniWM's when it starts it).
-        .executableTarget(name: "mullion-helper-idevices", dependencies: ["MullionHelperCore"]),
+        // disclaims OmniWM's when it starts it). Its embedded Info.plist
+        // lets macOS ask for Local Network access for it, for Wi-Fi reads.
+        .executableTarget(
+            name: "mullion-helper-idevices",
+            dependencies: ["MullionHelperCore"],
+            linkerSettings: [
+                .unsafeFlags([
+                    "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
+                    "-Xlinker", "__info_plist",
+                    "-Xlinker", Context.packageDirectory + "/mullion-helper-idevices.Info.plist",
+                ]),
+            ]
+        ),
         .testTarget(name: "MullionHelperCoreTests", dependencies: ["MullionHelperCore"]),
     ],
     swiftLanguageModes: [.v6]

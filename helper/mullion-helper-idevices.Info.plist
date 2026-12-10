@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Embedded in mullion-helper-idevices (__TEXT,__info_plist, see Package.swift).
+	     It disclaims OmniWM's permissions, so macOS asks for Local Network access
+	     for it on its own, to read iPhones and Apple Watches over Wi-Fi.
+	     CFBundleIdentifier matches the signing identifier. -->
+	<key>CFBundleIdentifier</key>
+	<string>rs.in.olujic.mullion-helper-idevices</string>
+	<key>CFBundleName</key>
+	<string>Mullion helper</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Mullion reads the battery of your iPhone, iPad and Apple Watch over Wi-Fi.</string>
+</dict>
+</plist>

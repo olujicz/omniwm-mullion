@@ -31,20 +31,21 @@ The package installs two binaries side by side in the same `bin`, each signed on
 | Binary | Runs | Holds | Library validation |
 | --- | --- | --- | --- |
 | `mullion-helper` (`rs.in.olujic.mullion-helper`) | `capabilities`, `watch-hyper`, and `idevices` as a launcher | OmniWM's permissions, Input Monitoring included when OmniWM has it | On: no entitlements, loads only Apple's libraries |
-| `mullion-helper-idevices` (`rs.in.olujic.mullion-helper-idevices`) | the `idevices` reading | Nothing: it disclaims OmniWM's permissions | Off (`mullion-helper-idevices.entitlements`), to load Homebrew's libimobiledevice |
+| `mullion-helper-idevices` (`rs.in.olujic.mullion-helper-idevices`) | the `idevices` reading | Only its own Local Network access: it disclaims OmniWM's permissions | Off (`mullion-helper-idevices.entitlements`), to load Homebrew's libimobiledevice |
 
 macOS checks privacy permissions against the responsible process: the app that started the program, here OmniWM, which runs Mullion's helper script. So `watch-hyper` uses OmniWM's Input Monitoring, and macOS lists OmniWM, not `mullion-helper`, under Input Monitoring.
 
 Why two binaries: turning library validation off lets a process load libraries not signed by this Team ID. libimobiledevice pulls in libplist, libusbmuxd, libimobiledevice-glue and OpenSSL from Homebrew. If a process with OmniWM's permissions loaded them, anyone able to replace one of them could read every keystroke. So the process that has the permissions loads none of them, and the one that loads them has none.
 
 - `mullion-helper idevices …` resolves its own executable, through Homebrew's symlink into the Cellar. It then replaces itself with `mullion-helper-idevices` from that folder, passing the arguments after `idevices` (`posix_spawn` with `POSIX_SPAWN_SETEXEC`, so the pid stays the same). It disclaims responsibility as it does (`responsibility_spawnattrs_setdisclaim`). So `mullion-helper-idevices` is responsible for itself and holds none of OmniWM's permissions. Where macOS lacks that call, `mullion-helper` does not start `mullion-helper-idevices` at all. The provider runs `mullion-helper idevices` as before. Without the sibling it exits 69 with a message on stderr.
+- Reading over Wi-Fi is a local network connection, and macOS asks for Local Network access for the responsible process. Since that is `mullion-helper-idevices` itself, it embeds an Info.plist (`mullion-helper-idevices.Info.plist`, linked into `__TEXT,__info_plist` by `Package.swift`) with `NSLocalNetworkUsageDescription`. macOS shows no alert for a process that exits right after the connection is refused (FB16131937, [TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)). So when a device on Wi-Fi cannot be reached, it stays until the deadline. macOS keys the choice to the code signature, so it lasts across upgrades signed by the same Team ID.
 - Before `dlopen`, `mullion-helper-idevices` resolves libplist and libimobiledevice and checks each file and every folder above it, up to `/`. It then reads their load commands and checks every library they load, at any depth, outside `/usr/lib` and `/System`. A dependency named with `@rpath` or `@executable_path` cannot be found before loading, so it is refused. After `dlopen`, it checks every loaded image the same way once more. A file must be a regular file owned by root or by you, writable by neither group nor others. A folder must be owned by root or by you and not writable by others. Its group may write to it only when that group is wheel or admin, whose members can already become root; Homebrew leaves its `Cellar` and `lib` writable by admin. Anything else: exit 69, with the reason on stderr. The checks are `LibraryPaths` and `MachODependencies` in `Sources/MullionHelperCore`.
 - `mullion-helper-idevices --version` prints the version; it otherwise takes the same flags as `idevices`.
 
 ## The capabilities handshake
 
 ```json
-{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}
+{"protocol":1,"version":"0.1.1","features":["watch-hyper","idevices"]}
 ```
 
 The provider asks each binary once, by its resolved path, which `brew upgrade` changes. It uses only the features listed, and only when `protocol` is the one it speaks (`MH_PROTOCOL` in `provider.zsh`).
