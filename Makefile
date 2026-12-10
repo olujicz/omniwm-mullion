@@ -9,6 +9,12 @@ PREFIX  := make-$(STYLE)-
 STAMP   := $(shell date +%Y-%m-%d-%H%M%S)
 KEEP    := 5
 
+# An empty STYLE would point DEST, and install's rsync --delete, at the
+# whole shell folder.
+ifeq ($(strip $(STYLE)),)
+$(error STYLE must not be empty)
+endif
+
 .PHONY: check lint test install uninstall
 
 # Type-checks the style laid over the installed OmniWM default style, also

@@ -6,7 +6,7 @@ name: Release mullion-helper
 # mullion-helper-<version>-arm64.tar.gz and its .sha256 to a release. Then
 # update Formula/mullion-helper.rb in olujicz/homebrew-tap.
 #
-# Two executables, each signed on its own: mullion-helper may hold Input
+# Two executables, each signed on its own: mullion-helper uses OmniWM's Input
 # Monitoring (watch-hyper), so it keeps library validation on and gets no
 # entitlements; mullion-helper-idevices loads Homebrew's libimobiledevice,
 # so only it gets mullion-helper-idevices.entitlements
@@ -16,7 +16,9 @@ name: Release mullion-helper
 # DEVELOPER_ID_CERTIFICATE_PASSWORD (the Developer ID Application certificate
 # and key, exported as .p12), APPSTORE_CONNECT_API_KEY_BASE64,
 # APPSTORE_CONNECT_API_KEY_ID and APPSTORE_CONNECT_ISSUER_ID (an App Store
-# Connect API key, .p8, for notarytool).
+# Connect API key, .p8, for notarytool). The build job runs in the release
+# environment: give it a required reviewer in the repository's settings, so
+# a pushed tag cannot sign anything until it is approved.
 #
 # Two jobs: build (read-only token) tests, builds, signs, notarizes and
 # packages, and hands the archive on as an artifact; release (the only job
@@ -37,6 +39,7 @@ jobs:
   build:
     runs-on: macos-15
     timeout-minutes: 30
+    environment: release
     permissions:
       contents: read
     env:
@@ -74,8 +77,9 @@ jobs:
         run: |
           keychain="$RUNNER_TEMP/signing.keychain-db"
           password="$(uuidgen)"
-          # Removed however the step ends.
-          trap 'rm -f "$RUNNER_TEMP/id.p12"' EXIT
+          # Removed however the step ends, so no later step (brew install
+          # runs formula code) can sign with the unlocked keychain.
+          trap 'rm -f "$RUNNER_TEMP/id.p12"; security delete-keychain "$keychain" 2>/dev/null || true' EXIT
           echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/id.p12"
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 900 "$keychain"
@@ -84,7 +88,7 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
           main="$RUNNER_TEMP/out/mullion-helper"
           idevices="$RUNNER_TEMP/out/mullion-helper-idevices"
-          # mullion-helper may hold Input Monitoring: no entitlements, so
+          # mullion-helper uses OmniWM's Input Monitoring: no entitlements, so
           # the hardened runtime's library validation stays on.
           codesign --force --options runtime --timestamp --keychain "$keychain" \
             --identifier rs.in.olujic.mullion-helper --sign "$IDENTITY" "$main"
@@ -157,10 +161,6 @@ jobs:
           cat "$RUNNER_TEMP/$archive.sha256"
           mkdir -p "$RUNNER_TEMP/dist"
           mv "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/$archive.sha256" "$RUNNER_TEMP/dist/"
-
-      - name: Remove the signing keychain
-        if: always()
-        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
