@@ -3,6 +3,7 @@
 An optional companion binary for the [Mullion](../styles/mullion/README.md) OmniWM style. Mullion's helper script (`styles/mullion/widgets/helper/provider.zsh`) runs it when it is installed; without it, the features below stay off and the rest of Mullion works as usual.
 
 ```sh
+brew trust --formula olujicz/tap/mullion-helper   # Homebrew 7 and later
 brew install olujicz/tap/mullion-helper
 ```
 

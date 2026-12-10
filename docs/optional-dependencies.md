@@ -25,6 +25,7 @@ Approve **Mullion helper**, which draws a noise control orb above the controls c
 ## iPhone, iPad and Apple Watch batteries (mullion-helper and libimobiledevice)
 
 ```sh
+brew trust --formula olujicz/tap/mullion-helper   # Homebrew 7 and later
 brew install olujicz/tap/mullion-helper libimobiledevice
 ```
 
@@ -51,6 +52,7 @@ A minute before each meeting with a call, Mullion shows [Signpost](https://githu
 ## Shortcut hints (mullion-helper)
 
 ```sh
+brew trust --formula olujicz/tap/mullion-helper   # Homebrew 7 and later
 brew install olujicz/tap/mullion-helper
 ```
 
