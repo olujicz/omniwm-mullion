@@ -5,7 +5,7 @@ import Darwin
 
 /// Seconds on a steady clock, without CoreFoundation: it never jumps when
 /// the wall clock is set, so deadlines and hold delays stay true.
-func monotonicSeconds() -> Double {
+public func monotonicSeconds() -> Double {
     var ts = timespec()
     clock_gettime(CLOCK_MONOTONIC, &ts)
     return Double(ts.tv_sec) + Double(ts.tv_nsec) / 1e9

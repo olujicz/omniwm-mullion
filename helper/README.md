@@ -13,15 +13,30 @@ Apple Silicon, macOS 15 or later.
 | Command | What it does |
 | --- | --- |
 | `mullion-helper capabilities` | Prints one JSON line for the handshake (below) |
-| `mullion-helper watch-hyper <omniwmctl> [modifiers]` | Publishes `mullion.hyper` while Hyper is held 80 ms, until its parent exits |
+| `mullion-helper watch-hyper <omniwmctl> [modifiers]` | Publishes `mullion.hyper` while Hyper is held 80 ms, until its parent exits; a failed publish of the latest state is retried after 0.25, 0.5 and 1 s |
 | `mullion-helper idevices --route usb\|network [--deadline <s>]` | One JSON line per iPhone, iPad and paired Apple Watch on the route |
 | `mullion-helper --version` | Prints the version |
 
 `watch-hyper` runs omniwmctl with `posix_spawn`, which does not search `PATH`: give it the absolute path of the executable. It checks the path when it starts and exits 64, with a message on stderr, when it is not one.
 
-`idevices` loads libimobiledevice and libplist at run time from `/opt/homebrew/lib`, then `/usr/local/lib`, and exits 69 when it cannot. The signed binary turns library validation off (so it can load Homebrew's copies) and may hold Input Monitoring for `watch-hyper`, so it loads a library only when the file it resolves to is owned by root or by you and is not writable by group or others; otherwise it exits 69 with a message on stderr.
+`idevices` loads libimobiledevice and libplist at run time from `/opt/homebrew/lib`, then `/usr/local/lib`, and exits 69 when it cannot (see [Two executables](#two-executables) for the checks it makes first).
 
-Exit codes: 0 ok, 64 usage, 69 a library is missing or not trusted. Extra arguments are a usage error.
+Exit codes: 0 ok, 64 usage, 69 a library or `mullion-helper-idevices` is missing or not trusted. Extra arguments are a usage error.
+
+## Two executables
+
+The package installs two binaries side by side in the same `bin`, each signed on its own (hardened runtime, its own identifier):
+
+| Binary | Runs | Holds | Library validation |
+| --- | --- | --- | --- |
+| `mullion-helper` (`rs.in.olujic.mullion-helper`) | `capabilities`, `watch-hyper`, and `idevices` as a launcher | Input Monitoring, when you grant it for `watch-hyper` | On: no entitlements, loads only Apple's libraries |
+| `mullion-helper-idevices` (`rs.in.olujic.mullion-helper-idevices`) | the `idevices` reading | Nothing | Off (`mullion-helper-idevices.entitlements`), to load Homebrew's libimobiledevice |
+
+Why: turning library validation off lets a process load libraries not signed by this Team ID. libimobiledevice pulls in libplist, libusbmuxd, libimobiledevice-glue and OpenSSL from Homebrew; if the process that holds Input Monitoring loaded them, anyone able to replace one of them would read every keystroke. So the process that has the permission loads none of them, and the one that loads them has no permission.
+
+- `mullion-helper idevices …` resolves its own executable (through Homebrew's symlink into the Cellar), and replaces itself (`execv`, same pid) with `mullion-helper-idevices` from that folder, with the arguments after `idevices`. The provider runs `mullion-helper idevices` as before. Without the sibling it exits 69 with a message on stderr.
+- Before `dlopen`, `mullion-helper-idevices` resolves libplist and libimobiledevice and checks each file, and every folder above it up to `/`. After `dlopen`, it checks every loaded image outside `/usr/lib` and `/System` the same way: itself, the two libraries and everything they pulled in. A file must be a regular file owned by root or by you, writable by neither group nor others. A folder must be owned by root or by you and not writable by others; it may be writable by its group only when that group is wheel or admin, whose members can already become root (Homebrew leaves its `Cellar` and `lib` writable by admin). Anything else: exit 69, with the reason on stderr. The checks are `LibraryPaths` in `Sources/MullionHelperCore`.
+- `mullion-helper-idevices --version` prints the version; it otherwise takes the same flags as `idevices`.
 
 ## The capabilities handshake
 
@@ -43,12 +58,14 @@ swift test          # the core logic in Sources/MullionHelperCore
 
 `make check test` at the repository root builds it with warnings as errors and runs its tests.
 
-`Sources/MullionHelperCore` holds the logic, free of system frameworks and tested. `Sources/mullion-helper` holds each command's glue: event taps, `posix_spawn`, `dlopen`.
+`Sources/MullionHelperCore` holds the logic, free of system frameworks and tested. `Sources/mullion-helper` holds the glue for `capabilities`, `watch-hyper` (event taps, `posix_spawn`) and the `idevices` launcher; `Sources/mullion-helper-idevices` holds the `dlopen` glue for libimobiledevice. Nothing that loads a third-party library belongs in `mullion-helper`.
+
+To try `idevices` from a build, run `.build/debug/mullion-helper idevices --route usb`: it finds `mullion-helper-idevices` next to it. A checkout under a folder that others (or a group other than admin) can write is refused, like a library there would be.
 
 ## Adding a command
 
 1. Put its logic in `Sources/MullionHelperCore`, with tests in `Tests/MullionHelperCoreTests`.
-2. Put its glue in a new file in `Sources/mullion-helper`, and a `case` in `main.swift` (plus a usage line).
+2. Put its glue in a new file in `Sources/mullion-helper`, and a `case` in `main.swift` (plus a usage line). A command that loads a third-party library gets its own executable instead, as `idevices` does.
 3. Append its feature name to `Capabilities.features`.
 4. In `provider.zsh`, run it only when its feature is listed: `[[ -n ${mh_features[<name>]:-} ]]`.
 5. Document it here and in `docs/optional-dependencies.md`.
@@ -56,8 +73,8 @@ swift test          # the core logic in Sources/MullionHelperCore
 ## Release
 
 1. Raise `Capabilities.version` (semantic versioning, separate from the style's version).
-2. Tag `helper-v<version>` on that commit and push the tag. `.github/workflows/helper-release.yml` builds, signs, notarizes and attaches `mullion-helper-<version>-arm64.tar.gz` and its `.sha256` to a GitHub release.
-3. Update `url` and `sha256` in `Formula/mullion-helper.rb` in [olujicz/homebrew-tap](https://github.com/olujicz/homebrew-tap).
+2. Tag `helper-v<version>` on that commit and push the tag. `.github/workflows/helper-release.yml` builds both binaries, signs each with its own identifier (entitlements only on `mullion-helper-idevices`), notarizes them, and attaches `mullion-helper-<version>-arm64.tar.gz` (both binaries, LICENSE, README) and its `.sha256` to a GitHub release.
+3. Update `url` and `sha256` in `Formula/mullion-helper.rb` (it installs both binaries) in [olujicz/homebrew-tap](https://github.com/olujicz/homebrew-tap).
 
 ## Licence
 

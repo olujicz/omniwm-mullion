@@ -2,8 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- mullion-helper idevices loads Homebrew's libimobiledevice and libplist
-	     with dlopen; they are not signed by this Team ID. -->
+	<!-- mullion-helper-idevices (run by mullion-helper idevices) loads Homebrew's libimobiledevice and libplist
+	     with dlopen; they are not signed by this Team ID. mullion-helper itself,
+	     which may hold Input Monitoring, is signed without this. -->
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
 </dict>

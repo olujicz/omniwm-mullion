@@ -9,12 +9,18 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .executable(name: "mullion-helper", targets: ["mullion-helper"]),
+        .executable(name: "mullion-helper-idevices", targets: ["mullion-helper-idevices"]),
     ],
     targets: [
         // Logic without system frameworks, so it can be tested on its own.
         .target(name: "MullionHelperCore"),
-        // Subcommands: the framework and library glue around the core.
+        // capabilities and watch-hyper (which may hold Input Monitoring):
+        // signed with library validation on. Its idevices command runs
+        // mullion-helper-idevices.
         .executableTarget(name: "mullion-helper", dependencies: ["MullionHelperCore"]),
+        // idevices: loads Homebrew's libimobiledevice, so it is signed with
+        // library validation off, and holds no permission.
+        .executableTarget(name: "mullion-helper-idevices", dependencies: ["MullionHelperCore"]),
         .testTarget(name: "MullionHelperCoreTests", dependencies: ["MullionHelperCore"]),
     ],
     swiftLanguageModes: [.v6]

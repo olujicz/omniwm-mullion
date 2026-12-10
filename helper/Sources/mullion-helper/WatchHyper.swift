@@ -70,10 +70,15 @@ private final class OmniWMCtlSpawner: Spawner {
         return pid
     }
 
-    func reap(_ pid: Int32) -> Bool {
+    func reap(_ pid: Int32) -> ChildStatus {
         var status: Int32 = 0
         let r = waitpid(pid, &status, WNOHANG)
-        return r == pid || (r < 0 && errno == ECHILD)
+        if r == 0 || (r < 0 && errno == EINTR) { return .running }
+        // Lost (ECHILD) counts as failed: the publish is tried again.
+        guard r == pid else { return .failed }
+        // WIFEXITED and WEXITSTATUS, which Swift does not import.
+        let exited = status & 0x7f == 0
+        return exited && (status >> 8) & 0xff == 0 ? .succeeded : .failed
     }
 
     func kill(_ pid: Int32) {
@@ -252,11 +257,11 @@ private final class HyperWatcher {
         }
     }
 
-    /// At exit: hide the hints, and let that last state go out, for at most
-    /// two publish timeouts.
+    /// At exit: hide the hints, and let that last state go out, retries
+    /// included (Publisher.worstCaseDuration).
     func finish() {
         if state.shown { publish(false) }
-        let until = now() + 2 * publishTimeout + 0.1
+        let until = now() + publisher.worstCaseDuration + 0.1
         while publisher.pump(now: now()), now() < until {
             usleep(10_000)
         }

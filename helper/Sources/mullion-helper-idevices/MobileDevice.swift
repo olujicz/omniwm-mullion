@@ -8,6 +8,7 @@
 // and plist/plist.h.
 
 import Darwin
+import MachO
 import MullionHelperCore
 
 typealias Handle = OpaquePointer // idevice_t, lockdownd_client_t, companion_proxy_client_t, plist_t
@@ -74,27 +75,57 @@ final class MobileDevice: @unchecked Sendable {
     let memFree: @convention(c) (UnsafeMutableRawPointer?) -> Void
 
     /// Loads both libraries from the first folder that has both, or nil.
-    /// A library whose file is not trusted (LibraryPaths.isTrusted) is not
-    /// loaded at all, and ends the search: nil, with a message on stderr.
+    /// A library that is not trusted (LibraryPaths.problem: the file and
+    /// every folder above it) is not loaded at all, and ends the search:
+    /// nil, with a message on stderr. Once loaded, so is every library they
+    /// pulled in (checkLoadedImages).
     static func load() -> MobileDevice? {
         for dir in LibraryPaths.candidates {
             guard let plistPath = resolve(dir + "/libplist-2.0.dylib"),
                   let imdPath = resolve(dir + "/libimobiledevice-1.0.dylib")
             else { continue }
-            for path in [plistPath, imdPath] where !trusted(path) {
-                fputs("mullion-helper: not loading \(path): it must be owned by root or you, and not writable by group or others\n", stderr)
-                return nil
+            for path in [plistPath, imdPath] {
+                if let problem = LibraryPaths.problem(path: path, user: getuid(), lookup: fileStat) {
+                    refuse(problem)
+                    return nil
+                }
             }
             guard let plist = dlopen(plistPath, RTLD_NOW | RTLD_LOCAL) else { continue }
             guard let imd = dlopen(imdPath, RTLD_NOW | RTLD_LOCAL) else {
                 dlclose(plist)
                 continue
             }
+            guard checkLoadedImages() else { return nil }
             if let bound = MobileDevice(imd: imd, plist: plist) { return bound }
             dlclose(imd)
             dlclose(plist)
         }
         return nil
+    }
+
+    /// Every image now loaded outside /usr/lib and /System (this
+    /// executable, the two libraries and all they depend on: libusbmuxd,
+    /// libimobiledevice-glue, OpenSSL…) must pass LibraryPaths.problem
+    /// too. False, with a message on stderr, when one does not.
+    private static func checkLoadedImages() -> Bool {
+        for index in 0..<_dyld_image_count() {
+            guard let raw = _dyld_get_image_name(index) else { continue }
+            let name = String(cString: raw)
+            if LibraryPaths.isSystemImage(name) { continue }
+            guard let path = resolve(name) else {
+                refuse("\(name) cannot be resolved")
+                return false
+            }
+            if let problem = LibraryPaths.problem(path: path, user: getuid(), lookup: fileStat) {
+                refuse(problem)
+                return false
+            }
+        }
+        return true
+    }
+
+    private static func refuse(_ problem: String) {
+        fputs("mullion-helper: not using libimobiledevice: \(problem)\n", stderr)
     }
 
     /// The file a path names, through any symlinks (Homebrew links into its
@@ -106,10 +137,11 @@ final class MobileDevice: @unchecked Sendable {
         return String(cString: resolved)
     }
 
-    private static func trusted(_ path: String) -> Bool {
+    /// lstat: a symlink is reported as one, and so refused.
+    private static func fileStat(_ path: String) -> FileStat? {
         var info = stat()
-        guard stat(path, &info) == 0 else { return false }
-        return LibraryPaths.isTrusted(owner: info.st_uid, mode: info.st_mode, user: getuid())
+        guard lstat(path, &info) == 0 else { return nil }
+        return FileStat(owner: info.st_uid, group: info.st_gid, mode: info.st_mode)
     }
 
     private init?(imd: UnsafeMutableRawPointer, plist: UnsafeMutableRawPointer) {

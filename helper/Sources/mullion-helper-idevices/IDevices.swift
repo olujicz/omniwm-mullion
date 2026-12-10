@@ -11,7 +11,8 @@
 // cannot hold back the others. Lines are written whole and line-buffered,
 // so the ones printed survive the provider stopping the command.
 // Exit 69 when libimobiledevice cannot be loaded, or its file is not
-// trusted (MobileDevice.load).
+// trusted, nor any library it loads, nor a folder above one
+// (MobileDevice.load).
 
 import Darwin
 import Dispatch

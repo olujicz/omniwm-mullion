@@ -1,9 +1,16 @@
 name: Release mullion-helper
 
-# Pushing a tag helper-v<version> builds mullion-helper for Apple Silicon,
-# signs it with the Developer ID (hardened runtime), notarizes it, and
-# attaches mullion-helper-<version>-arm64.tar.gz and its .sha256 to a
-# release. Then update Formula/mullion-helper.rb in olujicz/homebrew-tap.
+# Pushing a tag helper-v<version> builds mullion-helper and
+# mullion-helper-idevices for Apple Silicon, signs both with the Developer
+# ID (hardened runtime), notarizes them, and attaches
+# mullion-helper-<version>-arm64.tar.gz and its .sha256 to a release. Then
+# update Formula/mullion-helper.rb in olujicz/homebrew-tap.
+#
+# Two executables, each signed on its own: mullion-helper may hold Input
+# Monitoring (watch-hyper), so it keeps library validation on and gets no
+# entitlements; mullion-helper-idevices loads Homebrew's libimobiledevice,
+# so only it gets mullion-helper-idevices.entitlements
+# (disable-library-validation). See helper/README.md.
 #
 # Secrets: DEVELOPER_ID_CERTIFICATE_BASE64 and
 # DEVELOPER_ID_CERTIFICATE_PASSWORD (the Developer ID Application certificate
@@ -47,14 +54,17 @@ jobs:
       - name: Build
         run: |
           swift build -c release --arch arm64 --package-path helper
-          bin="$(swift build -c release --arch arm64 --package-path helper --show-bin-path)/mullion-helper"
+          bindir="$(swift build -c release --arch arm64 --package-path helper --show-bin-path)"
           version="${TAG#helper-v}"
-          if [ "$("$bin" --version)" != "$version" ]; then
-            echo "::error::Tag $TAG does not match mullion-helper --version ($("$bin" --version)); raise Capabilities.version"
-            exit 1
-          fi
           mkdir -p "$RUNNER_TEMP/out"
-          cp "$bin" "$RUNNER_TEMP/out/mullion-helper"
+          for name in mullion-helper mullion-helper-idevices; do
+            got="$("$bindir/$name" --version)"
+            if [ "$got" != "$version" ]; then
+              echo "::error::Tag $TAG does not match $name --version ($got); raise Capabilities.version"
+              exit 1
+            fi
+            cp "$bindir/$name" "$RUNNER_TEMP/out/$name"
+          done
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Sign
@@ -72,27 +82,40 @@ jobs:
           security unlock-keychain -p "$password" "$keychain"
           security import "$RUNNER_TEMP/id.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
-          # The hardened runtime's library validation would stop idevices from
-          # loading Homebrew's libimobiledevice: the entitlements turn it off.
+          main="$RUNNER_TEMP/out/mullion-helper"
+          idevices="$RUNNER_TEMP/out/mullion-helper-idevices"
+          # mullion-helper may hold Input Monitoring: no entitlements, so
+          # the hardened runtime's library validation stays on.
           codesign --force --options runtime --timestamp --keychain "$keychain" \
-            --entitlements helper/mullion-helper.entitlements \
-            --identifier rs.in.olujic.mullion-helper --sign "$IDENTITY" "$RUNNER_TEMP/out/mullion-helper"
-          codesign --verify --strict --verbose=2 "$RUNNER_TEMP/out/mullion-helper"
-          # The hardened runtime and the entitlements must have landed.
-          details="$(codesign -d --entitlements - --verbose=2 "$RUNNER_TEMP/out/mullion-helper" 2>&1)"
-          echo "$details"
-          if ! grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' <<<"$details"; then
-            echo "::error::The hardened runtime flag is missing"
-            exit 1
-          fi
-          if ! grep -q 'com.apple.security.cs.disable-library-validation' <<<"$details"; then
-            echo "::error::The entitlements are missing"
-            exit 1
-          fi
+            --identifier rs.in.olujic.mullion-helper --sign "$IDENTITY" "$main"
+          # mullion-helper-idevices loads Homebrew's libimobiledevice: its
+          # entitlements turn library validation off.
+          codesign --force --options runtime --timestamp --keychain "$keychain" \
+            --entitlements helper/mullion-helper-idevices.entitlements \
+            --identifier rs.in.olujic.mullion-helper-idevices --sign "$IDENTITY" "$idevices"
+          for bin in "$main" "$idevices"; do
+            codesign --verify --strict --verbose=2 "$bin"
+            details="$(codesign -d --entitlements - --verbose=2 "$bin" 2>&1)"
+            echo "$details"
+            if ! grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' <<<"$details"; then
+              echo "::error::The hardened runtime flag is missing on $bin"
+              exit 1
+            fi
+            # disable-library-validation only on mullion-helper-idevices.
+            has=no
+            if grep -q 'com.apple.security.cs.disable-library-validation' <<<"$details"; then has=yes; fi
+            want=no
+            if [ "$bin" = "$idevices" ]; then want=yes; fi
+            if [ "$has" != "$want" ]; then
+              echo "::error::disable-library-validation on $bin: $has, expected $want"
+              exit 1
+            fi
+          done
 
-      # The signed binary must still load libimobiledevice: exit 0 (no device
-      # needed), not 69.
-      - name: Check the signed binary loads libimobiledevice
+      # mullion-helper idevices must still run mullion-helper-idevices, and
+      # that must still load libimobiledevice: exit 0 (no device needed),
+      # not 69.
+      - name: Check the signed binaries load libimobiledevice
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -110,7 +133,8 @@ jobs:
           # Removed however the step ends.
           trap 'rm -f "$key"' EXIT
           echo "$KEY_P8_BASE64" | base64 --decode > "$key"
-          ditto -c -k "$RUNNER_TEMP/out/mullion-helper" "$RUNNER_TEMP/notarize.zip"
+          # Both binaries in one submission: out holds only them so far.
+          ditto -c -k "$RUNNER_TEMP/out" "$RUNNER_TEMP/notarize.zip"
           result="$(xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --wait --output-format json \
             --key "$key" --key-id "$KEY_ID" --issuer "$ISSUER_ID")" || true
           status="$(echo "$result" | /usr/bin/jq -r '.status // empty' 2>/dev/null || true)"
@@ -128,7 +152,7 @@ jobs:
         run: |
           archive="mullion-helper-$VERSION-arm64.tar.gz"
           cp LICENSE helper/README.md "$RUNNER_TEMP/out/"
-          tar -czf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/out" mullion-helper LICENSE README.md
+          tar -czf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/out" mullion-helper mullion-helper-idevices LICENSE README.md
           (cd "$RUNNER_TEMP" && shasum -a 256 "$archive" > "$archive.sha256")
           cat "$RUNNER_TEMP/$archive.sha256"
           mkdir -p "$RUNNER_TEMP/dist"

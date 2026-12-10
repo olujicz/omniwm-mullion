@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 olujicz
 
+/// How a publishing child stands.
+public enum ChildStatus: Equatable, Sendable {
+    case running
+    /// Exited 0.
+    case succeeded
+    /// Exited non-zero, was killed, or was lost.
+    case failed
+}
+
 /// Starts and watches the processes that publish a state.
 public protocol Spawner: AnyObject {
     /// Starts one publish; its pid, or nil when it could not start.
     func spawn(active: Bool) -> Int32?
-    /// Whether the child has exited (and is reaped). Must not block.
-    func reap(_ pid: Int32) -> Bool
+    /// The child's status, reaping it once it has exited. Must not block.
+    func reap(_ pid: Int32) -> ChildStatus
     func kill(_ pid: Int32)
 }
 
@@ -15,41 +24,90 @@ public protocol Spawner: AnyObject {
 /// while a child runs waits, and only the latest one goes out, so the last
 /// state always lands last. A child still running after `timeout` seconds
 /// is killed, once.
+///
+/// When publishing the latest state fails (the child could not start,
+/// exited non-zero or was killed), it is tried again after each delay in
+/// `retryDelays`, then given up until the next state: hints must not stay
+/// shown because one omniwmctl failed. A failed older state is not retried;
+/// the newer one supersedes it.
 public final class Publisher {
+    public static let defaultRetryDelays = [0.25, 0.5, 1.0]
+
     private let spawner: Spawner
     private let timeout: Double
+    private let retryDelays: [Double]
     private var child: Int32?
+    private var childState = false
     private var started = 0.0
     private var killed = false
+    /// The state to start as soon as no child runs.
     private var pending: Bool?
+    /// The state last asked for, and the retries spent on it.
+    private var latest: Bool?
+    private var failures = 0
+    private var retryAt: Double?
 
-    public init(spawner: Spawner, timeout: Double = 1.0) {
+    public init(spawner: Spawner, timeout: Double = 1.0, retryDelays: [Double] = Publisher.defaultRetryDelays) {
         self.spawner = spawner
         self.timeout = timeout
+        self.retryDelays = retryDelays
+    }
+
+    /// The longest a publish can keep working: every try timing out, and
+    /// the waits between them.
+    public var worstCaseDuration: Double {
+        Double(retryDelays.count + 1) * timeout + retryDelays.reduce(0, +)
     }
 
     public func publish(_ active: Bool, now: Double) {
         pending = active
+        latest = active
+        failures = 0
+        retryAt = nil
         _ = pump(now: now)
     }
 
-    /// Reaps or kills the running child, then starts the pending state.
-    /// True while work is left: call again soon.
+    /// Reaps or kills the running child, retries a failed latest state when
+    /// its time comes, then starts the pending state. True while work is
+    /// left: call again soon.
     public func pump(now: Double) -> Bool {
         if let pid = child {
-            if spawner.reap(pid) {
+            switch spawner.reap(pid) {
+            case .running:
+                if !killed && now - started > timeout {
+                    spawner.kill(pid)
+                    killed = true
+                }
+            case .succeeded:
                 child = nil
-            } else if !killed && now - started > timeout {
-                spawner.kill(pid)
-                killed = true
+            case .failed:
+                child = nil
+                failed(childState, now: now)
             }
+        }
+        if child == nil, pending == nil, let at = retryAt, now >= at {
+            retryAt = nil
+            pending = latest
         }
         if child == nil, let state = pending {
             pending = nil
-            child = spawner.spawn(active: state)
-            started = now
-            killed = false
+            if let pid = spawner.spawn(active: state) {
+                child = pid
+                childState = state
+                started = now
+                killed = false
+            } else {
+                failed(state, now: now)
+            }
         }
-        return child != nil || pending != nil
+        return child != nil || pending != nil || retryAt != nil
+    }
+
+    /// Publishing `state` failed: schedule another try when it is still the
+    /// latest, nothing newer waits, and retries are left.
+    private func failed(_ state: Bool, now: Double) {
+        guard state == latest, pending == nil, failures < retryDelays.count else { return }
+        retryAt = now + retryDelays[failures]
+        failures += 1
     }
 }
