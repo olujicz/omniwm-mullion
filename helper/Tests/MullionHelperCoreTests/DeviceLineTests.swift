@@ -26,7 +26,24 @@ import Testing
     #expect(DeviceLine.kind(deviceClass: nil) == "device")
 }
 
+@Test func levelInRange() {
+    #expect(DeviceLine.level(0) == 0)
+    #expect(DeviceLine.level(42) == 42)
+    #expect(DeviceLine.level(100) == 100)
+}
+
 @Test func realLevelRoundsHalfUp() {
-    #expect(DeviceLine.level(fromReal: 76.5) == 77)
-    #expect(DeviceLine.level(fromReal: 76.4) == 76)
+    #expect(DeviceLine.level(76.5) == 77)
+    #expect(DeviceLine.level(76.4) == 76)
+    #expect(DeviceLine.level(100.4) == 100)
+}
+
+@Test func levelOutOfRangeIsNil() {
+    #expect(DeviceLine.level(-1) == nil)
+    #expect(DeviceLine.level(-0.2) == nil)
+    #expect(DeviceLine.level(101) == nil)
+    #expect(DeviceLine.level(100.5) == nil)
+    #expect(DeviceLine.level(Double(Int64.max)) == nil)
+    #expect(DeviceLine.level(.nan) == nil)
+    #expect(DeviceLine.level(.infinity) == nil)
 }

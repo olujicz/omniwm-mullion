@@ -12,12 +12,20 @@ import MullionHelperCore
 
 typealias Handle = OpaquePointer // idevice_t, lockdownd_client_t, companion_proxy_client_t, plist_t
 
-/// struct idevice_info. Its fields (pointer, enum, pointer) lay out as in C;
-/// read it from the list's raw pointers with load(as:).
+/// The fields of struct idevice_info { char *udid; enum
+/// idevice_connection_type conn_type; void *conn_data; } that idevices
+/// reads, at their C offsets: udid first, conn_type (an int) right after
+/// the pointer. Read field by field rather than as a Swift struct, whose
+/// layout Swift does not promise to match C's.
 struct IDeviceInfo {
     var udid: UnsafeMutablePointer<CChar>?
-    var connType: Int32 // enum idevice_connection_type
-    var connData: UnsafeMutableRawPointer?
+    var connType: Int32
+
+    init(_ raw: UnsafeMutableRawPointer) {
+        typealias CString = UnsafeMutablePointer<CChar>?
+        udid = raw.load(fromByteOffset: 0, as: CString.self)
+        connType = raw.load(fromByteOffset: MemoryLayout<CString>.size, as: Int32.self)
+    }
 }
 
 enum Connection {
@@ -66,10 +74,19 @@ final class MobileDevice: @unchecked Sendable {
     let memFree: @convention(c) (UnsafeMutableRawPointer?) -> Void
 
     /// Loads both libraries from the first folder that has both, or nil.
-    static func load(libDir: String?) -> MobileDevice? {
-        for dir in LibraryPaths.candidates(libDir: libDir) {
-            guard let plist = dlopen(dir + "/libplist-2.0.dylib", RTLD_NOW | RTLD_LOCAL) else { continue }
-            guard let imd = dlopen(dir + "/libimobiledevice-1.0.dylib", RTLD_NOW | RTLD_LOCAL) else {
+    /// A library whose file is not trusted (LibraryPaths.isTrusted) is not
+    /// loaded at all, and ends the search: nil, with a message on stderr.
+    static func load() -> MobileDevice? {
+        for dir in LibraryPaths.candidates {
+            guard let plistPath = resolve(dir + "/libplist-2.0.dylib"),
+                  let imdPath = resolve(dir + "/libimobiledevice-1.0.dylib")
+            else { continue }
+            for path in [plistPath, imdPath] where !trusted(path) {
+                fputs("mullion-helper: not loading \(path): it must be owned by root or you, and not writable by group or others\n", stderr)
+                return nil
+            }
+            guard let plist = dlopen(plistPath, RTLD_NOW | RTLD_LOCAL) else { continue }
+            guard let imd = dlopen(imdPath, RTLD_NOW | RTLD_LOCAL) else {
                 dlclose(plist)
                 continue
             }
@@ -78,6 +95,21 @@ final class MobileDevice: @unchecked Sendable {
             dlclose(plist)
         }
         return nil
+    }
+
+    /// The file a path names, through any symlinks (Homebrew links into its
+    /// Cellar), or nil when there is none. It is this path that is checked
+    /// and loaded, so a link changed in between cannot point elsewhere.
+    private static func resolve(_ path: String) -> String? {
+        guard let resolved = realpath(path, nil) else { return nil }
+        defer { Darwin.free(resolved) }
+        return String(cString: resolved)
+    }
+
+    private static func trusted(_ path: String) -> Bool {
+        var info = stat()
+        guard stat(path, &info) == 0 else { return false }
+        return LibraryPaths.isTrusted(owner: info.st_uid, mode: info.st_mode, user: getuid())
     }
 
     private init?(imd: UnsafeMutableRawPointer, plist: UnsafeMutableRawPointer) {
@@ -117,18 +149,20 @@ final class MobileDevice: @unchecked Sendable {
 
     // ---- plist values ----
 
-    /// An integer or real as a whole number, else nil.
-    func number(_ node: Handle?) -> Int? {
+    /// A battery level from an integer or real node (DeviceLine.level), or
+    /// nil. libplist keeps integers as 64 bits that plist_get_uint_val hands
+    /// over as they are: read them back as signed, so -1 stays -1.
+    func level(_ node: Handle?) -> Int? {
         guard let node else { return nil }
         switch nodeType(node) {
         case PlistType.integer:
             var v: UInt64 = 0
             uintValue(node, &v)
-            return Int(clamping: v)
+            return DeviceLine.level(Double(Int64(bitPattern: v)))
         case PlistType.real:
             var v = 0.0
             realValue(node, &v)
-            return DeviceLine.level(fromReal: v)
+            return DeviceLine.level(v)
         default:
             return nil
         }

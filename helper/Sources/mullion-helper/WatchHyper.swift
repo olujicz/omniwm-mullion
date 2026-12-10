@@ -27,9 +27,12 @@ private let watchdogInterval = 0.5
 private let publishTimeout = 1.0
 
 /// Set from the signal handler; read by the run loop's watchdog and the poll.
+/// watchHyper sets it before installing the handlers: a global is set up
+/// lazily on first use, which is not safe to do inside a signal handler.
 nonisolated(unsafe) private var stopRequested: sig_atomic_t = 0
 
-/// Runs omniwmctl with stdout and stderr to /dev/null.
+/// Runs omniwmctl with stdin, stdout and stderr on /dev/null, SIGPIPE back
+/// to its default (this process ignores it) and no other descriptors.
 private final class OmniWMCtlSpawner: Spawner {
     let ctl: String
 
@@ -42,12 +45,27 @@ private final class OmniWMCtlSpawner: Spawner {
         var actions: posix_spawn_file_actions_t?
         guard posix_spawn_file_actions_init(&actions) == 0 else { return nil }
         defer { posix_spawn_file_actions_destroy(&actions) }
-        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0)
-        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0)
+        guard posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0,
+              posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0) == 0,
+              posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0
+        else { return nil }
+
+        var attr: posix_spawnattr_t?
+        guard posix_spawnattr_init(&attr) == 0 else { return nil }
+        defer { posix_spawnattr_destroy(&attr) }
+        var defaults = sigset_t()
+        sigemptyset(&defaults)
+        sigaddset(&defaults, SIGPIPE)
+        // CLOEXEC_DEFAULT: only the three descriptors above reach the child.
+        let flags = Int16(POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_CLOEXEC_DEFAULT)
+        guard posix_spawnattr_setsigdefault(&attr, &defaults) == 0,
+              posix_spawnattr_setflags(&attr, flags) == 0
+        else { return nil }
+
         let argv: [UnsafeMutablePointer<CChar>?] = [ctl, "shell", "set", "mullion.hyper", value].map { strdup($0) } + [nil]
         defer { argv.forEach { free($0) } }
         var pid: pid_t = 0
-        guard posix_spawn(&pid, ctl, &actions, nil, argv, environ) == 0, pid > 0 else { return nil }
+        guard posix_spawn(&pid, ctl, &actions, &attr, argv, environ) == 0, pid > 0 else { return nil }
         return pid
     }
 
@@ -62,7 +80,14 @@ private final class OmniWMCtlSpawner: Spawner {
     }
 }
 
-private func now() -> Double { CFAbsoluteTimeGetCurrent() }
+/// Times for HoldState and Publisher: the steady clock.
+private func now() -> Double { monotonicSeconds() }
+
+/// A run loop timer's fire date (wall-clock CFAbsoluteTime) for `delay`
+/// seconds from now.
+private func fireDate(in delay: Double) -> CFAbsoluteTime {
+    CFAbsoluteTimeGetCurrent() + max(0, delay)
+}
 
 @MainActor
 private final class HyperWatcher {
@@ -87,12 +112,17 @@ private final class HyperWatcher {
         publisher = Publisher(spawner: OmniWMCtlSpawner(ctl: ctl), timeout: publishTimeout)
     }
 
-    var parentGone: Bool { stopRequested != 0 || getppid() != parent }
+    /// A signal asked to stop, or the parent went away: reparented, to
+    /// launchd (pid 1) or otherwise.
+    var shouldStop: Bool {
+        let current = getppid()
+        return stopRequested != 0 || current != parent || current == 1
+    }
 
     func publish(_ active: Bool) {
         publisher.publish(active, now: now())
         guard useRunLoop, pumpTimer == nil, publisher.pump(now: now()) else { return }
-        let timer = CFRunLoopTimerCreateWithHandler(nil, now() + pumpInterval, pumpInterval, 0, 0) { [unowned self] _ in
+        let timer = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: pumpInterval), pumpInterval, 0, 0) { [unowned self] _ in
             MainActor.assumeIsolated {
                 if !self.publisher.pump(now: now()), let timer = self.pumpTimer {
                     CFRunLoopTimerInvalidate(timer)
@@ -121,9 +151,11 @@ private final class HyperWatcher {
             publish(false)
         case let .armTimer(at):
             cancelHold()
-            let timer = CFRunLoopTimerCreateWithHandler(nil, at, 0, 0, 0) { [unowned self] _ in
+            // `at` is on the steady clock; the run loop wants a wall-clock date.
+            let timer = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: at - now()), 0, 0, 0) { [unowned self] _ in
                 MainActor.assumeIsolated {
                     self.holdTimer = nil
+                    // Fired early while still held: tick arms the timer again.
                     self.apply(self.state.tick(now: now()))
                 }
             }
@@ -186,9 +218,9 @@ private final class HyperWatcher {
         let source = CFMachPortCreateRunLoopSource(nil, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        let watchdog = CFRunLoopTimerCreateWithHandler(nil, now() + watchdogInterval, watchdogInterval, 0, 0) { [unowned self] _ in
+        let watchdog = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: watchdogInterval), watchdogInterval, 0, 0) { [unowned self] _ in
             MainActor.assumeIsolated {
-                if self.parentGone { CFRunLoopStop(CFRunLoopGetMain()) }
+                if self.shouldStop { CFRunLoopStop(CFRunLoopGetMain()) }
             }
         }
         CFRunLoopAddTimer(CFRunLoopGetMain(), watchdog, .commonModes)
@@ -209,7 +241,7 @@ private final class HyperWatcher {
     }
 
     func runPolling() {
-        while !parentGone {
+        while !shouldStop {
             _ = publisher.pump(now: now())
             readKeyboard()
             let held = modsHeld || triggerHeld
@@ -232,6 +264,8 @@ private final class HyperWatcher {
 
 @MainActor
 func watchHyper(ctl: String, modifiers: String?) -> Never {
+    // Touch the flag first, so the handler never sets up the global.
+    stopRequested = 0
     // No SA_RESTART: a signal ends the polling sleep at once.
     var action = sigaction()
     action.__sigaction_u.__sa_handler = { _ in stopRequested = 1 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 olujicz
 //
-// mullion-helper idevices --route usb|network [--lib <dir>] [--deadline <seconds>]
+// mullion-helper idevices --route usb|network [--deadline <seconds>]
 //
 // Prints the battery of every iPhone and iPad libimobiledevice reaches on
 // the route, one JSON line each (DeviceLine), and after each iPhone the
@@ -10,7 +10,8 @@
 // when all are read or the deadline passes, so a device asleep on Wi-Fi
 // cannot hold back the others. Lines are written whole and line-buffered,
 // so the ones printed survive the provider stopping the command.
-// Exit 69 when libimobiledevice cannot be loaded.
+// Exit 69 when libimobiledevice cannot be loaded, or its file is not
+// trusted (MobileDevice.load).
 
 import Darwin
 import Dispatch
@@ -51,7 +52,7 @@ private func readWatches(_ md: MobileDevice, _ device: Handle) {
         guard let watch = md.string(md.arrayItem(registry, index)) else { continue }
         let levelNode = watchValue(md, device, watch, "BatteryCurrentCapacity")
         defer { md.free(levelNode) }
-        guard let level = md.number(levelNode), level >= 0 else { continue }
+        guard let level = md.level(levelNode) else { continue }
         let chargingNode = watchValue(md, device, watch, "BatteryIsCharging")
         let nameNode = watchValue(md, device, watch, "DeviceName")
         defer {
@@ -85,7 +86,7 @@ private func readDevice(_ md: MobileDevice, udid: String, lookup: Int32) {
         md.free(deviceClass)
     }
     guard let battery, md.nodeType(battery) == PlistType.dict,
-          let level = md.number(md.dictItem(battery, "BatteryCurrentCapacity"))
+          let level = md.level(md.dictItem(battery, "BatteryCurrentCapacity"))
     else { return }
     let kind = DeviceLine.kind(deviceClass: md.string(deviceClass))
     emit(DeviceReading(id: udid, name: md.string(name), kind: kind, level: level,
@@ -102,7 +103,7 @@ private func udids(_ md: MobileDevice, connection: Int32) -> [String] {
     var out: [String] = []
     for index in 0..<Int(count) {
         guard let raw = list[index] else { continue }
-        let info = raw.load(as: IDeviceInfo.self)
+        let info = IDeviceInfo(raw)
         guard info.connType == connection, let udid = info.udid else { continue }
         let id = String(cString: udid)
         if !out.contains(id) { out.append(id) }
@@ -110,28 +111,28 @@ private func udids(_ md: MobileDevice, connection: Int32) -> [String] {
     return out
 }
 
-func idevices(network: Bool, libDir: String?, deadline seconds: Double) -> Never {
+func idevices(network: Bool, deadline seconds: Double) -> Never {
     let deadline = Deadline(seconds: seconds, start: monotonicSeconds())
     setvbuf(stdout, nil, _IOLBF, 0)
-    guard let md = MobileDevice.load(libDir: libDir) else { exit(Exit.unavailable) }
+    guard let md = MobileDevice.load() else { exit(Exit.unavailable) }
     let lookup = network ? Lookup.network : Lookup.usbmux
+    let connection = network ? Connection.network : Connection.usbmuxd
     let group = DispatchGroup()
-    for udid in udids(md, connection: network ? Connection.network : Connection.usbmuxd) {
-        DispatchQueue.global().async(group: group) {
-            readDevice(md, udid: udid, lookup: lookup)
+    // The listing asks usbmuxd too, so it runs inside the group as well:
+    // a wedged usbmuxd cannot hold the command past the deadline.
+    DispatchQueue.global().async(group: group) {
+        for udid in udids(md, connection: connection) {
+            DispatchQueue.global().async(group: group) {
+                readDevice(md, udid: udid, lookup: lookup)
+            }
         }
     }
     _ = group.wait(timeout: .now() + deadline.remaining(now: monotonicSeconds()))
-    // Under the print lock, so no line is cut off.
+    // Under the print lock, so no line is cut off. _exit, not exit: threads
+    // still inside libimobiledevice must not race atexit handlers and
+    // destructors tearing down what they use.
     printer.withLock { _ -> Never in
         fflush(stdout)
-        exit(Exit.ok)
+        _exit(Exit.ok)
     }
-}
-
-/// Seconds on a steady clock, without CoreFoundation.
-private func monotonicSeconds() -> Double {
-    var ts = timespec()
-    clock_gettime(CLOCK_MONOTONIC, &ts)
-    return Double(ts.tv_sec) + Double(ts.tv_nsec) / 1e9
 }

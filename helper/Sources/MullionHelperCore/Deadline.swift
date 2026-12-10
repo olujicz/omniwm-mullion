@@ -12,8 +12,4 @@ public struct Deadline: Sendable {
     public func remaining(now: Double) -> Double {
         max(0, end - now)
     }
-
-    public func expired(now: Double) -> Bool {
-        now >= end
-    }
 }

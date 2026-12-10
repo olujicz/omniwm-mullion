@@ -14,7 +14,6 @@ import Testing
 @Test func holdShowsAfterDelayThenHides() {
     var s = HoldState()
     _ = s.update(held: true, now: 0)
-    #expect(s.tick(now: 0.07) == .none)
     #expect(s.tick(now: 0.08) == .show)
     #expect(s.tick(now: 0.09) == .none)
     #expect(s.update(held: true, now: 0.5) == .none)
@@ -27,5 +26,24 @@ import Testing
     #expect(!s.shown)
     _ = s.update(held: true, now: 0)
     _ = s.tick(now: 0.1)
+    #expect(s.shown)
+}
+
+@Test func earlyTickWhileHeldArmsAgain() {
+    var s = HoldState()
+    _ = s.update(held: true, now: 0)
+    #expect(s.tick(now: 0.0799) == .armTimer(at: 0.08))
+    #expect(!s.shown)
+    #expect(s.tick(now: 0.08) == .show)
+}
+
+@Test func holdReleaseHoldShowsAgain() {
+    var s = HoldState()
+    _ = s.update(held: true, now: 0)
+    #expect(s.tick(now: 0.1) == .show)
+    #expect(s.update(held: false, now: 0.2) == .hide)
+    #expect(s.update(held: true, now: 1) == .armTimer(at: 1.08))
+    #expect(s.tick(now: 1.05) == .armTimer(at: 1.08))
+    #expect(s.tick(now: 1.08) == .show)
     #expect(s.shown)
 }

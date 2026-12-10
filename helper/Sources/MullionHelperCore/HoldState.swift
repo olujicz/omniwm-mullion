@@ -41,9 +41,11 @@ public struct HoldState: Sendable {
         return .none
     }
 
-    /// The hold timer fired, or a poll came round.
+    /// The hold timer fired, or a poll came round. A timer that fires a
+    /// little early, while Hyper is still held, gets `.armTimer` again.
     public mutating func tick(now: Double) -> Action {
-        guard held, !shown, now >= showAt else { return .none }
+        guard held, !shown else { return .none }
+        guard now >= showAt else { return .armTimer(at: showAt) }
         shown = true
         return .show
     }

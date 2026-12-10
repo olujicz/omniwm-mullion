@@ -14,10 +14,14 @@ Apple Silicon, macOS 15 or later.
 | --- | --- |
 | `mullion-helper capabilities` | Prints one JSON line for the handshake (below) |
 | `mullion-helper watch-hyper <omniwmctl> [modifiers]` | Publishes `mullion.hyper` while Hyper is held 80 ms, until its parent exits |
-| `mullion-helper idevices --route usb\|network [--lib <dir>] [--deadline <s>]` | One JSON line per iPhone, iPad and paired Apple Watch on the route |
+| `mullion-helper idevices --route usb\|network [--deadline <s>]` | One JSON line per iPhone, iPad and paired Apple Watch on the route |
 | `mullion-helper --version` | Prints the version |
 
-`idevices` loads libimobiledevice and libplist at run time from `--lib`, then `/opt/homebrew/lib`, then `/usr/local/lib`, and exits 69 when it cannot. Other exit codes: 0 ok, 64 usage.
+`watch-hyper` runs omniwmctl with `posix_spawn`, which does not search `PATH`: give it the absolute path of the executable. It checks the path when it starts and exits 64, with a message on stderr, when it is not one.
+
+`idevices` loads libimobiledevice and libplist at run time from `/opt/homebrew/lib`, then `/usr/local/lib`, and exits 69 when it cannot. The signed binary turns library validation off (so it can load Homebrew's copies) and may hold Input Monitoring for `watch-hyper`, so it loads a library only when the file it resolves to is owned by root or by you and is not writable by group or others; otherwise it exits 69 with a message on stderr.
+
+Exit codes: 0 ok, 64 usage, 69 a library is missing or not trusted. Extra arguments are a usage error.
 
 ## The capabilities handshake
 

@@ -7,7 +7,6 @@ import Testing
 @Test func deadline() {
     let d = Deadline(seconds: 8, start: 100)
     #expect(d.remaining(now: 103) == 5)
-    #expect(!d.expired(now: 107.9))
-    #expect(d.expired(now: 108))
+    #expect(d.remaining(now: 108) == 0)
     #expect(d.remaining(now: 200) == 0)
 }

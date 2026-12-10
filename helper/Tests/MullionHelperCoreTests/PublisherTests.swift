@@ -68,3 +68,18 @@ final class FakeSpawner: Spawner {
     publisher.publish(true, now: 0)
     #expect(!publisher.pump(now: 0.1))
 }
+
+@Test func killedChildIsReapedThenPendingSpawns() {
+    let spawner = FakeSpawner()
+    let publisher = Publisher(spawner: spawner)
+    publisher.publish(true, now: 0)
+    publisher.publish(false, now: 0.5)
+    #expect(publisher.pump(now: 1.1))
+    #expect(spawner.killed == [101])
+    #expect(spawner.spawned == [true])
+    spawner.finishAll() // the kill took: the child exits
+    #expect(publisher.pump(now: 1.2))
+    #expect(spawner.spawned == [true, false])
+    spawner.finishAll()
+    #expect(!publisher.pump(now: 1.3))
+}

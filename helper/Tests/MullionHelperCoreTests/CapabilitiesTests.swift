@@ -9,7 +9,7 @@ import Testing
 // may compare the line as text.
 @Test func capabilitiesLine() throws {
     let line = Capabilities.jsonLine()
-    #expect(line.hasPrefix(#"{"protocol":1,"version":"0.1.0","features":["#))
+    #expect(line.hasPrefix(#"{"protocol":1,"version":"# + "\"\(Capabilities.version)\"" + #","features":["#))
     let object = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(object["features"] as? [String] == Capabilities.features)
 }

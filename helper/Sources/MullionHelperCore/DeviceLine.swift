@@ -35,9 +35,15 @@ public enum DeviceLine {
         return deviceClass.lowercased()
     }
 
-    /// A level reported as a real number, rounded half up.
-    public static func level(fromReal value: Double) -> Int {
-        Int((value + 0.5).rounded(.down))
+    /// A battery level as the device reports it (an integer or a real),
+    /// rounded half up, or nil unless it is a percentage in 0...100. A
+    /// negative or out-of-range value means the reading is bad: the device
+    /// is left out rather than shown with a wrong level.
+    public static func level(_ value: Double) -> Int? {
+        guard value.isFinite, value >= 0 else { return nil }
+        let rounded = (value + 0.5).rounded(.down)
+        guard rounded <= 100 else { return nil }
+        return Int(rounded)
     }
 
     static func displayName(kind: String) -> String {
