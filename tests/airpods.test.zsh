@@ -23,6 +23,10 @@ OMNIWM_PROVIDER_OPTIONS='{}'
 source $ROOT/styles/mullion/widgets/helper/provider.zsh
 # Sourcing set its own EXIT trap; clean up both folders.
 trap 'rm -rf $JOBS $WORK' EXIT
+# Find no installed tools: a real mullion-helper on PATH would start a
+# watch-hyper that never exits.
+TOOL_DIRS=()
+TOOL_USE_PATH=
 check "on by default" "$airpods_enabled" "1"
 
 # omniwmctl stand-in: records published shell values.
