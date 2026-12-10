@@ -14,12 +14,13 @@ let package = Package(
     targets: [
         // Logic without system frameworks, so it can be tested on its own.
         .target(name: "MullionHelperCore"),
-        // capabilities and watch-hyper (which may hold Input Monitoring):
+        // capabilities and watch-hyper (with OmniWM's Input Monitoring):
         // signed with library validation on. Its idevices command runs
         // mullion-helper-idevices.
         .executableTarget(name: "mullion-helper", dependencies: ["MullionHelperCore"]),
         // idevices: loads Homebrew's libimobiledevice, so it is signed with
-        // library validation off, and holds no permission.
+        // library validation off, and holds no permission (mullion-helper
+        // disclaims OmniWM's when it starts it).
         .executableTarget(name: "mullion-helper-idevices", dependencies: ["MullionHelperCore"]),
         .testTarget(name: "MullionHelperCoreTests", dependencies: ["MullionHelperCore"]),
     ],

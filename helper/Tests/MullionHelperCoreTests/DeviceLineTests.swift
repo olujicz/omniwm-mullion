@@ -47,3 +47,9 @@ import Testing
     #expect(DeviceLine.level(.nan) == nil)
     #expect(DeviceLine.level(.infinity) == nil)
 }
+
+@Test func levelFromPlistIntegerBits() {
+    #expect(DeviceLine.level(uintBits: 80) == 80)
+    #expect(DeviceLine.level(uintBits: UInt64(bitPattern: -1)) == nil)
+    #expect(DeviceLine.level(uintBits: 101) == nil)
+}

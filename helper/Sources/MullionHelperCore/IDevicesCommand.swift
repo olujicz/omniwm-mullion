@@ -3,8 +3,9 @@
 
 /// `mullion-helper idevices` runs a second executable,
 /// `mullion-helper-idevices`, installed next to it. That one turns library
-/// validation off to load Homebrew's libimobiledevice; mullion-helper,
-/// which may hold Input Monitoring for watch-hyper, keeps it on.
+/// validation off to load Homebrew's libimobiledevice, and runs without
+/// OmniWM's permissions; mullion-helper, which runs with them (Input
+/// Monitoring for watch-hyper), keeps it on.
 public enum IDevicesCommand {
     /// The file name of the executable that reads the devices.
     public static let executableName = "mullion-helper-idevices"

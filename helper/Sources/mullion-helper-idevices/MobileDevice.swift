@@ -75,20 +75,25 @@ final class MobileDevice: @unchecked Sendable {
     let memFree: @convention(c) (UnsafeMutableRawPointer?) -> Void
 
     /// Loads both libraries from the first folder that has both, or nil.
-    /// A library that is not trusted (LibraryPaths.problem: the file and
-    /// every folder above it) is not loaded at all, and ends the search:
-    /// nil, with a message on stderr. Once loaded, so is every library they
-    /// pulled in (checkLoadedImages).
+    /// Before dlopen, both and every library they load, read from their
+    /// load commands at any depth, must be trusted (LibraryPaths.problem:
+    /// the file and every folder above it); otherwise nothing is loaded and
+    /// the search ends: nil, with a message on stderr. Once loaded, every
+    /// image is checked again (checkLoadedImages).
     static func load() -> MobileDevice? {
         for dir in LibraryPaths.candidates {
             guard let plistPath = resolve(dir + "/libplist-2.0.dylib"),
                   let imdPath = resolve(dir + "/libimobiledevice-1.0.dylib")
             else { continue }
-            for path in [plistPath, imdPath] {
-                if let problem = LibraryPaths.problem(path: path, user: getuid(), lookup: fileStat) {
-                    refuse(problem)
-                    return nil
-                }
+            let user = getuid()
+            if let problem = MachODependencies.problem(
+                roots: [plistPath, imdPath],
+                resolve: resolve,
+                problem: { LibraryPaths.problem(path: $0, user: user, lookup: fileStat) },
+                dependencies: dependencies
+            ) {
+                refuse(problem)
+                return nil
             }
             guard let plist = dlopen(plistPath, RTLD_NOW | RTLD_LOCAL) else { continue }
             guard let imd = dlopen(imdPath, RTLD_NOW | RTLD_LOCAL) else {
@@ -135,6 +140,25 @@ final class MobileDevice: @unchecked Sendable {
         guard let resolved = realpath(path, nil) else { return nil }
         defer { Darwin.free(resolved) }
         return String(cString: resolved)
+    }
+
+    #if arch(arm64)
+    private static let cpu = MachODependencies.arm64
+    #else
+    private static let cpu = MachODependencies.x86_64
+    #endif
+
+    /// The install names a library loads (MachODependencies.names), or nil.
+    private static func dependencies(_ path: String) -> [String]? {
+        let fd = open(path, O_RDONLY | O_CLOEXEC)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        return MachODependencies.names(cpu: cpu) { offset, count in
+            guard offset >= 0, count >= 0 else { return nil }
+            var bytes = [UInt8](repeating: 0, count: count)
+            let got = bytes.withUnsafeMutableBytes { pread(fd, $0.baseAddress, count, off_t(offset)) }
+            return got == count ? bytes : nil
+        }
     }
 
     /// lstat: a symlink is reported as one, and so refused.
@@ -190,7 +214,7 @@ final class MobileDevice: @unchecked Sendable {
         case PlistType.integer:
             var v: UInt64 = 0
             uintValue(node, &v)
-            return DeviceLine.level(Double(Int64(bitPattern: v)))
+            return DeviceLine.level(uintBits: v)
         case PlistType.real:
             var v = 0.0
             realValue(node, &v)

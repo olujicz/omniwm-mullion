@@ -76,9 +76,7 @@ private final class OmniWMCtlSpawner: Spawner {
         if r == 0 || (r < 0 && errno == EINTR) { return .running }
         // Lost (ECHILD) counts as failed: the publish is tried again.
         guard r == pid else { return .failed }
-        // WIFEXITED and WEXITSTATUS, which Swift does not import.
-        let exited = status & 0x7f == 0
-        return exited && (status >> 8) & 0xff == 0 ? .succeeded : .failed
+        return Exit.succeeded(waitStatus: status) ? .succeeded : .failed
     }
 
     func kill(_ pid: Int32) {

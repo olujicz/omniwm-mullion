@@ -5,9 +5,11 @@
 // Mullion's provider (styles/mullion/widgets/helper/provider.zsh) runs it;
 // see helper/README.md for the commands and the capabilities handshake.
 //
-// This executable may hold Input Monitoring (watch-hyper), so it keeps
+// This executable runs with OmniWM's permissions (macOS checks the app that
+// started it), Input Monitoring for watch-hyper included, so it keeps
 // library validation on and loads no third-party library: idevices runs
-// mullion-helper-idevices, installed next to it, which does.
+// mullion-helper-idevices, installed next to it, which does, after
+// disclaiming those permissions (Launcher.swift).
 
 import Darwin
 import MullionHelperCore

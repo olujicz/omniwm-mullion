@@ -4,7 +4,7 @@
 <dict>
 	<!-- mullion-helper-idevices (run by mullion-helper idevices) loads Homebrew's libimobiledevice and libplist
 	     with dlopen; they are not signed by this Team ID. mullion-helper itself,
-	     which may hold Input Monitoring, is signed without this. -->
+	     which runs with OmniWM's Input Monitoring, is signed without this. -->
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
 </dict>

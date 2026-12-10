@@ -4,8 +4,9 @@
 // mullion-helper-idevices: the reading behind `mullion-helper idevices`,
 // which runs it with the arguments after `idevices`. A separate executable
 // because it turns library validation off to load Homebrew's
-// libimobiledevice, while mullion-helper, which may hold Input Monitoring,
-// keeps it on. See helper/README.md.
+// libimobiledevice, while mullion-helper, which runs with OmniWM's
+// permissions (Input Monitoring), keeps it on; mullion-helper starts this
+// one without them. See helper/README.md.
 
 import Darwin
 import MullionHelperCore

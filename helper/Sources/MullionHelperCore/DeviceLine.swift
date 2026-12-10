@@ -39,6 +39,13 @@ public enum DeviceLine {
     /// rounded half up, or nil unless it is a percentage in 0...100. A
     /// negative or out-of-range value means the reading is bad: the device
     /// is left out rather than shown with a wrong level.
+    /// A level from libplist's integer node, which plist_get_uint_val hands
+    /// over as 64 unsigned bits: read back as signed, so -1 stays -1 (and
+    /// is no level) instead of a huge number.
+    public static func level(uintBits: UInt64) -> Int? {
+        level(Double(Int64(bitPattern: uintBits)))
+    }
+
     public static func level(_ value: Double) -> Int? {
         guard value.isFinite, value >= 0 else { return nil }
         let rounded = (value + 0.5).rounded(.down)

@@ -5,6 +5,11 @@
 // mullion-helper-idevices from the same folder, with the same arguments
 // after `idevices`. Same pid, so the provider's timeout and exit code
 // (69 included) apply to it unchanged.
+//
+// macOS checks privacy permissions (TCC) against the responsible process:
+// the app that started the provider, OmniWM. mullion-helper-idevices loads
+// Homebrew's libraries, so it disclaims that: it becomes responsible for
+// itself, and holds none of OmniWM's permissions.
 
 import Darwin
 import MachO
@@ -32,7 +37,30 @@ func launchIDevices(_ args: [String]) -> Never {
     }
     let words: [String] = [sibling] + args
     let argv: [UnsafeMutablePointer<CChar>?] = words.map { strdup($0) } + [nil]
-    execv(sibling, argv)
-    let reason = String(cString: strerror(errno))
-    fail("mullion-helper: cannot run \(sibling): \(reason)\n", Exit.unavailable)
+    var attr: posix_spawnattr_t?
+    var status = posix_spawnattr_init(&attr)
+    if status == 0 {
+        // SETEXEC: replace this process, as execv does, keeping the pid.
+        status = posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETEXEC))
+    }
+    if status == 0 {
+        status = disclaimResponsibility(&attr)
+    }
+    if status == 0 {
+        status = posix_spawn(nil, sibling, nil, &attr, argv, environ)
+    }
+    // posix_spawn with SETEXEC returns only when it failed.
+    fail("mullion-helper: cannot run \(sibling): \(String(cString: strerror(status)))\n", Exit.unavailable)
+}
+
+/// responsibility_spawnattrs_setdisclaim(attr, 1): the spawned program is
+/// responsible for itself, so TCC checks its own (absent) permissions, not
+/// those of the app that started this one. In libSystem since macOS 10.14
+/// but in no public header, so it is looked up; ENOTSUP when it is gone,
+/// rather than run with the app's permissions.
+private func disclaimResponsibility(_ attr: inout posix_spawnattr_t?) -> Int32 {
+    typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
+    let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT
+    guard let symbol = dlsym(rtldDefault, "responsibility_spawnattrs_setdisclaim") else { return ENOTSUP }
+    return unsafeBitCast(symbol, to: Disclaim.self)(&attr, 1)
 }
