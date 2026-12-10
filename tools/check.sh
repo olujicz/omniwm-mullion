@@ -157,10 +157,17 @@ if [ ! -f "$shell/omniwm.d.luau" ] || [ ! -d "$shell/default" ]; then
     exit $status
 fi
 
-tree=$(mktemp -d)
+# The checker works on a copy; without a temporary folder, or with a copy
+# that failed, it must not go on (an empty $tree would copy into /).
+if ! tree=$(mktemp -d) || [ -z "$tree" ] || [ ! -d "$tree" ]; then
+    echo "check: could not make a temporary folder" >&2
+    exit 1
+fi
 trap 'rm -rf "$tree"' EXIT
-cp -R "$shell/default/." "$tree/"
-cp -R "$style/." "$tree/"
+if ! cp -R "$shell/default/." "$tree/" || ! cp -R "$style/." "$tree/"; then
+    echo "check: could not copy the style over OmniWM's default style" >&2
+    exit 1
+fi
 # Components require ../lib/... from widgets/<name>/; OmniShell resolves that
 # to the style's lib/, so mirror it for the checker.
 [ -e "$tree/widgets/lib" ] || ln -s ../lib "$tree/widgets/lib"
@@ -201,10 +208,16 @@ if [ -d "$style/lib" ]; then
     fi
 fi
 if [ -n "$consumers" ]; then
-    plain=$(mktemp -d)
+    if ! plain=$(mktemp -d) || [ -z "$plain" ] || [ ! -d "$plain" ]; then
+        echo "check: could not make a temporary folder" >&2
+        exit 1
+    fi
     trap 'rm -rf "$tree" "$plain"' EXIT
-    cp -R "$shell/default/." "$plain/"
-    printf '{"languageMode": "strict"}\n' >"$plain/.strict.luaurc"
+    if ! cp -R "$shell/default/." "$plain/" \
+        || ! printf '{"languageMode": "strict"}\n' >"$plain/.strict.luaurc"; then
+        echo "check: could not copy OmniWM's default style" >&2
+        exit 1
+    fi
     definite="Key '[^']*' not found|Argument count mismatch|Unknown global|Cannot call"
     # $1: the folder to check in. Prints the consumers' definite errors.
     strict() {

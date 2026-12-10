@@ -32,7 +32,7 @@ Setup for each: [docs/optional-dependencies.md](docs/optional-dependencies.md).
 
 ## Develop
 
-The style lives in `styles/mullion/`; only that folder is installed. The optional `mullion-helper` binary lives in `helper/` (Swift; see [helper/README.md](helper/README.md)) and is installed with Homebrew.
+The style lives in `styles/mullion/`; only that folder is installed. The optional helper programs, `mullion-helper` and `mullion-helper-idevices`, live in `helper/` (Swift; see [helper/README.md](helper/README.md)) and are installed together with Homebrew.
 
 The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, ruff, actionlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up. The Makefile calls them by name, so run it through mise, or activate mise in your shell first:
 

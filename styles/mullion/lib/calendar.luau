@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
+-- Modified by olujicz: 2026-12-07 to 2026-12-10.
 -- OmniWM's Default lib/calendar.luau with local changes:
 -- * the next timed event within 12 hours sits on an accent card at the top;
 -- * the agenda is grouped under day headers ("Today (Mon, 7 Dec)"), each

@@ -2,6 +2,11 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
+-- Modified by olujicz: 2026-12-07 to 2026-12-10. Takes the place of
+-- OmniWM's Default lib/look.luau, which builds the Default skin
+-- (lib/skin.luau) with capsules and a glass command palette panel; Mullion
+-- keeps that start and passes in its own hooks, listed below.
+--
 -- Mullion: the vertical workspace bar on Liquid Glass capsules. Built on the
 -- Default skin; the hooks must be passed into skin() because the table it
 -- returns is read-only. The parts live in lib/mullion/:

@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
+-- Modified by olujicz: 2026-12-07 to 2026-12-10.
 -- OmniWM's Default lib/audio.luau with local changes:
 -- * the headphone kinds' symbols are their own table, audio.HEADPHONES,
 --   which Mullion's controls pill reads too;

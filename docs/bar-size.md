@@ -5,8 +5,8 @@ The bar is 48 pt wide by default (42 pt glass capsules with 36 × 36 pt inner ci
 ```lua
 profiles = { mullion = { monitorBarOverrides = {
     -- id: uuidgen; monitorName and monitorDisplayUUID: omniwmctl query displays
-    { id = "6C3A0A5B-0FF9-498E-8B84-CD94D52225F7", monitorName = "DELL S2723HC (1)",
-      monitorDisplayUUID = "51875B87-0007-4258-BA55-20D445818FB2", height = 50 },
+    { id = "00000000-0000-4000-8000-000000000001", monitorName = "Example Display",
+      monitorDisplayUUID = "00000000-0000-4000-8000-000000000002", height = 50 },
 } } },
 ```
 

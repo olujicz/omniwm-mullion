@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
+-- Modified by olujicz: 2026-12-07 to 2026-12-08.
 -- OmniWM's Default notification style. Local change: on the vertical bar
 -- the bell is the controls pill's size and the count a small caption under
 -- it (99+ above 99), like the battery and brightness levels, and the bell

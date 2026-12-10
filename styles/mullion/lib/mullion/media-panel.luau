@@ -1,5 +1,9 @@
 -- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
+--
+-- Modified by olujicz: 2026-12-08 to 2026-12-10. The track clock and the
+-- lyrics list follow OmniWM's Default lib/media.luau; the rest is new.
 --
 -- Native macOS 27 Now Playing popover.
 

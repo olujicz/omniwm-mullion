@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
+-- Modified by olujicz: 2026-12-07 to 2026-12-10.
 -- The command palette in plain Liquid Glass, as OmniWM's Default (no rim or
 -- shadow on top of the glass), with the selected row, mode and tile in a
 -- strong accent fill and white text like Spotlight (stronger than the bar's
