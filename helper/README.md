@@ -20,7 +20,7 @@ Apple Silicon, macOS 15 or later.
 
 `watch-hyper` runs omniwmctl with `posix_spawn`, which does not search `PATH`: give it the absolute path of the executable. It checks the path when it starts and exits 64, with a message on stderr, when it is not one.
 
-`idevices` loads libimobiledevice and libplist at run time from `/opt/homebrew/lib`, then `/usr/local/lib`, and exits 69 when it cannot (see [Two executables](#two-executables) for the checks it makes first).
+`idevices` loads libimobiledevice and libplist at run time from `/opt/homebrew/lib`, then `/usr/local/lib`, and exits 69 when it cannot. [Two executables](#two-executables) lists the checks it makes first.
 
 Exit codes: 0 ok, 64 usage, 69 a library or `mullion-helper-idevices` is missing or not trusted. Extra arguments are a usage error.
 
@@ -37,8 +37,8 @@ macOS checks privacy permissions against the responsible process: the app that s
 
 Why two binaries: turning library validation off lets a process load libraries not signed by this Team ID. libimobiledevice pulls in libplist, libusbmuxd, libimobiledevice-glue and OpenSSL from Homebrew. If a process with OmniWM's permissions loaded them, anyone able to replace one of them could read every keystroke. So the process that has the permissions loads none of them, and the one that loads them has none.
 
-- `mullion-helper idevices …` resolves its own executable (through Homebrew's symlink into the Cellar), and replaces itself (`posix_spawn` with `POSIX_SPAWN_SETEXEC`, same pid) with `mullion-helper-idevices` from that folder, with the arguments after `idevices`. It disclaims responsibility as it does (`responsibility_spawnattrs_setdisclaim`). So `mullion-helper-idevices` is responsible for itself and holds none of OmniWM's permissions. Where macOS lacks that call, `mullion-helper` does not start `mullion-helper-idevices` at all. The provider runs `mullion-helper idevices` as before. Without the sibling it exits 69 with a message on stderr.
-- Before `dlopen`, `mullion-helper-idevices` resolves libplist and libimobiledevice and checks each file and every folder above it, up to `/`. It then reads their load commands and checks every library they load, at any depth, outside `/usr/lib` and `/System`. A dependency named with `@rpath` or `@executable_path` cannot be found before loading, so it is refused. After `dlopen`, it checks every loaded image the same way once more. A file must be a regular file owned by root or by you, writable by neither group nor others. A folder must be owned by root or by you and not writable by others; it may be writable by its group only when that group is wheel or admin, whose members can already become root (Homebrew leaves its `Cellar` and `lib` writable by admin). Anything else: exit 69, with the reason on stderr. The checks are `LibraryPaths` and `MachODependencies` in `Sources/MullionHelperCore`.
+- `mullion-helper idevices …` resolves its own executable, through Homebrew's symlink into the Cellar. It then replaces itself with `mullion-helper-idevices` from that folder, passing the arguments after `idevices` (`posix_spawn` with `POSIX_SPAWN_SETEXEC`, so the pid stays the same). It disclaims responsibility as it does (`responsibility_spawnattrs_setdisclaim`). So `mullion-helper-idevices` is responsible for itself and holds none of OmniWM's permissions. Where macOS lacks that call, `mullion-helper` does not start `mullion-helper-idevices` at all. The provider runs `mullion-helper idevices` as before. Without the sibling it exits 69 with a message on stderr.
+- Before `dlopen`, `mullion-helper-idevices` resolves libplist and libimobiledevice and checks each file and every folder above it, up to `/`. It then reads their load commands and checks every library they load, at any depth, outside `/usr/lib` and `/System`. A dependency named with `@rpath` or `@executable_path` cannot be found before loading, so it is refused. After `dlopen`, it checks every loaded image the same way once more. A file must be a regular file owned by root or by you, writable by neither group nor others. A folder must be owned by root or by you and not writable by others. Its group may write to it only when that group is wheel or admin, whose members can already become root; Homebrew leaves its `Cellar` and `lib` writable by admin. Anything else: exit 69, with the reason on stderr. The checks are `LibraryPaths` and `MachODependencies` in `Sources/MullionHelperCore`.
 - `mullion-helper-idevices --version` prints the version; it otherwise takes the same flags as `idevices`.
 
 ## The capabilities handshake
@@ -47,7 +47,7 @@ Why two binaries: turning library validation off lets a process load libraries n
 {"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}
 ```
 
-The provider asks each binary once (by its resolved path, which `brew upgrade` changes) and uses only the features listed, and only when `protocol` is the one it speaks (`MH_PROTOCOL` in `provider.zsh`).
+The provider asks each binary once, by its resolved path, which `brew upgrade` changes. It uses only the features listed, and only when `protocol` is the one it speaks (`MH_PROTOCOL` in `provider.zsh`).
 
 - Raise `protocol` only when an existing command's arguments or output change incompatibly. Then raise `MH_PROTOCOL` in the same change.
 - A new command adds a feature name and keeps the protocol.
@@ -61,7 +61,7 @@ swift test          # the core logic in Sources/MullionHelperCore
 
 `make check test` at the repository root builds it with warnings as errors and runs its tests.
 
-`Sources/MullionHelperCore` holds the logic, free of system frameworks and tested. `Sources/mullion-helper` holds the glue for `capabilities`, `watch-hyper` (event taps, `posix_spawn`) and the `idevices` launcher; `Sources/mullion-helper-idevices` holds the `dlopen` glue for libimobiledevice. Nothing that loads a third-party library belongs in `mullion-helper`.
+`Sources/MullionHelperCore` holds the logic, free of system frameworks and tested. `Sources/mullion-helper` holds the glue for `capabilities`, `watch-hyper` (event taps, `posix_spawn`) and the `idevices` launcher. `Sources/mullion-helper-idevices` holds the `dlopen` glue for libimobiledevice. Nothing that loads a third-party library belongs in `mullion-helper`.
 
 To try `idevices` from a build, run `.build/debug/mullion-helper idevices --route usb`: it finds `mullion-helper-idevices` next to it. A checkout under a folder that others (or a group other than admin) can write is refused, like a library there would be.
 
@@ -76,8 +76,8 @@ To try `idevices` from a build, run `.build/debug/mullion-helper idevices --rout
 ## Release
 
 1. Raise `Capabilities.version` (semantic versioning, separate from the style's version).
-2. Tag `helper-v<version>` on that commit and push the tag. `.github/workflows/helper-release.yml` builds both binaries, signs each with its own identifier (entitlements only on `mullion-helper-idevices`), notarizes them, and attaches `mullion-helper-<version>-arm64.tar.gz` (both binaries, LICENSE, README) and its `.sha256` to a GitHub release.
-3. Update `url` and `sha256` in `Formula/mullion-helper.rb` (it installs both binaries) in [olujicz/homebrew-tap](https://github.com/olujicz/homebrew-tap).
+2. Tag `helper-v<version>` on that commit and push the tag. `.github/workflows/helper-release.yml` waits for approval in the `release` environment, then builds both binaries. It signs each with its own identifier (entitlements only on `mullion-helper-idevices`) and notarizes them. It attaches `mullion-helper-<version>-arm64.tar.gz` (both binaries, LICENSE, README) and its `.sha256` to a GitHub release.
+3. In `Formula/mullion-helper.rb` in [olujicz/homebrew-tap](https://github.com/olujicz/homebrew-tap), update `url`, `version` and `sha256`. Set `version` by hand: Homebrew would read `64` from `arm64` in the file name.
 
 ## Licence
 

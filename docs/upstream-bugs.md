@@ -7,7 +7,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 - **Seen with:** OmniWM 0.9.0 (build 1e6894dba), Chrome, Google Meet.
 - **What happens:** after a Meet call ends, even once the tab is closed, `ctx.data.privacy.microphone` stays true. Nothing is recording: macOS shows no orange dot, and Core Audio reports no process using an input.
 - **Expected:** the value turns false when the last input user goes away.
-- **Likely cause:** `PrivacyMonitor` updates the value only when Core Audio notifies a change, and seems to miss the notice when Chrome ends its audio process while it is still recording. Re-reading the state on a timer, or when a process that was recording exits, would catch it.
+- **Likely cause:** `PrivacyMonitor` updates the value only when Core Audio notifies a change. It seems to miss the notice when Chrome ends its audio process while it is still recording. Re-reading the state on a timer, or when a process that was recording exits, would catch it.
 - **Workaround:** restart OmniWM.
 - **Effect on Mullion:** the microphone capsule stays orange after the call.
 - **Reported:** not yet. Checked on 2026-12-09: no OmniWM issue or pull request covers it (#597 is an unrelated microphone entitlement for the quake terminal).
@@ -15,7 +15,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 ## A style's component goes missing after its folder is replaced
 
 - **Seen with:** OmniWM 0.9.0, a style installed in `~/.config/omniwm/shell/<style>/` with bar components (`widgets/<name>/component.luau`).
-- **What happens:** when the style folder is moved away and a new copy is put in its place (as an install script does), OmniShell now and then reports `No component named mic is installed`. The bar then shows a warning sign that opens the component's source.
+- **What happens:** an install script may move the style folder away and put a new copy in its place. OmniShell then now and then reports `No component named mic is installed`. The bar then shows a warning sign that opens the component's source.
 - **Expected:** OmniShell rescans the folder and finds the component, as it does for ordinary widgets.
 - **Workaround:** select another profile and then the style again (`omniwmctl shell profile default`, then `omniwmctl shell profile <style>`). Touching the files or selecting the same profile again does not help.
 - **Effect on Mullion:** `make install` updates files in place instead of replacing the folder, and `tools/heal.sh` switches profiles when the error shows up anyway.
@@ -25,6 +25,6 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 - **Seen with:** OmniWM 0.9.0 (build 1e6894dba), a bar widget whose button runs `onClick = "shell toggle <other widget>"`.
 - **What happens:** the other widget's panel opens at that widget's own place in the bar, not next to the button clicked. With the other widget hidden (a 1 pt slot, as Mullion's controls pill uses), the panel appears away from the button.
 - **Expected:** a toggle started by a click opens the panel next to the element clicked, as `onClick = ui.popout` does.
-- **Likely cause:** `ShellWidgetHost.run(_:origin:for:)` handles `.toggle(widget)` with `toggle(widget, on: origin.monitor)` and drops `origin.anchor`, which `runCommand` fills from the click. `togglePopout(of:on:anchor:)` already takes an explicit anchor; passing `origin.anchor` through `toggle(_:on:)` would fix it.
+- **Likely cause:** `ShellWidgetHost.run(_:origin:for:)` handles `.toggle(widget)` with `toggle(widget, on: origin.monitor)`. It drops `origin.anchor`, which `runCommand` fills from the click. `togglePopout(of:on:anchor:)` already takes an explicit anchor, so passing `origin.anchor` through `toggle(_:on:)` would fix it.
 - **Workaround:** open the panel as the clicking widget's own popout (`popout = true` with an `onClick` that names the panel in `ctx.state`).
 - **Effect on Mullion:** the controls pill shows the batteries, volume and media panels as its own popout. System Stats still opens from its hidden slot above the pill, since its panel is OmniWM's own widget.
