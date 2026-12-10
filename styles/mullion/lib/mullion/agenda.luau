@@ -23,6 +23,16 @@ function agenda.tomorrowNoon(now: number): number
     return math.floor(now) - sinceMidnight + 12 * 3600 + 86400
 end
 
+-- Whether an event can be the next meeting on the agenda's card and in the
+-- bar: a timed event, not yet over, that starts within `soon` seconds and
+-- began no more than `joinBefore` seconds ago (meetings.JOIN_BEFORE), so a
+-- working day or a trip still on from yesterday does not read "Now" all day
+-- and hide the call after it.
+function agenda.isNext(event, now: number, soon: number, joinBefore: number): boolean
+    return not event.allDay and event["end"] > now and event.start - now < soon
+        and now - event.start <= joinBefore
+end
+
 export type Options = {
     now: number,
     -- Day keys (yyyyMMdd, so they sort as text) of today and tomorrow.
@@ -74,8 +84,7 @@ function agenda.pick(events, options: Options, soon: number)
             upcoming += 1
             local entry = options.build(event, key, false)
             later[#later + 1] = entry
-            if first == nil and not event.allDay and event.start - now < soon
-                and now - event.start <= options.joinBefore then
+            if first == nil and agenda.isNext(event, now, soon, options.joinBefore) then
                 first, firstEvent = entry, event
             end
         end

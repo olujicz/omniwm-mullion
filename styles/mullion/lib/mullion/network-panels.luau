@@ -21,7 +21,7 @@ end
 
 -- A panel whose reading is missing: its title over "Unavailable".
 local function unavailable(L, ctx, title: string, width: number)
-    return L.panel(ctx, { w = width + 28,
+    return L.panel(ctx, { w = glass.panelOuter(width),
         L.panelTitle(title, width),
         glass.divider(ctx, width),
         L.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" } })
@@ -38,10 +38,7 @@ local function addActions(L, ctx, rows, list, width: number)
                 rows[#rows + 1] = glass.divider(ctx, width)
                 hasPrompt = true
             end
-            rows[#rows + 1] = ui.row(L.pressable({ w = width, gap = 8, pad = 6, radius = L.radius(10),
-                hover = glass.HOVER, onClick = action.command,
-                L.glyph{ name = action.symbol or "lock.fill", w = 15, h = 15, color = "accent" },
-                L.text{ text = action.text, size = 12, grow = 1, maxWidth = width - 35, lines = 2 } }, 0.98))
+            rows[#rows + 1] = L.promptRow(action.text, action.command, width, action.symbol)
         end
     end
     for _, action in list do
@@ -61,7 +58,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
     if not m then
         return unavailable(L, ctx, omniwm.l10n("Bluetooth"), width)
     end
-    local rows = { w = width + 28, gap = 8, L.panelTitle(omniwm.l10n("Bluetooth"), width, m.status) }
+    local rows = { w = glass.panelOuter(width), gap = 8, L.panelTitle(omniwm.l10n("Bluetooth"), width, m.status) }
     if m.power and #m.devices > 0 then
         rows[#rows + 1] = divider()
         local list = { w = width, gap = 2, center = false }
@@ -89,7 +86,7 @@ function panels.wifiPanel(L, ctx, m, width: number)
     if not m then
         return unavailable(L, ctx, omniwm.l10n("Wi-Fi"), width)
     end
-    local rows = { w = width + 28, gap = 8 }
+    local rows = { w = glass.panelOuter(width), gap = 8 }
     if m.wired then
         rows[#rows + 1] = L.listRow{ w = width, badge = L.badge("network", true),
             title = omniwm.l10n("Ethernet"), selected = true, subtitle = omniwm.l10n("Connected") }

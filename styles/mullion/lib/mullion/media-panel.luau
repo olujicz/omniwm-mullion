@@ -47,9 +47,10 @@ end
 -- window closed). Relaunching by bundle id sends a reopen event, so the app
 -- brings its main window back. Runs on press-up (fired just before the click,
 -- and only when released inside), so onClick stays ui.popout: the click then
--- closes the popout this panel sits in.
-local function openPlayer(m)
-    local command = if m.bundle and m.bundle ~= "" then "notifications open " .. m.bundle else m.open
+-- closes the popout this panel sits in. fallback runs without a bundle id
+-- ("media open"); Control Center's Now Playing module opens the app the same way.
+function media.openPlayer(bundle: string?, fallback: string)
+    local command = if bundle and bundle ~= "" then "notifications open " .. bundle else fallback
     return function(_ctx, event)
         if event.phase == "up" then
             omniwm.run(command)
@@ -88,7 +89,7 @@ local function cover(m)
             ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }))
     end
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
-        onClick = ui.popout, onPress = openPlayer(m), help = omniwm.l10n("Open"), ui.stack(inner) }, 0.96))
+        onClick = ui.popout, onPress = media.openPlayer(m.bundle, m.open), help = omniwm.l10n("Open"), ui.stack(inner) }, 0.96))
 end
 
 -- Mini 3-bar equalizer button in the title row: reacts to live system audio
@@ -152,7 +153,7 @@ local function equalizerButton(ctx, m)
         h = 22,
         radius = 11,
         hover = glass.HOVER,
-        onClick = ui.popout, onPress = openPlayer(m),
+        onClick = ui.popout, onPress = media.openPlayer(m.bundle, m.open),
         help = omniwm.l10n("Open"),
         eq,
     }))
@@ -275,10 +276,10 @@ end
 -- below a hairline divider on the same glass surface.
 function media.panel(L, ctx, fresh, width: number)
     local state = ctx.state
-    -- The same held media as the bar's Live Activity tile.
+    -- Held the same way as the bar's Live Activity tile.
     local m = hold.media(ctx, "panelHold", fresh)
     if not m then
-        return L.panel(ctx, { w = width + 28, gap = 10,
+        return L.panel(ctx, { w = glass.panelOuter(width), gap = 10,
             L.panelTitle(omniwm.l10n("Media"), width),
             glass.divider(ctx, width),
             L.text{ text = omniwm.l10n("Nothing is playing"), size = 13, color = "secondaryForeground" } })
@@ -291,7 +292,7 @@ function media.panel(L, ctx, fresh, width: number)
     end
     state.panelTrack = trackKey
 
-    local contentW = math.max(width, 304)
+    local contentW = math.max(width, L.panelWidth("media"))
     local gap = 14
     local rightW = contentW - ART - gap
     local rightCol = { w = rightW, h = ART, gap = 0, center = false,
@@ -303,7 +304,7 @@ function media.panel(L, ctx, fresh, width: number)
         rightCol[#rightCol + 1] = scrubRow(L, ctx, m, rightW)
     end
 
-    local panelRows = { w = contentW + 28, gap = 10,
+    local panelRows = { w = glass.panelOuter(contentW), gap = 10,
         ui.row{ w = contentW, gap = gap, cover(m), ui.column(rightCol) } }
     if m.lyrics then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)

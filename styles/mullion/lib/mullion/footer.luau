@@ -36,4 +36,21 @@ function footer.row(L, text: string, command: string, width: number, wrap: boole
     return row
 end
 
+-- Widens a footer row by `bleed` on each side, into the panel's margin, by
+-- growing its leading and trailing spacers: its text stays where it was
+-- while its hover highlight reaches out (look.panel, for a panel's footer).
+function footer.widen(row, bleed: number)
+    local width = marks.actions[row]
+    if not width or bleed <= 0 or type(row.w) ~= "number" then
+        return
+    end
+    row.w = width + 2 * bleed
+    if type(row[1]) == "table" and type(row[1].w) == "number" then
+        row[1].w = bleed
+    end
+    if type(row[3]) == "table" and type(row[3].w) == "number" then
+        row[3].w = bleed
+    end
+end
+
 return table.freeze(footer)

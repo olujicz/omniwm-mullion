@@ -12,7 +12,8 @@
 -- * system-stats.luau: the system stats panel's network section;
 -- * controls-ui.luau: the sliders and toggles in the popovers, and
 --   media-panel.luau, network-panels.luau and control-center.luau, the
---   popovers built from them.
+--   popovers built from them;
+-- * weather-panel.luau: the Weather popover.
 -- This file puts them together with the pop-up panels and sections.
 
 local glass = require("./mullion/glass")
@@ -25,14 +26,16 @@ local workspaceHooks = require("./mullion/workspace-hooks")
 -- The command palette in the same glass (lib/mullion/palette.luau).
 local palette = require("./mullion/palette")
 local systemStats = require("./mullion/system-stats")
+local weatherPanel = require("./mullion/weather-panel")
 -- Panel titles, section labels and list rows (lib/mullion/parts.luau).
 local parts = require("./mullion/parts")
 
 local HOVER, SEL_SYMBOL = glass.HOVER, glass.SEL_SYMBOL
-local IDLE_SYMBOL, RADIUS = glass.IDLE_SYMBOL, glass.RADIUS
+local IDLE_SYMBOL = glass.IDLE_SYMBOL
 
 -- Footer action rows, which look.panel separates with a hairline.
 local marks = require("./mullion/marks")
+local footerRow = require("./mullion/footer")
 local SEPARATOR = glass.SEPARATOR
 
 -- The hairlines separateActions drew, so footerOf can take one along.
@@ -106,11 +109,20 @@ end
 -- crisp cohesive popover sheets.
 local PANEL_OPEN, PANEL_CLOSE = 0.22, 0.14
 
+-- Row heights OmniWM's Default Hidden Bar menu
+-- (widgets/hidden-bar-menu/init.luau) gives its separators and its rows, by
+-- which hiddenMenuPanel tells them apart.
+local HIDDEN_SEPARATOR_H, HIDDEN_ROW_H = 9, 28
+
 -- Native macOS 27 Golden Gate popover widths (280 + 28 pad = 308 pt total).
 local PANEL_WIDTH = 280
+-- media: the least Now Playing's content takes beside its 104 pt artwork
+-- (media-panel.luau); batteries: the Batteries panel (batteries-panel.luau).
 local PANEL_WIDTHS = table.freeze({
     ["control-center"] = 280,
     ["system-stats"] = 280,
+    batteries = 280,
+    media = 304,
     workspaces = 252,
 })
 
@@ -175,14 +187,12 @@ local hooks = {
             pulse = pulse, animate = glass.GENTLE }
         return ui.stack(props)
     end,
-    -- Corner radius for tiles and buttons inside the capsules (concentric).
-    tileRadius = RADIUS,
     modeChip = pills.modeChip,
     -- Pop-up panels matching native macOS 27 menu bar popovers: smoky Liquid
     -- Glass (NSGlassEffectView draws its own specular rim and shadow) with the
     -- crisp 20 pt corner curve used by Sound, Weather, Bluetooth and menus.
     panel = function(ctx, props)
-        props.pad = props.pad or 14
+        props.pad = props.pad or glass.PANEL_PAD
         props.gap = props.gap or 8
         props.center = false
         props.radius = props.radius or 20
@@ -220,16 +230,7 @@ local hooks = {
                         aligned[#aligned + 1] = ui.box{ w = 1, h = FOOTER_GAP }
                     end
                 elseif marks.actions[child] then
-                    local baseW = marks.actions[child]
-                    if bleed > 0 and type(child.w) == "number" then
-                        child.w = baseW + 2 * bleed
-                        if type(child[1]) == "table" and type(child[1].w) == "number" then
-                            child[1].w = bleed
-                        end
-                        if type(child[3]) == "table" and type(child[3].w) == "number" then
-                            child[3].w = bleed
-                        end
-                    end
+                    footerRow.widen(child, bleed)
                     aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
                         ui.box{ w = inset - bleed, h = 1 }, child }
                 else
@@ -263,7 +264,7 @@ local hooks = {
     -- between sections, matching Sound, Weather, Bluetooth, Wi-Fi and Batteries.
     systemStatsPanel = function(ctx, props, _m)
         local width = PANEL_WIDTHS["system-stats"]
-        local divided = { w = width + 28, pad = 14, gap = 10, scroll = props.scroll }
+        local divided = { w = glass.panelOuter(width), pad = glass.PANEL_PAD, gap = 10, scroll = props.scroll }
         for index, section in ipairs(props) do
             if index > 1 then
                 divided[#divided + 1] = glass.divider(ctx, width)
@@ -272,124 +273,10 @@ local hooks = {
         end
         return L.panel(ctx, divided)
     end,
-    -- Weather popover matching native macOS 27 Weather menu bar popover:
-    -- single smoky Liquid Glass sheet with hairline dividers (no nested card
-    -- boxes), split city/temperature vs condition/H:L hero, and 5-column hourly
-    -- forecast strip.
+    -- Weather popover matching native macOS 27 Weather menu bar popover
+    -- (weather-panel.luau).
     weatherPanel = function(ctx, m)
-        local width = PANEL_WIDTH
-        local function divider()
-            return glass.divider(ctx, width)
-        end
-
-        local titleRow = { gap = 4,
-            L.text{ text = m.place or omniwm.l10n("Weather"), size = 14, weight = "semibold", maxWidth = width - 132 } }
-        if m.place then
-            titleRow[#titleRow + 1] = L.glyph{ name = "location.fill", w = 11, h = 11, color = "foreground" }
-        end
-        local heroLeft = ui.column{ gap = 0, grow = 1, center = false,
-            ui.row(titleRow),
-            L.text{ text = m.temp, size = 34, weight = "regular", color = "foreground" } }
-
-        local rightW = 112
-        local heroRight = { w = rightW, gap = 2, center = false,
-            ui.row{ w = rightW, ui.box{ grow = 1 },
-                L.glyph{ name = m.symbol, w = 24, h = 24, color = "foreground" } },
-            ui.row{ w = rightW, ui.box{ grow = 1 },
-                L.text{ text = m.condition, size = 13, weight = "medium", maxWidth = rightW } } }
-        local reading = m.reading
-        local hiLo = if reading and type(reading.high) == "number" and type(reading.low) == "number"
-            then omniwm.l10n("H:%@ L:%@", string.format("%d°", math.round(reading.high)),
-                string.format("%d°", math.round(reading.low)))
-            elseif m.high and m.low then (m.high .. " " .. m.low)
-            else nil
-        if hiLo then
-            heroRight[#heroRight + 1] = ui.row{ w = rightW, ui.box{ grow = 1 },
-                L.text{ text = hiLo, size = 12, weight = "semibold", color = "foreground/0.9", maxWidth = rightW } }
-        end
-
-        local rows = { w = width + 28, gap = 10,
-            ui.row{ w = width, gap = 8, heroLeft, ui.column(heroRight) } }
-
-        local details = {}
-        if m.feels then
-            details[#details + 1] = m.feels
-        end
-        if m.rain then
-            details[#details + 1] = m.rain
-        end
-        if m.wind then
-            details[#details + 1] = m.wind
-        end
-        if m.stale then
-            rows[#rows + 1] = divider()
-            rows[#rows + 1] = ui.row{ w = width, gap = 8,
-                L.glyph{ name = "exclamationmark.triangle.fill", w = 15, h = 15, color = "warning" },
-                L.text{ text = m.stale, size = 12, weight = "medium", maxWidth = width - 24, lines = 2 } }
-        elseif #details > 0 then
-            rows[#rows + 1] = divider()
-            rows[#rows + 1] = ui.row{ w = width, gap = 8,
-                L.glyph{ name = "thermometer.medium", w = 14, h = 14, color = "foreground/0.8" },
-                L.text{ text = table.concat(details, " · "), size = 12, color = "foreground/0.85",
-                    maxWidth = width - 22, lines = 2 } }
-        end
-
-        if #m.hours > 0 then
-            rows[#rows + 1] = divider()
-            local cols = 5
-            local colW = width / cols
-            local strip = { w = width, gap = 0 }
-            for index, hour in m.hours do
-                if index > cols then
-                    break
-                end
-                strip[#strip + 1] = ui.column{ w = colW, gap = 6, center = true, help = hour.condition,
-                    L.text{ text = hour.label, size = 12, weight = "semibold", maxWidth = colW },
-                    L.glyph{ name = hour.symbol, w = 20, h = 20, color = "foreground" },
-                    L.text{ text = hour.temp, size = 12, weight = "semibold" } }
-            end
-            rows[#rows + 1] = ui.row(strip)
-        end
-
-        if #m.days > 0 then
-            rows[#rows + 1] = divider()
-            local shown = math.min(#m.days, 5)
-            local hasRain = false
-            for index = 1, shown do
-                local rain = m.days[index].rain
-                if rain and rain ~= "" then
-                    hasRain = true
-                    break
-                end
-            end
-            -- Reserve the rain column only when at least one shown day has rain;
-            -- widen low/high to 30 pt so negative double-digit temperatures fit.
-            local fixed = 52 + 16 + (if hasRain then 28 + 6 else 0) + 30 + 30 + 6 * 4
-            local track = math.max(36, width - fixed)
-            local daily = { w = width, gap = 6, center = false }
-            for index = 1, shown do
-                local day = m.days[index]
-                local row = { w = width, gap = 6,
-                    L.text{ text = day.label, size = 12, weight = "medium", w = 52, maxWidth = 52 },
-                    L.glyph{ name = day.symbol, w = 16, h = 16, help = day.condition, color = "foreground" } }
-                if hasRain then
-                    row[#row + 1] = L.text{ text = day.rain or "", size = 10, color = "accent", w = 28, maxWidth = 28 }
-                end
-                row[#row + 1] = ui.row{ w = 30, ui.box{ grow = 1 },
-                    L.text{ text = day.low, size = 12, color = "secondaryForeground", maxWidth = 30 } }
-                row[#row + 1] = ui.stack{ w = track, h = 4, radius = 2, fill = "foreground/0.14",
-                    ui.box{ align = "leading", dx = day.from * track,
-                        w = math.max(4, (day.to - day.from) * track), h = 4, radius = 2, fill = "accent" } }
-                row[#row + 1] = ui.row{ w = 30, ui.box{ grow = 1 },
-                    L.text{ text = day.high, size = 12, weight = "semibold", maxWidth = 30 } }
-                daily[#daily + 1] = ui.row(row)
-            end
-            rows[#rows + 1] = ui.column(daily)
-        end
-
-        rows[#rows + 1] = divider()
-        rows[#rows + 1] = L.text{ text = m.attribution, size = 11, color = "secondaryForeground" }
-        return L.panel(ctx, rows)
+        return weatherPanel.panel(L, ctx, m, PANEL_WIDTH)
     end,
     -- Native macOS 27 Golden Gate Now Playing, Bluetooth, and Wi-Fi popovers
     -- (media-panel.luau, network-panels.luau).
@@ -407,7 +294,7 @@ local hooks = {
     -- squircle, Display/Sound slider pills) with a matching 308 pt floating tab
     -- switcher across all sub-tabs (control-center.luau).
     controlCenterPanel = function(ctx, props)
-        return controlCenter(L, ctx, props, PANEL_OPEN, PANEL_CLOSE)
+        return controlCenter.panel(L, ctx, props, PANEL_OPEN, PANEL_CLOSE)
     end,
     -- Hidden Bar menus styled like native macOS 27 menus (glass.MENU, as in
     -- Power): 24 pt rows with 8 pt corners, solid accent hover with white
@@ -425,12 +312,12 @@ local hooks = {
                 if inner and type(child.w) == "number" then
                     child.w = inner
                 end
-                if child.h == 9 and type(child[1]) == "table" then
+                if child.h == HIDDEN_SEPARATOR_H and type(child[1]) == "table" then
                     child.h = menu.separatorH
                     child.pad = 5
                     child[1].h = hairline
                     child[1].fill = SEPARATOR
-                elseif child.h == 28 then
+                elseif child.h == HIDDEN_ROW_H then
                     if child.onClick ~= nil then
                         glass.menuRow(ctx, child, child.key or ("row" .. index))
                     else
@@ -498,6 +385,8 @@ local hooks = {
     tileHeight = glass.tileHeight,
     captionSize = glass.captionSize,
     hairline = glass.hairline,
+    -- A panel's width around content this wide (glass.panelOuter).
+    panelOuter = glass.panelOuter,
     -- A section divider in a panel: look.divider(ctx, width); look.separator
     -- is its colour, for hairlines of other shapes.
     hairlineFor = glass.hairlineFor,
@@ -515,6 +404,10 @@ local hooks = {
     -- elements (parts.ListRow).
     listRow = function(props: parts.ListRow)
         return parts.listRow(L, props)
+    end,
+    -- A row asking for a permission, with a lock (parts.promptRow).
+    promptRow = function(text: string, command: string, width: number, symbol: string?)
+        return parts.promptRow(L, text, command, width, symbol)
     end,
     -- A panel row's icon on a round badge, accent when on (glass.badge).
     badge = function(symbol: string, on: boolean, pulseKey: (string | number)?)

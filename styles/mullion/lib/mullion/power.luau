@@ -80,6 +80,16 @@ local function airpodsSymbol(name: string): string?
     return nil
 end
 
+-- The level a Bluetooth device counts by: the lower bud for AirPods (one
+-- bud's own while the other is in its case), otherwise its single reading.
+-- nil when it reports none.
+function power.budLevel(device): number?
+    if device.left or device.right then
+        return math.min(device.left or 100, device.right or 100)
+    end
+    return device.battery
+end
+
 local function symbol(device, airpods: string?): string
     local name = string.lower(device.name)
     if string.find(name, "trackpad", 1, true) then
@@ -96,10 +106,9 @@ function power.devices(ctx)
     local bt = ctx.data.bluetooth
     for _, device in (bt and bt.devices) or {} do
         if device.connected then
-            local level = device.battery
+            local level = power.budLevel(device)
             local detail = nil
             if device.left or device.right then
-                level = math.min(device.left or 100, device.right or 100)
                 local parts = {}
                 if device.left then
                     parts[#parts + 1] = omniwm.l10n("L %@", ctx.format.percent(device.left / 100))

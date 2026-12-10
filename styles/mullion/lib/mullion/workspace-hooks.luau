@@ -12,8 +12,9 @@ local vars = require("./vars")
 -- Workspace labels by name; see lib/mullion/workspaces.luau to customize them.
 local WORKSPACES = require("./workspaces")
 
--- The vertical bar's idle monochrome tones.
-local IDLE_SYMBOL, IDLE_HINT = "foreground/0.82", glass.IDLE_HINT
+-- The vertical bar's idle monochrome tones; WORKSPACE_IDLE, for workspace
+-- and scratchpad labels, is a step quieter than glass.IDLE_SYMBOL.
+local WORKSPACE_IDLE = "foreground/0.82"
 -- Label tones: inactive labels in Duo, the active one on a display without
 -- keyboard focus, and a shown shortcut hint.
 local QUIET_SYMBOL, SOFT_SYMBOL, HINT_TONE = "foreground/0.76", "foreground/0.88", "foreground/0.92"
@@ -43,18 +44,11 @@ local function workspaceLabel(name: string)
     return nil
 end
 
--- Layout of the vertical workspace bar:
---   "duo"     — iPhone Duo adaptive compression: active workspace expands with
---               full macOS 27 Dock icons; inactive occupied workspaces compress
---               to compact mini-icons (single 16 pt icon or 2x2 folder cluster)
---               inside the same unified glass capsule
---   "unified" — every workspace shows full-size app icons in one tall capsule
---   "split"   — compact workspace switcher capsule + separate Dock capsule for
---               the active workspace's apps
-local LAYOUT: "duo" | "unified" | "split" = "duo"
-
--- How a symbol label shows its hint: "corner", "row" or "symbol" (hint in the tooltip only).
-local MARKER = "symbol"
+-- Layout of the vertical workspace bar, after iPhone Duo's adaptive
+-- compression: the active workspace expands with full macOS 27 Dock icons;
+-- inactive occupied workspaces compress to compact mini-icons (single 16 pt
+-- icon or 2x2 folder cluster) inside the same glass capsule. A symbol label
+-- swaps in place for its shortcut hint (hintSwap).
 
 -- Trackpad points per workspace step; a mouse wheel notch is one step.
 local SCROLL_POINTS = 30
@@ -67,7 +61,11 @@ local function scrollWorkspaces(ctx, event)
     if steps == 0 then
         return
     end
-    local list = ctx.data.bar.workspaces
+    local bar = ctx.data.bar
+    local list = bar and bar.workspaces
+    if not list then
+        return
+    end
     local current
     for index, workspace in list do
         if workspace.focused then
@@ -304,8 +302,8 @@ local function groupHeight(cells, stepGap: number): number?
 end
 
 -- The spaced groups on their glass panel, with the sliding selection lens
--- behind them when there is one. `key` names the wrapper (split only).
-local function wrapSelection(ctx, spaced, cells, nodes, m, key: string?)
+-- behind them when there is one.
+local function wrapSelection(ctx, spaced, cells, nodes, m)
     local selection = slidingSelection(ctx, cells, nodes, m, GROUP_STEP)
     local room = ctx.data.bar and ctx.data.bar.workspacesRoom
     local contentH = groupHeight(cells, GROUP_STEP)
@@ -317,83 +315,13 @@ local function wrapSelection(ctx, spaced, cells, nodes, m, key: string?)
         local body = if selection
             then ui.stack{ align = "top", selection, ui.column(spaced) }
             else ui.column(spaced)
-        return panel({ key = key, ui.column{ h = innerH, scroll = true, body } }, ctx)
+        return panel({ ui.column{ h = innerH, scroll = true, body } }, ctx)
     end
     if not selection then
         return panel(spaced, ctx)
     end
-    return panel({ key = key, onScroll = scrollWorkspaces,
+    return panel({ onScroll = scrollWorkspaces,
         ui.stack{ align = "top", selection, ui.column(spaced) } }, ctx)
-end
-
-local function splitWorkspaceGroup(ctx, pills, cells, m)
-    local w = inner(m)
-    local tileH = math.max(26, math.round(w * 0.88))
-    local tileRadius = glass.tileRadiusFor(ctx)
-
-    local switcherPills = {}
-    local switcherCells = {}
-    local dockIcons = {}
-
-    for index, pill in ipairs(pills) do
-        local cell = cells[index]
-        local workspace = cell and cell.workspace
-        local focused = workspace ~= nil and workspace.focused
-        local occupied = cell ~= nil and cell.occupied
-        local mark = pill[2]
-
-        -- Compact fixed-height switcher tile keeping OmniWM's click, menu and
-        -- drag-and-drop target from the original workspace pill.
-        local tile = pillTile(pill, {
-            w = w,
-            h = tileH,
-            radius = math.min(tileRadius, tileH / 2),
-            opacity = if occupied or focused then 1 else 0.45,
-            hover = if focused then nil else glass.HOVER,
-            help = if type(mark) == "table" then mark.help else nil,
-        }, 0.94)
-
-        if mark ~= nil then
-            if occupied and not focused and type(mark) == "table" then
-                -- Slight upward nudge leaves clean room for the occupied dot.
-                mark.dy = -1.5
-            end
-            tile[#tile + 1] = mark
-        end
-        if occupied and not focused then
-            tile[#tile + 1] = ui.box{ align = "bottom", dy = -2.5, w = 3, h = 3, radius = 1.5,
-                fill = "foreground/0.45", decorative = true }
-        end
-        if not focused and workspace ~= nil and hasUnreadBadge(ctx, workspace) then
-            tile[#tile + 1] = unreadDot()
-        end
-
-        switcherPills[#switcherPills + 1] = ui.stack(tile)
-        switcherCells[#switcherCells + 1] = { workspace = workspace, occupied = occupied, length = tileH }
-
-        -- Active workspace's apps (between top spacer + mark and bottom spacer)
-        -- move into their own macOS 27 Dock-style glass capsule below.
-        if focused and #pill >= 4 then
-            for childIndex = 3, #pill - 1 do
-                dockIcons[#dockIcons + 1] = pill[childIndex]
-            end
-        end
-    end
-
-    local spaced = withSeparators(ctx, switcherPills, switcherCells, m)
-    local switcherCapsule = wrapSelection(ctx, spaced, switcherCells, switcherPills, m, "workspace-switcher")
-
-    if #dockIcons == 0 then
-        return switcherCapsule
-    end
-
-    local dock: { [any]: any } = { key = "workspace-dock", gap = 2, center = true, ui.box{ w = 1, h = 2 } }
-    for _, iconNode in ipairs(dockIcons) do
-        dock[#dock + 1] = iconNode
-    end
-    dock[#dock + 1] = ui.box{ w = 1, h = 2 }
-
-    return ui.column{ gap = 8, switcherCapsule, panel(dock, ctx) }
 end
 
 -- Deduplicated apps on a workspace for Duo's compact inactive preview (so
@@ -578,17 +506,7 @@ function hooks.workspaceGroup(ctx, pills, cells, _style, m)
     if not m.vertical then
         return nil
     end
-    if LAYOUT == "duo" then
-        return duoWorkspaceGroup(ctx, pills, cells, m)
-    end
-    if LAYOUT == "split" then
-        return splitWorkspaceGroup(ctx, pills, cells, m)
-    end
-    local paddedCells = {}
-    for index, pill in ipairs(pills) do
-        paddedCells[index] = padActiveBottom(pill, cells[index])
-    end
-    return wrapSelection(ctx, withSeparators(ctx, pills, paddedCells, m), paddedCells, pills, m)
+    return duoWorkspaceGroup(ctx, pills, cells, m)
 end
 
 -- A label's symbol (props for ui.symbol) and its shortcut hint (props for
@@ -639,18 +557,16 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
     -- mode inactive occupied headers also step down slightly so the active
     -- workspace leads the visual hierarchy.
     local compact = not occupied and not workspace.focused
-    local duoQuiet = LAYOUT == "duo" and not workspace.focused and occupied
+    local duoQuiet = not workspace.focused and occupied
     -- Refined header scale matching macOS 27's 13 pt sidebar/toolbar symbols
     -- (14 pt active, 13 pt inactive occupied in Duo, 11–12 pt empty on 44 pt bar).
     local size = math.round(m.icon * (if compact then 0.50 elseif duoQuiet then QUIET_LABEL_SIZE else LABEL_SIZE))
     local idle = if style.textColor ~= nil then "foreground"
-        elseif duoQuiet then QUIET_SYMBOL else IDLE_SYMBOL
+        elseif duoQuiet then QUIET_SYMBOL else WORKSPACE_IDLE
     local activeColor = glass.sidebarActiveSymbol(ctx)
     local color = if workspace.focused and not soft then activeColor
         elseif soft then SOFT_SYMBOL else idle
     local symbolColor = color
-    local hint = if workspace.focused and not soft then activeColor
-        elseif soft then "secondaryForeground" elseif style.textColor ~= nil then "foreground" else IDLE_HINT
     local weight = if workspace.focused then "semibold" else "medium"
     local h = math.round(m.icon * (if compact or duoQuiet then QUIET_LABEL_H else LABEL_H))
     local help = omniwm.l10n("Focus workspace %@", workspace.name)
@@ -666,21 +582,6 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
             style = if info.numeric then "rounded" else nil,
             size = if info.long then math.max(9, math.round(size * 0.6)) else size,
             maxWidth = inner(m) - 4 }
-    elseif MARKER == "row" and info.hint then
-        -- Symbol and hint side by side, centred together; shrink slightly
-        -- for multi-character hints or a slim bar so both fit inside inner(m).
-        local multi = (utf8.len(info.hint) or #info.hint) > 1
-        local symScale = if multi then 0.72 else 0.82
-        local hintSize = if compact then 8 elseif multi or inner(m) < 30 then 9 else 10
-        frame[1] = ui.row{ gap = if multi then 1 else 2, center = true,
-            ui.symbol{ name = info.symbol, size = size * symScale, weight = weight, color = symbolColor },
-            ui.text{ text = info.hint, size = hintSize, weight = "semibold", color = hint,
-                maxWidth = math.max(8, inner(m) - math.round(size * symScale) - 4) } }
-    elseif MARKER == "corner" and info.hint then
-        -- Symbol, with the hint tucked into the corner clear of it.
-        frame[1] = ui.symbol{ name = info.symbol, size = size * 0.85, weight = weight, color = symbolColor, dx = -3 }
-        frame[2] = ui.text{ text = info.hint, size = if compact then 7 else 8, weight = "bold",
-            align = "topTrailing", dx = -1, dy = 0, color = hint }
     else
         local showHint = type(info.hint) == "string" and info.hint ~= "" and hintsActive(ctx, style)
         if type(info.hint) == "string" and info.hint ~= "" then
@@ -712,9 +613,9 @@ function hooks.workspaceMetrics(ctx, style, _m)
         -- showColumnGroups = false suppresses OmniWM's rectangular column and
         -- active-tab outlines, which clash with the capsule selection lens
         -- (background tabs still dim via findBackgroundTabs). markerAlways
-        -- ensures duo and split modes always have the workspace symbol at pill[2].
+        -- ensures the workspace symbol is always at pill[2].
         return { separator = false, indicator = "pills", focusCue = true, tight = true,
-            showColumnGroups = false, markerAlways = LAYOUT == "duo" or LAYOUT == "split" }
+            showColumnGroups = false, markerAlways = true }
     end
     return nil
 end
@@ -779,7 +680,7 @@ function hooks.scratchpadIcon(slot, glyph, _member, scratchpad, style, m)
     if style.vertical then
         slot.w = inner(m)
         local active = scratchpad.revealed or scratchpad.focused
-        if LAYOUT == "duo" and not active then
+        if not active then
             local size = math.round(m.icon * 0.72)
             glyph.w = size
             glyph.h = size
@@ -796,11 +697,11 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
         return nil
     end
     local active = scratchpad.revealed or scratchpad.focused
-    local duoQuiet = LAYOUT == "duo" and not active
+    local duoQuiet = not active
     local color = if active and currentDisplayFocused then glass.sidebarActiveSymbol(currentCtx)
         elseif active then SOFT_SYMBOL
         elseif duoQuiet then QUIET_SYMBOL
-        else IDLE_SYMBOL
+        else WORKSPACE_IDLE
     local h = math.round(m.icon * (if duoQuiet then QUIET_LABEL_H else LABEL_H))
     local size = math.round(m.icon * (if duoQuiet then QUIET_LABEL_SIZE else LABEL_SIZE))
     local weight = if active then "semibold" else "medium"
@@ -889,7 +790,7 @@ function hooks.floatingGroup(icons, style, m)
     local group = { gap = 3, w = inner(m),
         ui.box{ w = 1, h = 2 },
         ui.symbol{ name = "macwindow.on.rectangle", size = symbol, w = symbol, h = symbol, weight = "medium",
-            color = IDLE_SYMBOL, help = omniwm.l10n("Floating windows") } }
+            color = WORKSPACE_IDLE, help = omniwm.l10n("Floating windows") } }
     for _, icon in ipairs(icons) do
         group[#group + 1] = icon
     end

@@ -7,7 +7,8 @@
 -- * a panel's title, with its status on the right ("Bluetooth … On");
 -- * a section's grey label ("Output", "Network", a calendar day);
 -- * a list row: a round badge, a name (and a line under it), and whatever
---   sits on the right (Bluetooth devices, Wi-Fi networks, sound outputs).
+--   sits on the right (Bluetooth devices, Wi-Fi networks, sound outputs);
+-- * a permission prompt ("Allow Bluetooth access to list devices").
 -- The panel's footer rows are in footer.luau.
 
 local glass = require("./glass")
@@ -72,6 +73,18 @@ function parts.listRow(L, props: ListRow)
     end
     row.hover, row.onClick = glass.HOVER, props.onClick
     return ui.row(glass.presence(glass.pressable(row, 0.98)))
+end
+
+-- The lock and the gap after it, taken off the prompt's text.
+local PROMPT_ROOM = 35
+
+-- A row asking for a permission OmniWM lacks, run by command when clicked:
+-- an accent lock (or symbol) and up to two lines of text.
+function parts.promptRow(L, text: string, command: string, width: number, symbol: string?)
+    return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = L.radius(10),
+        hover = glass.HOVER, onClick = command,
+        L.glyph{ name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
+        L.text{ text = text, size = 12, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 } }, 0.98))
 end
 
 return table.freeze(parts)

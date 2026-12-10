@@ -173,11 +173,11 @@ local function hero(ctx, mac, width: number)
 end
 
 function batteries.panel(ctx)
-    local width = look.panelWidth("system-stats")
+    local width = look.panelWidth("batteries")
     local function divider()
         return look.divider(ctx, width)
     end
-    local props = { w = width + 28, gap = 10, scroll = true,
+    local props = { w = look.panelOuter(width), gap = 10, scroll = true,
         look.panelTitle(omniwm.l10n("Batteries"), width),
         divider() }
 
@@ -197,11 +197,8 @@ function batteries.panel(ctx)
         if mac then
             props[#props + 1] = divider()
         end
-        props[#props + 1] = ui.row(look.pressable({ w = width, gap = 8, pad = 6, radius = 10,
-            onClick = "bluetooth authorize", hover = look.controlHover,
-            look.glyph{ name = "lock.fill", w = 15, h = 15, color = "accent" },
-            look.text{ text = omniwm.l10n("Allow Bluetooth access to list devices"), size = 12,
-                grow = 1, maxWidth = width - 35, lines = 2 } }, 0.98))
+        props[#props + 1] = look.promptRow(omniwm.l10n("Allow Bluetooth access to list devices"),
+            "bluetooth authorize", width)
     end
 
     if #devices > 0 then

@@ -92,9 +92,6 @@ local function metrics(look, ctx, m, width: number)
 end
 
 local function line(look, symbol: string, label: string, value: string, width: number, color: string?)
-    -- Omit `reserve` on the trailing value: `label` has grow = 1 so the value
-    -- hugs the right edge flush with `Total` instead of sitting left-aligned
-    -- inside a wide reserved box.
     return ui.row{ w = width, gap = 8,
         look.glyph{ name = symbol, w = 15, h = 15, color = color or "secondaryForeground" },
         look.text{ text = label, size = 13, grow = 1 },

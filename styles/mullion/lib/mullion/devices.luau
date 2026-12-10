@@ -36,12 +36,8 @@ function devices.volumeControls(props, inPlace: boolean?)
     return props
 end
 
--- SF Symbols for headphone outputs, by output kind.
-devices.HEADPHONES = table.freeze({ airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax",
-    beats = "beats.headphones", headphones = "headphones" })
-
--- Whether an audio output is a pair of AirPods (any model).
-devices.isAirPods = power.isAirPodsOutput
+-- SF Symbols for headphone outputs, by output kind (lib/audio.luau's).
+devices.HEADPHONES = audio.HEADPHONES
 
 -- Battery level of the headphones behind an audio output: the lower bud for
 -- AirPods, otherwise the single reading. Matched by name, so a second pair
@@ -63,10 +59,7 @@ function devices.battery(ctx, output): number?
     if not device then
         return nil
     end
-    if device.left and device.right then
-        return math.min(device.left, device.right)
-    end
-    return device.left or device.right or device.battery
+    return power.budLevel(device)
 end
 
 return table.freeze(devices)

@@ -30,6 +30,11 @@ local ROW_RADIUS = 14 -- concentric with 28 pt app icons (~6 pt curve) + 8 pt pa
 local ROW_MOTION = table.freeze({ duration = 0.12, curve = "fastEffects" })
 local PALETTE_ENTER = table.freeze({ opacity = 0, scale = 0.97, dy = -6, curve = "fastSpatial" })
 
+-- Fills OmniWM's Default palette (widgets/command-palette/init.luau) draws,
+-- by which the hooks find its dividers and its segmented tracks.
+local DEFAULT_DIVIDER = "foreground/0.10"
+local DEFAULT_TRACK = "foreground/0.06"
+
 local SHORTCUT = { fill = "foreground/0.08", color = "secondaryForeground", mono = true }
 
 local TONES = {
@@ -75,12 +80,12 @@ function palette.add(hooks, theme)
         content.enter = content.enter or PALETTE_ENTER
         local hairline = if theme.hairline then theme.hairline(ctx and { height = ctx.select("bar", "style", "height") }) else 0.5
         local divider = content[2]
-        if type(divider) == "table" and divider.h == 1 and divider.fill == "foreground/0.10" then
+        if type(divider) == "table" and divider.h == 1 and divider.fill == DEFAULT_DIVIDER then
             divider.h = hairline
             divider.fill = "foreground/0.12"
         end
         local last = content[#content]
-        if type(last) == "table" and type(last[2]) == "table" and last[2].w == 1 and last[2].fill == "foreground/0.10" then
+        if type(last) == "table" and type(last[2]) == "table" and last[2].w == 1 and last[2].fill == DEFAULT_DIVIDER then
             last[2].w = hairline
             last[2].fill = "foreground/0.12"
         end
@@ -133,7 +138,7 @@ function palette.add(hooks, theme)
     -- Make launcher filter/view segmented tracks concentric with 24 pt toggles (12 + 2 = 14).
     hooks.commandPaletteToolbar = function(_ctx, _m, props)
         for _, child in ipairs(props) do
-            if type(child) == "table" and child.pad == 2 and child.fill == "foreground/0.06" then
+            if type(child) == "table" and child.pad == 2 and child.fill == DEFAULT_TRACK then
                 child.radius = TOGGLE / 2 + 2
             end
         end

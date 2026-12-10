@@ -21,7 +21,15 @@ check("lookalike suffix", links.service("https://zoom.us.evil.com/j/1"), nil)
 check("userinfo", links.service("https://zoom.us@evil.com/j/1"), nil)
 check("upper scheme", links.service("HTTPS://zoom.us/j/1"), "Zoom")
 check("http", links.service("http://zoom.us/j/1"), nil)
-check("no path", links.service("https://zoom.us"), nil)
+check("no path", links.service("https://meet.google.com"), "Google Meet")
+check("no path zoom", links.service("https://zoom.us"), "Zoom")
+check("port", links.service("https://zoom.us:443/j/1"), "Zoom")
+check("port only", links.service("https://zoom.us:443"), "Zoom")
+check("port query", links.service("https://zoom.us:443?x=1"), "Zoom")
+check("query", links.service("https://meet.google.com?authuser=0"), "Google Meet")
+check("port userinfo", links.service("https://zoom.us:x@evil.com/j/1"), nil)
+check("port digits userinfo", links.service("https://zoom.us:443@evil.com/j/1"), nil)
+check("bad port", links.service("https://zoom.us:x/j/1"), nil)
 
 -- link: same start and title only
 local list = {

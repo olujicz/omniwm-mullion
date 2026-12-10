@@ -27,14 +27,22 @@ local MODES = {
     { id = "off", name = omniwm.l10n("Off"), symbol = "person.fill" },
 }
 
+-- Each request takes a number, and only the latest one's answer clears or
+-- sets pending and failed: a refresh that finishes after the user picked a
+-- mode leaves that mode pending.
 local function send(instance, name: string, args)
+    local request = (instance.state.request or 0) + 1
+    instance.state.request = request
     instance.state.pending = args.mode
     instance.state.failed = nil
     local handle, err = omniwm.provider.send(name, args, nil, function(result)
+        if instance.state.request ~= request then
+            return
+        end
         instance.state.pending = nil
         instance.state.failed = if result.ok then nil else result.error
     end)
-    if not handle then
+    if not handle and instance.state.request == request then
         instance.state.pending = nil
         instance.state.failed = err or "refused"
     end

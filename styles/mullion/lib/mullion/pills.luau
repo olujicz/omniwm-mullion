@@ -180,14 +180,6 @@ function pills.bluetoothIcon(ctx, state)
     return ui.stack(stack)
 end
 
-function pills.wifiBar(ctx, state)
-    return menuBarTile(ctx, "wifi", pills.wifiIcon(ctx, state))
-end
-
-function pills.bluetoothBar(ctx, state)
-    return menuBarTile(ctx, "bluetooth", pills.bluetoothIcon(ctx, state))
-end
-
 function pills.controlCenterBar(ctx, state)
     local glyph = L.controlGlyph * L.scale(ctx) * 1.25
     return menuBarTile(ctx, "controlCenter", L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }))
@@ -236,7 +228,7 @@ function pills.barButton(ctx, props)
         props.gap = props.gap or 5
         props.pad = props.pad or 4
         props.radius = RADIUS
-        props.h = props.h or ctx.select("bar", "style", "height") - 4
+        props.h = props.h or (ctx.select("bar", "style", "height") or 48) - 4
         return ui.row(props)
     end
     local w = pillWidth(ctx)
@@ -373,4 +365,4 @@ function pills.clockBar(ctx, m)
     return pills.barButton(ctx, props)
 end
 
-return pills
+return table.freeze(pills)

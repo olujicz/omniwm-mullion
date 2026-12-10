@@ -10,10 +10,16 @@ local drag = require("./slider-drag")
 local media = require("./media-panel")
 local power = require("./power")
 
+local controlCenter = {}
+
 -- Upgrades Control Center's sub-tab content tree in place with macOS 27 Golden
 -- Gate interactive toggle switches (Night Shift) and brightness sliders.
 -- The labels and drag state are looked up once by the caller, not at each
 -- node of the tree.
+-- The key OmniWM's Default Control Center (widgets/control-center/init.luau)
+-- gives each display's brightness slider, followed by the display's id.
+local BRIGHTNESS_PREFIX = "display-brightness-"
+
 type Labels = { on: string, off: string, night: string, dragId: string? }
 
 local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels)
@@ -44,11 +50,11 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
 
     for index, child in ipairs(node) do
         if type(child) == "table" then
-            if type(child.key) == "string" and string.sub(child.key, 1, 19) == "display-brightness-"
+            if type(child.key) == "string" and string.sub(child.key, 1, #BRIGHTNESS_PREFIX) == BRIGHTNESS_PREFIX
                 and type(child.w) == "number" then
                 node[index] = controls.slider(ctx, {
                     key = child.key, w = child.w, h = 24, trackH = 4, thumbW = 20, thumbH = 16,
-                    value = child.value, color = "accent", dragging = dragId ~= nil and child.key == "display-brightness-" .. dragId,
+                    value = child.value, color = "accent", dragging = dragId ~= nil and child.key == BRIGHTNESS_PREFIX .. dragId,
                     help = child.help, onChange = child.onChange,
                 })
             else
@@ -137,16 +143,11 @@ local function mediaSquircle(L, ctx, w: number, h: number)
     end
     -- Reopen by bundle id like media-panel.luau so players whose main window
     -- is closed (Spotifast, Spotify) actually reappear, then close the popout.
-    local openCmd = if hasMedia and m.bundle and m.bundle ~= "" then "notifications open " .. m.bundle else "media open"
     local artRow = if hasMedia
         then ui.row{ w = inner,
             ui.stack(glass.pressable({ w = artSize, h = artSize, radius = 12,
                 onClick = ui.popout,
-                onPress = function(_c, event)
-                    if event.phase == "up" then
-                        omniwm.run(openCmd)
-                    end
-                end,
+                onPress = media.openPlayer(m.bundle, "media open"),
                 help = omniwm.l10n("Open"), cover }, 0.94)),
             ui.box{ grow = 1 } }
         else ui.row{ w = inner, cover, ui.box{ grow = 1 } }
@@ -353,9 +354,9 @@ local function soundPill(L, ctx, outerW: number)
     end
     local muted = ctx.data.muted == true
     local inner = outerW - 24
-    local level = drag.level(ctx.state, "volumeDrag", math.clamp(vol / 100, 0, 1))
     return sliderPill(L, ctx, outerW, omniwm.l10n("Sound"), controls.volumeRow(L, ctx, { key = "cc-sound",
-        w = inner, sliderW = inner - 58, muteH = 22, muted = muted, mute = "volume mute", value = level }))
+        w = inner, sliderW = inner - 58, muteH = 22, muted = muted, mute = "volume mute",
+        level = math.clamp(vol / 100, 0, 1) }))
 end
 
 -- The Overview tab's floating modules, top to bottom.
@@ -379,7 +380,7 @@ end
 --   Sound slider pills — matching native macOS 27 Control Center;
 -- * Sub-tabs (Audio, Displays, Media, Calendar, Weather, System) open in a
 --   matching 308 pt smoky Liquid Glass sheet directly beneath the switcher.
-local function controlCenterPanel(L, ctx, props, panelOpen: number, panelClose: number)
+function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: number)
     local outerW: number = props.w or 308
     local tabs = props[2]
     if type(tabs) == "table" and #tabs >= 2 then
@@ -446,4 +447,4 @@ local function controlCenterPanel(L, ctx, props, panelOpen: number, panelClose: 
     return ui.column(shell)
 end
 
-return controlCenterPanel
+return table.freeze(controlCenter)

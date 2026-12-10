@@ -19,7 +19,7 @@ local drag = require("./slider-drag")
 -- and a taut bouncy spring for the thumb's Liquid Glass morph on grab/release.
 local SLIDER_MOTION = table.freeze({ response = 0.18, bounce = 0 })
 local THUMB_MORPH = table.freeze({ response = 0.22, bounce = 0.16 })
-local CONTROLS = {}
+local controls = {}
 
 local emptyTrack = glass.emptyTrack
 
@@ -32,7 +32,7 @@ local emptyTrack = glass.emptyTrack
 -- Enlarges only the invisible hit target (touch-on-mac.md).
 -- Sizes from the macOS 27 UI Kit (track 4 pt; knob Regular 20x16, Small
 -- 18x14, Mini 16x12), and its soft knob shadow: black 12%, blur 6.
-function CONTROLS.slider(ctx, opts)
+function controls.slider(ctx, opts)
     local width: number = opts.w
     local trackH: number = opts.trackH or 4
     -- macOS 27 Over-glass slider: 6 pt unfilled pill track housing a 4 pt
@@ -115,7 +115,7 @@ end
 -- Regular 54x24 / 32x20: the knob is about 59% of the track). No knob border;
 -- the kit's knob shadow is a faint black 5% at blur 36. Used only on controls
 -- that actually toggle when clicked.
-function CONTROLS.toggle(ctx, on: boolean, opts)
+function controls.toggle(ctx, on: boolean, opts)
     local w: number = (opts and opts.w) or 44
     local h: number = (opts and opts.h) or 20
     local thumbW: number = math.round(w * 0.59)
@@ -132,7 +132,7 @@ end
 
 -- Thumbless-at-rest macOS 27 Now Playing scrub bar: slim accent-filled track
 -- matching native Music/Now Playing; reveals a Liquid Glass handle while dragged.
-function CONTROLS.scrubBar(ctx, opts)
+function controls.scrubBar(ctx, opts)
     local width: number = opts.w
     local trackH: number = opts.trackH or 4.5
     local hitH: number = opts.h or 20
@@ -164,22 +164,28 @@ end
 local MUTED_GLYPH = 0.38
 local FULL_VOLUME = 0.995
 
+-- The slider-drag key of the output volume, shared by every volume row so
+-- the Sound panel and Control Center follow the same drag.
+local VOLUME_DRAG = "volumeDrag"
+
 -- The output volume row of the Sound panel and Control Center: a mute button,
 -- the live volume slider and a max-volume glyph that dims while muted and
 -- bounces at full volume. L is the finished look (muteButton, glyph); opts:
--- key (prefixes the parts' keys), w, sliderW, muteH, muted, mute (command)
--- and value (the drawn level, from drag.level on "volumeDrag").
-function CONTROLS.volumeRow(L, ctx, opts)
+-- key (prefixes the parts' keys), w, sliderW, muteH, muted, mute (command),
+-- level (the reported volume, 0 to 1) and dragKey (the slider-drag key,
+-- VOLUME_DRAG by default); the drawn level follows the drag.
+function controls.volumeRow(L, ctx, opts)
     local key: string = opts.key
-    local level: number = opts.value
+    local dragKey: string = opts.dragKey or VOLUME_DRAG
+    local level = drag.level(ctx.state, dragKey, opts.level or 0)
     local muted = opts.muted == true
     local muteH = math.max(22, opts.muteH or 22)
     return ui.row{ w = opts.w, gap = 8,
         L.muteButton(muted, opts.mute, { key = key .. "-mute", w = 22, h = muteH, radius = 11, size = 13 }),
-        CONTROLS.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = 24, trackH = 4,
+        controls.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = 24, trackH = 4,
             thumbW = 20, thumbH = 16, value = level, muted = muted,
-            dragging = drag.active(ctx.state, "volumeDrag"),
-            onChange = drag.handler("volumeDrag", drag.setPercent("volume"), true) }),
+            dragging = drag.active(ctx.state, dragKey),
+            onChange = drag.handler(dragKey, drag.setPercent("volume"), true) }),
         L.glyph{ key = key .. "-max", name = "speaker.wave.3.fill", size = 13, w = 20, h = 18,
             color = "secondaryForeground",
             opacity = if muted then MUTED_GLYPH else 1,
@@ -187,4 +193,4 @@ function CONTROLS.volumeRow(L, ctx, opts)
             pulse = if not muted and level >= FULL_VOLUME then glass.bounce(key .. "-max") else nil } }
 end
 
-return table.freeze(CONTROLS)
+return table.freeze(controls)

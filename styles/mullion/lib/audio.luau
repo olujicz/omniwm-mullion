@@ -1,5 +1,27 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
+-- Copyright (C) 2026 olujicz
+--
+-- OmniWM's Default lib/audio.luau with local changes:
+-- * the headphone kinds' symbols are their own table, audio.HEADPHONES,
+--   which Mullion's controls pill reads too;
+-- * an output's symbol comes from what the device is before how it is
+--   connected (a Mac mini's speakers no longer show a laptop);
+-- * the volume and app sliders follow the pointer while dragged
+--   (lib/mullion/slider-drag.luau), so audio.state no longer has `set` or
+--   `muteSymbol` and an app's row carries its `command` ("volume app <id>")
+--   in place of a `set` function;
+-- * the Sound slider is Mullion's volume row (look.volumeRow: mute button,
+--   slider, max-volume glyph), and an app's row has look.slider and
+--   look.muteButton;
+-- * the default input sits under the sound slider, as in Control Center's
+--   Sound module: a mic button that mutes, and its input level;
+-- * the panel is laid out as macOS 27's Sound menu: a panel title, section
+--   labels and hairline dividers in place of grouped cards, outputs as list
+--   rows (listed even when there is only one), and the System Audio
+--   Recording prompt as look.promptRow;
+-- * audio.level and audio.content name their optional width apart, for the
+--   type checker.
 
 local look = require("./look")
 local drag = require("./mullion/slider-drag")
@@ -10,10 +32,16 @@ local TRANSPORT = {
     builtin = "laptopcomputer", usb = "cable.connector", bluetooth = "headphones", hdmi = "display",
     displayport = "display", airplay = "airplayaudio", thunderbolt = "bolt.horizontal",
 }
-local DEVICE = {
+-- Local change: the headphone kinds are their own table, which Mullion's
+-- controls pill reads too (lib/mullion/devices.luau).
+audio.HEADPHONES = table.freeze({
     airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax", beats = "beats.headphones",
-    headphones = "headphones", speaker = "hifispeaker", display = "tv", airplay = "airplayaudio",
-}
+    headphones = "headphones",
+})
+local DEVICE = { speaker = "hifispeaker", display = "tv", airplay = "airplayaudio" }
+for kind, symbol in audio.HEADPHONES do
+    DEVICE[kind] = symbol
+end
 
 function audio.symbol(volume: number?, muted: boolean?, kind: string?): string
     if muted or volume == 0 then
@@ -116,9 +144,8 @@ local function soundSliderRow(ctx, width: number, m)
     if not m.volume then
         return look.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" }
     end
-    local level = drag.level(ctx.state, "volumeDrag", m.level or 0)
     return look.volumeRow(ctx, { key = "sound", w = width, sliderW = math.max(80, width - 58), muteH = 22,
-        muted = m.muted, mute = m.mute, value = level })
+        muted = m.muted, mute = m.mute, level = m.level or 0 })
 end
 
 -- Local change: the optional width gets its own name, so the type checker
@@ -146,7 +173,7 @@ local function microphoneRow(ctx, width: number)
     if mic.muted ~= nil then
         row[#row + 1] = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
             { key = "mic-mute", w = 22, h = 22, radius = 11, size = 13,
-              fill = if muted then "error/0.18" else nil,
+              fill = if muted then look.statusFill("error", "muted") else nil,
               color = if muted then "error" else "secondaryForeground",
               pulse = look.mutePulse(muted, "mic-mute"),
               help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute") })
@@ -199,11 +226,8 @@ function audio.content(ctx, requested: number?, m)
 
     if m.permission then
         rows[#rows + 1] = look.divider(ctx, width)
-        rows[#rows + 1] = ui.row(look.pressable({ w = width, gap = 8, pad = 6, radius = look.radius(12),
-            hover = look.hover, onClick = m.permission,
-            look.glyph{ name = "lock.fill", w = 16, h = 16, color = "secondaryForeground" },
-            look.text{ text = omniwm.l10n("Allow System Audio Recording to set app volumes"), size = 12,
-                maxWidth = width - 36, lines = 2 } }, 0.98))
+        rows[#rows + 1] = look.promptRow(omniwm.l10n("Allow System Audio Recording to set app volumes"),
+            m.permission, width)
     end
 
     if #m.apps > 0 then

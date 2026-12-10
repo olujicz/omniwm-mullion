@@ -71,7 +71,10 @@ local function scroll(ctx, event)
     end
 end
 
-function calendar.state(ctx)
+-- Local change: ctx is typed any. OmniWM's calendar widget reads more of its
+-- ctx (ctx.data.bar) after passing it here, and the type inferred from what
+-- this function reads would not let it.
+function calendar.state(ctx: any)
     local data = ctx.data.calendar
     if not data then
         return nil
@@ -81,15 +84,11 @@ function calendar.state(ctx)
         return state
     end
     local now = ctx.data.seconds
+    -- The same next meeting as the agenda's card (agenda.isNext).
     for _, event in data.events do
-        -- Skip a running event that began more than the Join lead time ago
-        -- (a working day, a trip still on from yesterday): it would read
-        -- "Now" all day and hide the call after it.
-        if not event.allDay and event["end"] > now and now - event.start <= meetings.JOIN_BEFORE then
-            if event.start - now < SOON then
-                state.event = { title = event.title, color = event.color,
-                    countdown = countdown(now, event) or event.time }
-            end
+        if agenda.isNext(event, now, SOON, meetings.JOIN_BEFORE) then
+            state.event = { title = event.title, color = event.color,
+                countdown = countdown(now, event) or event.time }
             break
         end
     end

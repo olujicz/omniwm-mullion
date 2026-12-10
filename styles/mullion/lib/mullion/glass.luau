@@ -42,6 +42,13 @@ end
 function glass.popoverTint(ctx): string
     return tint(ctx, POPOVER_TINT)
 end
+
+-- A pop-up panel's padding (look.panel), and the width of a panel whose
+-- content is `content` wide: the content and the padding on both sides.
+glass.PANEL_PAD = 14
+function glass.panelOuter(content: number): number
+    return content + 2 * glass.PANEL_PAD
+end
 -- Primary bar symbols in monochrome foreground vibrancy; captions and hints
 -- step down to secondaryForeground for clear two-level hierarchy.
 -- The macOS 27 UI Kit's toolbar symbols on glass are white 96% in Dark Mode
@@ -274,7 +281,6 @@ glass.PRESS_FILL = "foreground/0.15"
 glass.SEL_SYMBOL = "accentForeground"
 
 -- The vertical bar's selection lens and its symbol, focus pill and counts.
-glass.SIDEBAR_SYMBOL = "accent"
 function glass.sidebarSelectionFill(ctx, away: boolean?): string
     return tint(ctx, if away then SIDEBAR_AWAY_TINT else SIDEBAR_TINT)
 end

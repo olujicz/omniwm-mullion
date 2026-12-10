@@ -154,6 +154,18 @@ do
     check("over midnight", first and first.title, "Late call")
 end
 
+-- isNext: the rule the agenda's card and the bar's next meeting share.
+do
+    local now = at(10, 8)
+    local soon, join = 12 * HOUR, 10 * 60
+    check("next soon", agenda.isNext(event("Call", at(10, 9), at(10, 10)), now, soon, join), true)
+    check("next too far", agenda.isNext(event("Call", at(11, 9), at(11, 10)), now, soon, join), false)
+    check("next all day", agenda.isNext(event("Holiday", at(10, 0), at(11, 0), true), now, soon, join), false)
+    check("next over", agenda.isNext(event("Done", at(10, 6), at(10, 7)), now, soon, join), false)
+    check("next just begun", agenda.isNext(event("Call", now - 5 * 60, now + HOUR), now, soon, join), true)
+    check("next long running", agenda.isNext(event("Day", at(10, 6), at(10, 17)), now, soon, join), false)
+end
+
 if failures > 0 then
     error(string.format("%d agenda test(s) failed", failures))
 end
