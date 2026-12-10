@@ -12,11 +12,11 @@ Mullion needs nothing besides OmniWM. A few extras light up when you have the de
 
 | You have | Install | You get |
 | --- | --- | --- |
-| AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise-control modes in the AirPods capsule |
+| AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise control on the bar while AirPods play |
 | iPhone, iPad or Apple Watch | [mullion-helper](helper/README.md) and [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
-| Want shortcut hints while holding Hyper | [mullion-helper](helper/README.md) | Workspace and scratchpad shortcut keys on Hyper hold |
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
 | Meetings with a call link | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | Click the meeting notification to join (only without [Signpost](https://github.com/olujicz/omniwm-signpost)) |
+| Want shortcut hints while holding Hyper | [mullion-helper](helper/README.md) | Workspace and scratchpad shortcut keys on Hyper hold |
 
 Setup for each: [docs/optional-dependencies.md](docs/optional-dependencies.md).
 
@@ -34,13 +34,17 @@ Setup for each: [docs/optional-dependencies.md](docs/optional-dependencies.md).
 
 The style lives in `styles/mullion/`; only that folder is installed. The optional `mullion-helper` binary lives in `helper/` (Swift; see [helper/README.md](helper/README.md)) and is installed with Homebrew.
 
-The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, ruff, actionlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up.
+The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, ruff, actionlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up. The Makefile calls them by name, so run it through mise, or activate mise in your shell first:
 
 ```sh
-make check      # type-check the style, and OmniWM's widgets against the libs it replaces; strings, C helper, lint
-make test       # unit tests: the helper (zsh), and the Luau libs: call links, batteries, menu bar tiles, slider drags (needs luau)
+mise exec -- make check test
+```
+
+```sh
+make check      # type-check the style, OmniWM's widgets against the libs it replaces, and the Luau tests; strings, Swift helper build, lint
+make test       # unit tests: all of tests/ (zsh and Luau, needs luau) plus swift test for the helper
 make install    # copy the style to ~/.config/omniwm/shell/mullion
-make uninstall  # move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
+make uninstall  # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 ```
 
 CI runs the same checks against OmniWM's own sources at `OMNIWM_COMMIT` in `.github/workflows/check.yml`; move it along when `minOmniWM` in `style.luau` goes up.

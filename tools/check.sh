@@ -12,11 +12,19 @@
 # skipped with a warning when its tool is missing: luau-lsp, or OmniWM's
 # strings and python3.
 #
+# A second folder, such as tests/, has its Luau files type-checked too,
+# with or without OmniWM's shell files; only diagnostics in those files are
+# reported, so the style's own findings are not repeated.
+#
 # OMNIWM_SHELL overrides the shell folder (default ~/.config/omniwm/shell),
 # OMNIWM_APP the app (default /Applications/OmniWM.app). Without the app,
 # OMNIWM_STRINGS may name OmniWM's Shell.xcstrings source to check strings
 # against.
-style=$(cd "${1:?usage: check.sh <style folder>}" && pwd) || exit 1
+style=$(cd "${1:?usage: check.sh <style folder> [tests folder]}" && pwd) || exit 1
+tests=
+if [ -n "$2" ]; then
+    tests=$(cd "$2" && pwd) || exit 1
+fi
 shell=${OMNIWM_SHELL:-$HOME/.config/omniwm/shell}
 app=${OMNIWM_APP:-/Applications/OmniWM.app}
 tools=$(dirname "$0")
@@ -27,8 +35,24 @@ status=0
 find "$style" -name '*.zsh' -exec sh -c 's=0; for f; do zsh -n "$f" || s=1; done; exit $s' sh {} + || status=1
 
 # OmniShell runs a provider's command directly, so it must be executable.
+# The program is the first string after "command = {", on that line or a
+# later one. A manifest with a provider table but no program found fails, so
+# a layout this cannot read does not pass unchecked.
 notexec=$(find "$style" -name 'component.manifest.luau' | while read -r manifest; do
-    sed -n 's/.*command *= *{ *"\([^"]*\)".*/\1/p' "$manifest" | while read -r program; do
+    programs=$(awk '
+        want || /command[ \t]*=[ \t]*\{/ {
+            s = $0
+            if (!want) sub(/.*command[ \t]*=[ \t]*\{/, "", s)
+            if (match(s, /"[^"]*"/)) { print substr(s, RSTART + 1, RLENGTH - 2); want = 0 }
+            else want = 1
+        }' "$manifest")
+    if [ -z "$programs" ]; then
+        if grep -qE '^[[:space:]]*provider[[:space:]]*=[[:space:]]*\{' "$manifest"; then
+            echo "$manifest: provider has no command program that this check can read"
+        fi
+        continue
+    fi
+    printf '%s\n' "$programs" | while read -r program; do
         path="$(dirname "$manifest")/$program"
         [ -x "$path" ] || echo "$path: provider program is not executable (chmod +x)"
     done
@@ -42,6 +66,8 @@ fi
 # probed with xcode-select so a Mac without developer tools gets no prompt.
 resources="$app/Contents/Resources/OmniWM_OmniWM.bundle/Contents/Resources"
 strings=
+strings_checked=
+tests_checked=
 if [ -f "$resources/en.lproj/Shell.strings" ]; then
     strings=$resources
 elif [ -n "$OMNIWM_STRINGS" ] && [ -f "$OMNIWM_STRINGS" ]; then
@@ -49,6 +75,7 @@ elif [ -n "$OMNIWM_STRINGS" ] && [ -f "$OMNIWM_STRINGS" ]; then
 fi
 if [ -n "$strings" ] && xcode-select -p >/dev/null 2>&1; then
     python3 "$tools/check_strings.py" "$style" "$strings" || status=1
+    strings_checked=1
 else
     echo "check: strings skipped (needs $app or OMNIWM_STRINGS, and python3)"
 fi
@@ -73,11 +100,12 @@ fi
 
 # luau-lsp exits non-zero for any diagnostic, including ones in OmniWM's own
 # default files, so its status cannot tell a crash from a finding. Instead
-# every line must be its banner or a diagnostic (with its indented detail);
-# anything else, such as a crash or a bad flag, fails the check. $1 is the
-# output, $2 a line it must hold.
+# every line must be its banner, a notice (such as "[WARN] No definitions
+# file provided by client" without OmniWM's) or a diagnostic (with its
+# indented detail); anything else, such as a crash or a bad flag, fails the
+# check. $1 is the output, $2 a line it must hold.
 ran_cleanly() {
-    unexpected=$(printf '%s\n' "$1" | grep -v '^\[INFO\]' | grep -vE '^[^ ]+\([0-9]+,[0-9]+\): ' \
+    unexpected=$(printf '%s\n' "$1" | grep -vE '^\[(INFO|WARN)\]' | grep -vE '^[^ ]+\([0-9]+,[0-9]+\): ' \
         | grep -vE '^([[:space:]]|$)')
     if ! printf '%s\n' "$1" | grep -F "$2" >/dev/null; then
         unexpected="${unexpected:-luau-lsp printed no \"$2\"}"
@@ -94,15 +122,38 @@ alternatives() { printf '%s\n' "$1" | grep . | sed 's/[.]/[.]/g' | paste -sd '|'
 
 files=$(cd "$style" && find . -name '*.luau' | sed 's|^\./||' | sort)
 
+# Type-checks the tests folder from its parent, so its requires (such as
+# ../styles/mullion/lib/...) resolve. The tests run in the luau CLI, not in
+# OmniShell, and stand in for the omniwm global themselves, so they are
+# checked without OmniWM's definitions, under the default solver (nonstrict
+# mode under the new one lets type mismatches through). Prints the tests'
+# own diagnostics and fails on any.
+check_tests() {
+    [ -n "$tests" ] || return 0
+    parent=$(dirname "$tests")
+    test_files=$(cd "$parent" && find "$(basename "$tests")" -name '*.luau' | sort)
+    [ -n "$test_files" ] || return 0
+    test_output=$(cd "$parent" && printf '%s\n' "$test_files" \
+        | xargs luau-lsp analyze --platform=standard 2>&1)
+    ran_cleanly "$test_output" '[' || return 1
+    test_report=$(printf '%s\n' "$test_output" | grep -E "^($(alternatives "$test_files"))\(")
+    if [ -n "$test_report" ]; then
+        printf '%s\n' "$test_report"
+        return 1
+    fi
+    tests_checked=", tests type-checked"
+}
+
 if [ ! -f "$shell/omniwm.d.luau" ] || [ ! -d "$shell/default" ]; then
     output=$(cd "$style" && printf '%s\n' "$files" | xargs luau-lsp analyze --platform=standard 2>&1)
-    ran_cleanly "$output" '[INFO]' || exit 1
+    ran_cleanly "$output" '[' || exit 1
     errors=$(printf '%s\n' "$output" | grep 'SyntaxError')
     if [ -n "$errors" ]; then
         printf '%s\n' "$errors"
         exit 1
     fi
-    [ $status -eq 0 ] && echo "check: ok (Luau syntax only: OmniWM's default style not found in $shell)"
+    check_tests || exit 1
+    [ $status -eq 0 ] && echo "check: ok (Luau syntax only$tests_checked: OmniWM's default style not found in $shell)"
     exit $status
 fi
 
@@ -178,6 +229,16 @@ if [ -n "$consumers" ]; then
         exit 1
     fi
 fi
+check_tests || exit 1
+if [ -n "$strings_checked" ] && [ -n "$tests_checked" ]; then
+    checked="types, strings and tests"
+elif [ -n "$strings_checked" ]; then
+    checked="types and strings"
+elif [ -n "$tests_checked" ]; then
+    checked="types and tests"
+else
+    checked="types"
+fi
 count=$(printf '%s\n' "$consumers" | grep -c .)
-[ $status -eq 0 ] && echo "check: ok (types and strings checked against $shell, and $count default files against the style's libs)"
+[ $status -eq 0 ] && echo "check: ok ($checked checked against $shell, and $count default files against the style's libs)"
 exit $status

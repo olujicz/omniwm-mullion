@@ -42,8 +42,49 @@ def luau_string(text):
     return text.replace('\\"', '"').replace("\\\\", "\\")
 
 
+# Comments and string literals, blanked out before the options table is read
+# so braces and names inside them do not count.
+NOISE = re.compile(
+    r"--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]"
+    r"|\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'",
+    re.DOTALL,
+)
+
+
+def option_names(source):
+    """The entries of a manifest's or settings file's options table, as
+    (names, names with a title), or None without one. Entries are the keys
+    one level inside the table whose value is a table."""
+    code = NOISE.sub(lambda m: '""' if m.group()[0] in "\"'" else " ", source)
+    start = re.search(r"\boptions\s*=\s*\{", code)
+    if not start:
+        return None
+    names, titled = set(), set()
+    depth, entry = 1, None
+    for m in re.finditer(r"([A-Za-z_]\w*)\s*=(?!=)\s*(\{)?|[{}]", code[start.end() :]):
+        key, brace = m.group(1), m.group(2)
+        if key is None:
+            depth += 1 if m.group() == "{" else -1
+            if depth == 0:
+                break
+            continue
+        if depth == 1 and brace:
+            names.add(key)
+            entry = key
+        elif depth == 2 and key == "title":
+            titled.add(entry)
+        if brace:
+            depth += 1
+    return names, titled
+
+
 if resources.suffix == ".xcstrings":
-    catalog = json.loads(resources.read_text())["strings"]
+    # Stale entries are left over from strings OmniWM no longer uses.
+    catalog = {
+        key: entry
+        for key, entry in json.loads(resources.read_text())["strings"].items()
+        if entry.get("extractionState") != "stale"
+    }
     english = set(catalog)
     translated = {
         key
@@ -64,6 +105,7 @@ listed = {
 }
 listed.update(re.findall(r"^\s*([A-Za-z_]\w*)\s*=", en_source, re.MULTILINE))
 
+unread = []  # files whose options table could not be read
 used = set()  # keys that must resolve somewhere
 literals = set()  # every string literal and option name in the style
 for file in style.rglob("*.luau"):
@@ -80,24 +122,17 @@ for file in style.rglob("*.luau"):
             luau_string(k)
             for k in re.findall(r'\btitle\s*=\s*"((?:[^"\\]|\\.)*)"', source)
         )
-        options = re.search(r"\boptions\s*=\s*\{(.*)\}", source, re.DOTALL)
-        if options:
-            names = set(
-                re.findall(
-                    r"^\s{8}([A-Za-z_]\w*)\s*=\s*\{", options.group(1), re.MULTILINE
+        options = option_names(source)
+        if options is not None:
+            names, titled = options
+            if not names:
+                unread.append(
+                    f"{file.relative_to(style)}: no option names read from options"
                 )
-            )
-            titled = set(
-                re.findall(
-                    r"^\s{8}([A-Za-z_]\w*)\s*=\s*\{[^}]*\btitle\s*=",
-                    options.group(1),
-                    re.MULTILINE | re.DOTALL,
-                )
-            )
             literals.update(names)
             used.update(names - titled)
 
-problems = []
+problems = list(unread)
 for key in sorted(used - listed - set(english)):
     problems.append(f"strings/en.luau: missing {key!r}")
 for key in sorted(listed & translated):

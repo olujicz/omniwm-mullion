@@ -12,38 +12,41 @@ KEEP    := 5
 .PHONY: check lint test install uninstall
 
 # Type-checks the style laid over the installed OmniWM default style, also
-# OmniWM's own files against the libs the style replaces, and checks its
-# strings (see tools/check.sh); then builds mullion-helper (helper/) with
-# warnings as errors. After installing, read
+# OmniWM's own files against the libs the style replaces, and the Luau tests,
+# and checks its strings (see tools/check.sh); then builds mullion-helper
+# (helper/) with warnings as errors. After installing, read
 # `omniwmctl query shell-widgets` for load errors.
 check: lint
-	@sh tools/check.sh $(SRC)
+	@sh tools/check.sh $(SRC) tests
 	@if xcode-select -p >/dev/null 2>&1; then swift build -q --package-path helper -Xswiftc -warnings-as-errors; \
 	else echo "check: Swift skipped (needs the Command Line Tools)"; fi
 
-# The tools' own scripts: shellcheck and ruff, each skipped with a warning
-# when it is not installed; and the syntax of the zsh tests (shellcheck
-# cannot read zsh).
+# The tools' own scripts: shellcheck and ruff, and the GitHub workflows:
+# actionlint, each skipped with a warning when it is not installed; and the
+# syntax of the zsh tests (shellcheck cannot read zsh).
 lint:
 	@for t in tests/*.zsh; do zsh -n "$$t" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck tools/*.sh; \
 	else echo "lint: shell skipped (shellcheck not installed)"; fi
 	@if command -v ruff >/dev/null 2>&1; then ruff check -q tools && ruff format -q --check tools; \
 	else echo "lint: Python skipped (ruff not installed)"; fi
+	@if command -v actionlint >/dev/null 2>&1; then actionlint; \
+	else echo "lint: workflows skipped (actionlint not installed)"; fi
 
-# Unit tests: the providers (tests/*.test.zsh: call links, the statusBar
-# parser, the Calendar query, meeting alerts, device readings, AirPods
-# actions, background reads, timeouts) and the Luau libraries
-# (tests/*.test.luau: call links, shell values, batteries, menu bar tiles,
-# slider drags, scroll steps), and mullion-helper's Swift tests (helper/),
-# each skipped with a warning without its tool: luau (mise install reads the version
-# from mise.toml) or the Command Line Tools.
+# Unit tests: every tests/*.test.zsh (the helper provider and its AirPods
+# actions: call links, the statusBar parser, the Calendar query, meeting
+# alerts, device readings, background reads, timeouts), every
+# tests/*.test.luau (the Luau libraries: call links, the agenda, shell
+# values, batteries, menu bar tiles, slider drags, scroll steps), and
+# mullion-helper's Swift tests (helper/), each skipped with a warning
+# without its tool: luau (mise install reads the version from mise.toml) or
+# the Command Line Tools.
 test:
 	@for t in tests/*.test.zsh; do zsh $$t || exit 1; done
 	@if luau -h >/dev/null 2>&1; then for t in tests/*.test.luau; do luau $$t || exit 1; done; \
 	else echo "test: Luau tests skipped (luau not installed)"; fi
 	@if xcode-select -p >/dev/null 2>&1; then swift test -q --package-path helper; \
-	else echo "test: Swift tests skipped (swift not installed)"; fi
+	else echo "test: Swift tests skipped (needs the Command Line Tools)"; fi
 
 # Backs up the installed copy, then updates it in place: only changed files
 # are written, each into a hidden temporary file that is renamed into place
@@ -60,5 +63,11 @@ install: check test
 	@echo "Installed to $(DEST)"
 	@sh tools/heal.sh $(STYLE)
 
+# Switches OmniWM to its default style first when this one is in use, as
+# tools/heal.sh does, so OmniShell is not left on a style that is gone.
 uninstall:
+	@if [ -e "$(DEST)" ] && command -v omniwmctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 \
+		&& omniwmctl query shell-widgets 2>/dev/null \
+			| jq -e --arg p "$(STYLE)" '.result.payload.profile == $$p' >/dev/null 2>&1; then \
+		omniwmctl shell profile default >/dev/null && echo "Switched OmniWM to the default style"; fi
 	@if [ -e "$(DEST)" ]; then mkdir -p "$(BACKUPS)" && mv "$(DEST)" "$(BACKUPS)/$(PREFIX)$(STAMP)" && echo "Moved to $(BACKUPS)/$(PREFIX)$(STAMP)"; fi

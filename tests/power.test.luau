@@ -32,7 +32,7 @@ local env = setmetatable({
             return string.format((string.gsub(format, "%%@", "%%s")), ...)
         end,
     },
-}, { __index = getfenv(1) })
+}, { __index = _G })
 setfenv(vars.read, env)
 setfenv(power.devices, env)
 
@@ -131,9 +131,9 @@ end
 -- Renamed AirPods count by their audio output's kind.
 do
     local ctx = context({}, { devices = {
-        { name = "Studio Buds", kind = "headphones", connected = true, left = 50, right = 60 },
+        { name = "Test Buds", kind = "headphones", connected = true, left = 50, right = 60 },
     } })
-    ctx.data.outputs = { { name = "Studio Buds", transport = "bluetooth", kind = "airpodsmax" } }
+    ctx.data.outputs = { { name = "Test Buds", transport = "bluetooth", kind = "airpodsmax" } }
     local devices = power.devices(ctx)
     check("renamed airpods flagged", devices[1].airpods, true)
     check("renamed airpods symbol", devices[1].symbol, "airpodsmax")

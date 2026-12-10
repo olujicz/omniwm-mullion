@@ -105,7 +105,7 @@ profiles = { mullion = { workspaceBar = { position = "right" } } },
 
 ## Credits and licences
 
-Style code is GPL-2.0-only, as declared in [style.luau](style.luau); the licence text is in [LICENSE](LICENSE).
+Style code is GPL-2.0-only, as declared in [style.luau](https://github.com/olujicz/omniwm-mullion/blob/main/styles/mullion/style.luau); the licence text is in [LICENSE](https://github.com/olujicz/omniwm-mullion/blob/main/styles/mullion/LICENSE).
 
 Parts come from [OmniWM](https://github.com/OmniNull/OmniWM) (GPL-2.0-only, © OmniNull) and keep its notices:
 

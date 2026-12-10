@@ -13,7 +13,7 @@ setfenv(drag.setPercent, setmetatable({
             ran[#ran + 1] = command
         end,
     },
-}, { __index = getfenv(1) }))
+}, { __index = _G }) :: any)
 
 local failures = 0
 local function check(name: string, got, want)
