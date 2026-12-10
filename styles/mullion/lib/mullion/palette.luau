@@ -113,13 +113,13 @@ function palette.add(hooks, theme)
         if m.browseModes then
             row[#row + 1] = ui.stack{ w = CONTROL, h = CONTROL, radius = CONTROL / 2, hover = theme.hover,
                 hoverAnimate = "smooth", pressScale = theme.press, pressAnimate = theme.spring,
-                onClick = "palette menu modes", help = omniwm.l10n("Browse modes"),
+                onClick = "palette menu modes", help = "Browse modes",
                 ui.symbol{ name = "ellipsis.circle", size = 17, color = "secondaryForeground" } }
         end
         if m.query ~= "" then
             row[#row + 1] = ui.stack{ w = 22, h = 22, radius = 11, hover = theme.hover,
                 hoverAnimate = "smooth", pressScale = theme.press, pressAnimate = theme.spring,
-                onClick = "palette clear", help = omniwm.l10n("Clear"),
+                onClick = "palette clear", help = "Clear",
                 ui.symbol{ name = "xmark.circle.fill", size = 15, color = "secondaryForeground" } }
         end
         return ui.row(row)

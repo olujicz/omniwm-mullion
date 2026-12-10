@@ -24,7 +24,7 @@ local function unavailable(L, ctx, title: string, width: number)
     return L.panel(ctx, { w = glass.panelOuter(width),
         L.panelTitle(title, width),
         glass.divider(ctx, width),
-        L.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" } })
+        L.text{ text = "Unavailable", size = 13, color = "secondaryForeground" } })
 end
 
 -- Permission prompts sit in their own separated section above the settings
@@ -56,9 +56,9 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
         return glass.divider(ctx, width)
     end
     if not m then
-        return unavailable(L, ctx, omniwm.l10n("Bluetooth"), width)
+        return unavailable(L, ctx, "Bluetooth", width)
     end
-    local rows = { w = glass.panelOuter(width), gap = 8, L.panelTitle(omniwm.l10n("Bluetooth"), width, m.status) }
+    local rows = { w = glass.panelOuter(width), gap = 8, L.panelTitle("Bluetooth", width, m.status) }
     if m.power and #m.devices > 0 then
         rows[#rows + 1] = divider()
         local list = { w = width, gap = 2, center = false }
@@ -85,18 +85,18 @@ function panels.wifiPanel(L, ctx, m, width: number)
         return glass.divider(ctx, width)
     end
     if not m then
-        return unavailable(L, ctx, omniwm.l10n("Wi-Fi"), width)
+        return unavailable(L, ctx, "Wi-Fi", width)
     end
     local rows = { w = glass.panelOuter(width), gap = 8 }
     if m.wired then
         rows[#rows + 1] = L.listRow{ w = width, badge = L.badge("network", true),
-            title = omniwm.l10n("Ethernet"), selected = true, subtitle = omniwm.l10n("Connected") }
+            title = "Ethernet", selected = true, subtitle = "Connected" }
         if m.available then
             rows[#rows + 1] = divider()
         end
     end
     if m.available then
-        rows[#rows + 1] = L.panelTitle(omniwm.l10n("Wi-Fi"), width, m.status)
+        rows[#rows + 1] = L.panelTitle("Wi-Fi", width, m.status)
         if m.power then
             rows[#rows + 1] = divider()
             if m.connected then
@@ -110,7 +110,7 @@ function panels.wifiPanel(L, ctx, m, width: number)
                     subtitle = if #summaryParts > 0 then table.concat(summaryParts, " · ") else nil,
                     subtitleLines = 2 }
             else
-                rows[#rows + 1] = L.text{ text = omniwm.l10n("Not Connected"), size = 13, color = "secondaryForeground" }
+                rows[#rows + 1] = L.text{ text = "Not Connected", size = 13, color = "secondaryForeground" }
             end
         end
     end

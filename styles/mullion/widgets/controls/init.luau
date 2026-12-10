@@ -101,7 +101,7 @@ local function addConnectivityAndInput(ctx, items, size: number)
                       next.state.panel = "layout"
                   end
               end,
-              help = omniwm.l10n("%@ (click for %@)", layout.name, nextSource.name) })
+              help = string.format("%s (click for %s)", layout.name, nextSource.name) })
     end
 end
 
@@ -149,7 +149,7 @@ end
 -- Bluetooth headphones never tears down the tile, and uses the layered vector
 -- speaker for non-Bluetooth outputs so waves ripple smoothly across levels.
 local function addVolume(ctx, items, size: number, glyph: number, caption, output, volume)
-    local volumeProps = devices.volumeControls({ key = "volume", help = omniwm.l10n("Volume") }, true)
+    local volumeProps = devices.volumeControls({ key = "volume", help = "Volume" }, true)
     local volumeGlyph = glyph * look.volumeGlyph
     local isBluetooth = output ~= nil and output.transport == "bluetooth"
     if isBluetooth then

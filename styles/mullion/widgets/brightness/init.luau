@@ -49,10 +49,10 @@ function render(ctx: Context)
     local nightOn = nightAvailable and ctx.select("nightShift", "enabled") == true
     local level = math.round(ctx.select("brightness", "value") or 0)
     local percent = ctx.format.percent(level / 100)
-    local help = omniwm.l10n("Brightness %@", percent)
+    local help = string.format("Brightness %s", percent)
     if nightAvailable then
-        help ..= " · " .. (if nightOn then omniwm.l10n("Night Shift is on (click to turn off)")
-            else omniwm.l10n("Night Shift is off (click to turn on)"))
+        help ..= " · " .. (if nightOn then "Night Shift is on (click to turn off)"
+            else "Night Shift is off (click to turn on)")
     end
     local showPercent = setting(ctx, "percent", true)
     local w = look.pillWidth(ctx)

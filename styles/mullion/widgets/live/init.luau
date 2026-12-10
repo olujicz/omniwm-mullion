@@ -82,7 +82,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
             items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
                 { key = alert.key, fill = look.statusFill(color, "alert"), onClick = "toggle-system-stats",
-                  help = omniwm.l10n(alert.label) .. " " .. text })
+                  help = alert.label .. " " .. text })
         end
     end
 
@@ -93,13 +93,13 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local color = if pressure == "critical" then "error" else "warning"
         items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text, color,
             { key = "memory", fill = look.statusFill(color, "alert"), onClick = "toggle-system-stats",
-              help = omniwm.l10n("Memory pressure: %@", omniwm.l10n(if pressure == "critical" then "Critical" else "Warning")) })
+              help = string.format("Memory pressure: %s", if pressure == "critical" then "Critical" else "Warning") })
     end
 
     local event = nextMeeting(ctx)
     if event then
         local minutes = math.ceil((event.start - os.time()) / 60)
-        local text = if minutes <= 0 then omniwm.l10n("now") else omniwm.l10n("%lldm", minutes)
+        local text = if minutes <= 0 then "now" else string.format("%dm", minutes)
         local hot = minutes <= SOON_HOT
         items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
             { key = "meeting", fill = if hot then look.statusFill("warning", "alert") else nil, onClick = "calendar open " .. event.id,
@@ -108,7 +108,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
 
     if ctx.select("calendar", "access") == "notDetermined" then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
-            { key = "calendar-access", h = size, onClick = "calendar authorize", help = omniwm.l10n("Allow calendar access for meeting reminders") })
+            { key = "calendar-access", h = size, onClick = "calendar authorize", help = "Allow calendar access for meeting reminders" })
     end
 end
 
@@ -121,20 +121,20 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
             if link == nil or link == "wifi" or link == "none" then
                 items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "warning" }),
                     { key = "wifi", h = size, fill = look.statusFill("warning", "alert"), onClick = "wifi settings",
-                      help = if power then omniwm.l10n("Wi-Fi not connected") else omniwm.l10n("Wi-Fi is off") })
+                      help = if power then "Wi-Fi not connected" else "Wi-Fi is off" })
             end
         end
     end
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
-            { key = "awake", h = size, fill = look.statusFill("warning", "alert"), help = omniwm.l10n("Keep Awake is on") })
+            { key = "awake", h = size, fill = look.statusFill("warning", "alert"), help = "Keep Awake is on" })
     end
 
     if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
             { key = "secure-input", h = size, fill = look.statusFill("warning", "alert"), onClick = "shell menu",
-              help = omniwm.l10n("Secure Input is on: Option shortcuts are paused") })
+              help = "Secure Input is on: Option shortcuts are paused" })
     end
 end
 

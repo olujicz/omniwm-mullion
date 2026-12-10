@@ -448,7 +448,7 @@ local hooks = {
         props.fill = if muted then L.statusFill("error", "muted") else nil
         props.hover = if muted then "error/0.26" else props.hover
         props.color = if muted then "error" else "secondaryForeground"
-        props.help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute")
+        props.help = if muted then "Unmute" else "Mute"
         props.pulse = props.pulse or glass.mutePulse(muted, props.key or command)
         local name = if muted then "speaker.slash.fill" else (symbol or "speaker.fill")
         return L.button(name, command, props)

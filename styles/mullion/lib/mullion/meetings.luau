@@ -27,9 +27,9 @@ function meetings.problem(ctx): string?
     local value = vars.read(ctx, "mullion.meetings", STALE)
     local reason = if value then value.error else nil
     if reason == "no-access" then
-        return omniwm.l10n("Call links need Full Disk Access for OmniWM")
+        return "Call links need Full Disk Access for OmniWM"
     elseif type(reason) == "string" then
-        return omniwm.l10n("Could not read call links from Calendar")
+        return "Could not read call links from Calendar"
     end
     return nil
 end
@@ -72,14 +72,14 @@ meetings.service = links.service
 function meetings.joinButton(url: string)
     local service = links.service(url)
     return ui.row{ h = 28, gap = 6, radius = 14, fill = "accent", hover = "accent/0.86",
-        help = if service then omniwm.l10n("Join on %@", service) else omniwm.l10n("Join"),
+        help = if service then string.format("Join on %s", service) else "Join",
         hoverAnimate = "smooth", pressScale = 0.94, pressAnimate = look.spring,
         onClick = function()
             omniwm.open(url)
         end,
         ui.box{ w = 5, h = 1 },
         ui.symbol{ name = "video.fill", size = 11, color = "accentForeground" },
-        look.text{ text = omniwm.l10n("Join"), size = 13, weight = "semibold", color = "accentForeground" },
+        look.text{ text = "Join", size = 13, weight = "semibold", color = "accentForeground" },
         ui.box{ w = 5, h = 1 } }
 end
 

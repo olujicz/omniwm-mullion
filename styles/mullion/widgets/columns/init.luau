@@ -90,7 +90,7 @@ local function cell(column, w: number)
     local radius = math.min(1.5, w / 2)
     local props = look.pressable({ key = "column-" .. tostring(column.index), w = w, h = CELL_HEIGHT, gap = 1,
         center = true, radius = 3, hover = look.controlHover, onClick = "window focus " .. target.id,
-        help = omniwm.l10n("Column %@: %@", tostring(column.index), table.concat(names, ", ")) })
+        help = string.format("Column %s: %s", tostring(column.index), table.concat(names, ", ")) })
     if tabbed and #column.items > 1 then
         -- Tabbed column: thin tab bar cap over the active pane.
         props[#props + 1] = ui.box{ w = w, h = 2, radius = 1, fill = if focused then "accent/0.65" else "foreground/0.55" }
@@ -127,6 +127,6 @@ function render(ctx: Context)
     end
     -- Equal 1 pt spacers top and bottom keep the tile symmetric while letting
     -- barButton size the capsule to the rows instead of fixed tileHeight.
-    return look.bar(ctx, { gap = 0, help = omniwm.l10n("%@ columns", tostring(#list)),
+    return look.bar(ctx, { gap = 0, help = string.format("%s columns", tostring(#list)),
         ui.box{ w = 1, h = 1 }, ui.column(rows), ui.box{ w = 1, h = 1 } })
 end

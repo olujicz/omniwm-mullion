@@ -570,7 +570,7 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
     local symbolColor = color
     local weight = if workspace.focused then "semibold" else "medium"
     local h = math.round(m.icon * (if compact or duoQuiet then QUIET_LABEL_H else LABEL_H))
-    local help = omniwm.l10n("Focus workspace %@", workspace.name)
+    local help = string.format("Focus workspace %s", workspace.name)
     if info.shortcut then
         help ..= " (" .. info.shortcut .. ")"
     end
@@ -791,7 +791,7 @@ function hooks.floatingGroup(icons, style, m)
     local group = { gap = 3, w = inner(m),
         ui.box{ w = 1, h = 2 },
         ui.symbol{ name = "macwindow.on.rectangle", size = symbol, w = symbol, h = symbol, weight = "medium",
-            color = WORKSPACE_IDLE, help = omniwm.l10n("Floating windows") } }
+            color = WORKSPACE_IDLE, help = "Floating windows" } }
     for _, icon in ipairs(icons) do
         group[#group + 1] = icon
     end

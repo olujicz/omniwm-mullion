@@ -21,10 +21,10 @@ local util = require("./util")
 local airpods = {}
 
 local MODES = {
-    { id = "noise-cancellation", name = omniwm.l10n("Noise Cancellation"), symbol = "person.and.background.dotted" },
-    { id = "adaptive", name = omniwm.l10n("Adaptive"), symbol = "sparkles" },
-    { id = "transparency", name = omniwm.l10n("Transparency"), symbol = "person.wave.2.fill" },
-    { id = "off", name = omniwm.l10n("Off"), symbol = "person.fill" },
+    { id = "noise-cancellation", name = "Noise Cancellation", symbol = "person.and.background.dotted" },
+    { id = "adaptive", name = "Adaptive", symbol = "sparkles" },
+    { id = "transparency", name = "Transparency", symbol = "person.wave.2.fill" },
+    { id = "off", name = "Off", symbol = "person.fill" },
 }
 
 -- Each request takes a number, and only the latest one's answer clears or
@@ -135,7 +135,7 @@ function airpods.ancPill(ctx)
                     opacity = if pending then 0.62 else nil,
                     appear = { opacity = 0, scale = 0.85, dy = -5, delay = delay, animate = glass.SPRING },
                     exit = { opacity = 0, scale = 0.85, dy = -4, animate = glass.GENTLE },
-                    help = if shown and not open then omniwm.l10n("%@ (click to change)", mode.name) else mode.name,
+                    help = if shown and not open then string.format("%s (click to change)", mode.name) else mode.name,
                     onClick = function(next)
                         if next.state.airpodsOpen and not shown then
                             send(instance, "airpods-set", { mode = mode.id, device = output.name })
@@ -149,7 +149,7 @@ function airpods.ancPill(ctx)
         items[#items + 1] = look.tile(size,
             look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }),
             look.presence({ key = "airpods-error", h = math.max(20, math.round(size * 0.65)),
-                help = omniwm.l10n("Could not change the mode: %@ (click to retry)", tostring(instance.state.failed)),
+                help = string.format("Could not change the mode: %s (click to retry)", tostring(instance.state.failed)),
                 onClick = function()
                     instance.state.failed = nil
                     send(instance, "airpods-refresh", { device = output.name })

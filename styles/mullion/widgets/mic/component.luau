@@ -27,16 +27,16 @@ return {
             if cameraOn then
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "success" }),
-                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"), help = omniwm.l10n("Camera in use") }))
+                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"), help = "Camera in use" }))
             end
 
             if micOn then
                 local muted = ctx.select("microphone", "muted")
                 -- nil: the default input has no mute control, so there is nothing to click.
                 local canMute = muted ~= nil
-                local help = if not canMute then omniwm.l10n("Microphone in use; it has no mute control")
-                    elseif muted then omniwm.l10n("Microphone muted (click to unmute)")
-                    else omniwm.l10n("Microphone in use (click to mute)")
+                local help = if not canMute then "Microphone in use; it has no mute control"
+                    elseif muted then "Microphone muted (click to unmute)"
+                    else "Microphone in use (click to mute)"
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
                         color = if muted then "error" else "warning",

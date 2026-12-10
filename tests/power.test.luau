@@ -4,10 +4,10 @@
 -- Tests for styles/mullion/lib/mullion/vars.luau, power.luau and
 -- menubar.luau. Run: luau tests/power.test.luau
 --
--- OmniShell's json and omniwm globals are stood in for (the CLI's globals
+-- OmniShell's json global is stood in for (the CLI's globals
 -- are read-only, so the functions under test get them as their environment):
 -- json.decode looks the text up in DECODED (anything else is malformed and
--- throws, as a bad value would), and omniwm.l10n formats the English text.
+-- throws, as a bad value would).
 
 local vars = require("../styles/mullion/lib/mullion/vars")
 local power = require("../styles/mullion/lib/mullion/power")
@@ -28,11 +28,6 @@ local env = setmetatable({
                 error("malformed JSON: " .. text)
             end
             return decoded
-        end,
-    },
-    omniwm = {
-        l10n = function(format: string, ...)
-            return string.format((string.gsub(format, "%%@", "%%s")), ...)
         end,
     },
 }, { __index = _G })

@@ -143,7 +143,7 @@ end
 -- keyed controls and subtle muted/max feedback on the right speaker glyph.
 local function soundSliderRow(ctx, width: number, m)
     if not m.volume then
-        return look.text{ text = omniwm.l10n("Unavailable"), size = 13, color = "secondaryForeground" }
+        return look.text{ text = "Unavailable", size = 13, color = "secondaryForeground" }
     end
     return look.volumeRow(ctx, { key = "sound", w = width, sliderW = math.max(80, width - 58), muteH = 22,
         muted = m.muted, mute = m.mute, level = m.level or 0 })
@@ -156,7 +156,7 @@ function audio.level(ctx, requested: number?, m)
     m = m or audio.state(ctx)
     local inner = width - 24
     return look.group{ w = width, gap = 6,
-        look.panelTitle(omniwm.l10n("Sound"), inner),
+        look.panelTitle("Sound", inner),
         soundSliderRow(ctx, inner, m) }
 end
 
@@ -177,7 +177,7 @@ local function microphoneRow(ctx, width: number)
               fill = if muted then look.statusFill("error", "muted") else nil,
               color = if muted then "error" else "secondaryForeground",
               pulse = look.mutePulse(muted, "mic-mute"),
-              help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute") })
+              help = if muted then "Unmute" else "Mute" })
     else
         row[#row + 1] = look.glyph{ name = "mic.fill", size = 13, w = 22, h = 22, color = "secondaryForeground" }
     end
@@ -192,11 +192,11 @@ local function microphoneRow(ctx, width: number)
         row[#row + 1] = look.text{ text = ctx.format.percent(micLevel), size = 11, style = "mono",
             color = "secondaryForeground" }
     else
-        row[#row + 1] = look.text{ text = if muted then omniwm.l10n("Muted") else omniwm.l10n("On"), size = 12,
+        row[#row + 1] = look.text{ text = if muted then "Muted" else "On", size = 12,
             grow = 1, color = "secondaryForeground" }
     end
     return ui.column{ key = "microphone-section", w = width, gap = 4, center = false,
-        look.sectionLabel(omniwm.l10n("Microphone"), width),
+        look.sectionLabel("Microphone", width),
         ui.row(row) }
 end
 
@@ -205,7 +205,7 @@ function audio.content(ctx, requested: number?, m)
     m = m or audio.model(ctx)
     local rows = { w = width, gap = 8, center = false,
         ui.column{ w = width, gap = 4, center = false,
-            look.panelTitle(omniwm.l10n("Sound"), width),
+            look.panelTitle("Sound", width),
             soundSliderRow(ctx, width, m) } }
 
     local microphone = microphoneRow(ctx, width)
@@ -216,7 +216,7 @@ function audio.content(ctx, requested: number?, m)
     if #m.outputs > 0 then
         rows[#rows + 1] = look.divider(ctx, width)
         local outputs = { w = width, gap = 2, center = false,
-            look.sectionLabel(omniwm.l10n("Output"), width) }
+            look.sectionLabel("Output", width) }
         for _, output in m.outputs do
             outputs[#outputs + 1] = look.listRow{ key = "output:" .. output.select, w = width,
                 badge = look.badge(output.symbol, output.default, output.select),
@@ -227,14 +227,14 @@ function audio.content(ctx, requested: number?, m)
 
     if m.permission then
         rows[#rows + 1] = look.divider(ctx, width)
-        rows[#rows + 1] = look.promptRow(omniwm.l10n("Allow System Audio Recording to set app volumes"),
+        rows[#rows + 1] = look.promptRow("Allow System Audio Recording to set app volumes",
             m.permission, width)
     end
 
     if #m.apps > 0 then
         rows[#rows + 1] = look.divider(ctx, width)
         local mixer = { w = width, gap = 6, center = false,
-            look.sectionLabel(omniwm.l10n("Applications"), width) }
+            look.sectionLabel("Applications", width) }
         for _, app in m.apps do
             local key = "volumeDrag:" .. app.id
             mixer[#mixer + 1] = ui.row{ key = "app:" .. app.id, w = width, pad = 3, gap = 8,

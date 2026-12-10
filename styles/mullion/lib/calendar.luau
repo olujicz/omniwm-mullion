@@ -32,10 +32,10 @@ local NEXT = "calendar month next"
 local function countdown(now: number, event): string?
     local minutes = math.ceil((event.start - now) / 60)
     if minutes <= 0 then
-        return omniwm.l10n("Now")
+        return "Now"
     end
     if minutes < 60 then
-        return omniwm.l10n("In %lld min", minutes)
+        return string.format("In %d min", minutes)
     end
     return nil
 end
@@ -56,7 +56,7 @@ end
 -- "Today (Mon, 7 Dec)" for today and tomorrow, else OmniWM's day name.
 local function dayHeader(ctx, event, relative: boolean): string
     local date = ctx.format.date(event.start, "EEEdMMM")
-    return if relative and date then omniwm.l10n("%@ (%@)", event.day, date) else event.day
+    return if relative and date then string.format("%s (%s)", event.day, date) else event.day
 end
 
 local function scroll(ctx, event)
@@ -132,7 +132,7 @@ function calendar.model(ctx, compact: boolean?)
                 return dayKey(ctx, seconds)
             end,
             build = function(event, key: string, over: boolean)
-                local when = if event.allDay then omniwm.l10n("All day") else timeRange(ctx, event)
+                local when = if event.allDay then "All day" else timeRange(ctx, event)
                 return { title = event.title, color = event.color, day = event.day,
                     allDay = event.allDay, when = when, past = over, location = event.location,
                     key = key, header = dayHeader(ctx, event, key == today or key == tomorrow),
@@ -147,10 +147,10 @@ function calendar.model(ctx, compact: boolean?)
             first.running = firstEvent.start <= now
         end
     elseif data.access == "notDetermined" then
-        m.action = { symbol = "calendar.badge.plus", text = omniwm.l10n("Allow Calendar Access"),
+        m.action = { symbol = "calendar.badge.plus", text = "Allow Calendar Access",
             command = "calendar authorize" }
     else
-        m.action = { symbol = "lock.fill", text = omniwm.l10n("Open Calendar Privacy Settings"),
+        m.action = { symbol = "lock.fill", text = "Open Calendar Privacy Settings",
             command = "calendar settings" }
     end
     return m
@@ -208,9 +208,9 @@ end
 -- the month; the agenda below leaves it out.
 local function upcomingCard(event, width: number)
     -- A meeting under way reads "Now", not "Next meeting · Now".
-    local lead = omniwm.l10n("Now")
+    local lead = "Now"
     if not event.running then
-        lead = omniwm.l10n("Next meeting")
+        lead = "Next meeting"
         if event.countdown then
             lead ..= " · " .. event.countdown
         end
@@ -243,7 +243,7 @@ function calendar.content(ctx, width: number?, m)
     width = width or look.width
     m = m or calendar.model(ctx)
     if not m then
-        return actions.notice(omniwm.l10n("Loading…"), width)
+        return actions.notice("Loading…", width)
     end
     local function divider()
         return look.divider(ctx, width)
@@ -256,11 +256,11 @@ function calendar.content(ctx, width: number?, m)
                 -- macOS 27 toolbar button group: 24 pt capsule holding 20 pt buttons (2 pt inset).
                 ui.row{ h = 24, pad = 2, gap = 0, radius = 12, fill = "foreground/0.08",
                     look.button("chevron.left", m.previous, { w = 22, h = 20, radius = 10, size = 10,
-                        help = omniwm.l10n("Previous") }),
+                        help = "Previous" }),
                     look.button("smallcircle.filled.circle", m.today, { w = 22, h = 20, radius = 10, size = 10,
-                        color = "secondaryForeground", help = omniwm.l10n("Today") }),
+                        color = "secondaryForeground", help = "Today" }),
                     look.button("chevron.right", m.next, { w = 22, h = 20, radius = 10, size = 10,
-                        help = omniwm.l10n("Next") }) } },
+                        help = "Next" }) } },
             grid(m.month, width) }
     end
     if m.upcoming then
@@ -284,7 +284,7 @@ function calendar.content(ctx, width: number?, m)
             agenda[#agenda + 1] = agendaRow(event, width)
         end
         if #agenda == 0 and not m.upcoming then
-            agenda[#agenda + 1] = look.text{ text = omniwm.l10n("No upcoming events"), size = 13,
+            agenda[#agenda + 1] = look.text{ text = "No upcoming events", size = 13,
                 color = "secondaryForeground", maxWidth = width }
         end
         -- The helper could not read the call links: say so, or a missing
@@ -306,7 +306,7 @@ function calendar.content(ctx, width: number?, m)
         end
         rows[#rows + 1] = look.promptRow(m.action.text, m.action.command, width, m.action.symbol)
     end
-    rows[#rows + 1] = actions.row("arrow.up.forward.app", omniwm.l10n("Open Calendar…"), m.open, width, true)
+    rows[#rows + 1] = actions.row("arrow.up.forward.app", "Open Calendar…", m.open, width, true)
     return ui.column(rows)
 end
 

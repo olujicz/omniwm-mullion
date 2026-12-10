@@ -31,7 +31,7 @@ function weather.panel(L, ctx, m, width: number)
     end
 
     local titleRow = { gap = 4,
-        L.text{ text = m.place or omniwm.l10n("Weather"), size = 14, weight = "semibold",
+        L.text{ text = m.place or "Weather", size = 14, weight = "semibold",
             maxWidth = width - PLACE_ROOM } }
     if m.place then
         titleRow[#titleRow + 1] = L.glyph{ name = "location.fill", w = 11, h = 11, color = "foreground" }
@@ -48,8 +48,7 @@ function weather.panel(L, ctx, m, width: number)
             L.text{ text = m.condition, size = 13, weight = "medium", maxWidth = rightW } } }
     local reading = m.reading
     local hiLo = if reading and type(reading.high) == "number" and type(reading.low) == "number"
-        then omniwm.l10n("H:%@ L:%@", string.format("%d°", math.round(reading.high)),
-            string.format("%d°", math.round(reading.low)))
+        then string.format("H:%s L:%s", string.format("%d°", math.round(reading.high)), string.format("%d°", math.round(reading.low)))
         elseif m.high and m.low then (m.high .. " " .. m.low)
         else nil
     if hiLo then

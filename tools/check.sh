@@ -3,8 +3,7 @@
 # Copyright (C) 2026 olujicz
 #
 # Checks a style folder: the syntax of its zsh providers and that each
-# provider program is executable, its Luau code with
-# luau-lsp, and its strings/en.luau against the text the code shows.
+# provider program is executable, and its Luau code with luau-lsp.
 #
 # With OmniWM's shell files at hand, the Luau code is type-checked the way
 # OmniShell loads it: laid over OmniWM's default style, so requires such as
@@ -12,25 +11,19 @@
 # one of the default style's replaces it for OmniWM's own widgets too, so the
 # default files that require such a lib are checked against the style's copy
 # as well. Without those shell files only syntax is checked. Each check is
-# skipped with a warning when its tool is missing: luau-lsp, or OmniWM's
-# strings and python3.
+# skipped with a warning when its tool is missing.
 #
 # A second folder, such as tests/, has its Luau files type-checked too,
 # with or without OmniWM's shell files; only diagnostics in those files are
 # reported, so the style's own findings are not repeated.
 #
-# OMNIWM_SHELL overrides the shell folder (default ~/.config/omniwm/shell),
-# OMNIWM_APP the app (default /Applications/OmniWM.app). Without the app,
-# OMNIWM_STRINGS may name OmniWM's Shell.xcstrings source to check strings
-# against.
+# OMNIWM_SHELL overrides the shell folder (default ~/.config/omniwm/shell).
 style=$(cd "${1:?usage: check.sh <style folder> [tests folder]}" && pwd) || exit 1
 tests=
 if [ -n "$2" ]; then
     tests=$(cd "$2" && pwd) || exit 1
 fi
 shell=${OMNIWM_SHELL:-$HOME/.config/omniwm/shell}
-app=${OMNIWM_APP:-/Applications/OmniWM.app}
-tools=$(dirname "$0")
 status=0
 
 # find fails when the check fails for any of them; paths may hold spaces.
@@ -65,23 +58,7 @@ if [ -n "$notexec" ]; then
     status=1
 fi
 
-# Strings: only with OmniWM's own strings to compare against. python3 is
-# probed with xcode-select so a Mac without developer tools gets no prompt.
-resources="$app/Contents/Resources/OmniWM_OmniWM.bundle/Contents/Resources"
-strings=
-strings_checked=
 tests_checked=
-if [ -f "$resources/en.lproj/Shell.strings" ]; then
-    strings=$resources
-elif [ -n "$OMNIWM_STRINGS" ] && [ -f "$OMNIWM_STRINGS" ]; then
-    strings=$OMNIWM_STRINGS
-fi
-if [ -n "$strings" ] && xcode-select -p >/dev/null 2>&1; then
-    python3 "$tools/check_strings.py" "$style" "$strings" || status=1
-    strings_checked=1
-else
-    echo "check: strings skipped (needs $app or OMNIWM_STRINGS, and python3)"
-fi
 
 # The seconds feed redraws whatever reads it on every timed update, so the
 # bar's tiles and pills take the time from os.time() instead (or read
@@ -246,11 +223,7 @@ if [ -n "$consumers" ]; then
     fi
 fi
 check_tests || exit 1
-if [ -n "$strings_checked" ] && [ -n "$tests_checked" ]; then
-    checked="types, strings and tests"
-elif [ -n "$strings_checked" ]; then
-    checked="types and strings"
-elif [ -n "$tests_checked" ]; then
+if [ -n "$tests_checked" ]; then
     checked="types and tests"
 else
     checked="types"

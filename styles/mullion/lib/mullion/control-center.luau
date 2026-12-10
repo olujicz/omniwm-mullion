@@ -157,12 +157,12 @@ local function mediaSquircle(L, ctx, w: number, h: number)
             ui.stack(glass.pressable({ w = artSize, h = artSize, radius = 12,
                 onClick = ui.popout,
                 onPress = media.openPlayer(m.bundle, "media open"),
-                help = omniwm.l10n("Open"), cover }, 0.94)),
+                help = "Open", cover }, 0.94)),
             ui.box{ grow = 1 } }
         else ui.row{ w = inner, cover, ui.box{ grow = 1 } }
 
-    local title = if hasMedia then m.title else omniwm.l10n("Media")
-    local subtitle = if hasMedia then media.subtitle(m) else omniwm.l10n("Nothing is playing")
+    local title = if hasMedia then m.title else "Media"
+    local subtitle = if hasMedia then media.subtitle(m) else "Nothing is playing"
 
     local playSymbol = if hasMedia and m.playing then "pause.fill" else "play.fill"
     local transportColor = if hasMedia then "foreground" else "secondaryForeground/0.55"
@@ -177,12 +177,12 @@ local function mediaSquircle(L, ctx, w: number, h: number)
     end
     local transport = ui.row{ w = inner, gap = 6,
         ui.box{ grow = 1 },
-        transportBtn("backward.fill", if hasMedia then "media previous" else nil, 14, nil, omniwm.l10n("Previous")),
+        transportBtn("backward.fill", if hasMedia then "media previous" else nil, 14, nil, "Previous"),
         transportBtn(playSymbol, if hasMedia then "media toggle" else nil, 17,
             if hasMedia then glass.bounce(if m.playing then "cc-play" else "cc-pause") else nil,
-            if hasMedia and m.playing then omniwm.l10n("Pause") else omniwm.l10n("Play"),
+            if hasMedia and m.playing then "Pause" else "Play",
             if playSymbol == "play.fill" then 1 else nil),
-        transportBtn("forward.fill", if hasMedia then "media next" else nil, 14, nil, omniwm.l10n("Next")),
+        transportBtn("forward.fill", if hasMedia then "media next" else nil, 14, nil, "Next"),
         ui.box{ grow = 1 } }
 
     return ui.column(floatingModule(ctx, {
@@ -232,13 +232,13 @@ local function heroRow(L, ctx, outerW: number)
     local conn = ctx.data.connection
     local wired = conn ~= nil and conn.kind == "ethernet"
     local wifiActive = wired or (wifiData ~= nil and wifiData.power and wifiData.connected)
-    local wifiTitle = if wired then omniwm.l10n("Ethernet") else omniwm.l10n("Wi-Fi")
-    local wifiSub = if wired then omniwm.l10n("Connected")
-        elseif not wifiData then omniwm.l10n("Unavailable")
-        elseif not wifiData.power then omniwm.l10n("Off")
+    local wifiTitle = if wired then "Ethernet" else "Wi-Fi"
+    local wifiSub = if wired then "Connected"
+        elseif not wifiData then "Unavailable"
+        elseif not wifiData.power then "Off"
         elseif wifiData.ssid and wifiData.ssid ~= "" then wifiData.ssid
-        elseif wifiData.connected then omniwm.l10n("Connected")
-        else omniwm.l10n("Not Connected")
+        elseif wifiData.connected then "Connected"
+        else "Not Connected"
     local wifiSymbol = if wired then "network"
         elseif wifiData and wifiData.power then "wifi"
         else "wifi.slash"
@@ -255,11 +255,11 @@ local function heroRow(L, ctx, outerW: number)
     end
     local btGranted = bt ~= nil and bt.access == "granted"
     local btActive = bt ~= nil and bt.power
-    local btSub = if not bt then omniwm.l10n("Unavailable")
-        elseif not btGranted then omniwm.l10n("Allow Access")
-        elseif not bt.power then omniwm.l10n("Off")
-        elseif btConnected > 0 then (tostring(btConnected) .. " · " .. omniwm.l10n("Connected"))
-        else omniwm.l10n("On")
+    local btSub = if not bt then "Unavailable"
+        elseif not btGranted then "Allow Access"
+        elseif not bt.power then "Off"
+        elseif btConnected > 0 then (tostring(btConnected) .. " · " .. "Connected")
+        else "On"
 
     return ui.row{ w = outerW, gap = GAP,
         ui.column{ w = halfW, gap = GAP, center = false,
@@ -269,7 +269,7 @@ local function heroRow(L, ctx, outerW: number)
             }),
             capsuleTile(L, ctx, {
                 w = halfW, h = PILL_H, active = btActive, rune = true,
-                title = omniwm.l10n("Bluetooth"), subtitle = btSub,
+                title = "Bluetooth", subtitle = btSub,
                 onClick = if bt and not btGranted then "bluetooth authorize" else "bluetooth settings",
             }) },
         mediaSquircle(L, ctx, halfW, PILL_H * 2 + GAP) }
@@ -295,35 +295,35 @@ local function togglesRow(L, ctx, outerW: number)
             circleToggle(L, ctx, {
                 size = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
                 onClick = "appearance toggle", onRightClick = "appearance settings",
-                help = omniwm.l10n("Dark Mode"), pulse = darkPulse,
+                help = "Dark Mode", pulse = darkPulse,
             }),
             circleToggle(L, ctx, {
                 size = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
                 tint = "warning", onClick = nightCmd, onRightClick = "brightness settings",
-                help = omniwm.l10n("Night Shift"), pulse = nightPulse,
+                help = "Night Shift", pulse = nightPulse,
             }),
             capsuleTile(L, ctx, {
                 w = outerW - PILL_H * 2 - GAP * 2, h = PILL_H, active = true,
                 tint = if level <= power.LOW and not charging then "warning" else "success",
-                symbol = L.batterySymbol(level, charging), title = omniwm.l10n("Battery"),
+                symbol = L.batterySymbol(level, charging), title = "Battery",
                 subtitle = ctx.format.percent(level / 100), onClick = "battery settings",
             }) }
     end
 
     local halfW = (outerW - GAP) / 2
-    local nightSub = if not nightAvail then omniwm.l10n("Unavailable")
-        elseif nightOn then omniwm.l10n("On") else omniwm.l10n("Off")
+    local nightSub = if not nightAvail then "Unavailable"
+        elseif nightOn then "On" else "Off"
     return ui.row{ w = outerW, gap = GAP,
         capsuleTile(L, ctx, {
             w = halfW, h = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
-            title = omniwm.l10n("Dark Mode"),
-            subtitle = if isDark then omniwm.l10n("On") else omniwm.l10n("Off"),
+            title = "Dark Mode",
+            subtitle = if isDark then "On" else "Off",
             onClick = "appearance toggle", onRightClick = "appearance settings",
             pulse = darkPulse,
         }),
         capsuleTile(L, ctx, {
             w = halfW, h = PILL_H, active = nightOn, disabled = not nightAvail, tint = "warning", symbol = "sun.horizon.fill",
-            title = omniwm.l10n("Night Shift"), subtitle = nightSub,
+            title = "Night Shift", subtitle = nightSub,
             onClick = nightCmd, onRightClick = "brightness settings",
             pulse = nightPulse,
         }) }
@@ -347,7 +347,7 @@ local function displayPill(L, ctx, outerW: number)
         return nil
     end
     local inner = outerW - 24
-    return sliderPill(L, ctx, outerW, omniwm.l10n("Display"), ui.row{ w = inner, gap = 8,
+    return sliderPill(L, ctx, outerW, "Display", ui.row{ w = inner, gap = 8,
         ui.stack{ w = 22, h = 22, L.glyph{ name = "sun.min", size = 14, color = "secondaryForeground" } },
         controls.slider(ctx, {
             key = "cc-display-brightness-" .. disp.id, w = inner - 58, h = 24,
@@ -367,7 +367,7 @@ local function soundPill(L, ctx, outerW: number)
     end
     local muted = ctx.data.muted == true
     local inner = outerW - 24
-    return sliderPill(L, ctx, outerW, omniwm.l10n("Sound"), controls.volumeRow(L, ctx, { key = "cc-sound",
+    return sliderPill(L, ctx, outerW, "Sound", controls.volumeRow(L, ctx, { key = "cc-sound",
         w = inner, sliderW = inner - 58, muteH = 22, muted = muted, mute = "volume mute",
         level = math.clamp(vol / 100, 0, 1) }))
 end
@@ -448,8 +448,8 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
     end
 
     upgradeControlCenterNode(ctx, props[3], 6, {
-        on = omniwm.l10n("On"), off = omniwm.l10n("Off"),
-        night = omniwm.l10n("Night Shift"),
+        on = "On", off = "Off",
+        night = "Night Shift",
         -- Only the slider being dragged shows the lens, not every display's.
         dragId = (ctx.state.brightnessDrag or {}).id,
     })

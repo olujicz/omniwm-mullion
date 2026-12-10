@@ -15,7 +15,7 @@ concurrency:
 
 env:
   # The OmniWM release Mullion is checked against (v0.9.0, as minOmniWM in
-  # styles/mullion/style.luau): its omniwm.d.luau, default style and strings.
+  # styles/mullion/style.luau): its omniwm.d.luau and default style.
   OMNIWM_COMMIT: 1e6894dbac573c2bac6d2c69a3fbba6fc5ebc1ed
 
 jobs:
@@ -40,7 +40,6 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /Sources/OmniWM/Resources/omniwm.d.luau
-            /Sources/OmniWM/Resources/Shell.xcstrings
             /Sources/OmniWM/ShellDefault/
       # Lays them out the way OmniWM installs them in ~/.config/omniwm/shell.
       - name: Lay out the shell folder
@@ -48,10 +47,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shell"
           cp omniwm/Sources/OmniWM/Resources/omniwm.d.luau "$RUNNER_TEMP/shell/"
           cp -R omniwm/Sources/OmniWM/ShellDefault "$RUNNER_TEMP/shell/default"
-          {
-            echo "OMNIWM_SHELL=$RUNNER_TEMP/shell"
-            echo "OMNIWM_STRINGS=$GITHUB_WORKSPACE/omniwm/Sources/OmniWM/Resources/Shell.xcstrings"
-          } >> "$GITHUB_ENV"
+          echo "OMNIWM_SHELL=$RUNNER_TEMP/shell" >> "$GITHUB_ENV"
       # luau, luau-lsp, shellcheck, ruff and actionlint, pinned in mise.toml.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:

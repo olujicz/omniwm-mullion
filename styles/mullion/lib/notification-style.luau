@@ -48,11 +48,11 @@ local function button(title: string, action, enabled: boolean?)
         local props = { w = 22, h = 22, radius = 11, fill = "foreground/0.07",
             hover = if active then look.hover else nil,
             opacity = if active then 1 else 0.35, onClick = action,
-            help = omniwm.l10n("Close"),
+            help = "Close",
             look.glyph{ name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" } }
         return ui.stack(if active then look.pressable(props) else props)
     end
-    local prominent = title == omniwm.l10n("Send")
+    local prominent = title == "Send"
     local props = { h = 24, radius = 12, gap = 0,
         fill = if prominent then "accent" else "foreground/0.17",
         hover = if not active then nil elseif prominent then "accent/0.86" else "foreground/0.21",

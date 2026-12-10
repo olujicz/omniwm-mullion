@@ -95,7 +95,7 @@ local function cover(m)
             ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }
     end
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
-        onClick = ui.popout, onPress = media.openPlayer(m.bundle, m.open), help = omniwm.l10n("Open"), ui.stack(inner) }, 0.96))
+        onClick = ui.popout, onPress = media.openPlayer(m.bundle, m.open), help = "Open", ui.stack(inner) }, 0.96))
 end
 
 -- Mini 3-bar equalizer button in the title row: reacts to live system audio
@@ -160,7 +160,7 @@ local function equalizerButton(ctx, m)
         radius = 11,
         hover = glass.HOVER,
         onClick = ui.popout, onPress = media.openPlayer(m.bundle, m.open),
-        help = omniwm.l10n("Open"),
+        help = "Open",
         eq,
     }))
 end
@@ -188,7 +188,7 @@ local function transportRow(L, ctx, m, rightW: number)
         transport[#transport + 1] = L.button("shuffle", m.shuffleCommand, {
             active = m.shuffle, w = 24, h = 24, size = 11,
             color = if m.shuffle then "accent" else "secondaryForeground/0.75",
-            help = omniwm.l10n("Shuffle"),
+            help = "Shuffle",
         })
     elseif m.repeatMode ~= nil then
         transport[#transport + 1] = ui.box{ w = 24, h = 1 }
@@ -201,7 +201,7 @@ local function transportRow(L, ctx, m, rightW: number)
         next.state.skipSeq = (next.state.skipSeq or 0) + 1
         omniwm.run(m.previous)
     end, {
-        key = "media-prev", w = 30, h = 30, size = 16, color = "foreground/0.88", help = omniwm.l10n("Previous"),
+        key = "media-prev", w = 30, h = 30, size = 16, color = "foreground/0.88", help = "Previous",
         pulse = if skipDir == -1 and skipSeq
             then { key = "prev:" .. tostring(skipSeq), duration = 0.22, dx = { 0, -3.5, 0.5, 0 } } else nil,
     })
@@ -214,14 +214,14 @@ local function transportRow(L, ctx, m, rightW: number)
         key = "media-play", w = 34, h = 34, radius = 17, size = 20, color = "foreground",
         glyphDx = if m.playSymbol == "play.fill" then 1 else nil,
         pulse = glass.bounce(if m.playing then "play" else "pause"),
-        help = if m.playing then omniwm.l10n("Pause") else omniwm.l10n("Play"),
+        help = if m.playing then "Pause" else "Play",
     })
     transport[#transport + 1] = L.button("forward.fill", function(next)
         next.state.skipDir = 1
         next.state.skipSeq = (next.state.skipSeq or 0) + 1
         omniwm.run(m.next)
     end, {
-        key = "media-next", w = 30, h = 30, size = 16, color = "foreground/0.88", help = omniwm.l10n("Next"),
+        key = "media-next", w = 30, h = 30, size = 16, color = "foreground/0.88", help = "Next",
         pulse = if skipDir == 1 and skipSeq
             then { key = "next:" .. tostring(skipSeq), duration = 0.22, dx = { 0, 3.5, -0.5, 0 } } else nil,
     })
@@ -230,7 +230,7 @@ local function transportRow(L, ctx, m, rightW: number)
         transport[#transport + 1] = L.button(m.repeatSymbol, m.repeatCommand, {
             active = m.repeating, w = 24, h = 24, size = 11,
             color = if m.repeating then "accent" else "secondaryForeground/0.75",
-            help = omniwm.l10n("Repeat"),
+            help = "Repeat",
         })
     elseif m.shuffle ~= nil then
         transport[#transport + 1] = ui.box{ w = 24, h = 1 }
@@ -267,7 +267,7 @@ local function lyricsSection(L, lyric, contentW: number, trackKey: string)
     local disabled = lyric.access == "off" or lyric.access == "blocked"
     if disabled then
         return ui.column{ key = "panel-lyrics", w = contentW, gap = 3, center = false,
-            L.sectionLabel(omniwm.l10n("Lyrics"), contentW),
+            L.sectionLabel("Lyrics", contentW),
             L.text{ key = "lyrics-msg", text = lyric.message, size = 12, color = "secondaryForeground" } }
     end
     local body
@@ -290,11 +290,11 @@ local function lyricsSection(L, lyric, contentW: number, trackKey: string)
         body = ui.column(list)
     else
         body = ui.stack{ key = "panel-lyrics-body", w = contentW, h = LYRICS_BODY_H,
-            L.text{ key = "lyrics-msg", text = lyric.message or omniwm.l10n("Loading lyrics…"),
+            L.text{ key = "lyrics-msg", text = lyric.message or "Loading lyrics…",
                 size = 12, color = "secondaryForeground" } }
     end
     return ui.column{ key = "panel-lyrics", w = contentW, gap = 3, center = false,
-        L.sectionLabel(omniwm.l10n("Lyrics"), contentW),
+        L.sectionLabel("Lyrics", contentW),
         body }
 end
 
@@ -309,9 +309,9 @@ function media.panel(L, ctx, fresh, width: number)
     local m = hold.media(ctx, "panelHold", fresh)
     if not m then
         return L.panel(ctx, { w = glass.panelOuter(width), gap = 10,
-            L.panelTitle(omniwm.l10n("Media"), width),
+            L.panelTitle("Media", width),
             glass.divider(ctx, width),
-            L.text{ text = omniwm.l10n("Nothing is playing"), size = 13, color = "secondaryForeground" } })
+            L.text{ text = "Nothing is playing", size = 13, color = "secondaryForeground" } })
     end
     m.playSymbol = if m.playing then "pause.fill" else "play.fill"
 

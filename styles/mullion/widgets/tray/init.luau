@@ -22,7 +22,7 @@ function render(ctx: Context)
     local showCount = util.setting(ctx, "count", true) and #hidden.items > 0
     local props = {
         onClick = "hidden-bar panel",
-        help = omniwm.l10n("Hidden menu bar items"),
+        help = "Hidden menu bar items",
         look.barGlyph(ctx, { name = "menubar.arrow.up.rectangle",
             size = look.controlGlyph * look.scale(ctx) * (if showCount then 1 else look.captionlessGlyph), color = look.controlTint }),
     }

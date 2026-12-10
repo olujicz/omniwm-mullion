@@ -71,13 +71,13 @@ local function timeLine(ctx, charging: boolean): string?
     end
     local label, minutes
     if charging and reading.full then
-        label, minutes = omniwm.l10n("Time to Full"), reading.full
+        label, minutes = "Time to Full", reading.full
     elseif not charging and reading.remaining then
-        label, minutes = omniwm.l10n("Time Remaining"), reading.remaining
+        label, minutes = "Time Remaining", reading.remaining
     else
         return nil
     end
-    return label .. " " .. omniwm.l10n("%lldh %lldm", minutes // 60, minutes % 60)
+    return label .. " " .. string.format("%dh %dm", minutes // 60, math.floor(minutes % 60))
 end
 
 -- Health, cycles, temperature and power under the Mac, as small cells
@@ -95,26 +95,26 @@ local function healthCells(ctx, width: number)
     end
     if reading.health then
         local health = reading.health
-        cell("heart.fill", ctx.format.percent(health / 100), omniwm.l10n("Health"),
+        cell("heart.fill", ctx.format.percent(health / 100), "Health",
             if health < 70 then "error" elseif health < 80 then "warning" else nil)
     end
     if reading.cycles then
-        cell("arrow.triangle.2.circlepath", ctx.format.number(reading.cycles, 0), omniwm.l10n("Cycles"))
+        cell("arrow.triangle.2.circlepath", ctx.format.number(reading.cycles, 0), "Cycles")
     end
     if reading.temperature then
         cell("thermometer.medium", ctx.format.number(math.round(reading.temperature), 0) .. "°",
-            omniwm.l10n("Temperature"), if reading.temperature >= 40 then "warning" else nil)
+            "Temperature", if reading.temperature >= 40 then "warning" else nil)
     end
     -- watts: what the battery takes (positive) or gives (negative); on the
     -- adapter without a reading, the adapter's own rating instead.
     if reading.watts and reading.watts ~= 0 then
         cell(if reading.watts > 0 then "bolt.fill" else "bolt", ctx.format.number(math.abs(reading.watts), 1) .. " W",
-            if reading.watts > 0 then omniwm.l10n("Charging") else omniwm.l10n("Draw"))
+            if reading.watts > 0 then "Charging" else "Draw")
     elseif reading.adapter and reading.source == "ac" then
-        cell("powerplug.fill", ctx.format.number(reading.adapter, 0) .. " W", omniwm.l10n("Adapter"))
+        cell("powerplug.fill", ctx.format.number(reading.adapter, 0) .. " W", "Adapter")
     end
     if reading.lowPower then
-        cell("leaf.fill", omniwm.l10n("On"), omniwm.l10n("Low Power"), "warning")
+        cell("leaf.fill", "On", "Low Power", "warning")
     end
     if #cells == 0 then
         return nil
@@ -156,7 +156,7 @@ local function hero(ctx, mac, width: number)
     local labelColor = power.tint(mac.level, charging)
     local textWidth = width - HERO - 40
     local lines = { gap = 2, grow = 1, center = false,
-        look.sectionLabel(omniwm.l10n("This Mac"), textWidth),
+        look.sectionLabel("This Mac", textWidth),
         percent(ctx, mac.level, charging, labelColor, 22, true),
         look.text{ text = mac.status, size = 11, color = "secondaryForeground", maxWidth = textWidth } }
     local time = timeLine(ctx, charging)
@@ -166,7 +166,7 @@ local function hero(ctx, mac, width: number)
     end
     return ui.row(look.pressable({ w = width, gap = 12, pad = 4, radius = 12,
         onClick = mac.settings, hover = look.controlHover,
-        help = omniwm.l10n("Battery Settings…"),
+        help = "Battery Settings…",
         ring("laptopcomputer", mac.level, ringColor, HERO),
         ui.column(lines),
         look.glyph{ name = "chevron.right", size = 11, color = "secondaryForeground" } }, 0.98))
@@ -178,7 +178,7 @@ function batteries.panel(ctx)
         return look.divider(ctx, width)
     end
     local props = { w = look.panelOuter(width), gap = 10, scroll = true,
-        look.panelTitle(omniwm.l10n("Batteries"), width),
+        look.panelTitle("Batteries", width),
         divider() }
 
     local mac = battery.model(ctx)
@@ -198,7 +198,7 @@ function batteries.panel(ctx)
         if mac then
             props[#props + 1] = divider()
         end
-        props[#props + 1] = look.promptRow(omniwm.l10n("Allow Bluetooth access to list devices"),
+        props[#props + 1] = look.promptRow("Allow Bluetooth access to list devices",
             "bluetooth authorize", width)
     end
 
@@ -212,7 +212,7 @@ function batteries.panel(ctx)
         end
         props[#props + 1] = ui.column(list)
     elseif not mac then
-        props[#props + 1] = look.text{ text = omniwm.l10n("No connected device reports its battery."), size = 13,
+        props[#props + 1] = look.text{ text = "No connected device reports its battery.", size = 13,
             color = "secondaryForeground", maxWidth = width }
     end
     return look.panel(ctx, props)

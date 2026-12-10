@@ -34,8 +34,8 @@ function render(ctx: Context)
     local props = {
         onClick = "shell menu",
         onRightClick = "shell menu",
-        help = if locked then omniwm.l10n("Secure Input is on: Option shortcuts are paused")
-            else omniwm.l10n("Window manager controls"),
+        help = if locked then "Secure Input is on: Option shortcuts are paused"
+            else "Window manager controls",
         ui.symbol{ name = if locked then "omniwm.lock" else "omniwm", size = size, w = size, h = size,
             color = if locked then "warning" else iconColor(ctx.data.settings or {}) },
     }
@@ -43,7 +43,7 @@ function render(ctx: Context)
     if symbol and name then
         props[#props + 1] = ui.box{ w = 1, h = 2 }
         props[#props + 1] = look.glyph{ name = symbol, size = math.max(9, math.round(look.pillWidth(ctx) * 0.34)),
-            color = "secondaryForeground", help = omniwm.l10n(name) }
+            color = "secondaryForeground", help = name }
     end
     return look.bar(ctx, props)
 end

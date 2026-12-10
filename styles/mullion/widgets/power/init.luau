@@ -33,7 +33,7 @@ function render(ctx: Context)
     end
     return look.bar(ctx, {
         onClick = ui.popout,
-        help = omniwm.l10n("Power"),
+        help = "Power",
         look.barGlyph(ctx, { name = "power", size = look.controlGlyph * look.scale(ctx) * look.captionlessGlyph, weight = "semibold", color = look.controlTint }),
     })
 end
@@ -54,7 +54,7 @@ function popout(ctx: Context)
                 -- menu row keeps its full vertical height for 13 pt text.
                 local inner = { gap = 8, grow = 1,
                     ui.stack{ w = 16, look.glyph{ name = action.symbol, size = 13, color = "foreground" } },
-                    look.text{ text = omniwm.l10n(action.title), size = 13, weight = "medium", grow = 1,
+                    look.text{ text = action.title, size = 13, weight = "medium", grow = 1,
                         color = "foreground" } }
                 if action.shortcut then
                     inner[#inner + 1] = look.text{ text = action.shortcut, size = 13, weight = "medium",
@@ -71,7 +71,7 @@ function popout(ctx: Context)
     end
     if #rows == 0 then
         rows[1] = ui.stack{ w = WIDTH, h = glass.MENU.rowH,
-            look.text{ text = omniwm.l10n("No actions turned on"), size = 12, color = "secondaryForeground" } }
+            look.text{ text = "No actions turned on", size = 12, color = "secondaryForeground" } }
     end
     -- A macOS 27 menu (glass.MENU), matching the Hidden Bar menus.
     return look.panel(ctx, { pad = glass.MENU.pad, gap = 0, radius = glass.MENU.radius, ui.column(rows) })

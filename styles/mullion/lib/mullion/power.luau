@@ -111,13 +111,13 @@ function power.devices(ctx)
             if device.left or device.right then
                 local parts = {}
                 if device.left then
-                    parts[#parts + 1] = omniwm.l10n("L %@", ctx.format.percent(device.left / 100))
+                    parts[#parts + 1] = string.format("L %s", ctx.format.percent(device.left / 100))
                 end
                 if device.right then
-                    parts[#parts + 1] = omniwm.l10n("R %@", ctx.format.percent(device.right / 100))
+                    parts[#parts + 1] = string.format("R %s", ctx.format.percent(device.right / 100))
                 end
                 if device.case then
-                    parts[#parts + 1] = omniwm.l10n("Case %@", ctx.format.percent(device.case / 100))
+                    parts[#parts + 1] = string.format("Case %s", ctx.format.percent(device.case / 100))
                 end
                 detail = table.concat(parts, " · ")
             end
@@ -144,7 +144,7 @@ function power.devices(ctx)
                     listed[device.name] = true
                     result[#result + 1] = { name = device.name, level = device.level,
                         symbol = source.symbol(device),
-                        detail = if device.charging == true then omniwm.l10n("Charging") else nil,
+                        detail = if device.charging == true then "Charging" else nil,
                         charging = device.charging == true, airpods = false }
                 end
             end

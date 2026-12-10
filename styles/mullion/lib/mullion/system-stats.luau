@@ -23,9 +23,9 @@ local DOWN_COLOR, UP_COLOR = "accent", "secondaryForeground"
 local function speed(ctx, rate: number?): string
     local bytes: number = rate or 0
     if bytes <= 0 then
-        return omniwm.l10n("0 KB/s")
+        return "0 KB/s"
     elseif bytes < 1000 then
-        return omniwm.l10n("< 1 KB/s")
+        return "< 1 KB/s"
     end
     return ctx.format.bytes(bytes, "file") .. "/s"
 end
@@ -58,7 +58,7 @@ end
 
 local function header(look, ctx, m, width: number)
     if not m.host then
-        return look.panelTitle(omniwm.l10n("System"), width)
+        return look.panelTitle("System", width)
     end
     return ui.row{ w = width, gap = 10,
         ui.stack{ w = 28, h = 28, radius = 14, fill = "foreground/0.12",
@@ -114,21 +114,21 @@ local function network(look, ctx, m, width: number)
         graph[#graph + 1] = ui.path{ d = up, w = width, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
         graph[#graph + 1] = ui.path{ d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
     else
-        graph[#graph + 1] = look.text{ text = omniwm.l10n("Collecting data…"), size = 11, color = "secondaryForeground" }
+        graph[#graph + 1] = look.text{ text = "Collecting data…", size = 11, color = "secondaryForeground" }
     end
     return ui.column{ w = width, gap = 7, center = false,
         ui.row{ w = width, gap = 6,
-            look.sectionLabel(omniwm.l10n("Network"), nil, 1),
+            look.sectionLabel("Network", nil, 1),
             ui.row{ gap = 4, center = true,
                 ui.box{ w = 10, h = 2, radius = 1, fill = DOWN_COLOR },
-                look.text{ text = omniwm.l10n("Down"), size = 11, color = "secondaryForeground" },
+                look.text{ text = "Down", size = 11, color = "secondaryForeground" },
                 ui.box{ w = 4, h = 1 },
                 ui.box{ w = 10, h = 2, radius = 1, fill = UP_COLOR },
-                look.text{ text = omniwm.l10n("Up"), size = 11, color = "secondaryForeground" } } },
+                look.text{ text = "Up", size = 11, color = "secondaryForeground" } } },
         ui.stack(graph),
-        line(look, "arrow.down", omniwm.l10n("Download"), speed(ctx, rates and rates.down), width, DOWN_COLOR),
-        line(look, "arrow.up", omniwm.l10n("Upload"), speed(ctx, rates and rates.up), width, UP_COLOR),
-        line(look, "arrow.up.arrow.down", omniwm.l10n("Total"), m.network.total, width) }
+        line(look, "arrow.down", "Download", speed(ctx, rates and rates.down), width, DOWN_COLOR),
+        line(look, "arrow.up", "Upload", speed(ctx, rates and rates.up), width, UP_COLOR),
+        line(look, "arrow.up.arrow.down", "Total", m.network.total, width) }
 end
 
 local function battery(look, ctx, m, width: number)
@@ -137,13 +137,13 @@ local function battery(look, ctx, m, width: number)
     if not level.charging then
         local power = ctx.data.power
         if power and power.source == "ac" and not power.charged then
-            status = omniwm.l10n("Not charging")
+            status = "Not charging"
         end
     end
     return ui.column{ w = width, gap = 5, center = false,
         ui.row{ w = width, gap = 8,
             look.glyph{ name = level.symbol, w = 15, h = 15, color = "secondaryForeground" },
-            look.text{ text = omniwm.l10n("Battery"), size = 13, grow = 1 },
+            look.text{ text = "Battery", size = 13, grow = 1 },
             look.text{ text = level.percent, size = 13, weight = "medium" } },
         ui.progress{ value = level.level, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
             color = if level.low then "warning" else "success" },
@@ -152,7 +152,7 @@ end
 
 local function details(look, m, width: number)
     if not m.host then
-        return look.text{ text = omniwm.l10n("Loading…"), size = 12, color = "secondaryForeground" }
+        return look.text{ text = "Loading…", size = 12, color = "secondaryForeground" }
     end
     local rows = { w = width, gap = 2, center = false,
         look.text{ text = m.host.model .. " · " .. m.host.os, size = 11, color = "secondaryForeground",
