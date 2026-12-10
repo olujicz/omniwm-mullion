@@ -50,7 +50,7 @@ function meetings.current(ctx)
     local best, distance = nil, math.huge
     for _, meeting in list do
         if type(meeting.url) == "string" and type(meeting.start) == "number" and type(meeting.finish) == "number"
-            and meeting.start - JOIN_BEFORE <= now and now < meeting.finish then
+            and meeting.start - JOIN_BEFORE <= now and now < links.ends(meeting) then
             local away = math.abs(meeting.start - now)
             if away < distance then
                 best, distance = meeting, away

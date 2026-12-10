@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- Tests for util.scrollSteps in styles/mullion/lib/mullion/util.luau.
 -- Run: luau tests/scroll-steps.test.luau
 

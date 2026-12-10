@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- Tests for styles/mullion/lib/mullion/slider-drag.luau.
 -- Run: luau tests/slider-drag.test.luau
 --

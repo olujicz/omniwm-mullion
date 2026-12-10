@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 olujicz
+
 """Checks a style's strings/en.luau against the text its code shows.
 
 Usage: check_strings.py <style folder> <OmniWM Resources folder | Shell.xcstrings>

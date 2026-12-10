@@ -1,8 +1,9 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Video-call links: which service a link belongs to, and which helper
--- meeting's link goes with one of OmniWM's calendar events. Plain Luau with
+-- Video-call links: which service a link belongs to, which helper
+-- meeting's link goes with one of OmniWM's calendar events, and when a
+-- helper meeting is over. Plain Luau with
 -- no requires, so tests/links.test.luau can run it without OmniWM.
 
 local links = {}
@@ -108,6 +109,16 @@ function links.link(list, event): string?
         end
     end
     return nil
+end
+
+-- How long a helper meeting without an end counts as on, as the helper
+-- counts it (ENDLESS in widgets/helper/provider.zsh and meetings.jq).
+local ENDLESS = 15 * 60
+
+-- When a helper meeting is over: its end, or ENDLESS after its start when
+-- it has no end after its start, so Join stays once an open meeting starts.
+function links.ends(meeting: { start: number, finish: number }): number
+    return if meeting.finish > meeting.start then meeting.finish else meeting.start + ENDLESS
 end
 
 return table.freeze(links)

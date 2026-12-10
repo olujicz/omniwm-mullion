@@ -1,4 +1,7 @@
 #!/bin/zsh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 olujicz
+#
 # Tests for the helper provider's own loop (styles/mullion/widgets/helper):
 # reading actions from stdin, telling the end of input from a quiet spell,
 # stopping, the menu bar reading only when its files change, meeting
@@ -332,6 +335,7 @@ calendar_checked=
 meetings_refresh
 check "meetings: query fails" "$(grep 'shell set mullion.meetings' $CALLS | sed 's/.*mullion.meetings //' | $JQ -c '{error, meetings}')" \
     '{"error":"query-failed","meetings":[]}'
+check "meetings: error removed" "$(print -l $JOBS/calendar.*(N))" ""
 check "meetings: error kinds" "$(CALENDAR_DB=$WORK/bad.sqlitedb meetings_error 'Error: authorization denied')" "no-access"
 
 # ---- Background jobs: one at a time, and stopped ones hand on nothing ----
@@ -360,7 +364,7 @@ meetings_notify() { print -r -- "notify $1" >>$WORK/notes }
 signpost_alerts() { return 1 }
 now=$EPOCHSECONDS
 meeting_reading="{\"meetings\":[{\"start\":$(( now + 30 )),\"finish\":$(( now + 600 )),\"title\":\"Sync\",\"url\":\"https://zoom.us/j/1\"}]}"
-meeting_starts=($(( now + 30 )))
+meeting_starts=("$(( now + 30 )) $(( now + 600 )) https://zoom.us/j/1")
 quiet='[]'
 alerted=()
 rm -f $ALERTED

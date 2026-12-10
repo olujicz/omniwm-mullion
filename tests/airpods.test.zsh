@@ -1,4 +1,7 @@
 #!/bin/zsh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 olujicz
+#
 # Tests for AirPods noise control in the helper provider
 # (styles/mullion/widgets/helper): its actions, mode checks, readings and
 # timeouts, with a pods-control stand-in.

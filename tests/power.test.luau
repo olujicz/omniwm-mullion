@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- Tests for styles/mullion/lib/mullion/vars.luau, power.luau and
 -- menubar.luau. Run: luau tests/power.test.luau
 --

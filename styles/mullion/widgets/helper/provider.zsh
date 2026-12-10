@@ -752,7 +752,9 @@ APPLE_EPOCH=978307200
 
 # Query Calendar's database read-only ($1: SQL; the rest: sqlite3 options)
 # into $JOBS/calendar.out, its errors into $JOBS/calendar.err; returns
-# sqlite3's status. Within CALENDAR_TIMEOUT seconds (see timed): this runs
+# sqlite3's status. Callers read both with calendar_read, which removes
+# them: the rows hold titles, links and descriptions (passcodes), which must
+# not stay on disk. Within CALENDAR_TIMEOUT seconds (see timed): this runs
 # in the loop, so a hung sqlite3 must not hold up actions and alerts.
 calendar_sql() {
     local sql=$1
@@ -763,11 +765,21 @@ calendar_sql() {
         /usr/bin/sqlite3 -readonly -cmd '.timeout 2000' "$@" "file:$CALENDAR_DB?mode=ro" "$sql"
 }
 
+# calendar_sql's output ($1: out or err) into REPLY; removes both files.
+calendar_read() {
+    REPLY=$(<$JOBS/calendar.$1)
+    rm -f $JOBS/calendar.out $JOBS/calendar.err
+}
+
 # The columns of a table ($1) in Calendar's database, space-separated and
 # with a space at each end; just "  " when they cannot be read.
 calendar_columns() {
-    local columns=
-    calendar_sql "select group_concat(name, ' ') from pragma_table_info('$1')" && columns=$(<$JOBS/calendar.out)
+    local columns= REPLY
+    if calendar_sql "select group_concat(name, ' ') from pragma_table_info('$1')"; then
+        calendar_read out && columns=$REPLY
+    else
+        calendar_read err
+    fi
     print -r -- " $columns "
 }
 
@@ -842,7 +854,7 @@ meetings_refresh() {
     local from=$(( EPOCHSECONDS - 12 * 3600 - APPLE_EPOCH )) to=$(( EPOCHSECONDS + 36 * 3600 - APPLE_EPOCH ))
     # Occurrences, so repeating meetings count too, with the text a link can
     # be in. Read-only: Calendar keeps writing the database meanwhile.
-    local rows
+    local rows REPLY
     calendar_sql "
         select cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH as integer) as start,
             cast(coalesce(oc.occurrence_start_date, oc.occurrence_date) + $APPLE_EPOCH
@@ -859,10 +871,12 @@ meetings_refresh() {
         where coalesce(oc.occurrence_start_date, oc.occurrence_date) between $from and $to$calendar_where" \
         -json
     if (( $? )); then
-        meetings_failed $(meetings_error "$(<$JOBS/calendar.err)")
+        calendar_read err
+        meetings_failed $(meetings_error "$REPLY")
         return
     fi
-    rows=$(<$JOBS/calendar.out)
+    calendar_read out
+    rows=$REPLY
     local reading
     reading=$($JQ -c --argjson at $EPOCHSECONDS --argjson endless $ENDLESS \
         -f $(source_path meetings.jq) <<<"${rows:-[]}" 2>/dev/null)
@@ -878,10 +892,12 @@ meetings_refresh() {
         print -ru2 -- "mullion helper: OmniWM did not take the meetings reading (${#reading} characters)"
         meetings_failed query-failed
     fi
-    # The meetings that may alert, "<start> <link>" (meetings_due's order):
-    # quiet calendars are left out.
-    meeting_starts=(${(f)"$($JQ -r --argjson quiet "$quiet" "$LOUD"'
-        .meetings[] | loud | "\(.start) \(.url // "")"' <<<"$reading" 2>/dev/null)"})
+    # The meetings that may alert, "<start> <end> <link>" (meetings_due's
+    # order, and its end rule): quiet calendars are left out.
+    meeting_starts=(${(f)"$($JQ -r --argjson quiet "$quiet" --argjson endless $ENDLESS "$LOUD"'
+        .meetings[] | loud
+        | "\(.start) \(if (.finish | type) == "number" and .finish > .start then .finish
+                        else .start + $endless end) \(.url // "")"' <<<"$reading" 2>/dev/null)"})
 }
 
 # Whether the installed Signpost has the alert: its handler, alert.luau, is
@@ -906,12 +922,15 @@ signpost_alerts() {
 # and the next pass looks again; without a lock file to lock (an unwritable
 # cache), the alerts go out unlocked.
 meetings_alert() {
-    local key start due= REPLY
+    local key start end rest due= REPLY
     for key in $meeting_starts; do
-        start=${key%% *}
-        [[ $start == <-> ]] || continue
+        start=${key%% *} rest=${key#* }
+        end=${rest%% *}
+        [[ $start == <-> && $end == <-> ]] || continue
+        # Over already: meetings_due would skip it, so it is never alerted.
+        (( end > EPOCHSECONDS )) || continue
         (( start - EPOCHSECONDS <= ALERT_BEFORE && EPOCHSECONDS - start <= ALERT_AFTER )) || continue
-        alert_key $start "${key#* }" || continue
+        alert_key $start "${rest#* }" || continue
         [[ ${alerted[$REPLY]:-} != 1 ]] && { due=1; break }
     done
     [[ -n $due ]] || return 0

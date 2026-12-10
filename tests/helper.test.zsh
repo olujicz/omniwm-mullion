@@ -1,4 +1,7 @@
 #!/bin/zsh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 olujicz
+#
 # Tests for the helper provider (styles/mullion/widgets/helper): call links
 # (meetings.jq), the statusBar.showIcon parser (status-icon.awk), the
 # Calendar query against a small database laid out like macOS Calendar's,
@@ -193,6 +196,8 @@ meetings_refresh >/dev/null
 check "meetings kept" "$($JQ -r '[.meetings[] | "\(.title)@\(.calendar)"] | sort | join(",")' <<<"$meeting_reading")" \
     "Accepted@,Standup@Holidays,Standup@Work"
 check "meetings published" "$(grep -c 'shell set mullion.meetings' $CALLS)" "1"
+# The query's rows (titles, links, descriptions) do not stay on disk.
+check "meetings rows removed" "$(print -l $JOBS/calendar.*(N))" ""
 # Two meetings with the same start and title keep their event identifiers
 # (EKCalendarItem.calendarItemIdentifier, the UUID column).
 check "meetings items" "$($JQ -c '[.meetings[] | select(.title == "Standup") | .item] | sort' <<<"$meeting_reading")" '["U1","U7"]'
@@ -335,7 +340,7 @@ check "pruned file" "$(cat $ALERTED)" "$new_key"
 check "pruned digests" "${alert_keys[$(( now - 90000 )) https://zoom.us/j/[old]]:-none}" "none"
 
 # No meeting in the alert window: nothing happens, and jq is not run.
-meeting_starts=($(( now + 3600 )))
+meeting_starts=("$(( now + 3600 )) $(( now + 4200 )) https://zoom.us/j/7")
 alerted=()
 : >|$NOTES
 JQ=/nonexistent meetings_alert
@@ -346,7 +351,7 @@ check "quiet outside the window" "$(wc -l <$NOTES | tr -d ' ')" "0"
 # does, for ENDLESS seconds.
 meeting_reading="{\"meetings\":[{\"start\":$(( now - 30 )),\"finish\":$(( now - 5 )),\"title\":\"Short\",\"url\":\"https://zoom.us/j/8\"},
     {\"start\":$(( now - 30 )),\"finish\":$(( now - 30 )),\"title\":\"Open\",\"url\":\"https://zoom.us/j/9\"}]}"
-meeting_starts=("$(( now - 30 )) https://zoom.us/j/8" "$(( now - 30 )) https://zoom.us/j/9")
+meeting_starts=("$(( now - 30 )) $(( now - 5 )) https://zoom.us/j/8" "$(( now - 30 )) $(( now + 870 )) https://zoom.us/j/9")
 alerted=()
 : >|$NOTES
 meetings_alert

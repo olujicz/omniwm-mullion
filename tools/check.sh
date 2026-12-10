@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 olujicz
+#
 # Checks a style folder: the syntax of its zsh providers and that each
 # provider program is executable, its Luau code with
 # luau-lsp, and its strings/en.luau against the text the code shows.

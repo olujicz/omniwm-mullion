@@ -13,6 +13,7 @@ None of these ship with Mullion. Each is installed separately and keeps its own 
 - [pods-control](https://github.com/raulgg/pods-control) by raulgg (MIT): AirPods noise-control modes.
 - [libimobiledevice](https://libimobiledevice.org) and [libplist](https://github.com/libimobiledevice/libplist) by the libimobiledevice project (LGPL-2.1-or-later): iPhone, iPad and Apple Watch batteries. `mullion-helper-idevices` loads them at run time when they are installed; it neither includes nor links them.
 - [OpenLogi](https://github.com/AprilNEA/OpenLogi) by AprilNEA (Apache-2.0): Logitech batteries.
+- [terminal-notifier](https://github.com/julienXX/terminal-notifier) by Julien Blanchard (MIT): meeting notifications you click to join, when Signpost is not installed.
 - [jq](https://github.com/jqlang/jq) by the jq project, which macOS ships: the helpers build and read JSON with it.
 
 ## Ideas

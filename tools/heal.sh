@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 olujicz
+#
 # After an install: if OmniShell lost a component of the style while its
 # files changed ("No component named ... is installed"), switch to the default
 # profile and back, which rescans the components. Touching the files or

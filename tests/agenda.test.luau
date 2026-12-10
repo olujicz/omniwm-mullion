@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- Tests for styles/mullion/lib/mullion/agenda.luau. Run: luau tests/agenda.test.luau
 --
 -- Times are whole days and hours from a made-up day 10; day keys are

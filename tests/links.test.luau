@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Copyright (C) 2026 olujicz
+--
 -- Tests for styles/mullion/lib/mullion/links.luau. Run: luau tests/links.test.luau
 local links = require("../styles/mullion/lib/mullion/links")
 
@@ -74,6 +77,11 @@ check("pair, one link", links.link({
     { start = 100, title = "Sync", calendar = "Work", url = "https://zoom.us/j/1" },
     { start = 100, title = "Sync", calendar = "Home", url = "https://zoom.us/j/1" },
 }, { start = 100, title = "Sync" }), "https://zoom.us/j/1")
+
+-- ends: a helper meeting's end, or 15 minutes after its start without one.
+check("ends: at its end", links.ends({ start = 1000, finish = 4600 }), 4600)
+check("ends: no end", links.ends({ start = 1000, finish = 1000 }), 1900)
+check("ends: end before start", links.ends({ start = 1000, finish = 500 }), 1900)
 
 if failures > 0 then
     error(string.format("%d link test(s) failed", failures))
