@@ -162,7 +162,7 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
             then look.speakerIcon(0, true, volumeGlyph, look.controlTint, "secondaryForeground")
             else look.barGlyph(ctx, { key = "bt-volume-glyph", name = symbol,
                 size = if shownCaption then glyph else volumeGlyph,
-                color = if level then power.tint(level) else look.controlTint,
+                color = (if level then power.tint(level) else nil) or look.controlTint,
                 pulse = look.mutePulse(false, "bt-volume") })
         items[#items + 1] = captioned(ctx, size, glyph, symbol, shownCaption,
             if level then power.tint(level) else nil, volumeProps, icon)
@@ -217,14 +217,17 @@ local function layoutMenu(ctx)
     local rows = { w = width, gap = 0 }
     for _, entry in layout.sources do
         local current = entry.id == layout.id
+        local hovered = ctx.state.menuHover == entry.id
+        local badgeFill = if hovered then "#FFFFFFFF" else keyFill
+        local badgeInk = if hovered and light then "accent" elseif hovered then "#000000E6" else keyInk
         local row = { key = entry.id, w = width, gap = 0, pad = 0,
             onClick = "input-source select " .. entry.id,
             ui.box{ w = 6, h = 1 },
             ui.row{ gap = 8, grow = 1,
                 look.glyph{ name = "checkmark", w = 12, h = 12, color = "foreground",
                     opacity = if current then 1 else 0 },
-                ui.stack{ w = 24, h = 16, radius = 4, fill = keyFill,
-                    ui.text{ text = entry.short, size = 10, weight = "bold", color = keyInk, maxWidth = 22 } },
+                ui.stack{ w = 24, h = 16, radius = 4, fill = badgeFill,
+                    ui.text{ text = entry.short, size = 10, weight = "bold", color = badgeInk, maxWidth = 22 } },
                 look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = width - 68 } },
             ui.box{ w = 6, h = 1 } }
         rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, entry.id))

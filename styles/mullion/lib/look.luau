@@ -174,14 +174,17 @@ local hooks = {
         local color = props.color
         local size = props.size or 14
         local pulse = props.pulse
+        local glyphDx = props.glyphDx
         props.color = nil
         props.size = nil
         props.pulse = nil
+        props.glyphDx = nil
         props.w = props.w or 28
         props.h = props.h or 28
         props.radius = props.radius or math.min(props.w, props.h) / 2
         if color == "accent" and props.fill == nil and action ~= nil then
             props.fill = "accent/0.16"
+            props.hover = props.hover or "accent/0.24"
         end
         if action ~= nil then
             props.hover = props.hover or HOVER
@@ -189,7 +192,7 @@ local hooks = {
         end
         props.onClick = action
         props[#props + 1] = L.glyph{ name = name, size = size, weight = "medium", color = color,
-            pulse = pulse, animate = glass.GENTLE }
+            dx = glyphDx, pulse = pulse, animate = glass.GENTLE }
         return ui.stack(props)
     end,
     modeChip = pills.modeChip,
@@ -342,7 +345,17 @@ local hooks = {
             if type(row[1]) == "table" then
                 row[1].fill = SEPARATOR
             end
-        elseif kind == "item" or kind == "back" or kind == "title" then
+        elseif kind == "title" then
+            -- Title rows are single-child ui.box nodes in OmniWM's default
+            -- Hidden Bar menu, so wrap the label in a row with 6 pt side
+            -- spacers instead of inserting sibling boxes into the ui.box.
+            local label = row[1]
+            row.pad = 0
+            if type(label) == "table" then
+                label.weight = "semibold"
+                row[1] = ui.row{ gap = 0, ui.box{ w = 6, h = 1 }, label, ui.box{ w = 6, h = 1 } }
+            end
+        elseif kind == "item" or kind == "back" then
             -- Use horizontal spacers rather than all-sides pad = 6 so 24 pt
             -- menu rows keep full vertical room for 13 pt Medium labels.
             local side = math.max(0, 6 - (row.gap or 0))
@@ -357,18 +370,21 @@ local hooks = {
         end
     end,
     -- Multi-window picker: lead the header with the app's icon and make rows
-    -- concentric with the panel, highlighting the focused window subtly.
+    -- match Mullion's list row radius, highlighting the focused window subtly.
     pickerHeader = function(header, item)
-        if item and item.bundle then
-            local title = header[1]
-            if type(title) == "table" and type(title.maxWidth) == "number" then
+        local title = header[1]
+        if type(title) == "table" then
+            title.size = 13
+            if item and item.bundle and type(title.maxWidth) == "number" then
                 title.maxWidth = math.max(40, title.maxWidth - 28)
             end
+        end
+        if item and item.bundle then
             table.insert(header, 1, ui.icon{ app = item.bundle, w = 20, h = 20, placeholder = "app.fill" })
         end
     end,
     pickerRow = function(row, window, _item)
-        row.radius = 12
+        row.radius = 10
         glass.pressable(row, 0.98)
         if window and window.focused then
             row.fill = "foreground/0.07"
@@ -397,7 +413,11 @@ local hooks = {
     hairlineFor = glass.hairlineFor,
     divider = glass.divider,
     separator = SEPARATOR,
-    -- A panel's title, with an optional status on its right.
+    -- A panel's title, with an optional status on its right; heading matches
+    -- panelTitle so stock widgets (Control Center sub-tabs) share one scale.
+    heading = function(text: string, width: number?)
+        return ui.row{ w = width, L.text{ text = text, size = 13, weight = "semibold", maxWidth = width } }
+    end,
     panelTitle = function(text: string, width: number, status: string?)
         return parts.panelTitle(L, text, width, status)
     end,
@@ -426,6 +446,7 @@ local hooks = {
         props = props or {}
         props.size = props.size or 12
         props.fill = if muted then L.statusFill("error", "muted") else nil
+        props.hover = if muted then "error/0.26" else props.hover
         props.color = if muted then "error" else "secondaryForeground"
         props.help = if muted then omniwm.l10n("Unmute") else omniwm.l10n("Mute")
         props.pulse = props.pulse or glass.mutePulse(muted, props.key or command)

@@ -181,7 +181,7 @@ function pills.bluetoothIcon(ctx, state)
 end
 
 function pills.controlCenterBar(ctx, state)
-    local glyph = L.controlGlyph * L.scale(ctx) * 1.25
+    local glyph = L.controlGlyph * L.scale(ctx) * L.captionlessGlyph
     return menuBarTile(ctx, "controlCenter", L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }))
 end
 
@@ -360,6 +360,9 @@ function pills.clockBar(ctx, m)
         props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = smallSize + 1, weight = "semibold",
             style = "rounded", color = "foreground/0.9", maxWidth = w - 2 }
         props[#props + 1] = ui.box{ w = 1, h = 1.5 }
+    else
+        -- Balance the 2.5 pt top spacer when showing time alone.
+        props[#props + 1] = ui.box{ w = 1, h = 2.5 }
     end
     props.help = m.date .. " " .. m.time
     return pills.barButton(ctx, props)

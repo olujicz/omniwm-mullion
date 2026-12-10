@@ -58,7 +58,7 @@ local function row(ctx, device, inner: number)
     return ui.row{ w = inner, gap = 10,
         ring(device.symbol, device.level, ringColor, RING),
         ui.column(labels),
-        percent(ctx, device.level, device.charging, labelColor, 13) }
+        percent(ctx, device.level, device.charging, labelColor, 13, true) }
 end
 
 -- How long the charge lasts (on battery) or takes (charging), from
@@ -121,7 +121,7 @@ local function healthCells(ctx, width: number)
     end
     local gap = 6
     local function buildRow(slice)
-        local cellWidth = math.floor((width - gap * (#slice - 1)) / #slice)
+        local cellWidth = (width - gap * (#slice - 1)) / #slice
         local row = { w = width, gap = gap }
         for _, entry in slice do
             row[#row + 1] = ui.column{ w = cellWidth, gap = 2, pad = 6, radius = 10, fill = "foreground/0.05",
@@ -154,7 +154,7 @@ local function hero(ctx, mac, width: number)
     local charging = mac.charging == true
     local ringColor = ringTint(mac.level, charging)
     local labelColor = power.tint(mac.level, charging)
-    local textWidth = width - HERO - 38
+    local textWidth = width - HERO - 40
     local lines = { gap = 2, grow = 1, center = false,
         look.sectionLabel(omniwm.l10n("This Mac"), textWidth),
         percent(ctx, mac.level, charging, labelColor, 22, true),
@@ -193,7 +193,8 @@ function batteries.panel(ctx)
     local devices = power.devices(ctx)
     -- Without Bluetooth access OmniWM lists no devices: offer to ask.
     local bt = ctx.data.bluetooth
-    if bt and bt.access == "notDetermined" then
+    local btPrompt = bt ~= nil and bt.access == "notDetermined"
+    if btPrompt then
         if mac then
             props[#props + 1] = divider()
         end
@@ -202,7 +203,7 @@ function batteries.panel(ctx)
     end
 
     if #devices > 0 then
-        if mac then
+        if mac or btPrompt then
             props[#props + 1] = divider()
         end
         local list = { w = width, gap = 8, center = false }

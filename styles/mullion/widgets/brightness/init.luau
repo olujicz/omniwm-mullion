@@ -64,7 +64,7 @@ function render(ctx: Context)
         help = help,
         look.barGlyph(ctx, {
             name = if nightOn then "sun.horizon.fill" elseif level < 50 then "sun.min.fill" else "sun.max.fill",
-            size = look.controlGlyph * look.scale(ctx) * (if showPercent then 1 else 1.3),
+            size = look.controlGlyph * look.scale(ctx) * (if showPercent then 1 else look.captionlessGlyph),
             color = if nightOn then "warning" else look.controlTint,
             pulse = look.bounce(if nightOn then "night" else "day"),
         }),

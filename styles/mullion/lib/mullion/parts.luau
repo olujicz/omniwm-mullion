@@ -72,7 +72,7 @@ function parts.listRow(L, props: ListRow)
         return ui.row(row)
     end
     row.hover, row.onClick = glass.HOVER, props.onClick
-    return ui.row(glass.presence(glass.pressable(row, 0.98)))
+    return ui.row(glass.pressable(row, 0.98))
 end
 
 -- The lock and the gap after it, taken off the prompt's text.

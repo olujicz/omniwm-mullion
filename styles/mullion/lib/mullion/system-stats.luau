@@ -64,8 +64,8 @@ local function header(look, ctx, m, width: number)
         ui.stack{ w = 28, h = 28, radius = 14, fill = "foreground/0.12",
             look.glyph{ name = hostSymbol(m.host, ctx.data.battery ~= nil), w = 14, h = 14, color = "foreground/0.85" } },
         ui.column{ gap = 1, center = false, grow = 1,
-            look.text{ text = m.host.name, size = 13, weight = "semibold", maxWidth = width - 104 },
-            look.text{ text = m.host.chip, size = 11, color = "secondaryForeground", maxWidth = width - 104 } },
+            look.text{ text = m.host.name, size = 13, weight = "semibold", maxWidth = width - 116 },
+            look.text{ text = m.host.chip, size = 11, color = "secondaryForeground", maxWidth = width - 116 } },
         look.text{ text = m.host.uptime, size = 11, color = "secondaryForeground" } }
 end
 
@@ -97,7 +97,7 @@ local function line(look, symbol: string, label: string, value: string, width: n
     return ui.row{ w = width, gap = 8,
         look.glyph{ name = symbol, w = 15, h = 15, color = color or "secondaryForeground" },
         look.text{ text = label, size = 13, grow = 1 },
-        look.text{ text = value, size = 13, weight = "medium" } }
+        look.text{ text = value, size = 12, weight = "medium", style = "mono" } }
 end
 
 local function network(look, ctx, m, width: number)

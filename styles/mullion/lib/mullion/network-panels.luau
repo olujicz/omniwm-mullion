@@ -9,13 +9,13 @@ local footer = require("./footer")
 local panels = {}
 
 -- Room a device's battery reading and pill take from its name.
-local BATTERY_ROOM = 60
+local BATTERY_ROOM = 72
 local function batteryPill(level: number, low: boolean)
     local fillW = math.max(2, math.round(20 * math.clamp(level, 0, 100) / 100))
+    local fill = if level <= 10 then "error" elseif low then "warning" else "foreground/0.55"
     return ui.row{ gap = 1.5,
         ui.stack{ w = 20, h = 10, radius = 3, fill = "foreground/0.14",
-            ui.box{ align = "leading", w = fillW, h = 10, radius = 3,
-                fill = if low then "error" else "foreground/0.55" } },
+            ui.box{ align = "leading", w = fillW, h = 10, radius = 3, fill = fill } },
         ui.box{ w = 1.5, h = 4, radius = 0.75, fill = "foreground/0.35" } }
 end
 
@@ -49,7 +49,7 @@ local function addActions(L, ctx, rows, list, width: number)
 end
 
 -- Native macOS 27 Bluetooth popover: single smoky Liquid Glass sheet with
--- hairline dividers, 28×28 blue/neutral circular device badges, clean
+-- hairline dividers, 26×26 blue/neutral circular device badges, clean
 -- single-line device names, pill battery indicator, and Settings footer.
 function panels.bluetoothPanel(L, ctx, m, width: number)
     local function divider()
@@ -66,8 +66,9 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
             list[#list + 1] = L.listRow{ w = width, badge = L.badge(entry.symbol, entry.connected),
                 title = entry.name, selected = entry.connected,
                 trailing = if entry.battery then {
-                    L.text{ text = entry.batteryText, size = 12, color = "secondaryForeground" },
-                    batteryPill(entry.battery, entry.lowBattery == true) } else nil,
+                    ui.row{ gap = 5,
+                        L.text{ text = entry.batteryText, size = 12, color = "secondaryForeground" },
+                        batteryPill(entry.battery, entry.lowBattery == true) } } else nil,
                 reserve = if entry.battery then BATTERY_ROOM else nil }
         end
         rows[#rows + 1] = ui.column(list)
@@ -77,7 +78,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
 end
 
 -- Native macOS 27 Wi-Fi popover: single smoky Liquid Glass sheet with hairline
--- dividers, 28×28 solid blue circle + white Wi-Fi signal fan, compact network
+-- dividers, 26×26 solid blue circle + white Wi-Fi signal fan, compact network
 -- details, and Settings footer.
 function panels.wifiPanel(L, ctx, m, width: number)
     local function divider()

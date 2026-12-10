@@ -57,6 +57,14 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
                     value = child.value, color = "accent", dragging = dragId ~= nil and child.key == BRIGHTNESS_PREFIX .. dragId,
                     help = child.help, onChange = child.onChange,
                 })
+            elseif child.key == nil and type(child.value) == "number" and type(child.w) == "number"
+                and child.h == 12 and type(child.onChange) == "function" then
+                -- Upgrade OmniWM's default Media tab scrub bar to Mullion's
+                -- Liquid Glass scrub bar so every slider in Control Center matches.
+                node[index] = controls.scrubBar(ctx, {
+                    key = "cc-media-scrub", w = child.w, h = 20, trackH = 4.5,
+                    value = child.value, onChange = child.onChange,
+                })
             else
                 upgradeControlCenterNode(ctx, child, depth - 1, labels)
             end
@@ -99,6 +107,7 @@ local function capsuleTile(L, ctx, opts)
     return ui.row(floatingModule(ctx, {
         w = w, h = h, radius = h / 2, pad = 10, gap = 9,
         onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
+        opacity = if opts.disabled then 0.55 else nil,
         ui.stack{ w = 36, h = 36, radius = 18, fill = badgeFill, animate = glass.GENTLE, icon },
         ui.column{ gap = 1, grow = 1, center = false,
             L.text{ text = opts.title, size = 13, weight = "semibold", maxWidth = textW },
@@ -157,10 +166,10 @@ local function mediaSquircle(L, ctx, w: number, h: number)
 
     local playSymbol = if hasMedia and m.playing then "pause.fill" else "play.fill"
     local transportColor = if hasMedia then "foreground" else "secondaryForeground/0.55"
-    local function transportBtn(symbol: string, cmd: string?, size: number, pulse)
+    local function transportBtn(symbol: string, cmd: string?, size: number, pulse, help: string, dx: number?)
         local btn = { w = 28, h = 28, radius = 14,
-            hover = if cmd then glass.HOVER else nil, onClick = cmd,
-            L.glyph{ name = symbol, w = size, h = size, color = transportColor, pulse = pulse } }
+            hover = if cmd then glass.HOVER else nil, onClick = cmd, help = help,
+            L.glyph{ name = symbol, w = size, h = size, dx = dx, color = transportColor, pulse = pulse } }
         if cmd then
             glass.pressable(btn, 0.90)
         end
@@ -168,10 +177,12 @@ local function mediaSquircle(L, ctx, w: number, h: number)
     end
     local transport = ui.row{ w = inner, gap = 6,
         ui.box{ grow = 1 },
-        transportBtn("backward.fill", if hasMedia then "media previous" else nil, 14, nil),
+        transportBtn("backward.fill", if hasMedia then "media previous" else nil, 14, nil, omniwm.l10n("Previous")),
         transportBtn(playSymbol, if hasMedia then "media toggle" else nil, 17,
-            if hasMedia then glass.bounce(if m.playing then "cc-play" else "cc-pause") else nil),
-        transportBtn("forward.fill", if hasMedia then "media next" else nil, 14, nil),
+            if hasMedia then glass.bounce(if m.playing then "cc-play" else "cc-pause") else nil,
+            if hasMedia and m.playing then omniwm.l10n("Pause") else omniwm.l10n("Play"),
+            if playSymbol == "play.fill" then 1 else nil),
+        transportBtn("forward.fill", if hasMedia then "media next" else nil, 14, nil, omniwm.l10n("Next")),
         ui.box{ grow = 1 } }
 
     return ui.column(floatingModule(ctx, {
@@ -311,7 +322,7 @@ local function togglesRow(L, ctx, outerW: number)
             pulse = darkPulse,
         }),
         capsuleTile(L, ctx, {
-            w = halfW, h = PILL_H, active = nightOn, tint = "warning", symbol = "sun.horizon.fill",
+            w = halfW, h = PILL_H, active = nightOn, disabled = not nightAvail, tint = "warning", symbol = "sun.horizon.fill",
             title = omniwm.l10n("Night Shift"), subtitle = nightSub,
             onClick = nightCmd, onRightClick = "brightness settings",
             pulse = nightPulse,
@@ -327,7 +338,9 @@ local function sliderPill(L, ctx, outerW: number, title: string, row)
     }))
 end
 
--- The main display's brightness, when it can be set.
+-- The main display's brightness, when it can be set. Leading and trailing
+-- glyph boxes match soundPill's mute button (22 pt) and max-volume glyph
+-- (20 pt) so the Display and Sound slider tracks line up vertically.
 local function displayPill(L, ctx, outerW: number)
     local disp = primaryDisplay(ctx)
     if not disp then
@@ -335,15 +348,15 @@ local function displayPill(L, ctx, outerW: number)
     end
     local inner = outerW - 24
     return sliderPill(L, ctx, outerW, omniwm.l10n("Display"), ui.row{ w = inner, gap = 8,
-        L.glyph{ name = "sun.min", w = 15, h = 15, color = "secondaryForeground" },
+        ui.stack{ w = 22, h = 22, L.glyph{ name = "sun.min", size = 14, color = "secondaryForeground" } },
         controls.slider(ctx, {
-            key = "cc-display-brightness-" .. disp.id, w = inner - 48, h = 24,
+            key = "cc-display-brightness-" .. disp.id, w = inner - 58, h = 24,
             trackH = 4, thumbW = 20, thumbH = 16, color = "accent",
             value = drag.level(ctx.state, "ccBrightnessDrag", math.clamp(disp.value / 100, 0, 1)),
             dragging = drag.active(ctx.state, "ccBrightnessDrag"),
             onChange = drag.handler("ccBrightnessDrag", drag.setPercent(disp.command)),
         }),
-        L.glyph{ name = "sun.max", w = 17, h = 17, color = "secondaryForeground" } })
+        ui.stack{ w = 20, h = 18, L.glyph{ name = "sun.max", size = 16, color = "secondaryForeground" } } })
 end
 
 -- The output volume, with a mute button.

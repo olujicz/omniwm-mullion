@@ -237,16 +237,16 @@ function audio.content(ctx, requested: number?, m)
             look.sectionLabel(omniwm.l10n("Applications"), width) }
         for _, app in m.apps do
             local key = "volumeDrag:" .. app.id
-            mixer[#mixer + 1] = ui.row(look.presence({ key = "app:" .. app.id, w = width, pad = 3, gap = 8,
+            mixer[#mixer + 1] = ui.row{ key = "app:" .. app.id, w = width, pad = 3, gap = 8,
                 ui.icon{ app = app.id, w = 18, h = 18, opacity = if app.playing then 1 else 0.6,
                     animate = look.gentle },
                 look.text{ text = app.name, size = 12, w = 78, maxWidth = 78 },
-                look.slider(ctx, { key = "app-slider:" .. app.id, w = math.max(60, width - 152), h = 22,
+                look.slider(ctx, { key = "app-slider:" .. app.id, w = math.max(60, width - 148), h = 22,
                     trackH = 4, thumbW = 16, thumbH = 12,
                     value = drag.level(ctx.state, key, app.level), muted = app.muted,
                     dragging = drag.active(ctx.state, key),
                     onChange = drag.handler(key, drag.setPercent(app.command), true) }),
-                look.muteButton(app.muted, app.mute, { key = "app-mute:" .. app.id, w = 22, h = 22 }, app.symbol) }))
+                look.muteButton(app.muted, app.mute, { key = "app-mute:" .. app.id, w = 22, h = 22 }, app.symbol) }
         end
         rows[#rows + 1] = ui.column(mixer)
     end

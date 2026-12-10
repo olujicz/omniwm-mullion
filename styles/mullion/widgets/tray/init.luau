@@ -24,7 +24,7 @@ function render(ctx: Context)
         onClick = "hidden-bar panel",
         help = omniwm.l10n("Hidden menu bar items"),
         look.barGlyph(ctx, { name = "menubar.arrow.up.rectangle",
-            size = look.controlGlyph * look.scale(ctx) * (if showCount then 1 else 1.3), color = look.controlTint }),
+            size = look.controlGlyph * look.scale(ctx) * (if showCount then 1 else look.captionlessGlyph), color = look.controlTint }),
     }
     if showCount then
         props[#props + 1] = ui.text{ text = tostring(#hidden.items), size = look.captionSize(w), weight = "semibold",

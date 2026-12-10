@@ -34,7 +34,7 @@ function render(ctx: Context)
     return look.bar(ctx, {
         onClick = ui.popout,
         help = omniwm.l10n("Power"),
-        look.barGlyph(ctx, { name = "power", size = look.controlGlyph * look.scale(ctx) * 1.3, weight = "semibold", color = look.controlTint }),
+        look.barGlyph(ctx, { name = "power", size = look.controlGlyph * look.scale(ctx) * look.captionlessGlyph, weight = "semibold", color = look.controlTint }),
     })
 end
 

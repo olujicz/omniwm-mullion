@@ -451,6 +451,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
                     names[#names + 1] = item.name
                 end
                 help ..= " · " .. table.concat(names, ", ")
+                mark.help = nil
             end
 
             local tileH: number
@@ -737,7 +738,7 @@ local function countCapsule(m, props, label)
 end
 
 function hooks.scratchpadCount(text, scratchpad, _style, m)
-    local active = scratchpad.revealed or scratchpad.focused
+    local active = (scratchpad.revealed or scratchpad.focused) and currentDisplayFocused
     return countCapsule(m, { fill = if active then "accent/0.18" else "foreground/0.12" },
         { text = text, weight = "semibold", color = if active then glass.sidebarActiveSymbol(currentCtx) else "foreground" })
 end
@@ -824,9 +825,10 @@ function hooks.windowIcon(icon, glyph, item, style, m)
             local unscaledCenter = w / 2 - (w / 2 - gutter / 2) / 1.1
             local dotInset = math.max(1.5, unscaledCenter - dotSize / 2)
             local dotColor = if currentDisplayFocused then "foreground/0.96" else "foreground/0.40"
+            local dark = currentCtx == nil or currentCtx.data.appearance ~= "light"
             icon[#icon + 1] = ui.box{ align = if right then "trailing" else "leading",
                 dx = if right then -dotInset else dotInset, w = dotSize, h = dotSize, radius = dotSize / 2,
-                fill = dotColor, shadow = if currentDisplayFocused then "#00000040" else nil, shadowRadius = 1.5,
+                fill = dotColor, shadow = if currentDisplayFocused and dark then "#00000040" else nil, shadowRadius = 1.5,
                 decorative = true }
         end
     end

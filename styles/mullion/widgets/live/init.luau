@@ -103,7 +103,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local hot = minutes <= SOON_HOT
         items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
             { key = "meeting", fill = if hot then look.statusFill("warning", "alert") else nil, onClick = "calendar open " .. event.id,
-              help = event.title .. " · " .. event.time .. (if event.location then " · " .. event.location else "") })
+              help = event.title .. " · " .. event.time .. (if event.location and event.location ~= "" then " · " .. event.location else "") })
     end
 
     if ctx.select("calendar", "access") == "notDetermined" then
@@ -184,6 +184,7 @@ local function addMedia(ctx, items, size: number)
             pulse = hold.breath("art-breath:", playing.artwork, 0.04) }
     end
     local artFrame = ui.stack(artStack)
+    local badgeSize = math.max(10, math.round(size * 0.36))
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
         radius = size / 2, hover = look.controlHover,
         onClick = ui.popout, popout = true,
@@ -195,10 +196,10 @@ local function addMedia(ctx, items, size: number)
         end,
         help = playing.help,
         artFrame,
-        ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = 13, h = 13, radius = 6.5,
-            fill = "background/0.88", shadow = "#00000040", shadowRadius = 2,
+        ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = badgeSize, h = badgeSize,
+            radius = badgeSize / 2, fill = "background/0.88", shadow = "#00000040", shadowRadius = 2,
             ui.symbol{ key = "media-badge-glyph", name = if playing.playing then "play.fill" else "pause.fill",
-                size = 6.5, dx = if playing.playing then 0.5 else 0, color = "foreground",
+                size = badgeSize / 2, dx = if playing.playing then 0.5 else 0, color = "foreground",
                 pulse = look.bounce(if playing.playing then "play" else "pause") } } })))
 end
 

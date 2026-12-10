@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-08.
+-- Modified by olujicz: 2026-12-07 to 2026-12-10.
 -- OmniWM's Default notification style. Local change: on the vertical bar
 -- the bell is the controls pill's size and the count a small caption under
 -- it (99+ above 99), like the battery and brightness levels, and the bell
@@ -30,7 +30,7 @@ local function bar(ctx, props)
             end
         end
         if not hasCount and type(props[1]) == "table" and type(props[1].size) == "number" then
-            props[1].size = props[1].size * 1.3
+            props[1].size = props[1].size * look.captionlessGlyph
         end
         props.gap = 1
     end
@@ -65,13 +65,11 @@ local function button(title: string, action, enabled: boolean?)
     return ui.row(if active then look.pressable(props, 0.96) else props)
 end
 
--- Notification cards take the kit's 20 pt notification curve (the card's
--- layout is OmniWM's). The details card (reply, long text) keeps the
--- group's own curve.
+-- Notification cards match look.group's 14 pt curve so they sit cleanly
+-- concentric inside the 20 pt panel without pinching the 18 pt app icon or
+-- 22 pt close button; nested reply composers step down concentrically to 10 pt.
 local function group(props, details)
-    if not details then
-        props.radius = 20
-    end
+    props.radius = if details then 10 else 14
     return look.group(props, details)
 end
 

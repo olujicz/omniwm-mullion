@@ -71,7 +71,7 @@ function controls.slider(ctx, opts)
             w = if dragging then activeW else thumbW,
             h = if dragging then activeH else thumbH,
             radius = (if dragging then activeH else thumbH) / 2,
-            fill = if muted then "foreground/0.65" else "#FFFFFFFF",
+            fill = if muted then (if light then "#FFFFFFCC" else "#FFFFFFA6") else "#FFFFFFFF",
             opacity = if dragging then 0.16 else 1,
             shadow = "#0000001F",
             shadowRadius = 3,
@@ -88,7 +88,7 @@ function controls.slider(ctx, opts)
             radius = activeH / 2,
             material = "glass",
             fill = if light then "#FFFFFF32" else "#FFFFFF20",
-            border = "#FFFFFF55",
+            border = if light then "foreground/0.14" else "#FFFFFF55",
             borderWidth = hairline,
             shadow = "#00000028",
             shadowRadius = 4,
@@ -123,11 +123,11 @@ function controls.toggle(ctx, on: boolean, opts)
     local pad: number = 2
     local dx = if on then (w - thumbW - pad) else pad
     local trackColor = if on then ((opts and opts.color) or "accent") else emptyTrack(ctx)
-    return ui.stack{ w = w, h = h, radius = h / 2, fill = trackColor, animate = glass.GENTLE,
+    return ui.stack{ w = w, h = h, radius = h / 2, fill = trackColor, animate = glass.GENTLE, decorative = true,
         ui.box{ align = "leading", dx = dx, w = thumbW, h = thumbH, radius = thumbH / 2,
             fill = "#FFFFFFFF",
             shadow = "#00000014", shadowRadius = 6, shadowOffset = { x = 0, y = 1.5 },
-            animate = glass.SPRING } }
+            animate = glass.SPRING, decorative = true } }
 end
 
 -- Thumbless-at-rest macOS 27 Now Playing scrub bar: slim accent-filled track
@@ -140,23 +140,24 @@ function controls.scrubBar(ctx, opts)
     local dragging = opts.dragging == true
     local light = ctx and ctx.data.appearance == "light"
     local hairline = glass.hairlineFor(ctx)
+    local keyPrefix = opts.key or "scrub"
     local barH = if dragging then trackH + 1.5 else trackH
     local fillW = math.max(barH, math.round(width * level))
     local animate = if dragging then nil else SLIDER_MOTION
-    local stack = { w = width, h = hitH,
-        ui.box{ w = width, h = barH, radius = barH / 2, fill = emptyTrack(ctx), animate = animate },
-        ui.box{ align = "leading", w = fillW, h = barH, radius = barH / 2,
-            fill = opts.color or "accent", animate = animate } }
-    if dragging then
-        local knobW, knobH = 16, 11
-        local knobX = math.clamp(math.round(width * level - knobW / 2), 0, math.max(0, width - knobW))
-        stack[#stack + 1] = ui.box{ align = "leading", dx = knobX, w = knobW, h = knobH, radius = knobH / 2,
+    local knobW, knobH = 16, 11
+    local knobX = math.clamp(math.round(width * level - knobW / 2), 0, math.max(0, width - knobW))
+    return ui.stack{ key = keyPrefix .. ":root", w = width, h = hitH,
+        ui.box{ key = keyPrefix .. ":track", w = width, h = barH, radius = barH / 2, fill = emptyTrack(ctx),
+            animate = animate, decorative = true },
+        ui.box{ key = keyPrefix .. ":fill", align = "leading", w = fillW, h = barH, radius = barH / 2,
+            fill = opts.color or "accent", animate = animate, decorative = true },
+        ui.box{ key = keyPrefix .. ":knob", align = "leading", dx = knobX, w = knobW, h = knobH, radius = knobH / 2,
             material = "glass", fill = if light then "#FFFFFF40" else "#FFFFFF28",
-            border = "#FFFFFF60", borderWidth = hairline, shadow = "#00000028", shadowRadius = 3 }
-    end
-    stack[#stack + 1] = ui.slider{ key = opts.key, value = level, w = width, h = hitH, opacity = 0.001,
-        help = opts.help, onChange = opts.onChange }
-    return ui.stack(stack)
+            border = if light then "foreground/0.14" else "#FFFFFF60", borderWidth = hairline, shadow = "#00000028", shadowRadius = 3,
+            opacity = if dragging then 1 else 0, scale = if dragging then 1 else 0.72,
+            animate = THUMB_MORPH, decorative = true },
+        ui.slider{ key = opts.key, value = level, w = width, h = hitH, opacity = 0.001,
+            help = opts.help, onChange = opts.onChange } }
 end
 
 -- The max-volume glyph dims to this while muted, and bounces once the level

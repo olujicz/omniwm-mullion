@@ -300,7 +300,10 @@ function calendar.content(ctx, width: number?, m)
             rows[#rows + 1] = ui.column(agenda)
         end
     elseif m.action then
-        rows[#rows + 1] = actions.row(m.action.symbol, m.action.text, m.action.command, width, true)
+        if m.month then
+            rows[#rows + 1] = divider()
+        end
+        rows[#rows + 1] = look.promptRow(m.action.text, m.action.command, width, m.action.symbol)
     end
     rows[#rows + 1] = actions.row("arrow.up.forward.app", omniwm.l10n("Open Calendar…"), m.open, width, true)
     return ui.column(rows)

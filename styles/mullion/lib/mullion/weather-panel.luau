@@ -92,9 +92,10 @@ function weather.panel(L, ctx, m, width: number)
                 break
             end
             strip[#strip + 1] = ui.column{ w = colW, gap = 6, center = true, help = hour.condition,
-                L.text{ text = hour.label, size = 12, weight = "semibold", maxWidth = colW },
+                L.text{ text = hour.label, size = 11, weight = "semibold",
+                    color = if index == 1 then "foreground" else "secondaryForeground", maxWidth = colW },
                 L.glyph{ name = hour.symbol, w = 20, h = 20, color = "foreground" },
-                L.text{ text = hour.temp, size = 12, weight = "semibold" } }
+                L.text{ text = hour.temp, size = 13, weight = "semibold" } }
         end
         rows[#rows + 1] = ui.row(strip)
     end
@@ -127,9 +128,10 @@ function weather.panel(L, ctx, m, width: number)
             end
             row[#row + 1] = ui.row{ w = DAY_TEMP, ui.box{ grow = 1 },
                 L.text{ text = day.low, size = 12, color = "secondaryForeground", maxWidth = DAY_TEMP } }
-            row[#row + 1] = ui.stack{ w = track, h = 4, radius = 2, fill = "foreground/0.14",
-                ui.box{ align = "leading", dx = day.from * track,
-                    w = math.max(4, (day.to - day.from) * track), h = 4, radius = 2, fill = "accent" } }
+            local barW = math.max(4, (day.to - day.from) * track)
+            local barX = math.min(day.from * track, track - barW)
+            row[#row + 1] = ui.stack{ w = track, h = 4, radius = 2, fill = glass.emptyTrack(ctx),
+                ui.box{ align = "leading", dx = barX, w = barW, h = 4, radius = 2, fill = "accent" } }
             row[#row + 1] = ui.row{ w = DAY_TEMP, ui.box{ grow = 1 },
                 L.text{ text = day.high, size = 12, weight = "semibold", maxWidth = DAY_TEMP } }
             daily[#daily + 1] = ui.row(row)
@@ -138,7 +140,7 @@ function weather.panel(L, ctx, m, width: number)
     end
 
     rows[#rows + 1] = divider()
-    rows[#rows + 1] = L.text{ text = m.attribution, size = 11, color = "secondaryForeground" }
+    rows[#rows + 1] = L.text{ text = m.attribution, size = 11, color = "secondaryForeground", maxWidth = width }
     return L.panel(ctx, rows)
 end
 

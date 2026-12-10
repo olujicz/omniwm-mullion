@@ -168,7 +168,8 @@ function palette.add(hooks, theme)
 
     hooks.commandPaletteChip = function(_ctx, item, kind)
         if item.symbol ~= "" then
-            return ui.stack{ w = TOGGLE, h = TOGGLE, radius = TOGGLE / 2, hover = theme.hover,
+            return ui.stack{ w = TOGGLE, h = TOGGLE, radius = TOGGLE / 2,
+                hover = if item.selected then nil else theme.hover,
                 fill = if item.selected then "foreground/0.14" else nil,
                 pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
                 ui.symbol{ name = item.symbol, size = 12,

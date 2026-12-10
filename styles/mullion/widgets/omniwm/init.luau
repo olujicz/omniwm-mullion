@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-09.
+-- Modified by olujicz: 2026-12-07 to 2026-12-10.
 -- The OmniWM button, after OmniWM's Default widget: the logo opens the
 -- OmniWM menu (Keep Awake, toggles, Hidden Bar). On the vertical bar it sits
 -- on its own glass tile with the layout mark under the logo (niri or
@@ -43,7 +43,7 @@ function render(ctx: Context)
     if symbol and name then
         props[#props + 1] = ui.box{ w = 1, h = 2 }
         props[#props + 1] = look.glyph{ name = symbol, size = math.max(9, math.round(look.pillWidth(ctx) * 0.34)),
-            color = look.controlTint, help = omniwm.l10n(name) }
+            color = "secondaryForeground", help = omniwm.l10n(name) }
     end
     return look.bar(ctx, props)
 end

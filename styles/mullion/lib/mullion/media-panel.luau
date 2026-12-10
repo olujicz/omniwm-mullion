@@ -14,6 +14,8 @@ local hold = require("./media-hold")
 
 local media = {}
 local ART = 104
+local RIGHT_SLOT_H = 34
+local LYRICS_BODY_H = 164
 local TEXT_FADE = 0.20
 local EQ_MOTION = table.freeze({ response = 0.16, bounce = 0 })
 local EQ_MASK = "M0 0 H1 V1 H0 Z"
@@ -87,10 +89,10 @@ local function cover(m)
     local inner: { [any]: any } = { w = ART, h = ART, ui.stack(artStack) }
     if artwork and m.bundle and m.bundle ~= "" then
         -- Concentric with the 12 pt cover radius: inset 4 pt -> radius 8 pt.
-        inner[#inner + 1] = ui.stack(glass.presence({ key = "panel-app-badge",
+        inner[#inner + 1] = ui.stack{ key = "panel-app-badge",
             align = "bottomTrailing", dx = -4, dy = -4, w = 20, h = 20, radius = 8,
             fill = "background/0.88", shadow = "#00000040", shadowRadius = 2,
-            ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }))
+            ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }
     end
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
         onClick = ui.popout, onPress = media.openPlayer(m.bundle, m.open), help = omniwm.l10n("Open"), ui.stack(inner) }, 0.96))
@@ -164,10 +166,11 @@ local function equalizerButton(ctx, m)
 end
 
 -- Title and artist, crossfading in place on track switches, with a live
--- equalizer button that opens the app.
+-- equalizer button that opens the app. Fixed height keeps transport controls
+-- pinned at the same vertical position even when a track has no subtitle.
 local function titleRow(L, ctx, m, rightW: number)
     local textW = rightW - 28
-    return ui.row{ w = rightW, gap = 6,
+    return ui.row{ w = rightW, h = RIGHT_SLOT_H, gap = 6,
         ui.column{ key = "panel-meta", gap = 1, grow = 1, center = false,
             L.text{ key = "panel-title", text = m.title, size = 14, weight = "semibold",
                 maxWidth = textW, animate = TEXT_FADE },
@@ -177,15 +180,18 @@ local function titleRow(L, ctx, m, rightW: number)
 end
 
 -- Previous, play or pause, and next, between shuffle and repeat when the
--- player has them.
+-- player has them. Fixed height and symmetric side slots keep buttons pinned
+-- in place across track switches.
 local function transportRow(L, ctx, m, rightW: number)
-    local transport = { w = rightW, gap = 4, center = true }
+    local transport = { w = rightW, h = RIGHT_SLOT_H, gap = 4, center = true }
     if m.shuffle ~= nil then
         transport[#transport + 1] = L.button("shuffle", m.shuffleCommand, {
             active = m.shuffle, w = 24, h = 24, size = 11,
             color = if m.shuffle then "accent" else "secondaryForeground/0.75",
             help = omniwm.l10n("Shuffle"),
         })
+    elseif m.repeatMode ~= nil then
+        transport[#transport + 1] = ui.box{ w = 24, h = 1 }
     end
     local skipDir = ctx.state.skipDir
     local skipSeq = ctx.state.skipSeq
@@ -205,7 +211,8 @@ local function transportRow(L, ctx, m, rightW: number)
         end
         omniwm.run(m.toggle)
     end, {
-        key = "media-play", w = 36, h = 34, radius = 17, size = 20, color = "foreground",
+        key = "media-play", w = 34, h = 34, radius = 17, size = 20, color = "foreground",
+        glyphDx = if m.playSymbol == "play.fill" then 1 else nil,
         pulse = glass.bounce(if m.playing then "play" else "pause"),
         help = if m.playing then omniwm.l10n("Pause") else omniwm.l10n("Play"),
     })
@@ -225,6 +232,8 @@ local function transportRow(L, ctx, m, rightW: number)
             color = if m.repeating then "accent" else "secondaryForeground/0.75",
             help = omniwm.l10n("Repeat"),
         })
+    elseif m.shuffle ~= nil then
+        transport[#transport + 1] = ui.box{ w = 24, h = 1 }
     end
     return ui.row(transport)
 end
@@ -239,7 +248,7 @@ local function scrubRow(L, ctx, m, rightW: number)
     local onSeek = drag.handler("mediaDrag", function(level: number)
         omniwm.run(string.format("media seek %.1f", level * duration))
     end)
-    return ui.column{ key = "panel-scrub", w = rightW, gap = 1, center = false,
+    return ui.column{ key = "panel-scrub", w = rightW, h = RIGHT_SLOT_H, gap = 1, center = false,
         controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 20, trackH = 4.5,
             value = fraction, dragging = dragging, onChange = onSeek }),
         ui.row{ w = rightW,
@@ -250,12 +259,23 @@ local function scrubRow(L, ctx, m, rightW: number)
 end
 
 -- Synced lyrics, the current line highlighted; a line seeks to it.
+-- The lyrics body keeps a fixed scrollable height whenever lyrics are enabled
+-- so advancing lines, wrapping lines, loading states, and skipping between
+-- songs with or without lyrics never resize the popover or shift the controls
+-- above it.
 local function lyricsSection(L, lyric, contentW: number, trackKey: string)
-    local rows = { key = "panel-lyrics", w = contentW, gap = 3, center = false,
-        L.sectionLabel(omniwm.l10n("Lyrics"), contentW) }
+    local disabled = lyric.access == "off" or lyric.access == "blocked"
+    if disabled then
+        return ui.column{ key = "panel-lyrics", w = contentW, gap = 3, center = false,
+            L.sectionLabel(omniwm.l10n("Lyrics"), contentW),
+            L.text{ key = "lyrics-msg", text = lyric.message, size = 12, color = "secondaryForeground" } }
+    end
+    local body
     if lyric.visible then
+        local list: { [any]: any } = { key = "panel-lyrics-body", w = contentW, h = LYRICS_BODY_H, gap = 3,
+            center = false, scroll = true }
         for _, line in lyric.visible do
-            rows[#rows + 1] = ui.row(glass.pressable({ key = trackKey .. ":" .. line.seek,
+            list[#list + 1] = ui.row(glass.pressable({ key = trackKey .. ":" .. line.seek,
                 w = contentW, pad = 5, radius = 10, hover = glass.HOVER,
                 fill = if line.current then "foreground/0.06" else nil,
                 animate = glass.GENTLE,
@@ -267,10 +287,15 @@ local function lyricsSection(L, lyric, contentW: number, trackKey: string)
                     color = if line.current then "foreground" else "secondaryForeground/0.75",
                     animate = glass.GENTLE } }, 0.98))
         end
+        body = ui.column(list)
     else
-        rows[#rows + 1] = L.text{ key = "lyrics-msg", text = lyric.message, size = 12, color = "secondaryForeground" }
+        body = ui.stack{ key = "panel-lyrics-body", w = contentW, h = LYRICS_BODY_H,
+            L.text{ key = "lyrics-msg", text = lyric.message or omniwm.l10n("Loading lyrics…"),
+                size = 12, color = "secondaryForeground" } }
     end
-    return ui.column(rows)
+    return ui.column{ key = "panel-lyrics", w = contentW, gap = 3, center = false,
+        L.sectionLabel(omniwm.l10n("Lyrics"), contentW),
+        body }
 end
 
 -- Native macOS 27 Now Playing popover: single smoky Liquid Glass card with
@@ -301,18 +326,24 @@ function media.panel(L, ctx, fresh, width: number)
     local rightW = contentW - ART - gap
     local rightCol = { w = rightW, h = ART, gap = 0, center = false,
         titleRow(L, ctx, m, rightW),
-        ui.box{ grow = 1 },
+        ui.box{ w = 1, h = 2 },
         transportRow(L, ctx, m, rightW),
-        ui.box{ grow = 1 } }
-    if m.duration and m.duration > 0 then
-        rightCol[#rightCol + 1] = scrubRow(L, ctx, m, rightW)
-    end
+        if m.duration and m.duration > 0 then scrubRow(L, ctx, m, rightW)
+            else ui.box{ w = rightW, h = RIGHT_SLOT_H } }
 
     local panelRows = { w = glass.panelOuter(contentW), gap = 10,
         ui.row{ w = contentW, gap = gap, cover(m), ui.column(rightCol) } }
-    if m.lyrics then
+    local lyric = m.lyrics
+    if lyric and lyric.access ~= "off" and lyric.access ~= "blocked" then
+        state.panelHasLyrics = true
+    elseif lyric then
+        state.panelHasLyrics = nil
+    elseif state.panelHasLyrics then
+        lyric = { status = "loading" }
+    end
+    if lyric then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)
-        panelRows[#panelRows + 1] = lyricsSection(L, m.lyrics, contentW, trackKey)
+        panelRows[#panelRows + 1] = lyricsSection(L, lyric, contentW, trackKey)
     end
     return L.panel(ctx, panelRows)
 end
