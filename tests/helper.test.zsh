@@ -53,6 +53,42 @@ check "running meeting kept" "$(kept_at 0 2000)" "1"
 check "finished meeting dropped" "$(kept_at 0 900)" "0"
 check "endless meeting kept briefly" "$(kept_at 500 500)" "1"
 check "endless meeting dropped later" "$(kept_at 50 50)" "0"
+# The ENDLESS window is only for a meeting without a valid end: one whose
+# end has passed is over, however recently it started.
+check "ended meeting not kept by the endless window" "$(kept_at 500 900)" "0"
+check "end before start counts as none" "$(kept_at 500 400)" "1"
+check "missing end counts as none" "$(/usr/bin/jq -r --argjson at 1000 --argjson endless 900 -f $HELPER_DIR/meetings.jq \
+    <<<'[{"start": 500, "title": "m", "text": "https://zoom.us/j/1"}]' | /usr/bin/jq '.meetings | length')" "1"
+
+# OmniWM refuses a shell value over 4,096 bytes and keeps the old one: the
+# reading stays within the budget (3,800 bytes) with whole meetings, those
+# running first, then the soonest.
+many=$(/usr/bin/jq -cn '[range(0; 200) as $i | {start: (2000 + $i * 60), finish: (2000 + $i * 60 + 1800),
+    title: "Weekly sync with the platform team \($i)", calendar: "Work",
+    text: "https://acme.zoom.us/j/8\($i)123456789?pwd=AbCdEfGhIjKlMnOpQrStUvWxYz012345.1"}]
+    + [{start: 500, finish: 5000, title: "Running", calendar: "Work", text: "https://zoom.us/j/99"}]')
+reading=$(/usr/bin/jq -c --argjson at 1000 --argjson endless 900 -f $HELPER_DIR/meetings.jq <<<"$many")
+check "many: under the limit" "$(( $(print -rn -- "$reading" | wc -c) <= 3800 ))" "1"
+check "many: some kept" "$(( $(/usr/bin/jq '.meetings | length' <<<"$reading") >= 10 ))" "1"
+check "many: running kept" "$(/usr/bin/jq -r '.meetings[0].title' <<<"$reading")" "Running"
+check "many: the soonest" "$(/usr/bin/jq -r '[.meetings[1:][] | .start] | . == ([range(0; length)] | map(2000 + . * 60))' <<<"$reading")" "true"
+check "many: whole entries" "$(/usr/bin/jq -r '[.meetings[1:][] | .url | test("pwd=[A-Za-z0-9]{32}\\.1$")] | all' <<<"$reading")" "true"
+# Multi-byte titles count by their UTF-8 bytes.
+wide=$(/usr/bin/jq -cn '[range(0; 100) as $i | {start: (2000 + $i), finish: 9000, title: ("会議" * 20),
+    text: "https://zoom.us/j/\($i)"}]')
+reading=$(/usr/bin/jq -c --argjson at 1000 --argjson endless 900 -f $HELPER_DIR/meetings.jq <<<"$wide")
+check "many: UTF-8 bytes" "$(( $(print -rn -- "$reading" | wc -c) <= 3800 ))" "1"
+
+# Two meetings with the same start and title but different links keep
+# their event identifiers (item), so the panel can tell them apart; others
+# leave it out to save room. Such a pair goes in whole or not at all.
+pair='[{"start": 2000, "finish": 3000, "title": "Sync", "calendar": "Work", "item": "A", "text": "https://zoom.us/j/1"},
+    {"start": 2000, "finish": 3000, "title": "Sync", "calendar": "Home", "item": "B", "text": "https://zoom.us/j/2"},
+    {"start": 2500, "finish": 3000, "title": "Solo", "calendar": "Work", "item": "C", "text": "https://zoom.us/j/3"}]'
+check "item: kept for a pair" "$(/usr/bin/jq -c --argjson at 1000 --argjson endless 900 -f $HELPER_DIR/meetings.jq <<<"$pair" \
+    | /usr/bin/jq -c '[.meetings[] | .item // "-"]')" '["A","B","-"]'
+check "item: a pair whole or not at all" "$(/usr/bin/jq -c --argjson at 1000 --argjson endless 900 --argjson budget 180 \
+    -f $HELPER_DIR/meetings.jq <<<"$pair" | /usr/bin/jq -c '[.meetings[].title]')" '["Solo"]'
 
 # ---- status-icon.awk: statusBar.showIcon ----
 
@@ -70,6 +106,15 @@ check "icon comment" "$(icon_of $'statusBar = {\n  -- showIcon = false,\n}')" "t
 check "icon -- in a string" "$(icon_of $'statusBar = { title = "a--b", showIcon = false }')" "false"
 check "icon comment after a string" "$(icon_of $'statusBar = { title = "x" } -- showIcon = false')" "true"
 check "icon other table" "$(icon_of $'statusBar = { showIcon = true }\nother = { showIcon = false }')" "true"
+# Strings are read whole: a brace or quote inside one does not end the table.
+check "icon brace in a string" "$(icon_of $'statusBar = {\n  title = "a } b",\n  showIcon = false,\n}')" "false"
+check "icon brace in single quotes" "$(icon_of $'statusBar = { title = \'{{\', showIcon = false }')" "false"
+check "icon escaped quote" "$(icon_of $'statusBar = { title = "a \\" }", showIcon = false }')" "false"
+check "icon long string" "$(icon_of $'statusBar = { title = [[ } ]], showIcon = false }')" "false"
+check "icon block comment" "$(icon_of $'statusBar = { --[[ }\n showIcon = true ]] showIcon = false }')" "false"
+check "icon commented-out table" "$(icon_of $'--[==[\nstatusBar = { showIcon = false }\n]==]\nstatusBar = { showIcon = true }')" "true"
+check "icon last one counts" "$(icon_of $'statusBar = { showIcon = false, showIcon = true }')" "true"
+check "icon a field of another" "$(icon_of $'statusBar = { menu.showIcon = false }')" "true"
 
 # ---- The provider itself, sourced ----
 
@@ -78,6 +123,7 @@ mkdir -p $HOME
 OMNIWM_PROVIDER_OPTIONS='{}'
 source $HELPER_DIR/provider.zsh
 [[ $HERE == $HELPER_DIR ]] || { print "FAIL sourcing: HERE is $HERE"; exit 1 }
+real_signpost_alerts=$functions[signpost_alerts]
 
 # ---- The files the provider loads: checked by their SHA-256 ----
 
@@ -103,14 +149,14 @@ verify_sources
 # omniwmctl stand-in: records what it is asked.
 CALLS=$WORK/calls
 print -r -- '#!/bin/sh
-printf "%s\n" "$*" >> '$CALLS > $WORK/omniwmctl
+printf "%s\n" "$*" >> '${(qq)CALLS} > $WORK/omniwmctl
 chmod +x $WORK/omniwmctl
 CTL=$WORK/omniwmctl
 
 # Calendar database, as macOS lays it out (the tables and columns used).
 calendar_db() { # $1: file, $2: "full" or "old" (no status, all_day or attendees)
     local extra=''
-    [[ $2 == full ]] && extra=', all_day integer, status integer, self_attendee_id integer, calendar_id integer'
+    [[ $2 == full ]] && extra=', all_day integer, status integer, self_attendee_id integer, calendar_id integer, UUID text'
     /usr/bin/sqlite3 $1 "
         create table CalendarItem (ROWID integer primary key, summary text, start_date real, end_date real,
             conference_url text, conference_url_detected text, url text, description text, location_id integer$extra);
@@ -132,13 +178,13 @@ DB=$WORK/full.sqlitedb
 calendar_db $DB full
 /usr/bin/sqlite3 $DB "insert into Participant values (1, 3), (2, 2);
     insert into Calendar values (1, 'Work'), (2, 'Holidays');"
-add_event $DB 1 'Standup' 'https://zoom.us/j/1' ', status, calendar_id' ', 1, 1'
+add_event $DB 1 'Standup' 'https://zoom.us/j/1' ', status, calendar_id, UUID' ", 1, 1, 'U1'"
 add_event $DB 2 'Cancelled' 'https://zoom.us/j/2' ', status' ', 3'
 add_event $DB 3 'Declined' 'https://zoom.us/j/3' ', self_attendee_id' ', 1'
 add_event $DB 4 'Accepted' 'https://zoom.us/j/4' ', self_attendee_id' ', 2'
 add_event $DB 5 'Holiday' 'https://zoom.us/j/5' ', all_day' ', 1'
 add_event $DB 6 'Phish' 'https://evilzoom.us/j/6' '' ''
-add_event $DB 7 'Standup' 'https://zoom.us/j/7' ', calendar_id' ', 2'
+add_event $DB 7 'Standup' 'https://zoom.us/j/7' ', calendar_id, UUID' ", 2, 'U7'"
 
 CALENDAR_DB=$DB
 calendar_checked=
@@ -147,6 +193,26 @@ meetings_refresh >/dev/null
 check "meetings kept" "$($JQ -r '[.meetings[] | "\(.title)@\(.calendar)"] | sort | join(",")' <<<"$meeting_reading")" \
     "Accepted@,Standup@Holidays,Standup@Work"
 check "meetings published" "$(grep -c 'shell set mullion.meetings' $CALLS)" "1"
+# Two meetings with the same start and title keep their event identifiers
+# (EKCalendarItem.calendarItemIdentifier, the UUID column).
+check "meetings items" "$($JQ -c '[.meetings[] | select(.title == "Standup") | .item] | sort' <<<"$meeting_reading")" '["U1","U7"]'
+check "meetings item only when needed" "$($JQ -c '[.meetings[] | select(.title == "Accepted") | has("item")]' <<<"$meeting_reading")" '[false]'
+
+# OmniWM refusing the reading (over its limit, say): the panel must not
+# keep the last one it took, so an error reading replaces it, and the
+# provider's log says why.
+print -r -- '#!/bin/sh
+printf "%s\n" "$*" >> '${(qq)CALLS}'
+case "$4" in *Standup*) exit 1 ;; esac' >|$WORK/omniwmctl-refuses
+chmod +x $WORK/omniwmctl-refuses
+CTL=$WORK/omniwmctl-refuses
+: >|$CALLS
+logged=$(meetings_refresh 2>&1 >/dev/null)
+check "refused: error published" "$(grep 'shell set mullion.meetings' $CALLS | tail -1 | sed 's/.*mullion.meetings //' | $JQ -c '{error, meetings}')" \
+    '{"error":"query-failed","meetings":[]}'
+check "refused: logged" "$(grep -c 'did not take the meetings reading' <<<"$logged")" "1"
+check "refused: alerts still read it" "$($JQ '.meetings | length' <<<"$meeting_reading")" "3"
+CTL=$WORK/omniwmctl
 
 # An older database without those columns still reads.
 OLD=$WORK/old.sqlitedb
@@ -180,10 +246,11 @@ reset_alerts
 meetings_alert
 check "notify without Signpost" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup,notify Standup"
 
-# Signpost loaded but not answering "not_found" (an old OmniWM): notify.
+# Signpost not loaded: OmniWM answers "not_found", which omniwmctl prints
+# on stdout: notify at once.
 CTL=$WORK/omniwmctl-missing
 print -r -- '#!/bin/sh
-echo "error: not_found" >&2
+echo "error: not_found"
 exit 1' >|$CTL
 chmod +x $CTL
 signpost_alerts() { return 0 }
@@ -191,6 +258,7 @@ reset_alerts
 : >|$NOTES
 meetings_alert
 check "signpost missing: notify" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup,notify Standup"
+check "signpost missing: not tried again" "${#alert_tries}" "0"
 
 # Any other failure: the card's meeting gets no notification, and its card
 # is tried again on the next pass.
@@ -201,14 +269,16 @@ reset_alerts
 : >|$NOTES
 meetings_alert
 check "signpost busy: no notification" "$(sort $NOTES | paste -sd, -)" "notify Standup,notify Standup"
-check "signpost busy: tried again" "${alerted[$(( soon + APPLE_EPOCH )) https://zoom.us/j/4]:-none}" "0"
+alert_key $(( soon + APPLE_EPOCH )) https://zoom.us/j/4
+card_key=$REPLY
+check "signpost busy: tried again" "${alerted[$card_key]:-none}" "0"
 # After SIGNPOST_TRIES passes it stops trying and notifies once.
 meetings_alert
 meetings_alert
 meetings_alert
-check "signpost busy: tries capped" "${alert_tries[$(( soon + APPLE_EPOCH )) https://zoom.us/j/4]:-none}" "$SIGNPOST_TRIES"
+check "signpost busy: tries capped" "${alert_tries[$card_key]:-none}" "$SIGNPOST_TRIES"
 check "signpost busy: notified at last" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup,notify Standup"
-check "signpost busy: done" "${alerted[$(( soon + APPLE_EPOCH )) https://zoom.us/j/4]:-none}" "1"
+check "signpost busy: done" "${alerted[$card_key]:-none}" "1"
 CTL=$WORK/omniwmctl
 signpost_alerts() { return 1 }
 
@@ -227,18 +297,42 @@ alerted=()
 meetings_alert
 check "no alert after restart" "$(grep -c 'notify Accepted' $NOTES)" "0"
 check "quiet meeting still due" "$(sort $NOTES | paste -sd, -)" "notify Standup"
-print -r -- "1 https://zoom.us/j/old" >>$ALERTED
+alert_key 1 https://zoom.us/j/old
+print -r -- "$REPLY" >>$ALERTED
+# An older helper's line, with the link itself, is not read.
+print -r -- "$now https://zoom.us/j/legacy" >>$ALERTED
 alerted=()
 alerted_load
-check "old alerts dropped" "${alerted[1 https://zoom.us/j/old]:-none}" "none"
+check "old alerts dropped" "${alerted[$REPLY]:-none}" "none"
+check "link lines not read" "${alerted[$now https://zoom.us/j/legacy]:-none}" "none"
+
+# The file holds digests, never links (they carry passcodes), in a private
+# folder and file. (Saving drops the older helper's line.)
+alerted_save
+check "alerted: no links on disk" "$(grep -c 'https\|zoom' $ALERTED)" "0"
+check "alerted: digests" "$(grep -cvE '^[0-9]+ [0-9a-f]{64}$' $ALERTED)" "0"
+check "alerted: private folder" "$(stat -f %Lp $CACHE)" "700"
+check "alerted: private file" "$(stat -f %Lp $ALERTED)" "600"
+check "alerted: no temporary files" "$(print -r -- $CACHE/alerted.*~*.lock(N))" ""
+# A folder an older helper left open is made private again.
+chmod 755 $CACHE
+alerted_save
+check "alerted: folder made private" "$(stat -f %Lp $CACHE)" "700"
+check "digest: start and link" "$(alert_key 5 https://zoom.us/j/1; print -r -- $REPLY)" \
+    "5 $(print -rn -- '5 https://zoom.us/j/1' | shasum -a 256 | cut -d' ' -f1)"
 
 # Saving drops meetings over a day old from memory too, not only the file.
-alerted=("$(( now - 90000 )) https://zoom.us/j/[old]" 1 "$now https://zoom.us/j/new" 1 "$now https://zoom.us/j/retry" 0)
-alert_tries=("$(( now - 90000 )) https://zoom.us/j/[old]" 2 "$now https://zoom.us/j/retry" 1)
+alert_key $(( now - 90000 )) 'https://zoom.us/j/[old]'; old_key=$REPLY
+alert_key $now https://zoom.us/j/new; new_key=$REPLY
+alert_key $now https://zoom.us/j/retry; retry_key=$REPLY
+alerted=("$old_key" 1 "$new_key" 1 "$retry_key" 0)
+alert_tries=("$old_key" 2 "$retry_key" 1)
 alerted_save
-check "pruned alerted" "${(j:,:)${(@ok)alerted}}" "$now https://zoom.us/j/new,$now https://zoom.us/j/retry"
-check "pruned tries" "${(j:,:)${(@k)alert_tries}}" "$now https://zoom.us/j/retry"
-check "pruned file" "$(cat $ALERTED)" "$now https://zoom.us/j/new"
+kept_keys=($new_key $retry_key)
+check "pruned alerted" "${(j:,:)${(@ok)alerted}}" "${(j:,:)${(@o)kept_keys}}"
+check "pruned tries" "${(j:,:)${(@k)alert_tries}}" "$retry_key"
+check "pruned file" "$(cat $ALERTED)" "$new_key"
+check "pruned digests" "${alert_keys[$(( now - 90000 )) https://zoom.us/j/[old]]:-none}" "none"
 
 # No meeting in the alert window: nothing happens, and jq is not run.
 meeting_starts=($(( now + 3600 )))
@@ -246,6 +340,27 @@ alerted=()
 : >|$NOTES
 JQ=/nonexistent meetings_alert
 check "quiet outside the window" "$(wc -l <$NOTES | tr -d ' ')" "0"
+
+# A meeting whose end has passed gets no alert, though it started within
+# ALERT_AFTER (the reading may be a minute old); one without an end still
+# does, for ENDLESS seconds.
+meeting_reading="{\"meetings\":[{\"start\":$(( now - 30 )),\"finish\":$(( now - 5 )),\"title\":\"Short\",\"url\":\"https://zoom.us/j/8\"},
+    {\"start\":$(( now - 30 )),\"finish\":$(( now - 30 )),\"title\":\"Open\",\"url\":\"https://zoom.us/j/9\"}]}"
+meeting_starts=("$(( now - 30 )) https://zoom.us/j/8" "$(( now - 30 )) https://zoom.us/j/9")
+alerted=()
+: >|$NOTES
+meetings_alert
+check "ended: no alert" "$(sort $NOTES | paste -sd, -)" "notify Open"
+
+# ---- Signpost: alerts when it has its alert handler ----
+
+SIGNPOST_DIR=$WORK/signpost
+functions[signpost_alerts]=$real_signpost_alerts
+mkdir -p $SIGNPOST_DIR
+print -r -- 'return "0.1.0"' >|$SIGNPOST_DIR/version.luau
+check "signpost: without alert.luau" "$(signpost_alerts && print yes || print no)" "no"
+: >|$SIGNPOST_DIR/alert.luau
+check "signpost: 0.1.0 with alerts" "$(signpost_alerts && print yes || print no)" "yes"
 
 # ---- Call services: the same hosts as links.luau (tests/links.test.luau) ----
 
@@ -270,12 +385,12 @@ TOOL_USE_PATH=
 mkdir -p $WORK/mh
 print -r -- '#!/bin/sh
 case "$1" in
-    capabilities) echo x >>'$WORK'/mh-caps; cat '$WORK'/mh-caps-answer ;;
+    capabilities) echo x >>'${(qq)WORK}'/mh-caps; cat '${(qq)WORK}'/mh-caps-answer ;;
     idevices)
-        echo "$*" >>'$WORK'/mh-args
-        [ -e '$WORK'/nolib ] && exit 69
+        echo "$*" >>'${(qq)WORK}'/mh-args
+        [ -e '${(qq)WORK}'/nolib ] && exit 69
         on=network
-        [ -e '$WORK'/usb ] && on=usb
+        [ -e '${(qq)WORK}'/usb ] && on=usb
         if [ "$3" = "$on" ]; then
             echo "{\"id\":\"phone\",\"name\":\"My iPhone\",\"kind\":\"iphone\",\"level\":42,\"charging\":true}"
             echo "{\"id\":\"w1\",\"name\":\"My Watch\",\"kind\":\"watch\",\"level\":77,\"charging\":true}"

@@ -28,7 +28,7 @@ check "on by default" "$airpods_enabled" "1"
 # omniwmctl stand-in: records published shell values.
 PUBLISHED=$WORK/published
 print -r -- '#!/bin/sh
-printf "%s\n" "$*" >> '$PUBLISHED >|$WORK/omniwmctl
+printf "%s\n" "$*" >> '${(qq)PUBLISHED} >|$WORK/omniwmctl
 chmod +x $WORK/omniwmctl
 CTL=$WORK/omniwmctl
 : >|$PUBLISHED
@@ -37,7 +37,7 @@ CTL=$WORK/omniwmctl
 CALLS=$WORK/calls
 PODS=$WORK/pods-control
 print -r -- '#!/bin/sh
-printf "%s\n" "$*" >> '$CALLS'
+printf "%s\n" "$*" >> '${(qq)CALLS}'
 case "$*" in
     *"listening-mode list"*) echo "{\"result\":\"ok\",\"device\":\"Pods\",\"listeningMode\":\"adaptive\",\"supportedListeningModes\":[\"off\",\"adaptive\"]}" ;;
     *"listening-mode set off"*) echo "{\"result\":\"ok\"}" ;;
@@ -91,7 +91,7 @@ next_airpods=0
 refresh >/dev/null
 wait
 check "off: not run" "$(wc -l <$CALLS | tr -d ' ')" "0"
-check "off by option" "$(OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c "source $ROOT/styles/mullion/widgets/helper/provider.zsh; print -r -- \${airpods_enabled:-off}")" "off"
+check "off by option" "$(OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c 'source "$1"; print -r -- ${airpods_enabled:-off}' zsh $ROOT/styles/mullion/widgets/helper/provider.zsh)" "off"
 airpods_enabled=1
 
 # Next reading: soon while no AirPods answer, later while they do.

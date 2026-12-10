@@ -26,22 +26,25 @@ mkdir -p $HOME
 # omniwmctl stand-in: records what it is asked.
 CALLS=$WORK/calls
 print -r -- '#!/bin/sh
-printf "%s\n" "$*" >> '$CALLS > $WORK/omniwmctl
+printf "%s\n" "$*" >> '${(qq)CALLS} > $WORK/omniwmctl
 chmod +x $WORK/omniwmctl
 
 # The provider as OmniShell runs it, with every outside tool stood in for,
 # so nothing reaches the real OmniWM, devices or Calendar. Its stdout goes
-# to $WORK/out.
+# to $WORK/out, and its pid to $WORK/pid. Paths go in as arguments, not
+# into the script's text, so a checkout path with spaces works.
 provider() {
-    OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c "
-        source $PROVIDER
-        CTL=$WORK/omniwmctl
-        CALENDAR_DB=$WORK/none.sqlitedb
-        MENU_POLL=${1:-3}
-        defaults() { print -r -- \"defaults \$*\" >>$CALLS }
+    OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c '
+        print -r -- $$ >|"$2/pid"
+        test_work=$2 test_poll=$3 test_calls=$4
+        source "$1"
+        CTL=$test_work/omniwmctl
+        CALENDAR_DB=$test_work/none.sqlitedb
+        MENU_POLL=$test_poll
+        defaults() { print -r -- "defaults $*" >>$test_calls }
         TOOL_DIRS=()
         TOOL_USE_PATH=
-        main" >|$WORK/out
+        main' provider $PROVIDER $WORK ${1:-3} $CALLS >|$WORK/out
 }
 
 # ---- End of input: actions answered, then the provider stops ----
@@ -78,11 +81,19 @@ check "quiet: stopped at the end" "$(grep -c 'shell set mullion.menubar {"off":t
 # ---- SIGTERM stops it the same way ----
 
 : >|$CALLS
+rm -f $WORK/pid
 # Input stays open for 10 s, so an end well before that is SIGTERM's.
 started=$EPOCHREALTIME
 { zselect -t 1000 } | provider &
-zselect -t 100
-pkill -TERM -f "source $PROVIDER" 2>/dev/null
+# Ready once main has set its trap: it publishes mullion.hyper just after.
+# Then only this run's provider is signalled, by its own pid.
+for i in {1..250}; do
+    [[ -s $WORK/pid ]] && grep -q 'shell set mullion.hyper' $CALLS && break
+    zselect -t 2
+done
+fixture_pid=
+read -r fixture_pid <$WORK/pid
+kill -TERM $fixture_pid 2>/dev/null
 check "term: signalled" "$?" "0"
 # Waits for the provider's last values (wait would also wait out the input).
 for i in {1..250}; do
@@ -95,7 +106,7 @@ check "term: tiles shown" "$(grep -c 'shell set mullion.menubar {"off":true}' $C
 
 # ---- jq missing: an error, and a non-zero exit ----
 
-out=$(zsh -c "source $PROVIDER; JQ=; main" </dev/null 2>/dev/null)
+out=$(zsh -c 'source "$1"; JQ=; main' zsh $PROVIDER </dev/null 2>/dev/null)
 check "no jq: exit" "$?" "1"
 check "no jq: error" "$out" '["state","error","jq is missing: Mullion helper needs macOS 15 or later, or jq installed"]'
 
@@ -104,8 +115,8 @@ check "no jq: error" "$out" '["state","error","jq is missing: Mullion helper nee
 OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":["Team ", "Holidays, US"]}'
 source $PROVIDER
 check "quiet: list" "$quiet" '["team","holidays, us"]'
-check "quiet: string" "$(OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":"A, b"}' zsh -c "source $PROVIDER; print -r -- \$quiet")" '["a","b"]'
-check "quiet: none" "$(OMNIWM_PROVIDER_OPTIONS='{}' zsh -c "source $PROVIDER; print -r -- \$quiet")" '[]'
+check "quiet: string" "$(OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":"A, b"}' zsh -c 'source "$1"; print -r -- $quiet' zsh $PROVIDER)" '["a","b"]'
+check "quiet: none" "$(OMNIWM_PROVIDER_OPTIONS='{}' zsh -c 'source "$1"; print -r -- $quiet' zsh $PROVIDER)" '[]'
 CTL=$WORK/omniwmctl
 verify_sources
 
@@ -146,7 +157,7 @@ check "icon: same second, read again" "$icon_value" "false"
 
 # Turned off by the option: start and stop both say so.
 : >|$CALLS
-OMNIWM_PROVIDER_OPTIONS='{"shortcutHints":false}' zsh -c "source $PROVIDER; CTL=$WORK/omniwmctl; hyper_start; scratchpad_hints_refresh; ( stop )"
+OMNIWM_PROVIDER_OPTIONS='{"shortcutHints":false}' zsh -c 'source "$1"; CTL=$2; hyper_start; scratchpad_hints_refresh; ( stop )' zsh $PROVIDER $WORK/omniwmctl
 check "hints off: start" "$(grep -c 'shell set mullion.hyper {"enabled":false,"hyper":false}' $CALLS)" "2"
 check "hints off: no letters" "$(grep -c 'mullion.scratchpadHints' $CALLS)" "0"
 
@@ -162,7 +173,7 @@ check "stop: values" "$(sed 's/^shell set \([^ ]*\) .*/\1/' $CALLS | sort | tr '
 # HYPER_CHECK seconds.
 print -r -- '#!/bin/sh
 [ "$1" = watch-hyper ] || exit 64
-printf "%s\n" "$3" >> '$WORK'/hyper
+printf "%s\n" "$3" >> '${(qq)WORK}'/hyper
 exec sleep 30' >|$WORK/watch-hyper
 chmod +x $WORK/watch-hyper
 MH=$WORK/watch-hyper
@@ -250,7 +261,7 @@ check "watcher: none without omniwmctl" "${hyper_pid:-none}" "none"
 print -r -- '#!/bin/sh
 [ "$1" = watch-hyper ] || exit 64
 case "$2" in /*) ;; *) exit 64 ;; esac
-printf "%s\n" "$2" >> '$WORK'/hyper-ctl
+printf "%s\n" "$2" >> '${(qq)WORK}'/hyper-ctl
 exec sleep 30' >|$WORK/watch-hyper-ctl
 chmod +x $WORK/watch-hyper-ctl
 MH=$WORK/watch-hyper-ctl mh_key=$MH
@@ -289,6 +300,19 @@ print -r -- 'hotkeys = {
 }' >|$SETTINGS
 scratchpad_hints_refresh
 check "hints: comments skipped" "$(grep 'mullion.scratchpadHints' $CALLS | tail -1 | sed 's/.*scratchpadHints //')" '{"2":"D","3":"E"}'
+# Strings are read as Luau reads them: single quotes, escapes, braces
+# inside a string, and block comments.
+print -r -- "hyperKeyModifiers = 'Control+Option'
+hotkeys = {
+    { id = 'toggleScratchpad.1', binding = 'Hyper+F' },
+    { name = \"a } b\", id = \"toggleScratchpad.2\", binding = \"Hyper+G\" },
+    { name = 'it\\'s {', id = 'toggleScratchpad.3', binding = 'Hyper+H' },
+    --[[ { id = 'toggleScratchpad.4', binding = 'Hyper+X' },
+    ]] { id = [[toggleScratchpad.5]], binding = \"Hyper+J\" },
+}" >|$SETTINGS
+scratchpad_hints_refresh
+check "hints: Luau strings" "$(grep 'mullion.scratchpadHints' $CALLS | tail -1 | sed 's/.*scratchpadHints //')" '{"1":"F","2":"G","3":"H","5":"J"}'
+check "hints: single-quoted hyper" "$shortcuts_hyper" "Control+Option"
 # settings.luau removed: no stale letters.
 rm -f $SETTINGS
 scratchpad_hints_refresh

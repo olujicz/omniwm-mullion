@@ -38,19 +38,73 @@ function links.service(url: string): string?
     return nil
 end
 
+-- The one link a set of helper meetings shares: the link, or nil and
+-- true when they hold more than one (nil and false when there are none).
+local function sole(found): (string?, boolean)
+    local url: string? = nil
+    for _, meeting in found do
+        if url == nil then
+            url = meeting.url
+        elseif meeting.url ~= url then
+            return nil, true
+        end
+    end
+    return url, false
+end
+
+-- The meetings of found that keep(meeting) holds for.
+local function only(found, keep: (any) -> boolean)
+    local kept = {}
+    for _, meeting in found do
+        if keep(meeting) then
+            table.insert(kept, meeting)
+        end
+    end
+    return kept
+end
+
 -- The call link for one of OmniWM's calendar events: the helper meeting
 -- with the same start and title. Without the title there is no telling which
--- event a link belongs to, so none is guessed.
+-- event a link belongs to, so none is guessed. Two meetings may share both
+-- (the same meeting in two calendars, say) with different links: then the
+-- one in the event's calendar, or else the one with the event's identifier
+-- (the helper's item; OmniWM's event id is "<identifier>@<start>"), is
+-- taken, and when that still leaves more than one link, none is, so Join
+-- never opens another event's call.
 function links.link(list, event): string?
     if not list then
         return nil
     end
     local title = trim(event.title or "")
-    for _, meeting in list do
-        if meeting.start == event.start and type(meeting.url) == "string"
+    local found = only(list, function(meeting): boolean
+        return meeting.start == event.start and type(meeting.url) == "string"
             and links.service(meeting.url) ~= nil
-            and trim(meeting.title or "") == title then
-            return meeting.url
+            and trim(meeting.title or "") == title
+    end)
+    local url, ambiguous = sole(found)
+    if not ambiguous then
+        return url
+    end
+    local calendar = event.calendar
+    if type(calendar) == "string" and calendar ~= "" then
+        local same = only(found, function(meeting): boolean
+            return meeting.calendar == calendar
+        end)
+        if #same > 0 then
+            found = same
+            url, ambiguous = sole(found)
+            if not ambiguous then
+                return url
+            end
+        end
+    end
+    local item = if type(event.id) == "string" then string.match(event.id, "^(.+)@[^@]*$") else nil
+    if item then
+        url, ambiguous = sole(only(found, function(meeting): boolean
+            return meeting.item == item
+        end))
+        if not ambiguous then
+            return url
         end
     end
     return nil

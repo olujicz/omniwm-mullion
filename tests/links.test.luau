@@ -44,6 +44,37 @@ check("other start", links.link(list, { start = 101, title = "Standup" }), nil)
 check("bad host", links.link(list, { start = 300, title = "Phish" }), nil)
 check("no list", links.link(nil, { start = 100, title = "Standup" }), nil)
 
+-- link: two meetings sharing a start and title (the same meeting in two
+-- calendars, say) with different links: told apart by calendar, then by the
+-- event's identifier; never a guess.
+local pair = {
+    { start = 100, title = "Sync", calendar = "Work", item = "A", url = "https://zoom.us/j/1" },
+    { start = 100, title = "Sync", calendar = "Home", item = "B", url = "https://zoom.us/j/2" },
+}
+check("pair by calendar", links.link(pair, { start = 100, title = "Sync", calendar = "Home", id = "X@100" }),
+    "https://zoom.us/j/2")
+check("pair by id", links.link(pair, { start = 100, title = "Sync", calendar = "Other", id = "A@100" }),
+    "https://zoom.us/j/1")
+check("pair, id with @", links.link({
+    { start = 100, title = "Sync", item = "a@b", url = "https://zoom.us/j/1" },
+    { start = 100, title = "Sync", item = "c@d", url = "https://zoom.us/j/2" },
+}, { start = 100, title = "Sync", id = "c@d@100" }), "https://zoom.us/j/2")
+check("pair, unknown event", links.link(pair, { start = 100, title = "Sync", calendar = "Other", id = "C@100" }), nil)
+check("pair, no calendar or id", links.link(pair, { start = 100, title = "Sync" }), nil)
+local same = {
+    { start = 100, title = "Sync", calendar = "Work", item = "A", url = "https://zoom.us/j/1" },
+    { start = 100, title = "Sync", calendar = "Work", item = "B", url = "https://zoom.us/j/2" },
+}
+check("same calendar, by id", links.link(same, { start = 100, title = "Sync", calendar = "Work", id = "B@100" }),
+    "https://zoom.us/j/2")
+check("same calendar, no id", links.link(same, { start = 100, title = "Sync", calendar = "Work" }), nil)
+check("same calendar, wrong id", links.link(same, { start = 100, title = "Sync", calendar = "Work", id = "C@100" }), nil)
+-- One link for both: no doubt which call it is.
+check("pair, one link", links.link({
+    { start = 100, title = "Sync", calendar = "Work", url = "https://zoom.us/j/1" },
+    { start = 100, title = "Sync", calendar = "Home", url = "https://zoom.us/j/1" },
+}, { start = 100, title = "Sync" }), "https://zoom.us/j/1")
+
 if failures > 0 then
     error(string.format("%d link test(s) failed", failures))
 end

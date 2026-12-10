@@ -55,16 +55,21 @@
 #   query-failed: the query or meetings.jq failed.
 #   start, finish: Unix seconds, as OmniWM's calendar events give them. A
 #   minute before each one starts, the helper shows Signpost's alert, a
-#   large card with Join in the middle of every display (needs Signpost
-#   0.8: github.com/olujicz/omniwm-signpost), or without it a macOS
+#   large card with Join in the middle of every display (needs a Signpost
+#   with alerts: github.com/olujicz/omniwm-signpost), or without it a macOS
 #   notification (click to join with terminal-notifier). The card shows one
 #   meeting: others starting at the same time get a notification. url: see
-#   meetings.jq (at most 50 meetings). Cancelled and all-day events, and
+#   meetings.jq (the running and soonest meetings that fit in 3,800 bytes,
+#   under OmniWM's 4,096-byte limit for a shell value; at most 50). item:
+#   the event's identifier, only for meetings that share a start and title
+#   with another (see links.luau). Cancelled and all-day events, and
 #   meetings you declined, are left out (see calendar_filters). calendar: the
 #   calendar's name; meetings in the calendars named in the quietCalendars
 #   option (a list of names, any case; an older comma-separated string still
 #   works) keep their Join button but get no alert. Meetings already alerted
-#   are remembered in $CACHE/alerted for a day, so a restart of the provider
+#   are remembered for a day in $CACHE/alerted (a private folder; a digest
+#   of each meeting's start and link, never the link, which often carries
+#   the passcode), so a restart of the provider
 #   (OmniWM restarts it when an option changes) does not alert again; the
 #   file is read and written under a lock, so two helper instances (two bars
 #   or profiles) alert each meeting once.
@@ -115,9 +120,9 @@ zmodload -F zsh/files b:rm b:mv b:mkdir
 JQ=/usr/bin/jq
 [[ -x $JQ ]] || JQ=${commands[jq]:-}
 typeset -A SOURCE_SHA256=(
-    status-icon.awk db4def911d415007135d1b7da359b92755c74e2fd299dade00ded15fcd9a7e89
-    shortcuts.awk 3beae6c555d47f241a2fcb9f0c3f257096430877bfe2b26771cc4b4fe8cb59f4
-    meetings.jq ecd1d700a34efd197b0b618dd4e783ed678fc18c98c92ef510e9aaf7bd356076
+    status-icon.awk 8b361a3addff22d33c6b36e9018cd81203badc98533a49f965b66c41a5e8630f
+    shortcuts.awk 4c8ba5e55a52a92d46a6c6604fe8f6e16957d93331d1850cc2193700da111d84
+    meetings.jq 53e5ad79896597c94fe22095014d6ab601b82b028594ef692a6106e3d265d40a
 )
 MENU_POLL=3
 MENU_FILES=($HOME/Library/Preferences/com.apple.controlcenter.plist
@@ -140,14 +145,14 @@ CALENDAR_DB="$HOME/Library/Group Containers/group.com.apple.calendar/Calendar.sq
 calendar_where=
 calendar_join=
 calendar_name="''"
+calendar_item="''"
 calendar_checked=
 JOBS=$(mktemp -d -t mullion-helper) || exit 1
 trap 'rm -rf $JOBS' EXIT
 ID_OUTPUT=$JOBS/idevices.out
 LG_OUTPUT=$JOBS/logitech.out
 CTL=/Applications/OmniWM.app/Contents/MacOS/omniwmctl
-SIGNPOST_VERSION=$HOME/.config/omniwm/shell/widgets/signpost/version.luau
-autoload -Uz is-at-least
+SIGNPOST_DIR=$HOME/.config/omniwm/shell/widgets/signpost
 [[ -x $CTL ]] || CTL=${commands[omniwmctl]:-omniwmctl}
 SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
@@ -779,6 +784,11 @@ calendar_filters() {
     calendar_where=
     calendar_join=
     calendar_name="''"
+    calendar_item="''"
+    # The event's identifier (EKCalendarItem.calendarItemIdentifier, which
+    # OmniWM's calendar event ids start with), to tell apart meetings that
+    # share a start and title.
+    [[ $item == *' UUID '* ]] && calendar_item="coalesce(ci.UUID, '')"
     if [[ $item == *' calendar_id '* && $calendar == *' title '* ]]; then
         calendar_join="left join Calendar cal on cal.ROWID = ci.calendar_id"
         calendar_name="coalesce(cal.title, '')"
@@ -839,6 +849,7 @@ meetings_refresh() {
                 + coalesce(ci.end_date - ci.start_date, 0) as integer) as finish,
             ci.summary as title,
             $calendar_name as calendar,
+            $calendar_item as item,
             coalesce(ci.conference_url, '') || ' ' || coalesce(ci.conference_url_detected, '') || ' ' ||
             coalesce(ci.url, '') || ' ' || coalesce(l.title, '') || ' ' || coalesce(ci.description, '') as text
         from OccurrenceCache oc
@@ -859,46 +870,54 @@ meetings_refresh() {
         meetings_failed query-failed
         return
     fi
-    publish mullion.meetings "$reading"
     meeting_reading=$reading
-    # The alert keys ("<start> <link>", as meetings_due makes them) of the
-    # meetings that may alert: quiet calendars are left out.
+    # meetings.jq keeps the reading under OmniWM's limit, but should OmniWM
+    # still refuse it, the panel would go on showing the last reading it
+    # took: replace that with an error, and say why in the provider's log.
+    if ! publish mullion.meetings "$reading"; then
+        print -ru2 -- "mullion helper: OmniWM did not take the meetings reading (${#reading} characters)"
+        meetings_failed query-failed
+    fi
+    # The meetings that may alert, "<start> <link>" (meetings_due's order):
+    # quiet calendars are left out.
     meeting_starts=(${(f)"$($JQ -r --argjson quiet "$quiet" "$LOUD"'
         .meetings[] | loud | "\(.start) \(.url // "")"' <<<"$reading" 2>/dev/null)"})
 }
 
-# Whether the installed Signpost has the alert (0.8 and later). An older one
-# answers the trigger as done without showing anything, so its exit code
-# cannot tell. The version is the first quoted version number in the file.
+# Whether the installed Signpost has the alert: its handler, alert.luau, is
+# in every Signpost that has it (from 0.1.0 of its current numbering; the
+# numbering restarted, so the version cannot tell). One without it answers
+# the trigger as done without showing anything, so its exit code cannot
+# tell either.
 signpost_alerts() {
-    [[ -r $SIGNPOST_VERSION && $(<$SIGNPOST_VERSION) =~ "[\"']([0-9]+(\.[0-9]+)*)[\"']" ]] || return 1
-    is-at-least 0.8.0 $match[1]
+    [[ -r $SIGNPOST_DIR/alert.luau ]]
 }
 
 # Alert once per meeting, from ALERT_BEFORE seconds before a meeting with a
-# call until ALERT_AFTER seconds after it starts. alerted is keyed by start
-# and link, so meetings starting at the same time each get one. Signpost's
-# card holds one meeting: the first gets it, the others a notification. jq
-# runs only when a meeting not yet alerted is in that window, once for all
-# due meetings: four
-# lines each (start, finish, link, title on one line). The alerted file is
-# read again and written under a lock meanwhile, so a second helper instance
-# (another bar or profile) does not alert the same meeting. While the other
-# instance holds the lock, this pass leaves the alerts to it and the next
-# pass looks again; without a lock file to lock (an unwritable cache), the
-# alerts go out unlocked.
+# call until ALERT_AFTER seconds after it starts, unless it is over by then.
+# alerted is keyed by start and a digest of start and link (see alert_key),
+# so meetings starting at the same time each get one. Signpost's card holds
+# one meeting: the first gets it, the others a notification. jq runs only
+# when a meeting not yet alerted is in that window, once for all due
+# meetings: four lines each (start, finish, link, title on one line). The
+# alerted file is read again and written under a lock meanwhile, so a second
+# helper instance (another bar or profile) does not alert the same meeting.
+# While the other instance holds the lock, this pass leaves the alerts to it
+# and the next pass looks again; without a lock file to lock (an unwritable
+# cache), the alerts go out unlocked.
 meetings_alert() {
-    local key start due=
+    local key start due= REPLY
     for key in $meeting_starts; do
         start=${key%% *}
         [[ $start == <-> ]] || continue
-        (( start - EPOCHSECONDS <= ALERT_BEFORE && EPOCHSECONDS - start <= ALERT_AFTER )) \
-            && [[ ${alerted[$key]:-} != 1 ]] && { due=1; break }
+        (( start - EPOCHSECONDS <= ALERT_BEFORE && EPOCHSECONDS - start <= ALERT_AFTER )) || continue
+        alert_key $start "${key#* }" || continue
+        [[ ${alerted[$REPLY]:-} != 1 ]] && { due=1; break }
     done
     [[ -n $due ]] || return 0
     local lock=
     # flock needs the file to be there.
-    [[ -e $ALERTED.lock ]] || { mkdir -p $CACHE && : >>$ALERTED.lock } 2>/dev/null
+    [[ -e $ALERTED.lock ]] || { cache_dir && : >>$ALERTED.lock } 2>/dev/null
     if [[ -e $ALERTED.lock ]]; then
         zsystem flock -t 0.3 -i 0.05 -f lock $ALERTED.lock 2>/dev/null
         case $? in
@@ -913,21 +932,27 @@ meetings_alert() {
     return 0
 }
 
-# The due meetings' alerts (see meetings_alert).
+# The due meetings' alerts (see meetings_alert). A meeting is over at its
+# end, or ENDLESS seconds after its start without a valid end (as
+# meetings.jq counts it); the reading may be a minute old, so that is
+# checked again here.
 meetings_due() {
-    local start finish url title key card=1 changed=
+    local start finish url title key card=1 changed= REPLY
     local -a fields
     fields=("${(@f)$($JQ -r --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
-        --argjson after $ALERT_AFTER --argjson quiet "$quiet" \
+        --argjson after $ALERT_AFTER --argjson endless $ENDLESS --argjson quiet "$quiet" \
         "$LOUD"'
         .meetings[] | select(.start - $now <= $before and $now - .start <= $after) | loud
-            | .start, .finish, (.url // ""),
+            | select((if (.finish | type) == "number" and .finish > .start then .finish
+                      else .start + $endless end) > $now)
+            | .start, (.finish // .start), (.url // ""),
               (if (.title // "") == "" then "Meeting" else .title end | gsub("[\\r\\n\\t]"; " "))' \
         <<<"$meeting_reading" 2>/dev/null)}")
     while (( ${#fields} >= 4 )); do
         start=$fields[1] finish=$fields[2] url=$fields[3] title=$fields[4]
         fields=("${(@)fields[5,-1]}")
-        key="$start $url"
+        alert_key $start "$url" || continue
+        key=$REPLY
         [[ ${alerted[$key]:-} == 1 ]] && { card=0; continue }
         meeting_alert $start $finish "$url" "$title" $card
         [[ ${alerted[$key]:-} == 1 ]] && changed=1
@@ -936,25 +961,53 @@ meetings_due() {
     [[ -n $changed ]] && alerted_save
 }
 
-# Meetings already alerted, kept in a file for a day: "<start> <url>" lines,
-# added to the ones this run remembers.
+# A meeting's key in alerted, alert_tries and the alerted file ($1: start,
+# $2: link), in REPLY: "<start> <SHA-256 of start and link>", so the link,
+# which often carries the passcode, is never written to disk. Each is
+# worked out once per run (alert_keys).
+typeset -A alert_keys
+alert_key() {
+    local plain="$1 $2" sum
+    REPLY=${alert_keys[$plain]:-}
+    [[ -n $REPLY ]] && return 0
+    [[ $1 == <-> ]] || return 1
+    sum=$(print -rn -- "$plain" | /usr/bin/shasum -a 256 2>/dev/null) || return 1
+    sum=${sum%% *}
+    [[ $sum =~ '^[0-9a-f]{64}$' ]] || return 1
+    REPLY="$1 $sum"
+    alert_keys[$plain]=$REPLY
+}
+
+# The helper's cache folder, private to the user (0700): made so, or made
+# so again when an older helper left it open to others.
+cache_dir() {
+    [[ -d $CACHE ]] || mkdir -p -m 700 $CACHE 2>/dev/null || return
+    local -a mode
+    zstat -A mode +mode -- $CACHE 2>/dev/null || return
+    (( (mode[1] & 8#077) == 0 )) || /bin/chmod 700 $CACHE 2>/dev/null
+}
+
+# Meetings already alerted, kept in a file for a day: "<start> <digest>"
+# lines (see alert_key), added to the ones this run remembers. Lines of any
+# other form (an older helper's) are left out.
 ALERTED=$CACHE/alerted
 alerted_load() {
     [[ -r $ALERTED ]] || return 0
     local line
     for line in ${(f)"$(<$ALERTED)"}; do
-        [[ ${line%% *} == <-> ]] && (( EPOCHSECONDS - ${line%% *} < ALERT_KEEP )) && alerted[$line]=1
+        [[ $line =~ '^[0-9]+ [0-9a-f]{64}$' ]] && (( EPOCHSECONDS - ${line%% *} < ALERT_KEEP )) && alerted[$line]=1
     done
 }
 
 # Meetings over a day old leave the file and this run's memory alike
-# (alerted and alert_tries), so neither grows for as long as the provider
-# runs. The two are rebuilt rather than unset key by key, as unset would
-# read brackets in a link as part of the subscript.
+# (alerted, alert_tries and alert_keys), so none grows for as long as the
+# provider runs. They are rebuilt rather than unset key by key, as unset
+# would read brackets in a link as part of the subscript. The file is
+# written to a new private file (mktemp) and renamed over the old one.
 alerted_save() {
-    local key
+    local key tmp
     local -a keep
-    local -A fresh tries
+    local -A fresh tries keys
     for key in ${(k)alerted}; do
         [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) || continue
         fresh[$key]=$alerted[$key]
@@ -963,9 +1016,19 @@ alerted_save() {
     for key in ${(k)alert_tries}; do
         [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) && tries[$key]=$alert_tries[$key]
     done
+    for key in ${(k)alert_keys}; do
+        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) && keys[$key]=$alert_keys[$key]
+    done
     alerted=("${(@kv)fresh}")
     alert_tries=("${(@kv)tries}")
-    mkdir -p $CACHE 2>/dev/null && print -rl -- $keep >|$ALERTED.new && mv -f $ALERTED.new $ALERTED
+    alert_keys=("${(@kv)keys}")
+    cache_dir || return 0
+    tmp=$(/usr/bin/mktemp $CACHE/alerted.XXXXXX 2>/dev/null) || return 0
+    if print -rl -- $keep >|$tmp 2>/dev/null; then
+        mv -f $tmp $ALERTED 2>/dev/null || rm -f $tmp
+    else
+        rm -f $tmp
+    fi
 }
 
 # The video service of a call link, by its host (as links.luau does).
@@ -985,7 +1048,9 @@ call_service() {
 meeting_alert() {
     local start=$1 finish=$2 url=$3 title=$4
     [[ $start == <-> && $finish == <-> ]] || return
-    local key="$start $url"
+    local REPLY key
+    alert_key $start "$url" || return
+    key=$REPLY
     alerted[$key]=1
     (( finish > start )) || finish=$(( start + ENDLESS ))
     local detail service
@@ -993,20 +1058,22 @@ meeting_alert() {
     service=$(call_service $url)
     [[ -n $service ]] && detail+=" · $service"
     if (( $5 )) && signpost_alerts; then
-        local err card
+        local answer card
         card=$($JQ -cn --arg title "$title" --arg detail "$detail" \
             --arg url "$url" --argjson start $start --argjson until $finish \
             '{title: $title, detail: $detail, url: $url, button: "Join", symbol: "video.fill",
               start: $start, until: $until}')
-        TOOL_TIMEOUT=$CTL_TIMEOUT TIMED_ERR=$JOBS/trigger.err timed /dev/null \
+        TOOL_TIMEOUT=$CTL_TIMEOUT TIMED_ERR=$JOBS/trigger.err timed $JOBS/trigger.out \
             "$CTL" shell trigger signpost alert "$card" && return
-        err=$(<$JOBS/trigger.err)
+        # omniwmctl prints OmniWM's answer on stdout ("error: not_found",
+        # or its JSON with --json); stderr only for its own failures.
+        answer=$(<$JOBS/trigger.out)$'\n'$(<$JOBS/trigger.err)
         # Signpost not loaded: notify. Any other failure (OmniWM busy, a
         # timeout) may still have shown the card, so try Signpost again on
         # the next pass instead of notifying as well, up to SIGNPOST_TRIES
         # passes: a card that did show is not shown over and over, and a
         # Signpost that keeps failing still leaves a notification.
-        if [[ $err != *not_found* ]]; then
+        if [[ $answer != *not_found* ]]; then
             alert_tries[$key]=$(( ${alert_tries[$key]:-0} + 1 ))
             if (( alert_tries[$key] < SIGNPOST_TRIES )); then
                 alerted[$key]=0
