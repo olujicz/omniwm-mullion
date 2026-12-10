@@ -86,17 +86,30 @@ jobs:
           security unlock-keychain -p "$password" "$keychain"
           security import "$RUNNER_TEMP/id.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          # codesign finds the key only in a keychain on the search list.
+          existing=()
+          while IFS= read -r k; do existing+=("$(echo "$k" | tr -d ' "')"); done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$keychain" "${existing[@]}"
+          # Sign by the identity's hash, from this keychain only, and make
+          # sure it is the expected Developer ID.
+          found="$(security find-identity -v -p codesigning "$keychain")"
+          echo "$found"
+          hash="$(awk -v id="$IDENTITY" 'index($0, "\"" id "\"") {print $2; exit}' <<<"$found")"
+          if [ -z "$hash" ]; then
+            echo "::error::No valid identity \"$IDENTITY\" in the imported certificate"
+            exit 1
+          fi
           main="$RUNNER_TEMP/out/mullion-helper"
           idevices="$RUNNER_TEMP/out/mullion-helper-idevices"
           # mullion-helper uses OmniWM's Input Monitoring: no entitlements, so
           # the hardened runtime's library validation stays on.
           codesign --force --options runtime --timestamp --keychain "$keychain" \
-            --identifier rs.in.olujic.mullion-helper --sign "$IDENTITY" "$main"
+            --identifier rs.in.olujic.mullion-helper --sign "$hash" "$main"
           # mullion-helper-idevices loads Homebrew's libimobiledevice: its
           # entitlements turn library validation off.
           codesign --force --options runtime --timestamp --keychain "$keychain" \
             --entitlements helper/mullion-helper-idevices.entitlements \
-            --identifier rs.in.olujic.mullion-helper-idevices --sign "$IDENTITY" "$idevices"
+            --identifier rs.in.olujic.mullion-helper-idevices --sign "$hash" "$idevices"
           for bin in "$main" "$idevices"; do
             codesign --verify --strict --verbose=2 "$bin"
             details="$(codesign -d --entitlements - --verbose=2 "$bin" 2>&1)"
