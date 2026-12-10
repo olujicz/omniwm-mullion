@@ -308,7 +308,7 @@ end
 
 -- Clock on the vertical bar: hours over minutes, then the weekday and day
 -- when the clock's "Show date" option is on. Click opens the calendar
--- (month, events and reminders).
+-- (month and events).
 function pills.clockBar(ctx, m)
     if not ctx.select("bar", "style", "vertical") then
         return nil

@@ -7,7 +7,7 @@ The bottom capsule shows one battery:
 - On a Mac with a battery, its level: green while charging, orange from 20 %, red from 10 %.
 - On a Mac without one, such as a Mac mini, the lowest connected device instead, and nothing when no device reports a level.
 
-A keyboard, mouse or other device at 20 % or below adds an orange alert to the capsule. Headphones show their battery on their own button instead.
+A keyboard, mouse or other device at 20 % or below adds an alert to the capsule, orange, or red from 10 %. Headphones that are the sound output show their battery on the volume button instead.
 
 The percentage sits under each battery symbol. To show the symbols alone, turn off the controls widget's **Show battery percentage**, or set it in `~/.config/omniwm/shell/shell.luau`:
 

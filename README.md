@@ -12,7 +12,7 @@ Mullion needs nothing besides OmniWM. A few extras light up when you have the de
 
 | You have | Install | You get |
 | --- | --- | --- |
-| AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise control on the bar while AirPods play |
+| AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise control on the bar while AirPods are the sound output |
 | iPhone, iPad or Apple Watch | [mullion-helper](helper/README.md) and [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
 | Meetings with a call link | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | Click the meeting notification to join (only without [Signpost](https://github.com/olujicz/omniwm-signpost)) |
@@ -43,7 +43,7 @@ mise exec -- make check test
 ```sh
 make check      # type-check the style, OmniWM's widgets against the libs it replaces, and the Luau tests; strings, Swift helper build, lint
 make test       # unit tests: all of tests/ (zsh and Luau, needs luau) plus swift test for the helper
-make install    # copy the style to ~/.config/omniwm/shell/mullion
+make install    # check and test, back up the installed copy, then update ~/.config/omniwm/shell/mullion in place
 make uninstall  # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 ```
 

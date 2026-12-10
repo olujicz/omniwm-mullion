@@ -4,7 +4,7 @@ Mullion needs nothing besides OmniWM. A few extras light up only when you have t
 
 | You have | Install | You get |
 | --- | --- | --- |
-| AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise control on the bar while AirPods play |
+| AirPods | [pods-control](https://github.com/raulgg/pods-control) | Noise control on the bar while AirPods are the sound output |
 | iPhone, iPad or Apple Watch | [mullion-helper](../helper/README.md) and [libimobiledevice](https://libimobiledevice.org) | Their batteries in the Batteries panel |
 | Logitech mouse or keyboard | [OpenLogi](https://github.com/AprilNEA/OpenLogi) | Their batteries in the Batteries panel |
 | Meetings with a call link | [terminal-notifier](https://github.com/julienXX/terminal-notifier) | Click the meeting notification to join (only without Signpost) |
@@ -12,11 +12,12 @@ Mullion needs nothing besides OmniWM. A few extras light up only when you have t
 
 Mullion has one helper that OmniWM asks you to approve once, under **Settings > Network & Permissions > Programs**: **Mullion helper**, which reads what the menu bar shows (see [Menu bar tiles](../styles/mullion/README.md#menu-bar-tiles)), meetings' call links from macOS Calendar, and the iPhone, iPad, Apple Watch and Logitech batteries, runs AirPods noise control, and watches the Hyper key for shortcut hints. Without a tool, its part stays idle and nothing else changes. Install a tool later and Mullion picks it up by itself (within five minutes for pods-control, a minute for the others), with no restart.
 
-OmniWM's approval covers the Mullion helper script, not the tools it runs: like pods-control, `mullion-helper` runs because you installed it. The `mullion-helper` formula installs two programs: `mullion-helper`, which watches the Hyper key, and `mullion-helper-idevices`, which reads iPhone, iPad and Apple Watch batteries. macOS counts both as part of OmniWM, which starts them, so Input Monitoring is OmniWM's to allow. `mullion-helper` loads no outside library; `mullion-helper-idevices` loads Homebrew's libimobiledevice, and gives up OmniWM's permissions before it starts.
+OmniWM's approval covers the Mullion helper script, not the tools it runs: like pods-control, `mullion-helper` runs because you installed it. The `mullion-helper` formula installs two programs: `mullion-helper`, which watches the Hyper key, and `mullion-helper-idevices`, which reads iPhone, iPad and Apple Watch batteries. macOS counts `mullion-helper` as part of OmniWM, which starts it, so Input Monitoring is OmniWM's to allow. `mullion-helper` loads no outside library. `mullion-helper-idevices` loads Homebrew's libimobiledevice only after checking every library it would load, and runs without OmniWM's permissions.
 
 ## AirPods noise control (pods-control)
 
 ```sh
+brew trust --formula raulgg/tap/pods-control   # Homebrew 7 and later
 brew install raulgg/tap/pods-control
 ```
 
