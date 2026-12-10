@@ -62,7 +62,8 @@ private final class OmniWMCtlSpawner: Spawner {
               posix_spawnattr_setflags(&attr, flags) == 0
         else { return nil }
 
-        let argv: [UnsafeMutablePointer<CChar>?] = [ctl, "shell", "set", "mullion.hyper", value].map { strdup($0) } + [nil]
+        let words: [String] = [ctl, "shell", "set", "mullion.hyper", value]
+        let argv: [UnsafeMutablePointer<CChar>?] = words.map { strdup($0) } + [nil]
         defer { argv.forEach { free($0) } }
         var pid: pid_t = 0
         guard posix_spawn(&pid, ctl, &actions, &attr, argv, environ) == 0, pid > 0 else { return nil }
