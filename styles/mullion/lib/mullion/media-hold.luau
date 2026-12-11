@@ -140,6 +140,9 @@ function hold.media(ctx, name: string, m)
         h.dropUntil = h.dropUntil or now + DROP_GRACE
         h.dropped = true
         if now >= h.dropUntil then
+            if h.wakeTimer then
+                h.wakeTimer:cancel()
+            end
             state[name] = nil
             state.mediaManualPause = nil
             return nil

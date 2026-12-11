@@ -117,8 +117,8 @@ function render(ctx: Context)
         for _, column in list do
             row[#row + 1] = cell(column, colW, cellH)
         end
-        return look.bar(ctx, { gap = 0, help = string.format("%s columns", tostring(#list)),
-            ui.box{ w = 2, h = 1 }, ui.row(row), ui.box{ w = 2, h = 1 } })
+        return look.bar(ctx, { fit = true, side = 5, gap = 0, help = string.format("%s columns", tostring(#list)),
+            ui.row(row) })
     end
     local inner = look.pillWidth(ctx) - 8
     local maxPerRow = math.max(2, math.floor((inner + GAP) / (2 + GAP)))

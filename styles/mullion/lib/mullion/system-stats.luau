@@ -66,7 +66,7 @@ local function header(look, ctx, m, width: number)
         ui.column{ gap = 1, center = false, grow = 1,
             look.text{ text = m.host.name, size = 13, weight = "semibold", maxWidth = width - 116 },
             look.text{ text = m.host.chip, size = 11, color = "secondaryForeground", maxWidth = width - 116 } },
-        look.text{ text = m.host.uptime, size = 11, color = "secondaryForeground" } }
+        look.text{ text = m.host.uptime, size = 11, color = "secondaryForeground", maxWidth = 68 } }
 end
 
 local function meter(look, ctx, metric, width: number)
@@ -81,7 +81,7 @@ local function meter(look, ctx, metric, width: number)
     return ui.column{ w = width, gap = 5, center = false,
         ui.row(title),
         ui.progress{ value = metric.value or 0, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
-            color = if metric.warn or metric.hot then "warning" else "accent" },
+            color = if metric.hot then "error" elseif metric.warn then "warning" else "accent" },
         look.text{ text = metric.detail, size = 11, color = "secondaryForeground", maxWidth = width, lines = 2 } }
 end
 
@@ -106,13 +106,17 @@ local function network(look, ctx, m, width: number)
     if m.network.graph then
         local down, up = m.network.graph(width, GRAPH)
         local hairline = look.hairlineFor(ctx)
-        graph[#graph + 1] = ui.box{ align = "bottom", w = width, h = hairline, fill = "foreground/0.10" }
+        graph[#graph + 1] = ui.box{ align = "bottom", w = width, h = hairline, fill = look.separator }
         if down then
             graph[#graph + 1] = ui.path{ d = down .. string.format(" L%.2f %.2f L0 %.2f Z", width, GRAPH, GRAPH),
                 w = width, h = GRAPH, fill = DOWN_COLOR .. "/0.12" }
         end
-        graph[#graph + 1] = ui.path{ d = up, w = width, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
-        graph[#graph + 1] = ui.path{ d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
+        if up then
+            graph[#graph + 1] = ui.path{ d = up, w = width, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
+        end
+        if down then
+            graph[#graph + 1] = ui.path{ d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
+        end
     else
         graph[#graph + 1] = look.text{ text = "Collecting data…", size = 11, color = "secondaryForeground" }
     end
@@ -146,13 +150,14 @@ local function battery(look, ctx, m, width: number)
             look.text{ text = "Battery", size = 13, grow = 1 },
             look.text{ text = level.percent, size = 13, weight = "medium", style = "mono" } },
         ui.progress{ value = level.level, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
-            color = if level.low then "warning" else "success" },
+            color = if level.charging then "success" elseif level.level <= 0.10 then "error"
+                elseif level.low then "warning" else "success" },
         look.text{ text = status, size = 11, color = "secondaryForeground", maxWidth = width } }
 end
 
 local function details(look, m, width: number)
     if not m.host then
-        return look.text{ text = "Loading…", size = 12, color = "secondaryForeground" }
+        return look.text{ text = "Loading…", size = 13, color = "secondaryForeground" }
     end
     local rows = { w = width, gap = 2, center = false,
         look.text{ text = m.host.model .. " · " .. m.host.os, size = 11, color = "secondaryForeground",

@@ -75,7 +75,16 @@ function noise.reading(ctx): any?
     if type(reading.error) == "string" or type(reading.mode) ~= "string" or type(reading.modes) ~= "table" then
         return nil
     end
-    return reading
+    local supported: { [string]: boolean } = {}
+    for _, id in reading.modes do
+        supported[id] = true
+    end
+    for _, entry in MODES do
+        if supported[entry.id] then
+            return reading
+        end
+    end
+    return nil
 end
 
 -- Whether the band is open (a click on the AirPods row); closed at first.
@@ -108,9 +117,10 @@ local function shown(ctx, reading, field: string): string?
         and type(reading.at) == "number" and set.at >= reading.at then
         value = set[field]
     end
-    local pending = ctx.state.listeningPending
-    if type(pending) == "table" and pending.field == field and pending.value ~= value
-        and os.time() - pending.at <= PENDING then
+    local pendingMap = ctx.state.listeningPending
+    local pending = if type(pendingMap) == "table" then pendingMap[field] else nil
+    if type(pending) == "table" and pending.value ~= value
+        and os.clock() - pending.at <= PENDING then
         return pending.value
     end
     return value
@@ -132,13 +142,16 @@ local function block(ctx, band, inner: number, title: string, field: string, com
         band[#band + 1] = ui.row(glass.menuRow(ctx, { key = key, w = inner, gap = 6, pad = 0,
             appear = entrance(#band),
             onClick = function(next)
-                next.state.listeningPending = { field = field, value = entry.id, at = os.time() }
+                if type(next.state.listeningPending) ~= "table" then
+                    next.state.listeningPending = {}
+                end
+                next.state.listeningPending[field] = { value = entry.id, at = os.clock() }
                 omniwm.invokeFlexCommand(command .. entry.id)
             end,
             ui.box{ w = 6, h = 1 },
             look.glyph{ name = "checkmark", w = 12, h = 12, color = "foreground", opacity = if on then 1 else 0 },
             look.glyph{ name = entry.symbol, w = 16, h = 14, color = "secondaryForeground" },
-            look.text{ text = entry.name, size = 13, grow = 1, maxWidth = inner - 56 } }, key))
+            look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = inner - 56 } }, key))
     end
 end
 
@@ -161,7 +174,7 @@ function noise.section(ctx, width: number): any?
     local inner = width - 2 * BAND_PAD
     -- It grows down from the AirPods row and folds back up into it.
     local band = { key = "listening-mode", w = width, gap = 0, pad = BAND_PAD, center = false,
-        radius = look.radius(10), fill = "foreground/0.05", animate = MOTION,
+        radius = look.radius(12), fill = "foreground/0.05", animate = MOTION,
         appear = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
         exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION } }
     block(ctx, band, inner, "Listening Mode", "mode", "mullion-airpods-", modes, shown(ctx, reading, "mode"))

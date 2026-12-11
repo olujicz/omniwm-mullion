@@ -155,7 +155,7 @@ local function hero(ctx, mac, width: number)
     local charging = mac.charging == true
     local ringColor = ringTint(mac.level, charging)
     local labelColor = power.tint(mac.level, charging)
-    local textWidth = width - HERO - 40
+    local textWidth = width - HERO - 44
     local lines = { gap = 2, grow = 1, center = false,
         look.sectionLabel("This Mac", textWidth),
         percent(ctx, mac.level, charging, labelColor, 22, true),
@@ -165,7 +165,7 @@ local function hero(ctx, mac, width: number)
         lines[#lines + 1] = look.text{ text = time, size = 11, color = "secondaryForeground",
             maxWidth = textWidth }
     end
-    return ui.row(look.pressable({ w = width, gap = 12, pad = 4, radius = 12,
+    return ui.row(look.pressable({ w = width, gap = 12, pad = 3, radius = 12,
         onClick = mac.settings, hover = look.controlHover,
         help = "Battery Settings…",
         ring("laptopcomputer", mac.level, ringColor, HERO),
@@ -212,7 +212,7 @@ function batteries.panel(ctx)
             list[#list + 1] = row(ctx, device, width)
         end
         props[#props + 1] = ui.column(list)
-    elseif not mac then
+    elseif not mac and not btPrompt then
         props[#props + 1] = look.text{ text = "No connected device reports its battery.", size = 13,
             color = "secondaryForeground", maxWidth = width }
     end

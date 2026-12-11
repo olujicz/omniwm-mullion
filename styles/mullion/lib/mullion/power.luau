@@ -151,7 +151,10 @@ function power.devices(ctx)
         end
     end
     table.sort(result, function(a, b)
-        return a.level < b.level
+        if a.level ~= b.level then
+            return a.level < b.level
+        end
+        return a.name < b.name
     end)
     return result
 end

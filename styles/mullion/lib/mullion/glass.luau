@@ -227,9 +227,13 @@ end
 -- toolbar buttons). Slimmer horizontal top bars (32–38 pt) tighten to a 2 pt
 -- pad (24–30 pt tiles inside 28–34 pt capsules, matching macOS 27's Regular
 -- and Large toolbar capsules).
-local INSET, SLIM_INSET = 8, 4
+local INSET, MID_INSET, SLIM_INSET = 8, 6, 4
 local CAPSULE_PAD, SLIM_PAD = 3, 2
-local SLIM_THRESHOLD = 40
+local SLIM_THRESHOLD, FULL_THRESHOLD = 40, 44
+
+local function barInset(height: number): number
+    return if height < SLIM_THRESHOLD then SLIM_INSET elseif height < FULL_THRESHOLD then MID_INSET else INSET
+end
 
 function glass.isVertical(ctx): boolean
     return ctx == nil or ctx.select("bar", "style", "vertical") ~= false
@@ -245,16 +249,14 @@ function glass.capsulePad(ctx): number
 end
 
 function glass.inner(m): number
-    local inset = if m.item < SLIM_THRESHOLD - 4 then SLIM_INSET else INSET
-    return math.max(16, m.item - inset)
+    return math.max(16, m.item - barInset(m.item + 4))
 end
 
 -- Inner cross-axis size of the bar pills, matching workspace metrics
 -- (item = bar thickness - 4), so every capsule shares one height/width.
 function glass.pillWidth(ctx): number
     local height = ctx and ctx.select("bar", "style", "height") or 48
-    local inset = if height < SLIM_THRESHOLD then SLIM_INSET else INSET
-    return math.max(16, math.max(16, height - 4) - inset)
+    return math.max(16, math.max(16, height - 4) - barInset(height))
 end
 
 -- True macOS 27 capsule corner radius: half the capsule's outer thickness
@@ -454,7 +456,7 @@ function glass.paintGroup(node, active, away: boolean?, ctx, quiet: boolean?)
         node.border = nil
         node.borderWidth = nil
     end
-    node.hover = if active and quiet then nil else glass.HOVER
+    node.hover = if active then nil else glass.HOVER
     -- The selection glides between workspaces; a click dips the group.
     glass.pressable(node, 0.96)
 end

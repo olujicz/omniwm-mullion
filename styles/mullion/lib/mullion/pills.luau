@@ -112,10 +112,12 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
         props.h = size
         props.center = true
         props.radius = size / 2
+        local iconNode = if icon then ui.stack{ key = part("icon"), w = if text then nil else size, h = size, icon }
+            else L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
         if not text then
             props.w = size
             props.gap = 0
-            props[1] = ui.stack{ key = part("icon"), w = size, h = size, icon }
+            props[1] = iconNode
             return ui.row(props)
         end
         local gap = 4
@@ -124,7 +126,7 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
         local caption = { key = part("caption"), text = text, size = math.max(11, glass.barTextSize(ctx) - 1),
             weight = "semibold", color = color or "secondaryForeground" }
         props[1] = ui.box{ key = part("pad-start"), w = side, h = 1, decorative = if key then true else nil }
-        props[2] = icon or L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
+        props[2] = iconNode
         props[3] = ui.text(if key then presence(caption) else caption)
         props[4] = ui.box{ key = part("pad-end"), w = side, h = 1, decorative = if key then true else nil }
         return ui.row(props)
@@ -255,40 +257,60 @@ function pills.barButton(ctx, props)
     if props.symbol then
         table.insert(props, 1, L.glyph{ name = props.symbol, size = L.px(ctx, "symbol"), color = props.tint })
     end
-    props.symbol, props.tint, props.hue, props.joined = nil, nil, nil, nil
-    if props.onClick or props.onRightClick or props.onScroll then
+    local fit = props.fit == true
+    local explicitSide = props.side
+    props.symbol, props.tint, props.hue, props.joined, props.fit, props.side = nil, nil, nil, nil, nil, nil
+    local interactive = props.onClick ~= nil or props.onPress ~= nil or props.onRightClick ~= nil or props.onScroll ~= nil
+    if interactive then
         props.hover = props.hover or HOVER
     end
     local size = pillWidth(ctx)
     local vertical = glass.isVertical(ctx)
-    local interactive = props.onClick ~= nil or props.onRightClick ~= nil or props.onScroll ~= nil
-    if interactive then
-        pressable(props)
-    elseif props.hover then
+    if props.hover then
         props.hoverAnimate = props.hoverAnimate or "smooth"
+    end
+    -- Hoist interaction handlers to the outer capsule so every standalone
+    -- button (whether handlers come from props or from OmniWM after return)
+    -- shares identical capsule press physics.
+    local hoisted = {
+        onClick = props.onClick,
+        onPress = props.onPress,
+        onRightClick = props.onRightClick,
+        onScroll = props.onScroll,
+        popout = props.popout,
+        help = props.help,
+    }
+    props.onClick, props.onPress, props.onRightClick, props.onScroll, props.popout, props.help =
+        nil, nil, nil, nil, nil, nil
+
+    local function attachOuter(outer)
+        for k, v in hoisted do
+            outer[k] = v
+        end
+        if interactive or props.hover then
+            pressable(outer)
+        end
+        return outer
     end
 
     if not vertical then
         local h = props.h or size
         props.h = h
-        props.gap = props.gap or 5
+        props.gap = props.gap or 4
         props.pad = 0
         props.center = true
         props.radius = h / 2
         local outer
-        if #props <= 1 then
+        if #props <= 1 and not fit then
             props.w = props.w or h
             outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
         else
-            local side = math.max(4, math.round(h * 0.30) - props.gap)
+            local side = explicitSide or math.max(4, math.round(h * 0.28) - props.gap)
             table.insert(props, 1, ui.box{ w = side, h = 1 })
             props[#props + 1] = ui.box{ w = side, h = 1 }
             outer = capsulePresence(glass.props({ ui.row(props) }, ctx), ctx)
         end
-        if not interactive and props.hover then
-            pressable(outer)
-        end
-        return ui.row(outer)
+        return ui.row(attachOuter(outer))
     end
 
     props.w = size
@@ -301,7 +323,7 @@ function pills.barButton(ctx, props)
     -- instead of a squashed oval; multi-child tiles (symbol + caption) keep
     -- vertical breathing room concentric with the capsule pad.
     local outer
-    if #props <= 1 then
+    if #props <= 1 and not fit then
         props.h = props.h or size
         outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
     else
@@ -309,13 +331,7 @@ function pills.barButton(ctx, props)
         props[#props + 1] = ui.box{ w = 1, h = 3 }
         outer = capsulePresence(glass.props({ ui.column(props) }, ctx), ctx)
     end
-    -- When the caller adds onClick to the returned capsule (clockBar), put
-    -- pressable on the outer capsule itself: pressScale on an inner node
-    -- without onClick swallows the click before it reaches the outer node.
-    if not interactive and props.hover then
-        pressable(outer)
-    end
-    return ui.column(outer)
+    return ui.column(attachOuter(outer))
 end
 
 -- Clock digits that roll: each digit is a column of 0 to 9 behind a mask,
@@ -375,7 +391,7 @@ function pills.clockBar(ctx, m)
         local textSize = glass.barTextSize(ctx)
         local props: { [any]: any } = { gap = 0, hover = HOVER }
         if m.showIcon then
-            props[#props + 1] = L.glyph{ name = "calendar", size = textSize - 1, color = IDLE_SYMBOL }
+            props[#props + 1] = L.barGlyph(ctx, { name = "calendar", size = textSize - 1, color = IDLE_SYMBOL })
             props[#props + 1] = ui.box{ w = 5, h = 1 }
         end
         if m.showDate then
@@ -410,7 +426,7 @@ function pills.clockBar(ctx, m)
     -- adds pressable motion whenever hover is set.
     local props = { gap = 0, hover = HOVER }
     if m.showIcon then
-        props[#props + 1] = L.glyph{ name = "calendar", size = iconSize, color = IDLE_SYMBOL }
+        props[#props + 1] = L.barGlyph(ctx, { name = "calendar", size = iconSize, color = IDLE_SYMBOL })
         props[#props + 1] = ui.box{ w = 1, h = 2 }
     else
         -- Clear the top 21 pt capsule curve evenly with the date at the bottom.
@@ -440,7 +456,7 @@ function pills.clockBar(ctx, m)
         props[#props + 1] = ui.text{ text = ctx.format.date(now, "d") or "", size = smallSize + 1, weight = "semibold",
             style = "rounded", color = "foreground/0.9", maxWidth = w - 2 }
         props[#props + 1] = ui.box{ w = 1, h = 1.5 }
-    else
+    elseif not m.showIcon then
         -- Balance the 2.5 pt top spacer when showing time alone.
         props[#props + 1] = ui.box{ w = 1, h = 2.5 }
     end

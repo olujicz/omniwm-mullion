@@ -67,6 +67,8 @@ function airpods.ancPill(ctx)
     local output = util.defaultOutput(ctx)
     if not power.isAirPodsOutput(output) then
         instance.state.seenOutput = nil
+        instance.state.failed = nil
+        instance.state.pending = nil
         ctx.state.airpodsOpen = false
         return ui.box{ w = 0, h = 0 }
     end
@@ -156,7 +158,7 @@ function airpods.ancPill(ctx)
     if instance.state.failed then
         items[#items + 1] = look.tile(size,
             look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }),
-            look.presence({ key = "airpods-error", h = if vertical then math.max(20, math.round(size * 0.65)) else size,
+            look.presence({ key = "airpods-error", h = size,
                 help = string.format("Could not change the mode: %s (click to retry)", tostring(instance.state.failed)),
                 onClick = function()
                     instance.state.failed = nil

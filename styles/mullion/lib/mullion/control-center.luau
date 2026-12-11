@@ -7,6 +7,7 @@
 local glass = require("./glass")
 local controls = require("./controls-ui")
 local drag = require("./slider-drag")
+local hold = require("./media-hold")
 local media = require("./media-panel")
 local power = require("./power")
 
@@ -71,10 +72,21 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
             elseif child.key == nil and type(child.value) == "number" and type(child.w) == "number"
                 and child.h == 12 and type(child.onChange) == "function" then
                 -- Upgrade OmniWM's default Media tab scrub bar to Mullion's
-                -- Liquid Glass scrub bar so every slider in Control Center matches.
+                -- Liquid Glass scrub bar with drag-lens tracking.
+                local forward = child.onChange
                 node[index] = controls.scrubBar(ctx, {
                     key = "cc-media-scrub", w = child.w, h = 20, trackH = 4.5,
-                    value = child.value, onChange = child.onChange,
+                    value = drag.level(ctx.state, "ccMediaDrag", child.value),
+                    dragging = drag.active(ctx.state, "ccMediaDrag"),
+                    onChange = function(owner, event)
+                        local v = event.value and math.clamp(event.value, 0, 1)
+                        if event.phase == "ended" or event.phase == "cancelled" then
+                            owner.state.ccMediaDrag = nil
+                        elseif v then
+                            owner.state.ccMediaDrag = v
+                        end
+                        forward(owner, event)
+                    end,
                 })
             elseif type(child.value) == "number" and child.h == 4 and child.fill == "foreground/0.08"
                 and child.onChange == nil then
@@ -106,7 +118,7 @@ end
 local function floatingModule(ctx, props)
     props.material = "glass"
     props.fill = props.fill or glass.popoverTint(ctx)
-    if props.onClick or props.onRightClick then
+    if props.onClick ~= nil then
         props.hover = props.hover or glass.HOVER
         glass.pressable(props, 0.97)
     end
@@ -116,7 +128,7 @@ end
 local function capsuleTile(L, ctx, opts)
     local w: number = opts.w
     local h: number = opts.h or 56
-    local textW = math.max(40, w - 66)
+    local textW = math.max(40, w - 70)
     local badgeFill, iconColor = activeBadgeColors(ctx, opts.active, opts.tint)
     local icon = if opts.rune
         then ui.path{ w = 18, h = 18, viewBox = { 0, 0, 24, 24 }, d = glass.BT_RUNE,
@@ -152,12 +164,12 @@ local function circleToggle(L, ctx, opts)
 end
 
 local function mediaSquircle(L, ctx, w: number, h: number)
-    local m = ctx.data.media
+    local m = hold.media(ctx, "ccMediaHold", ctx.data.media)
     local hasMedia = m ~= nil and m.title ~= ""
-    local inner = w - 24
-    local artSize = 38
+    local inner = w - 20
+    local artSize = 36
     local cover
-    -- Concentric with the 24 pt squircle outer radius (24 - 12 pad = 12).
+    -- Concentric with the 22 pt squircle outer radius (22 - 10 pad = 12).
     if hasMedia and m.artwork then
         cover = ui.image{ image = m.artwork, w = artSize, h = artSize, radius = 12,
             shadow = "#00000036", shadowRadius = 4, shadowOffset = { x = 0, y = 1 } }
@@ -184,32 +196,40 @@ local function mediaSquircle(L, ctx, w: number, h: number)
 
     local playSymbol = if hasMedia and m.playing then "pause.fill" else "play.fill"
     local transportColor = if hasMedia then "foreground" else "secondaryForeground/0.55"
-    local function transportBtn(symbol: string, cmd: string?, size: number, pulse, help: string, dx: number?)
-        local btn = { w = 28, h = 28, radius = 14,
-            hover = if cmd then glass.HOVER else nil, onClick = cmd, help = help,
+    local function transportBtn(key: string, symbol: string, cmd: (string | (any) -> ())?, size: number, pulse, help: string, dx: number?)
+        local btn = { key = key, w = 26, h = 26, radius = 13,
+            hover = if cmd then glass.HOVER else nil, onClick = cmd,
+            help = if cmd then help else nil,
             L.glyph{ name = symbol, w = size, h = size, dx = dx, color = transportColor, pulse = pulse } }
         if cmd then
             glass.pressable(btn, 0.90)
         end
         return ui.stack(btn)
     end
+    local toggle = if hasMedia
+        then function(next)
+            if m.playing then
+                hold.pauseByHand(next.state)
+            end
+            omniwm.run("media toggle")
+        end
+        else nil
     local transport = ui.row{ w = inner, gap = 6,
         ui.box{ grow = 1 },
-        transportBtn("backward.fill", if hasMedia then "media previous" else nil, 14, nil, "Previous"),
-        transportBtn(playSymbol, if hasMedia then "media toggle" else nil, 17,
+        transportBtn("cc-prev", "backward.fill", if hasMedia then "media previous" else nil, 14, nil, "Previous"),
+        transportBtn("cc-play", playSymbol, toggle, 16,
             if hasMedia then glass.bounce(if m.playing then "cc-play" else "cc-pause") else nil,
             if hasMedia and m.playing then "Pause" else "Play",
             if playSymbol == "play.fill" then 1 else nil),
-        transportBtn("forward.fill", if hasMedia then "media next" else nil, 14, nil, "Next"),
+        transportBtn("cc-next", "forward.fill", if hasMedia then "media next" else nil, 14, nil, "Next"),
         ui.box{ grow = 1 } }
 
     return ui.column(floatingModule(ctx, {
-        w = w, h = h, radius = 24, pad = 12, gap = 6, center = false,
+        w = w, h = h, radius = 22, pad = 10, gap = 4, center = false,
         artRow,
         ui.column{ w = inner, gap = 1, center = false,
             L.text{ text = title, size = 13, weight = "semibold", maxWidth = inner },
             L.text{ text = subtitle, size = 11, color = "secondaryForeground", maxWidth = inner } },
-        ui.box{ grow = 1 },
         transport,
     }))
 end

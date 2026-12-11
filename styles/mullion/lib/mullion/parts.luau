@@ -24,7 +24,7 @@ function parts.panelTitle(L, text: string, width: number, status: string?)
         return L.text{ text = text, size = 13, weight = "semibold", maxWidth = width }
     end
     return ui.row{ w = width, gap = 8,
-        L.text{ text = text, size = 13, weight = "semibold", grow = 1, maxWidth = width - STATUS_ROOM },
+        L.text{ text = text, size = 13, weight = "semibold", grow = 1, maxWidth = width - STATUS_ROOM - 8 },
         L.text{ text = status, size = 12, color = "secondaryForeground", maxWidth = STATUS_ROOM } }
 end
 
@@ -54,7 +54,7 @@ export type ListRow = {
 }
 
 function parts.listRow(L, props: ListRow)
-    local room = props.w - BADGE_ROOM - (props.reserve or 0)
+    local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
     local name = L.text{ text = props.title, size = 13, grow = if props.subtitle then nil else 1,
         weight = if props.selected then "medium" else "regular", color = "foreground", maxWidth = room }
     local row: { [any]: any } = { key = props.key, w = props.w, gap = 10, pad = 3, radius = L.radius(10),

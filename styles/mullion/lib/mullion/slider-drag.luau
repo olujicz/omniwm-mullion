@@ -72,8 +72,8 @@ function drag.handler(key: string, apply: (number) -> (), live: boolean?)
                     owner.state[sk] = nil
                 end
                 -- A live slider has already applied the level it last showed.
-                if value and not (live and samePercent(value, last)) then
-                    apply(value)
+                if final and not (live and samePercent(final, last)) then
+                    apply(final)
                 end
             else
                 owner.state[sk] = nil

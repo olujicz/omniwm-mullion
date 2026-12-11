@@ -14,7 +14,7 @@ local marks = require("./marks")
 
 local footer = {}
 
-local ROW_H, WRAP_PAD_Y = 24, 3
+local ROW_H, WRAP_PAD_Y = 24, 4
 
 -- L: the look table (lib/look.luau), passed in since look requires this.
 function footer.row(L, text: string, command: string, width: number, wrap: boolean?)

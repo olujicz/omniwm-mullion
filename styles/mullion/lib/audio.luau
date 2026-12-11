@@ -188,14 +188,15 @@ local function microphoneRow(ctx, width: number)
     end
     if mic.volume then
         local micLevel = drag.level(ctx.state, "micDrag", mic.volume / 100)
-        -- 22 pt button + three 8 pt gaps + 34 pt for "100 %" in 11 pt mono.
-        row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 80), h = 24, trackH = 4,
+        -- 22 pt button + two 8 pt gaps + 34 pt trailing mono percentage box.
+        row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 72), h = 24, trackH = 4,
             thumbW = 20, thumbH = 16, value = micLevel, muted = muted,
             dragging = drag.active(ctx.state, "micDrag"),
             onChange = drag.handler("micDrag", drag.setPercent("microphone"), true) })
-        row[#row + 1] = ui.box{ grow = 1 }
-        row[#row + 1] = look.text{ text = ctx.format.percent(micLevel), size = 11, style = "mono",
-            color = "secondaryForeground" }
+        row[#row + 1] = ui.row{ w = 34, gap = 0,
+            ui.box{ grow = 1 },
+            look.text{ text = ctx.format.percent(micLevel), size = 11, style = "mono",
+                color = "secondaryForeground" } }
     else
         row[#row + 1] = look.text{ text = if muted then "Muted" else "On", size = 12,
             grow = 1, color = "secondaryForeground" }
@@ -208,8 +209,8 @@ end
 function audio.content(ctx, requested: number?, m)
     local width: number = requested or look.width
     m = m or audio.model(ctx)
-    local rows = { w = width, gap = 8, center = false,
-        ui.column{ w = width, gap = 4, center = false,
+    local rows = { key = "sound-rows", w = width, gap = 8, center = false, animate = look.gentle,
+        ui.column{ key = "sound-header", w = width, gap = 4, center = false,
             look.panelTitle("Sound", width),
             soundSliderRow(ctx, width, m) } }
 
@@ -219,44 +220,53 @@ function audio.content(ctx, requested: number?, m)
     end
 
     if #m.outputs > 0 then
+        local hasListening = false
         rows[#rows + 1] = look.divider(ctx, width)
-        local outputs = { w = width, gap = 2, center = false,
+        local outputs = { key = "outputs", w = width, gap = 2, center = false, animate = look.gentle,
             look.sectionLabel("Output", width) }
         for _, output in m.outputs do
             -- The AirPods row in use opens and closes its listening modes, as in
             -- the Sound menu; any other row switches the output to it.
             local listening = output.default and noise.reading(ctx) ~= nil
+            if listening then
+                hasListening = true
+            end
             outputs[#outputs + 1] = look.listRow{ key = "output:" .. output.select, w = width,
                 badge = look.badge(output.symbol, output.default, output.select),
                 title = output.name, selected = output.default,
                 onClick = if listening then noise.toggle else output.select,
                 trailing = if listening then { noise.chevron(ctx) } else nil,
-                reserve = if listening then 28 else nil }
+                reserve = if listening then 32 else nil }
             if listening then
                 outputs[#outputs + 1] = noise.section(ctx, width)
             end
+        end
+        if not hasListening then
+            ctx.state.listeningOpen = nil
         end
         rows[#rows + 1] = ui.column(outputs)
     end
 
     if m.permission then
-        rows[#rows + 1] = look.divider(ctx, width)
-        rows[#rows + 1] = look.promptRow("Allow System Audio Recording to set app volumes",
-            m.permission, width)
+        rows[#rows + 1] = ui.box{ key = "perm-divider", w = width, animate = look.gentle,
+            look.divider(ctx, width) }
+        rows[#rows + 1] = ui.box{ key = "perm-prompt", w = width, animate = look.gentle,
+            look.promptRow("Allow System Audio Recording to set app volumes", m.permission, width) }
     end
 
     if #m.apps > 0 then
-        rows[#rows + 1] = look.divider(ctx, width)
+        rows[#rows + 1] = ui.box{ key = "mixer-divider", w = width, animate = look.gentle,
+            look.divider(ctx, width) }
         -- Keyed and animated, so it glides when the listening modes open above.
         local mixer = { key = "mixer", w = width, gap = 6, center = false, animate = look.gentle,
             look.sectionLabel("Applications", width) }
         for _, app in m.apps do
             local key = "volumeDrag:" .. app.id
-            mixer[#mixer + 1] = ui.row{ key = "app:" .. app.id, w = width, pad = 3, gap = 8,
+            mixer[#mixer + 1] = ui.row{ key = "app:" .. app.id, w = width, h = 26, pad = 0, gap = 8,
                 ui.icon{ app = app.id, w = 18, h = 18, opacity = if app.playing then 1 else 0.6,
                     animate = look.gentle },
                 look.text{ text = app.name, size = 12, w = 78, maxWidth = 78 },
-                look.slider(ctx, { key = "app-slider:" .. app.id, w = math.max(60, width - 148), h = 22,
+                look.slider(ctx, { key = "app-slider:" .. app.id, w = math.max(60, width - 142), h = 22,
                     trackH = 4, thumbW = 16, thumbH = 12,
                     value = drag.level(ctx.state, key, app.level), muted = app.muted,
                     dragging = drag.active(ctx.state, key),

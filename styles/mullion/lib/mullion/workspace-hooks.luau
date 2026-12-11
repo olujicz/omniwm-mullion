@@ -353,6 +353,17 @@ end
 local function horizontalWorkspaceGroup(ctx, pills, cells, m)
     local spaced = withSeparators(ctx, pills, cells, m, true)
     local selection = slidingSelection(ctx, cells, pills, m, GROUP_STEP, true)
+    local room = ctx.data.bar and ctx.data.bar.workspacesRoom
+    local contentW = groupHeight(cells, GROUP_STEP)
+    local capsulePad = glass.capsulePad(ctx) * 2
+    if type(room) == "number" and room > 0 and contentW ~= nil and contentW + capsulePad > room then
+        spaced.onScroll = nil
+        local innerW = math.max(MIN_SCROLL_H, room - capsulePad)
+        local body = if selection
+            then ui.stack{ align = "leading", selection, ui.row(spaced) }
+            else ui.row(spaced)
+        return panel({ ui.row{ w = innerW, scroll = true, body } }, ctx, true)
+    end
     if not selection then
         return panel(spaced, ctx, true)
     end
@@ -516,7 +527,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
                 w = w,
                 h = tileH,
                 radius = math.min(tileRadius, tileH / 2),
-                opacity = if occupied then 1 else 0.48,
+                opacity = if occupied then 1 else 0.50,
                 hover = glass.HOVER,
                 help = help,
             }, 0.96)
@@ -593,7 +604,7 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
     local compact = not occupied and not workspace.focused
     local duoQuiet = vertical and not workspace.focused and occupied
     -- Refined header scale matching macOS 27's 13 pt sidebar/toolbar symbols.
-    local size = math.round(m.icon * (if compact then (if vertical then 0.50 else 0.64)
+    local size = math.round(m.icon * (if compact then (if vertical then 0.50 else QUIET_LABEL_SIZE)
         elseif duoQuiet then QUIET_LABEL_SIZE else LABEL_SIZE))
     local idle = if style.textColor ~= nil then "foreground"
         elseif duoQuiet then QUIET_SYMBOL else WORKSPACE_IDLE
@@ -684,7 +695,7 @@ function hooks.workspacePill(pill, workspace, style, m, occupied)
     end
     pill.gap = 2
     -- Empty workspaces stay in place but recede, brightening on hover.
-    pill.opacity = if occupied or workspace.focused then 1 else 0.52
+    pill.opacity = if occupied or workspace.focused then 1 else 0.50
     pill.hoverOpacity = 1
 end
 
@@ -779,12 +790,14 @@ end
 -- fills the capsule, `label` styles the text (its text, size and style are
 -- set here).
 local function countCapsule(m, props, label)
-    local size = math.max(13, math.round(m.icon * 0.52))
-    label.size = if size >= 14 then 10 else 9
+    local narrow = m.slot < 24
+    local size = if narrow then math.max(9, math.round(m.icon * 0.48)) else math.max(13, math.round(m.icon * 0.52))
+    label.size = if size >= 14 then 10 elseif size >= 11 then 9 else 8
     label.style = "rounded"
+    local sidePad = if size < 12 then 2 else 3
     props.h, props.radius = size, size / 2
     props[1] = ui.box{ w = size, h = 1 }
-    props[2] = ui.row{ ui.box{ w = 3, h = 1 }, ui.text(label), ui.box{ w = 3, h = 1 } }
+    props[2] = ui.row{ ui.box{ w = sidePad, h = 1 }, ui.text(label), ui.box{ w = sidePad, h = 1 } }
     return ui.stack(props)
 end
 
@@ -814,8 +827,12 @@ end
 -- Window-count badge as a small neutral disc/capsule: it is information, not
 -- an alert, so it stays neutral and leaves the accent to the active workspace.
 function hooks.countBadge(text, m)
-    -- Bottom-right, so it never covers an app badge (top-right).
-    return countCapsule(m, { align = "bottomTrailing", dx = -2, dy = 0, fill = "background/0.85",
+    -- Bottom-right, so it never covers an app badge (top-right). Lift 2 pt on
+    -- horizontal bars so it clears the bottom focused-window dot.
+    local vertical = currentCtx == nil or glass.isVertical(currentCtx)
+    local narrow = m.slot < 24
+    return countCapsule(m, { align = "bottomTrailing", dx = if narrow then 0 else -2,
+        dy = if vertical then 0 else -2, fill = "background/0.85",
         shadow = "#00000040", shadowRadius = 2 },
         { text = text, weight = "bold", color = "foreground" })
 end
@@ -825,9 +842,12 @@ end
 -- a soft shadow instead of a nested material or fractional border.
 function hooks.hiddenIndicator(item, m)
     local full = item.count > 0 and item.hidden == item.count
-    local size = math.max(12, math.round(m.icon * 0.50))
-    local glyph = math.max(7, math.round(m.icon * 0.28))
-    return ui.stack{ align = "bottomLeading", dx = 2, dy = 0, w = size, h = size, radius = size / 2,
+    local vertical = currentCtx == nil or glass.isVertical(currentCtx)
+    local narrow = m.slot < 24
+    local size = if narrow then math.max(9, math.round(m.icon * 0.48)) else math.max(12, math.round(m.icon * 0.50))
+    local glyph = math.max(6, math.round(size * 0.56))
+    return ui.stack{ align = "bottomLeading", dx = if narrow then 0 else 2, dy = if vertical then 0 else -2,
+        w = size, h = size, radius = size / 2,
         fill = if full then "badge" else "background/0.85", shadow = "#00000040", shadowRadius = 2,
         ui.symbol{ name = if full then "eye.slash.fill" else "eye.slash", size = glyph, weight = "semibold",
             color = if full then "#FFFFFFFF" else "secondaryForeground" } }

@@ -41,7 +41,7 @@ local SHORTCUT = { fill = "foreground/0.08", color = "secondaryForeground", mono
 local TONES = {
     neutral = { fill = "secondaryForeground/0.18" },
     accent = { fill = "accent/0.12", color = "accent" },
-    danger = { fill = "error/0.18", border = "error/0.65" },
+    danger = { fill = "error/0.18", border = "error/0.65", color = "error" },
     warning = { fill = "warning/0.16", color = "warning" },
     shortcut = SHORTCUT,
     shortcutMuted = { fill = SHORTCUT.fill, color = SHORTCUT.color, mono = true, opacity = MUTED },
@@ -75,6 +75,7 @@ function palette.add(hooks, theme)
     hooks.commandPalettePanel = function(ctx, content)
         content.radius = RADIUS
         content.material = "glass"
+        content.fill = content.fill or (if theme.popoverTint then theme.popoverTint(ctx) else nil)
         content.center = false
         content.open = content.open or 0.18
         content.close = content.close or 0.12
@@ -99,7 +100,7 @@ function palette.add(hooks, theme)
         input.h = SPOTLIGHT_FIELD
         input.size = 28
         input.weight = "regular"
-        local row = { w = width, h = SEARCH, gap = 10, pad = 24 }
+        local row = { w = width, h = SEARCH, gap = 10, pad = 0, ui.box{ w = 14, h = 1 } }
         if not m.unified then
             local symbol = "magnifyingglass"
             for _, mode in m.modes do
@@ -122,6 +123,7 @@ function palette.add(hooks, theme)
                 onClick = "palette clear", help = "Clear",
                 ui.symbol{ name = "xmark.circle.fill", size = 15, color = "secondaryForeground" } }
         end
+        row[#row + 1] = ui.box{ w = 14, h = 1 }
         return ui.row(row)
     end
 
@@ -156,7 +158,8 @@ function palette.add(hooks, theme)
             row[#row + 1] = ui.stack{ key = "mode-" .. mode.id, w = TAB, h = TAB, radius = TAB / 2,
                 fill = if mode.selected then theme.selected else "foreground/0.06",
                 opacity = if mode.enabled then 1 else 0.38,
-                hover = if mode.enabled and not mode.selected then theme.hover else nil,
+                hover = if mode.enabled and not mode.selected then "foreground/0.12" else nil,
+                hoverAnimate = "smooth",
                 pressScale = if mode.enabled and not mode.selected then theme.press else nil,
                 pressAnimate = theme.spring, animate = theme.spring,
                 onClick = if mode.enabled then "palette mode " .. mode.id else nil,
@@ -171,6 +174,7 @@ function palette.add(hooks, theme)
         if item.symbol ~= "" then
             return ui.stack{ w = TOGGLE, h = TOGGLE, radius = TOGGLE / 2,
                 hover = if item.selected then nil else theme.hover,
+                hoverAnimate = "smooth",
                 fill = if item.selected then "foreground/0.14" else nil,
                 pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
                 ui.symbol{ name = item.symbol, size = 12,
@@ -179,7 +183,8 @@ function palette.add(hooks, theme)
         local accentSelected = item.selected and kind == "chip"
         local selected = if kind == "chip" then theme.selected else "foreground/0.14"
         return ui.row{ pad = 6, radius = 12,
-            hover = if accentSelected then nil else theme.hover,
+            hover = if item.selected then nil else theme.hover,
+            hoverAnimate = "smooth",
             pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
             fill = if item.selected then selected elseif kind == "chip" then "secondaryForeground/0.12" else nil,
             ui.text{ text = item.title, size = 11, weight = "medium",
@@ -193,7 +198,9 @@ function palette.add(hooks, theme)
         local trailing = { gap = 8 }
         if item.hint then
             trailing[#trailing + 1] = ui.text{ text = item.hint, size = 11, weight = "medium", color = faint }
-            trailing[#trailing + 1] = badge({ text = item.hintShortcut or "", tone = "shortcut" }, selected)
+            if item.hintShortcut and item.hintShortcut ~= "" then
+                trailing[#trailing + 1] = badge({ text = item.hintShortcut, tone = "shortcut" }, selected)
+            end
         end
         for _, entry in item.badges do
             trailing[#trailing + 1] = badge(entry, selected)
@@ -204,7 +211,23 @@ function palette.add(hooks, theme)
         end
         local hasIcon = item.kind ~= "menu"
         local hasTrailing = item.hint ~= nil or #item.badges > 0 or #item.marks > 0
-        local reserved = if hasTrailing then TRAILING else 0
+        local reserved = 0
+        if hasTrailing then
+            local est = 0
+            if item.hint then
+                est += #item.hint * 7 + 12
+                if item.hintShortcut and item.hintShortcut ~= "" then
+                    est += #item.hintShortcut * 7 + 16
+                end
+            end
+            for _, entry in item.badges do
+                est += #(entry.text or "") * 7 + (if entry.symbol then 14 else 0) + 16
+            end
+            for _, mark in item.marks do
+                est += #(mark.text or "") * 7 + (if mark.symbol then 14 else 0) + 16
+            end
+            reserved = math.clamp(est, 48, TRAILING)
+        end
         local textWidth = math.max(width - 2 * INNER - (if hasIcon then ICON + 10 else 0) - reserved, 1)
         local title = ui.text{ text = item.title, size = 13, weight = "medium", color = text,
             maxWidth = math.max(textWidth - (if item.pinned then 14 else 0), 1) }
@@ -237,6 +260,8 @@ function palette.add(hooks, theme)
 
     hooks.commandPaletteCell = function(_ctx, item, width, height)
         local tile = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = TILE, h = TILE }
+            elseif item.icon.app or item.icon.pid then ui.icon{ app = item.icon.app, pid = item.icon.pid,
+                w = TILE, h = TILE, placeholder = "app.fill" }
             else ui.symbol{ name = item.icon.symbol or "app.fill", size = TILE_SYMBOL, weight = "regular",
                 color = if item.selected then theme.selectedText else "secondaryForeground" }
         return ui.column{ w = width, h = height, gap = CELL_GAP, pad = CELL_PAD, radius = 22,

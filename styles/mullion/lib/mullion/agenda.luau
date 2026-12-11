@@ -87,6 +87,8 @@ function agenda.pick(events, options: Options, soon: number)
             if first == nil and agenda.isNext(event, now, soon, options.joinBefore) then
                 first, firstEvent = entry, event
             end
+        elseif first == nil and agenda.isNext(event, now, soon, options.joinBefore) then
+            first, firstEvent = options.build(event, key, false), event
         end
     end
     -- The week's events stand in only with today and tomorrow empty.

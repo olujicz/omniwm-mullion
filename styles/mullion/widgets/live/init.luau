@@ -81,7 +81,9 @@ local function addAlerts(ctx, items, size: number, glyph: number)
             local text = if alert.unit == "%" then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
             items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
-                { key = alert.key, fill = look.statusFill(color, "alert"), onClick = "toggle-system-stats",
+                { key = alert.key, fill = look.statusFill(color, "alert"),
+                  hover = color .. "/0.22", pressFill = color .. "/0.28",
+                  onClick = "toggle-system-stats",
                   help = alert.label .. " " .. text })
         end
     end
@@ -92,7 +94,9 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local text = if used then ctx.format.percent(used / 100) else "!"
         local color = if pressure == "critical" then "error" else "warning"
         items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text, color,
-            { key = "memory", fill = look.statusFill(color, "alert"), onClick = "toggle-system-stats",
+            { key = "memory", fill = look.statusFill(color, "alert"),
+              hover = color .. "/0.22", pressFill = color .. "/0.28",
+              onClick = "toggle-system-stats",
               help = string.format("Memory pressure: %s", if pressure == "critical" then "Critical" else "Warning") })
     end
 
@@ -102,7 +106,9 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local text = if minutes <= 0 then "now" else string.format("%dm", minutes)
         local hot = minutes <= SOON_HOT
         items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
-            { key = "meeting", fill = if hot then look.statusFill("warning", "alert") else nil, onClick = "calendar open " .. event.id,
+            { key = "meeting", fill = if hot then look.statusFill("warning", "alert") else nil,
+              hover = if hot then "warning/0.22" else nil, pressFill = if hot then "warning/0.28" else nil,
+              onClick = "calendar open " .. event.id,
               help = event.title .. " · " .. event.time .. (if event.location and event.location ~= "" then " · " .. event.location else "") })
     end
 
@@ -120,7 +126,9 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
             local link = ctx.select("connection", "kind")
             if link == nil or link == "wifi" or link == "none" then
                 items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "warning" }),
-                    { key = "wifi", h = size, fill = look.statusFill("warning", "alert"), onClick = "wifi settings",
+                    { key = "wifi", h = size, fill = look.statusFill("warning", "alert"),
+                      hover = "warning/0.22", pressFill = "warning/0.28",
+                      onClick = "wifi settings",
                       help = if power then "Wi-Fi not connected" else "Wi-Fi is off" }, ctx)
             end
         end
@@ -133,7 +141,9 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
 
     if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
-            { key = "secure-input", h = size, fill = look.statusFill("warning", "alert"), onClick = "shell menu",
+            { key = "secure-input", h = size, fill = look.statusFill("warning", "alert"),
+              hover = "warning/0.22", pressFill = "warning/0.28",
+              onClick = "shell menu",
               help = "Secure Input is on: Option shortcuts are paused" }, ctx)
     end
 end
@@ -184,7 +194,7 @@ local function addMedia(ctx, items, size: number)
             pulse = hold.breath("art-breath:", playing.artwork, 0.04) }
     end
     local artFrame = ui.stack(artStack)
-    local badgeSize = math.max(10, math.round(size * 0.36))
+    local badgeSize = if size < 30 then math.max(8, math.round(size * 0.34)) else math.max(10, math.round(size * 0.36))
     local artWithBadge = ui.stack{ w = size, h = size,
         artFrame,
         ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = badgeSize, h = badgeSize,
@@ -200,14 +210,17 @@ local function addMedia(ctx, items, size: number)
     end
     if not look.isVertical(ctx) then
         local titleSize = math.max(11, look.barTextSize(ctx) - 1)
-        items[#items + 1] = ui.row(look.presence(look.pressable({ key = "media", h = size, gap = 6,
+        local row: { [any]: any } = { key = "media", h = size, gap = 6,
             radius = size / 2, hover = look.controlHover,
             onClick = ui.popout, popout = true, onRightClick = toggle, help = playing.help,
-            artWithBadge,
-            look.text{ text = playing.title, size = titleSize, weight = "medium",
+            artWithBadge }
+        if playing.title ~= nil and playing.title ~= "" then
+            row[#row + 1] = look.text{ text = playing.title, size = titleSize, weight = "medium",
                 color = if playing.playing then "foreground/0.92" else "secondaryForeground",
-                maxWidth = math.round(120 * look.scale(ctx)) },
-            ui.box{ w = 3, h = 1 } })))
+                maxWidth = math.round(120 * look.scale(ctx)) }
+            row[#row + 1] = ui.box{ w = 3, h = 1 }
+        end
+        items[#items + 1] = ui.row(look.presence(look.pressable(row)))
         return
     end
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,

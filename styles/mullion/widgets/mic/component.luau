@@ -42,6 +42,8 @@ return {
                         color = if muted then "error" else "warning",
                         pulse = look.mutePulse(muted == true, "mic") }),
                     look.presence({ key = "mic", h = size, fill = if muted then look.statusFill("error", "muted") else look.statusFill("warning", "privacy"),
+                        hover = if not canMute then nil elseif muted then "error/0.26" else "warning/0.24",
+                        pressFill = if not canMute then nil elseif muted then "error/0.32" else "warning/0.30",
                         help = help, onClick = if canMute then "microphone mute" else nil }), ctx)
             end
 

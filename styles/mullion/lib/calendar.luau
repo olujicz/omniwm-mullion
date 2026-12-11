@@ -192,7 +192,7 @@ end
 -- Finished events recede.
 local function agendaRow(event, width: number)
     local row = { w = width, gap = 8, pad = 3, radius = look.radius(10), hover = look.hover, onClick = event.open,
-        opacity = if event.past then 0.45 else nil,
+        opacity = if event.past then 0.55 else nil,
         ui.box{ w = 3, h = 32, radius = 1.5, fill = event.color },
         ui.column{ gap = 2, center = false,
             look.text{ text = event.title, size = 13, weight = "medium", maxWidth = width - 22 },
@@ -225,17 +225,17 @@ local function upcomingCard(event, width: number)
     -- Join only when the meeting is close: until then the card names the service.
     local join = if event.join and event.soon then event.join else nil
     local inner = width - 20
-    local room = if join then inner - 92 else inner
-    local text = ui.column{ gap = 3, center = false,
+    local room = if join then inner - 84 else inner
+    local text = ui.column{ gap = 3, grow = 1, center = false,
         look.text{ text = lead, size = 11, weight = "semibold", color = "accent", maxWidth = room },
         ui.row{ gap = 6,
             ui.box{ w = 3, h = 16, radius = 1.5, fill = event.color },
             look.text{ text = event.title, size = 13, weight = "semibold", maxWidth = room - 9 } },
         look.text{ text = detail, size = 11, color = "secondaryForeground", maxWidth = room } }
-    return ui.column(look.pressable({ w = width, pad = 10, radius = 14, fill = "accent/0.14", hover = "accent/0.20",
+    return ui.column(look.pressable({ w = width, pad = 10, radius = 14, fill = "accent/0.14",
+        hover = "accent/0.20", pressFill = "accent/0.26",
         center = false, onClick = event.open,
         ui.row{ w = inner, gap = 8, text,
-            if join then ui.box{ grow = 1, h = 1 } else nil,
             if join then meetings.joinButton(join) else nil } }, 0.985))
 end
 
@@ -290,9 +290,10 @@ function calendar.content(ctx, width: number?, m)
         -- The helper could not read the call links: say so, or a missing
         -- Join button would look like a meeting without a call.
         if m.linksProblem then
-            agenda[#agenda + 1] = ui.row{ gap = 6,
+            agenda[#agenda + 1] = ui.row{ w = width, gap = 6,
                 look.glyph{ name = "exclamationmark.triangle.fill", size = 11, color = "warning" },
-                look.text{ text = m.linksProblem, size = 11, color = "secondaryForeground", maxWidth = width - 20 } }
+                look.text{ text = m.linksProblem, size = 11, color = "secondaryForeground",
+                    maxWidth = width - 20, lines = 2 } }
         end
         if #agenda > 0 then
             if m.month or m.upcoming then
@@ -306,13 +307,14 @@ function calendar.content(ctx, width: number?, m)
         end
         rows[#rows + 1] = look.promptRow(m.action.text, m.action.command, width, m.action.symbol)
     end
-    rows[#rows + 1] = actions.row("arrow.up.forward.app", "Open Calendar…", m.open, width, true)
+    rows[#rows + 1] = actions.row("arrow.up.forward.app", "Open Calendar…", m.open, width)
     return ui.column(rows)
 end
 
 function calendar.popout(ctx)
     local m = calendar.model(ctx)
-    return m and look.calendarPanel and look.calendarPanel(ctx, m) or look.panel(ctx, { calendar.content(ctx, nil, m) })
+    return m and look.calendarPanel and look.calendarPanel(ctx, m)
+        or look.panel(ctx, { w = look.panelOuter(look.width), calendar.content(ctx, nil, m) })
 end
 
 return table.freeze(calendar)

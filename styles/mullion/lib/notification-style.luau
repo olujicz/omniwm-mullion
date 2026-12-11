@@ -31,8 +31,13 @@ local function bar(ctx, props)
             break
         end
     end
-    if not hasCount and type(props[1]) == "table" and type(props[1].size) == "number" then
-        props[1].size = props[1].size * look.captionlessGlyph
+    if not hasCount then
+        for _, child in ipairs(props) do
+            if type(child) == "table" and child.name ~= nil and type(child.size) == "number" then
+                child.size = child.size * look.captionlessGlyph
+                break
+            end
+        end
     end
     props.gap = if vertical then 1 else 4
     return look.bar(ctx, props)
@@ -47,8 +52,9 @@ local function button(title: string, action, enabled: boolean?)
     local active = enabled ~= false
     if title == "×" then
         local props = { w = 22, h = 22, radius = 11, fill = "foreground/0.07",
-            hover = if active then look.hover else nil,
-            opacity = if active then 1 else 0.35, onClick = action,
+            hover = if active then "foreground/0.14" else nil,
+            pressFill = if active then "foreground/0.20" else nil,
+            opacity = if active then 1 else 0.35, onClick = if active then action else nil,
             help = "Close",
             look.glyph{ name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" } }
         return ui.stack(if active then look.pressable(props) else props)
@@ -57,8 +63,8 @@ local function button(title: string, action, enabled: boolean?)
     local props = { h = 24, radius = 12, gap = 0,
         fill = if prominent then "accent" else "foreground/0.17",
         hover = if not active then nil elseif prominent then "accent/0.86" else "foreground/0.21",
-        pressFill = if active and not prominent then "foreground/0.25" else nil,
-        opacity = if active then 1 else 0.4, onClick = action,
+        pressFill = if not active then nil elseif prominent then "accent/0.72" else "foreground/0.25",
+        opacity = if active then 1 else 0.4, onClick = if active then action else nil,
         ui.box{ w = 12, h = 1 },
         look.text{ text = title, size = 13, weight = "medium",
             color = if prominent then "accentForeground" else "foreground" },

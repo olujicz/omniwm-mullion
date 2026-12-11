@@ -249,7 +249,7 @@ local function scrubRow(L, ctx, m, rightW: number)
         omniwm.run(string.format("media seek %.1f", level * duration))
     end)
     return ui.column{ key = "panel-scrub", w = rightW, h = RIGHT_SLOT_H, gap = 1, center = false,
-        controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 20, trackH = 4.5,
+        controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 18, trackH = 4.5,
             value = fraction, dragging = dragging, onChange = onSeek }),
         ui.row{ w = rightW,
             L.text{ text = formatClock(position), size = 11, style = "mono", color = "secondaryForeground" },
@@ -305,12 +305,16 @@ end
 -- below a hairline divider on the same glass surface.
 function media.panel(L, ctx, fresh, width: number)
     local state = ctx.state
+    local contentW = math.max(width, L.panelWidth("media"))
     -- Held the same way as the bar's Live Activity tile.
     local m = hold.media(ctx, "panelHold", fresh)
     if not m then
-        return L.panel(ctx, { w = glass.panelOuter(width), gap = 10,
-            L.panelTitle("Media", width),
-            glass.divider(ctx, width),
+        state.panelHasLyrics = nil
+        state.panelTrack = nil
+        state.panelTrackAt = nil
+        return L.panel(ctx, { w = glass.panelOuter(contentW), gap = 10,
+            L.panelTitle("Media", contentW),
+            glass.divider(ctx, contentW),
             L.text{ text = "Nothing is playing", size = 13, color = "secondaryForeground" } })
     end
     m.playSymbol = if m.playing then "pause.fill" else "play.fill"
@@ -318,10 +322,12 @@ function media.panel(L, ctx, fresh, width: number)
     local trackKey = hold.trackKey(m)
     if state.panelTrack ~= nil and state.panelTrack ~= trackKey then
         drag.reset(state, "mediaDrag")
+        state.panelTrackAt = os.clock()
+    elseif state.panelTrack == nil then
+        state.panelTrackAt = os.clock()
     end
     state.panelTrack = trackKey
 
-    local contentW = math.max(width, L.panelWidth("media"))
     local gap = 14
     local rightW = contentW - ART - gap
     local rightCol = { w = rightW, h = ART, gap = 0, center = false,
@@ -338,8 +344,10 @@ function media.panel(L, ctx, fresh, width: number)
         state.panelHasLyrics = true
     elseif lyric then
         state.panelHasLyrics = nil
-    elseif state.panelHasLyrics then
+    elseif state.panelHasLyrics and type(state.panelTrackAt) == "number" and os.clock() - state.panelTrackAt <= 2.5 then
         lyric = { status = "loading" }
+    else
+        state.panelHasLyrics = nil
     end
     if lyric then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)

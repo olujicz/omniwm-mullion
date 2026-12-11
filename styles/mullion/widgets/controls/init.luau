@@ -172,6 +172,9 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         items[#items + 1] = captioned(ctx, size, glyph, symbol, shownCaption,
             if level then power.tint(level) else nil, volumeProps, icon)
     else
+        volumeProps.help = if volume.muted then "Muted"
+            elseif volume.percent then ("Volume " .. volume.percent)
+            else "Volume"
         items[#items + 1] = slot(size,
             look.speakerIcon(volume.volume, volume.muted, volumeGlyph, look.controlTint, "secondaryForeground"),
             volumeProps, ctx)

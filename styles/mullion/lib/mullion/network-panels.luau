@@ -10,11 +10,11 @@ local panels = {}
 
 -- Room a device's battery reading and pill take from its name.
 local BATTERY_ROOM = 72
-local function batteryPill(level: number, low: boolean)
+local function batteryPill(ctx, level: number, low: boolean)
     local fillW = math.max(2, math.round(20 * math.clamp(level, 0, 100) / 100))
     local fill = if level <= 10 then "error" elseif low then "warning" else "foreground/0.55"
     return ui.row{ gap = 1.5,
-        ui.stack{ w = 20, h = 10, radius = 3, fill = "foreground/0.14",
+        ui.stack{ w = 20, h = 10, radius = 3, fill = glass.emptyTrack(ctx),
             ui.box{ align = "leading", w = fillW, h = 10, radius = 3, fill = fill } },
         ui.box{ w = 1.5, h = 4, radius = 0.75, fill = "foreground/0.35" } }
 end
@@ -58,7 +58,14 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
     if not m then
         return unavailable(L, ctx, "Bluetooth", width)
     end
-    local rows = { w = glass.panelOuter(width), gap = 8, L.panelTitle("Bluetooth", width, m.status) }
+    local rows = { w = glass.panelOuter(width), gap = 10, L.panelTitle("Bluetooth", width, m.status) }
+    local hasPrompt = false
+    for _, action in m.actions do
+        if action.prompt then
+            hasPrompt = true
+            break
+        end
+    end
     if m.power and #m.devices > 0 then
         rows[#rows + 1] = divider()
         local list = { w = width, gap = 2, center = false }
@@ -68,10 +75,13 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
                 trailing = if entry.battery then {
                     ui.row{ gap = 5,
                         L.text{ text = entry.batteryText, size = 12, color = "secondaryForeground" },
-                        batteryPill(entry.battery, entry.lowBattery == true) } } else nil,
+                        batteryPill(ctx, entry.battery, entry.lowBattery == true) } } else nil,
                 reserve = if entry.battery then BATTERY_ROOM else nil }
         end
         rows[#rows + 1] = ui.column(list)
+    elseif m.power and not hasPrompt then
+        rows[#rows + 1] = divider()
+        rows[#rows + 1] = L.text{ text = "No Devices", size = 13, color = "secondaryForeground" }
     end
     addActions(L, ctx, rows, m.actions, width)
     return L.panel(ctx, rows)
@@ -84,11 +94,15 @@ function panels.wifiPanel(L, ctx, m, width: number)
     local function divider()
         return glass.divider(ctx, width)
     end
-    if not m then
+    if not m or (not m.wired and not m.available) then
         return unavailable(L, ctx, "Wi-Fi", width)
     end
-    local rows = { w = glass.panelOuter(width), gap = 8 }
+    local rows = { w = glass.panelOuter(width), gap = 10 }
     if m.wired then
+        if not m.available then
+            rows[#rows + 1] = L.panelTitle("Network", width)
+            rows[#rows + 1] = divider()
+        end
         rows[#rows + 1] = L.listRow{ w = width, badge = L.badge("network", true),
             title = "Ethernet", selected = true, subtitle = "Connected" }
         if m.available then

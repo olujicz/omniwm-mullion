@@ -169,7 +169,8 @@ local hooks = {
     -- primaryButton's 36x36 / radius 18 and Calendar's today circle) with a
     -- spring press dip. Active toggles (color == "accent") gain a soft tinted
     -- pill like macOS Control Center and Music.
-    primaryButton = { w = 36, h = 36, radius = 18, fill = "foreground/0.12" },
+    primaryButton = { w = 36, h = 36, radius = 18, fill = "foreground/0.12",
+        hover = "foreground/0.18", pressFill = "foreground/0.24" },
     button = function(name, action, props)
         local color = props.color
         local size = props.size or 14
@@ -185,6 +186,7 @@ local hooks = {
         if color == "accent" and props.fill == nil and action ~= nil then
             props.fill = "accent/0.16"
             props.hover = props.hover or "accent/0.24"
+            props.pressFill = props.pressFill or "accent/0.30"
         end
         if action ~= nil then
             props.hover = props.hover or HOVER
@@ -289,7 +291,7 @@ local hooks = {
     -- Native macOS 27 Golden Gate Now Playing, Bluetooth, and Wi-Fi popovers
     -- (media-panel.luau, network-panels.luau).
     mediaPanel = function(ctx, m)
-        return nowPlaying.panel(L, ctx, m, PANEL_WIDTH)
+        return nowPlaying.panel(L, ctx, m, PANEL_WIDTHS.media)
     end,
     bluetoothPanel = function(ctx, m)
         return networkPanels.bluetoothPanel(L, ctx, m, PANEL_WIDTH)
@@ -323,6 +325,9 @@ local hooks = {
                 if child.h == HIDDEN_SEPARATOR_H and type(child[1]) == "table" then
                     child.h = menu.separatorH
                     child.pad = 5
+                    if inner then
+                        child[1].w = math.max(1, inner - 10)
+                    end
                     child[1].h = hairline
                     child[1].fill = SEPARATOR
                 elseif child.h == HIDDEN_ROW_H then
@@ -356,17 +361,24 @@ local hooks = {
                 row[1] = ui.row{ gap = 0, ui.box{ w = 6, h = 1 }, label, ui.box{ w = 6, h = 1 } }
             end
         elseif kind == "item" or kind == "back" then
-            -- Use horizontal spacers rather than all-sides pad = 6 so 24 pt
-            -- menu rows keep full vertical room for 13 pt Medium labels.
-            local side = math.max(0, 6 - (row.gap or 0))
-            row.pad = 0
-            for _, child in ipairs(row) do
+            -- Wrap children in an inner row inside a gap = 0 outer row with
+            -- 6 pt side spacers so 24 pt menu rows keep exact 6 pt side insets
+            -- regardless of row.gap and full vertical room for 13 pt labels.
+            local inner = { gap = row.gap, grow = 1 }
+            for index, child in ipairs(row) do
                 if type(child) == "table" and child.size == 13 then
                     child.weight = "medium"
                 end
+                inner[index] = child
             end
-            table.insert(row, 1, ui.box{ w = side, h = 1 })
-            row[#row + 1] = ui.box{ w = side, h = 1 }
+            for index = #row, 1, -1 do
+                row[index] = nil
+            end
+            row.pad = 0
+            row.gap = 0
+            row[1] = ui.box{ w = 6, h = 1 }
+            row[2] = ui.row(inner)
+            row[3] = ui.box{ w = 6, h = 1 }
         end
     end,
     -- Multi-window picker: lead the header with the app's icon and make rows
@@ -384,14 +396,15 @@ local hooks = {
         end
     end,
     pickerRow = function(row, window, _item)
-        row.radius = 10
-        glass.pressable(row, 0.98)
+        row.radius = L.radius(10)
         if window and window.focused then
             row.fill = "foreground/0.07"
+            row.hover = "foreground/0.12"
             if type(row[1]) == "table" then
                 row[1].weight = "medium"
             end
         end
+        glass.pressable(row, 0.98)
     end,
     -- Bar scale is 1.5 at the default 48 pt (48 / 32): icon 16.5 -> 24.75 pt
     -- (~59% of the 42 pt glass capsule, matching the macOS 27 Dock's ~62%
@@ -404,13 +417,11 @@ local hooks = {
 
     bar = pills.barButton,
     barSymbolProps = function(ctx, props)
-        if not glass.isVertical(ctx) then
-            if props.size == nil then
-                props.size = L.px(ctx, "barSymbol")
-            end
-            if props.weight == nil then
-                props.weight = L.barWeight
-            end
+        if props.size == nil then
+            props.size = L.px(ctx, "barSymbol")
+        end
+        if props.weight == nil then
+            props.weight = L.barWeight
         end
         return props
     end,
@@ -460,6 +471,7 @@ local hooks = {
         props.size = props.size or 12
         props.fill = if muted then L.statusFill("error", "muted") else nil
         props.hover = if muted then "error/0.26" else props.hover
+        props.pressFill = if muted then "error/0.32" else props.pressFill
         props.color = if muted then "error" else "secondaryForeground"
         props.help = if muted then "Unmute" else "Mute"
         props.pulse = props.pulse or glass.mutePulse(muted, props.key or command)
@@ -523,6 +535,7 @@ L = require("./skin")(palette.add(hooks, {
     press = glass.PRESS,
     spring = glass.SPRING,
     hairline = glass.hairline,
+    popoverTint = glass.popoverTint,
     panel = function(ctx, props)
         return L.panel(ctx, props)
     end,

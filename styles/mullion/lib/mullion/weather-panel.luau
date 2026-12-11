@@ -13,7 +13,7 @@ local weather = {}
 -- Room the hero's right column (symbol, condition, H:L) takes, and what the
 -- place name leaves for it and the gap beside it.
 local HERO_RIGHT = 112
-local PLACE_ROOM = 132
+local PLACE_ROOM = 136
 -- Room the stale warning's and the details' symbols take from their text.
 local STALE_ROOM, DETAILS_ROOM = 24, 22
 -- Hours in the hourly strip, and days in the daily list.
@@ -45,7 +45,7 @@ function weather.panel(L, ctx, m, width: number)
         ui.row{ w = rightW, ui.box{ grow = 1 },
             L.glyph{ name = m.symbol, w = 24, h = 24, color = "foreground" } },
         ui.row{ w = rightW, ui.box{ grow = 1 },
-            L.text{ text = m.condition, size = 13, weight = "medium", maxWidth = rightW } } }
+            L.text{ text = m.condition, size = 13, weight = "medium", maxWidth = rightW, lines = 2 } } }
     local reading = m.reading
     local hiLo = if reading and type(reading.high) == "number" and type(reading.low) == "number"
         then string.format("H:%s L:%s", string.format("%d°", math.round(reading.high)), string.format("%d°", math.round(reading.low)))
@@ -138,8 +138,10 @@ function weather.panel(L, ctx, m, width: number)
         rows[#rows + 1] = ui.column(daily)
     end
 
-    rows[#rows + 1] = divider()
-    rows[#rows + 1] = L.text{ text = m.attribution, size = 11, color = "secondaryForeground", maxWidth = width }
+    if m.attribution and m.attribution ~= "" then
+        rows[#rows + 1] = divider()
+        rows[#rows + 1] = L.text{ text = m.attribution, size = 11, color = "secondaryForeground", maxWidth = width }
+    end
     return L.panel(ctx, rows)
 end
 
