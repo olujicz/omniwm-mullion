@@ -6,7 +6,7 @@
 -- OmniWM's Default lib/actions.luau with one local change: an action row
 -- is Mullion's footer row (lib/mullion/footer.luau), text alone and sized
 -- like a macOS menu row, which look.panel sets apart with a hairline
--- (Open Calendar…, Wi-Fi Settings…).
+-- (Wi-Fi Settings…, Bluetooth Settings…).
 
 local look = require("./look")
 local footer = require("./mullion/footer")

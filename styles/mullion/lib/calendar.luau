@@ -18,6 +18,8 @@
 --   minutes before it starts.
 -- * under the agenda, Apple Reminders that are overdue or due today, with
 --   a checkbox to complete each (lib/mullion/reminders.luau).
+-- * a plus beside the month's buttons opens the Calendar app, in place of
+--   the Open Calendar… row at the bottom.
 
 local look = require("./look")
 local actions = require("./actions")
@@ -159,8 +161,21 @@ function calendar.model(ctx, compact: boolean?)
     return m
 end
 
+local function weekendDay(firstWday: number?, day: number): boolean
+    if not firstWday then
+        return false
+    end
+    local wday = (firstWday + day - 2) % 7 + 1
+    return wday == 1 or wday == 7
+end
+
 local function grid(month, width: number)
     local cell = width / 7
+    local firstWday: number? = nil
+    if type(month.year) == "number" and type(month.month) == "number" then
+        local t = os.date("!*t", os.time({ year = month.year, month = month.month, day = 1, hour = 12 })) :: any
+        firstWday = t and t.wday
+    end
     local rows = { w = width, gap = 2, center = false }
     local header = { gap = 0 }
     for _, symbol in month.weekdays do
@@ -174,12 +189,13 @@ local function grid(month, width: number)
     end
     for day = 1, month.days do
         local today = day == month.today
+        local weekend = weekendDay(firstWday, day)
         week[#week + 1] = ui.column{ w = cell, h = 30, gap = 1.5, center = true,
-            ui.stack{ w = 22, h = 22, radius = look.radius(11), fill = if today then "accent" else nil,
+            ui.stack{ w = 24, h = 24, radius = look.radius(12), fill = if today then "accent" else nil,
                 look.text{ text = tostring(day), size = 12, weight = if today then "semibold" else nil,
-                    color = if today then "accentForeground" else "foreground" } },
-            ui.box{ w = 4, h = 4, radius = 2,
-                fill = if not month.marked[day] then nil elseif today then "accent" else "secondaryForeground/0.65" } }
+                    color = if today then "accentForeground" elseif weekend then "secondaryForeground" else "foreground" } },
+            ui.box{ w = 3, h = 3, radius = 1.5,
+                fill = if not month.marked[day] then nil elseif today then "accent" else "secondaryForeground/0.72" } }
         if #week == 7 then
             rows[#rows + 1] = ui.row(week)
             week = { gap = 0 }
@@ -194,13 +210,15 @@ end
 -- One event under its day's header: title, then its times and countdown.
 -- Finished events recede.
 local function agendaRow(event, width: number)
+    local textRoom = width - 22
+    local whenRoom = if event.countdown then math.max(40, textRoom - 68) else textRoom
     local row = { w = width, gap = 8, pad = 3, radius = look.radius(10), hover = look.hover, onClick = event.open,
         opacity = if event.past then 0.55 else nil,
-        ui.box{ w = 3, h = 32, radius = 1.5, fill = event.color },
+        ui.box{ w = 3, h = 26, radius = 1.5, fill = event.color },
         ui.column{ gap = 2, center = false,
-            look.text{ text = event.title, size = 13, weight = "medium", maxWidth = width - 22 },
+            look.text{ text = event.title, size = 13, weight = "medium", maxWidth = textRoom },
             ui.row{ gap = 0,
-                look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = width - 22 },
+                look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = whenRoom },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
                     weight = "semibold", color = "accent" } else nil } } }
     return ui.row(look.pressable(row, 0.98))
@@ -232,7 +250,7 @@ local function upcomingCard(event, width: number)
     local text = ui.column{ gap = 3, grow = 1, center = false,
         look.text{ text = lead, size = 11, weight = "semibold", color = "accent", maxWidth = room },
         ui.row{ gap = 6,
-            ui.box{ w = 3, h = 16, radius = 1.5, fill = event.color },
+            ui.box{ w = 3, h = 14, radius = 1.5, fill = event.color },
             look.text{ text = event.title, size = 13, weight = "semibold", maxWidth = room - 9 } },
         look.text{ text = detail, size = 11, color = "secondaryForeground", maxWidth = room } }
     return ui.column(look.pressable({ w = width, pad = 10, radius = 14, fill = "accent/0.14",
@@ -251,26 +269,31 @@ function calendar.content(ctx, width: number?, m)
     local function divider()
         return look.divider(ctx, width)
     end
-    local rows = { w = width, gap = 10, center = false }
+    local rows = { w = width, gap = 8, center = false }
     if m.month then
+        local onToday = type(m.month.today) == "number" and m.month.today >= 1 and m.month.today <= m.month.days
         rows[#rows + 1] = ui.column{ w = width, gap = 8, center = false, onScroll = m.scroll,
             ui.row{ w = width, gap = 8,
-                look.text{ text = m.month.title, size = 13, weight = "semibold", grow = 1, maxWidth = width - 84 },
+                look.text{ text = m.month.title, size = 13, weight = "semibold", grow = 1, maxWidth = width - 112 },
                 -- macOS 27 toolbar button group: 24 pt capsule holding 20 pt buttons (2 pt inset).
                 ui.row{ h = 24, pad = 2, gap = 0, radius = 12, fill = "foreground/0.08",
                     look.button("chevron.left", m.previous, { w = 22, h = 20, radius = 10, size = 10,
-                        help = "Previous" }),
+                        help = "Previous Month" }),
                     look.button("smallcircle.filled.circle", m.today, { w = 22, h = 20, radius = 10, size = 10,
-                        color = "secondaryForeground", help = "Today" }),
+                        color = if onToday then "secondaryForeground" else "accent", help = "Today" }),
                     look.button("chevron.right", m.next, { w = 22, h = 20, radius = 10, size = 10,
-                        help = "Next" }) } },
+                        help = "Next Month" }) },
+                -- New event: opens the Calendar app, like the plus in its toolbar.
+                look.button("plus", m.open, { w = 24, h = 24, radius = 12, size = 10,
+                    fill = "foreground/0.08", hover = "foreground/0.14", pressFill = "foreground/0.20",
+                    help = "New Event" }) },
             grid(m.month, width) }
     end
     if m.upcoming then
         rows[#rows + 1] = upcomingCard(m.upcoming, width)
     end
     if m.agenda then
-        local agenda = { w = width, gap = 4, center = false }
+        local agenda = { w = width, gap = 2, center = false }
         local shown = nil
         for _, event in m.agenda do
             -- The next meeting has its own card above.
@@ -281,7 +304,8 @@ function calendar.content(ctx, width: number?, m)
                 if shown ~= nil then
                     agenda[#agenda + 1] = ui.box{ w = 1, h = 4 }
                 end
-                agenda[#agenda + 1] = look.sectionLabel(event.header or event.day, width)
+                agenda[#agenda + 1] = ui.row{ w = width, h = 20,
+                    look.sectionLabel(event.header or event.day, width) }
                 shown = event.key
             end
             agenda[#agenda + 1] = agendaRow(event, width)
@@ -316,7 +340,6 @@ function calendar.content(ctx, width: number?, m)
         rows[#rows + 1] = divider()
         rows[#rows + 1] = todo
     end
-    rows[#rows + 1] = actions.row("arrow.up.forward.app", "Open Calendar…", m.open, width)
     return ui.column(rows)
 end
 

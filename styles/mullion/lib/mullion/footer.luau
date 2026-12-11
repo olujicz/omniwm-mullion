@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- A panel's footer row ("Wi-Fi Settings…", "Open Calendar…"), for
+-- A panel's footer row ("Wi-Fi Settings…", "Bluetooth Settings…"), for
 -- lib/actions.luau and the Bluetooth and Wi-Fi panels. Like the footers of
 -- macOS menu bar panels it is its text alone, with no symbol in front (the
 -- text's ellipsis says it opens something), sized like the macOS 27 UI Kit's

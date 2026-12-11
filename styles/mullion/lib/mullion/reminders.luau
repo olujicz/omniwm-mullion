@@ -13,12 +13,25 @@ local reminders = {}
 local SHOWN = 2
 -- Opens the Reminders app.
 local APP = "x-apple-reminderkit://"
--- The checkbox, level with the title's line.
-local CHECK = 16
-local ROW_PAD = 3
+-- The checkbox: 20×20 macOS hit target around a crisp 15 pt ring, optically
+-- aligned with the title's first line.
+local HIT, RING = 20, 15
+local ROW_PAD, ROW_GAP = 3, 6
 
 local function openApp()
     omniwm.open(APP)
+end
+
+-- EventKit priority marks (1–4 high, 5 medium, 6–9 low), matching Apple Reminders.
+local function priorityMark(priority: number?): string?
+    if not priority or priority <= 0 then
+        return nil
+    elseif priority <= 4 then
+        return "!!!"
+    elseif priority == 5 then
+        return "!!"
+    end
+    return "!"
 end
 
 -- Fill the circle at once, then ask Reminders to complete it; the row goes
@@ -33,39 +46,73 @@ end
 
 local function checkbox(item, done: boolean)
     if done then
-        return ui.stack{ w = CHECK, h = CHECK, radius = CHECK / 2, fill = item.color,
-            look.glyph{ name = "checkmark", size = 9, weight = "bold", color = "#FFFFFF" } }
+        return ui.stack{ w = HIT, h = HIT, dy = -1.5,
+            ui.stack{ w = RING, h = RING, radius = RING / 2, fill = item.color,
+                animate = look.spring, pulse = look.bounce("done:" .. item.id),
+                look.glyph{ name = "checkmark", size = 8.5, weight = "bold", color = "#FFFFFF" } } }
     end
     -- Identifiers carry no spaces, so the id goes in as one word.
-    return ui.stack{ w = CHECK, h = CHECK, radius = CHECK / 2, hover = look.hover,
-        onClick = if item.canComplete then complete(item.id) else nil,
+    local props: { [any]: any } = { w = HIT, h = HIT, dy = -1.5, radius = HIT / 2,
         help = if item.canComplete then "Complete" else "This list can't be changed",
-        ui.box{ w = CHECK, h = CHECK, radius = CHECK / 2, border = item.color, borderWidth = 1.5 } }
+        ui.box{ w = RING, h = RING, radius = RING / 2, border = item.color, borderWidth = 1.5 } }
+    if item.canComplete then
+        props.hover = look.hover
+        props.onClick = complete(item.id)
+        look.pressable(props, 0.88)
+    end
+    return ui.stack(props)
 end
 
--- Title, then the date (red while overdue) and, with reminders from more
--- than one list, the list's name in grey.
-local function row(item, when: string, overdue: boolean, list: string?, done: boolean, width: number)
-    local room = width - CHECK - 8 - 2 * ROW_PAD
-    return ui.row{ key = "reminder:" .. item.id, w = width, gap = 8, pad = ROW_PAD, center = false,
-        align = "top", opacity = if done then 0.55 else nil,
+-- Title (with EventKit priority marks when set), then the date (red while
+-- overdue) and, with reminders from more than one list, the list's name in grey.
+local function row(ctx, item, when: string, overdue: boolean, list: string?, done: boolean, width: number)
+    local room = width - HIT - ROW_GAP - 2 * ROW_PAD - 2
+    local mark = priorityMark(item.priority)
+    local titleNode
+    if mark then
+        local markW = ctx.format.measure(mark, { size = 13, weight = "semibold" })
+        local titleRoom = math.max(24, room - markW - 4)
+        titleNode = ui.row{ gap = 4,
+            look.text{ text = mark, size = 13, weight = "semibold", color = item.color },
+            look.text{ text = item.title, size = 13, weight = "medium", maxWidth = titleRoom } }
+    else
+        titleNode = look.text{ text = item.title, size = 13, weight = "medium", maxWidth = room }
+    end
+    local whenRoom = room
+    local listNode = nil
+    if list then
+        local whenW = ctx.format.measure(when, { size = 11 })
+        whenRoom = math.min(room - 24, math.ceil(whenW) + 2)
+        local listRoom = math.max(24, room - whenRoom)
+        listNode = look.text{ text = " · " .. list, size = 11, color = "secondaryForeground", maxWidth = listRoom }
+    end
+    local props: { [any]: any } = { key = "reminder:" .. item.id, w = width, gap = ROW_GAP, pad = ROW_PAD,
+        radius = look.radius(10), center = false, align = "top",
+        opacity = if done then 0.55 else nil,
         exit = { opacity = 0, animate = look.gentle },
         checkbox(item, done),
-        ui.column{ gap = 2, center = false,
-            look.text{ text = item.title, size = 13, weight = "medium", maxWidth = room },
+        ui.column{ gap = 2, grow = 1, center = false,
+            titleNode,
             ui.row{ gap = 0,
-                look.text{ text = when, size = 11, maxWidth = room,
+                look.text{ text = when, size = 11, maxWidth = whenRoom,
                     color = if overdue then "error" else "secondaryForeground" },
-                if list then look.text{ text = " · " .. list, size = 11,
-                    color = "secondaryForeground" } else nil } } }
+                listNode } } }
+    if not done then
+        props.hover = look.hover
+        props.onClick = openApp
+        props.help = "Open in Reminders"
+        look.pressable(props, 0.98)
+    end
+    return ui.row(props)
 end
 
--- "Reminders" with a plus at the end, like the header of a macOS widget.
+-- "Reminders" with a plus matching the calendar header's 24×24 add button.
 local function header(width: number)
     return ui.row{ w = width, gap = 8,
-        look.sectionLabel("Reminders", width - 30, 1),
-        look.button("plus", openApp, { w = 22, h = 20, radius = 10, size = 10,
-            color = "secondaryForeground", help = "New Reminder" }) }
+        look.sectionLabel("Reminders", width - 32, 1),
+        look.button("plus", openApp, { w = 24, h = 24, radius = 12, size = 10,
+            fill = "foreground/0.08", hover = "foreground/0.14", pressFill = "foreground/0.20",
+            help = "New Reminder" }) }
 end
 
 function reminders.section(ctx: any, width: number)
@@ -84,6 +131,7 @@ function reminders.section(ctx: any, width: number)
     -- Items come sorted by due date, undated last: stop at the first one
     -- after today.
     local due = {}
+    local activeIds = {}
     for _, item in data.items do
         if not item.due then
             break
@@ -93,6 +141,7 @@ function reminders.section(ctx: any, width: number)
             break
         end
         due[#due + 1] = { item = item, day = day }
+        activeIds[item.id] = true
     end
     local lists = {}
     local count = 0
@@ -103,8 +152,17 @@ function reminders.section(ctx: any, width: number)
             count += 1
         end
     end
-    -- A failed completion leaves the reminder unticked again.
-    local completing = if data.error then {} else (ctx.state.completing or {})
+    -- A failed completion leaves the reminder unticked again; prune finished IDs.
+    if data.error then
+        ctx.state.completing = nil
+    elseif type(ctx.state.completing) == "table" then
+        for id in ctx.state.completing do
+            if not activeIds[id] then
+                ctx.state.completing[id] = nil
+            end
+        end
+    end
+    local completing = ctx.state.completing or {}
     local list = { key = "reminders", w = width, gap = 2, center = false, animate = look.gentle, header(width) }
     for index = 1, math.min(shown, #due) do
         local item, day = due[index].item, due[index].day
@@ -114,17 +172,21 @@ function reminders.section(ctx: any, width: number)
             when = ctx.format.date(item.due, if item.allDay then "EEEdMMM" else "EEEdMMMjmm") or when
         end
         local name = if count > 1 and item.list ~= "" then item.list else nil
-        list[#list + 1] = row(item, when, overdue, name, completing[item.id] == true, width)
+        list[#list + 1] = row(ctx, item, when, overdue, name, completing[item.id] == true, width)
     end
     if #due == 0 then
-        list[#list + 1] = ui.row{ key = "reminders-none", w = width, pad = ROW_PAD,
-            look.text{ text = "Nothing due today", size = 13, color = "secondaryForeground",
-                maxWidth = width - 2 * ROW_PAD } }
+        list[#list + 1] = ui.row{ key = "reminders-none", w = width,
+            look.text{ text = "Nothing due today", size = 13, color = "secondaryForeground", maxWidth = width } }
     elseif #due > shown then
-        list[#list + 1] = ui.row{ key = "reminders-more", w = width, pad = ROW_PAD, radius = look.radius(8),
-            hover = look.hover, onClick = openApp,
-            look.text{ text = string.format("%d more in Reminders", #due - shown), size = 11,
-                color = "secondaryForeground", maxWidth = width - 2 * ROW_PAD } }
+        list[#list + 1] = ui.box{ w = 1, h = 2 }
+        list[#list + 1] = ui.row(look.pressable({ key = "reminders-more", w = width, h = 24, gap = 0, pad = 0,
+            radius = look.radius(8), hover = look.hover, onClick = openApp,
+            ui.box{ w = 6, h = 1 },
+            look.text{ text = string.format("%d more in Reminders", #due - shown), size = 12, weight = "medium",
+                color = "secondaryForeground", grow = 1, maxWidth = width - 26 },
+            look.glyph{ name = "chevron.right", size = 10, weight = "semibold", color = "secondaryForeground/0.65",
+                w = 8 },
+            ui.box{ w = 8, h = 1 } }, 0.98))
     end
     if data.error then
         list[#list + 1] = look.text{ text = data.error, size = 11, color = "error", maxWidth = width, lines = 2 }
