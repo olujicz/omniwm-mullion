@@ -62,7 +62,8 @@ local function columns(ctx)
     return result
 end
 
-local function cell(column, w: number)
+local function cell(column, w: number, cellHeight: number?)
+    local cellH = cellHeight or CELL_HEIGHT
     local focused, tabbed, target = false, false, column.items[1]
     for _, item in column.items do
         focused = focused or item.focused
@@ -79,7 +80,7 @@ local function cell(column, w: number)
     local fill = if focused then "accent" else "foreground/0.35"
     -- Focused column spans full height; unfocused columns recede slightly so
     -- focus is conveyed by height/shape as well as colour.
-    local bodyHeight = if focused then CELL_HEIGHT else CELL_HEIGHT - 2
+    local bodyHeight = if focused then cellH else cellH - 2
     -- At most 7 segments: more would leave each under a point (or below
     -- zero from 15 on); the tooltip still names every window.
     local segments = if tabbed then 1 else math.min(#column.items, 7)
@@ -88,7 +89,7 @@ local function cell(column, w: number)
         names[#names + 1] = item.name
     end
     local radius = math.min(1.5, w / 2)
-    local props = look.pressable({ key = "column-" .. tostring(column.index), w = w, h = CELL_HEIGHT, gap = 1,
+    local props = look.pressable({ key = "column-" .. tostring(column.index), w = w, h = cellH, gap = 1,
         center = true, radius = 3, hover = look.controlHover, onClick = "window focus " .. target.id,
         help = string.format("Column %s: %s", tostring(column.index), table.concat(names, ", ")) })
     if tabbed and #column.items > 1 then
@@ -108,6 +109,16 @@ function render(ctx: Context)
     local list = columns(ctx)
     if #list < setting(ctx, "minColumns", 2) or #list == 0 then
         return ui.box{ w = 0, h = 0 }
+    end
+    if not look.isVertical(ctx) then
+        local cellH = math.clamp(look.pillWidth(ctx) - 8, 12, CELL_HEIGHT)
+        local colW = math.clamp(math.floor(cellH * 0.38), 4, 7)
+        local row: { [any]: any } = { gap = GAP }
+        for _, column in list do
+            row[#row + 1] = cell(column, colW, cellH)
+        end
+        return look.bar(ctx, { gap = 0, help = string.format("%s columns", tostring(#list)),
+            ui.box{ w = 2, h = 1 }, ui.row(row), ui.box{ w = 2, h = 1 } })
     end
     local inner = look.pillWidth(ctx) - 8
     local maxPerRow = math.max(2, math.floor((inner + GAP) / (2 + GAP)))

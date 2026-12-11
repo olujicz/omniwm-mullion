@@ -11,13 +11,14 @@ local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
 
 function render(ctx: Context)
-    if ctx.select("bar", "style", "vertical") and not menubar.shows(ctx, "tray") then
+    if not menubar.shows(ctx, "tray") then
         return ui.box{ w = 0, h = 0 }
     end
     local hidden = ctx.data.hiddenBar
     if not hidden or not hidden.available or not hidden.enabled then
         return ui.box{ w = 0, h = 0 }
     end
+    local vertical = look.isVertical(ctx)
     local w = look.pillWidth(ctx)
     local showCount = util.setting(ctx, "count", true) and #hidden.items > 0
     local props = {
@@ -27,8 +28,10 @@ function render(ctx: Context)
             size = look.controlGlyph * look.scale(ctx) * (if showCount then 1 else look.captionlessGlyph), color = look.controlTint }),
     }
     if showCount then
-        props[#props + 1] = ui.text{ text = tostring(#hidden.items), size = look.captionSize(w), weight = "semibold",
-            color = "secondaryForeground", maxWidth = w - 2 }
+        props[#props + 1] = ui.text{ text = tostring(#hidden.items),
+            size = if vertical then look.captionSize(w) else look.barTextSize(ctx) - 1,
+            weight = "semibold", color = "secondaryForeground",
+            maxWidth = if vertical then w - 2 else nil }
     end
     return look.bar(ctx, props)
 end

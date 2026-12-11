@@ -108,7 +108,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
 
     if ctx.select("calendar", "access") == "notDetermined" then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
-            { key = "calendar-access", h = size, onClick = "calendar authorize", help = "Allow calendar access for meeting reminders" })
+            { key = "calendar-access", h = size, onClick = "calendar authorize", help = "Allow calendar access for meeting reminders" }, ctx)
     end
 end
 
@@ -121,20 +121,20 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
             if link == nil or link == "wifi" or link == "none" then
                 items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "warning" }),
                     { key = "wifi", h = size, fill = look.statusFill("warning", "alert"), onClick = "wifi settings",
-                      help = if power then "Wi-Fi not connected" else "Wi-Fi is off" })
+                      help = if power then "Wi-Fi not connected" else "Wi-Fi is off" }, ctx)
             end
         end
     end
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
-            { key = "awake", h = size, fill = look.statusFill("warning", "alert"), help = "Keep Awake is on" })
+            { key = "awake", h = size, fill = look.statusFill("warning", "alert"), help = "Keep Awake is on" }, ctx)
     end
 
     if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
             { key = "secure-input", h = size, fill = look.statusFill("warning", "alert"), onClick = "shell menu",
-              help = "Secure Input is on: Option shortcuts are paused" })
+              help = "Secure Input is on: Option shortcuts are paused" }, ctx)
     end
 end
 
@@ -185,28 +185,38 @@ local function addMedia(ctx, items, size: number)
     end
     local artFrame = ui.stack(artStack)
     local badgeSize = math.max(10, math.round(size * 0.36))
-    items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
-        radius = size / 2, hover = look.controlHover,
-        onClick = ui.popout, popout = true,
-        onRightClick = function(next)
-            if playing.playing then
-                hold.pauseByHand(next.state)
-            end
-            omniwm.run(playing.toggle)
-        end,
-        help = playing.help,
+    local artWithBadge = ui.stack{ w = size, h = size,
         artFrame,
         ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = badgeSize, h = badgeSize,
             radius = badgeSize / 2, fill = "background/0.88", shadow = "#00000040", shadowRadius = 2,
             ui.symbol{ key = "media-badge-glyph", name = if playing.playing then "play.fill" else "pause.fill",
                 size = badgeSize / 2, dx = if playing.playing then 0.5 else 0, color = "foreground",
-                pulse = look.bounce(if playing.playing then "play" else "pause") } } })))
+                pulse = look.bounce(if playing.playing then "play" else "pause") } } }
+    local toggle = function(next)
+        if playing.playing then
+            hold.pauseByHand(next.state)
+        end
+        omniwm.run(playing.toggle)
+    end
+    if not look.isVertical(ctx) then
+        local titleSize = math.max(11, look.barTextSize(ctx) - 1)
+        items[#items + 1] = ui.row(look.presence(look.pressable({ key = "media", h = size, gap = 6,
+            radius = size / 2, hover = look.controlHover,
+            onClick = ui.popout, popout = true, onRightClick = toggle, help = playing.help,
+            artWithBadge,
+            look.text{ text = playing.title, size = titleSize, weight = "medium",
+                color = if playing.playing then "foreground/0.92" else "secondaryForeground",
+                maxWidth = math.round(120 * look.scale(ctx)) },
+            ui.box{ w = 3, h = 1 } })))
+        return
+    end
+    items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
+        radius = size / 2, hover = look.controlHover,
+        onClick = ui.popout, popout = true, onRightClick = toggle, help = playing.help,
+        artWithBadge })))
 end
 
 function render(ctx)
-    if not ctx.select("bar", "style", "vertical") then
-        return ui.box{ w = 0, h = 0 }
-    end
     local size = look.pillWidth(ctx)
     local glyph = look.controlGlyph * look.scale(ctx)
     local items = { gap = 2, center = true }

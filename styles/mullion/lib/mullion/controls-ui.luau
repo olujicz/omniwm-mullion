@@ -72,8 +72,10 @@ function controls.slider(ctx, opts)
             h = if dragging then activeH else thumbH,
             radius = (if dragging then activeH else thumbH) / 2,
             fill = if muted then (if light then "#FFFFFFCC" else "#FFFFFFA6") else "#FFFFFFFF",
+            border = if light and not dragging then "foreground/0.10" else nil,
+            borderWidth = if light and not dragging then hairline else nil,
             opacity = if dragging then 0.16 else 1,
-            shadow = "#0000001F",
+            shadow = if light then "#00000029" else "#0000001F",
             shadowRadius = 3,
             shadowOffset = { x = 0, y = 0.5 },
             animate = THUMB_MORPH,
@@ -122,11 +124,15 @@ function controls.toggle(ctx, on: boolean, opts)
     local thumbH: number = h - 4
     local pad: number = 2
     local dx = if on then (w - thumbW - pad) else pad
+    local light = ctx and ctx.data.appearance == "light"
+    local hairline = glass.hairlineFor(ctx)
     local trackColor = if on then ((opts and opts.color) or "accent") else emptyTrack(ctx)
     return ui.stack{ w = w, h = h, radius = h / 2, fill = trackColor, animate = glass.GENTLE, decorative = true,
         ui.box{ align = "leading", dx = dx, w = thumbW, h = thumbH, radius = thumbH / 2,
             fill = "#FFFFFFFF",
-            shadow = "#00000014", shadowRadius = 6, shadowOffset = { x = 0, y = 1.5 },
+            border = if light then "foreground/0.08" else nil,
+            borderWidth = if light then hairline else nil,
+            shadow = if light then "#00000020" else "#00000014", shadowRadius = 6, shadowOffset = { x = 0, y = 1.5 },
             animate = glass.SPRING, decorative = true } }
 end
 

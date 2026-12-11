@@ -10,7 +10,7 @@
 local glass = require("./glass")
 local menubar = require("./menubar")
 
-local RADIUS, HOVER = glass.RADIUS, glass.HOVER
+local HOVER = glass.HOVER
 local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
 local TEXT_SHADOW, TEXT_LIFT = glass.TEXT_SHADOW, glass.TEXT_LIFT
 local pressable, presence, capsulePresence, tileHeight = glass.pressable, glass.presence, glass.capsulePresence, glass.tileHeight
@@ -43,26 +43,38 @@ function pills.modeChip(style, w: number)
             weight = "semibold", color = tint } }))
 end
 
--- Shared column for the bottom pills (controls, AirPods, mic): the same
--- footprint as a workspace group, on its own glass capsule. No outer vertical
--- spacers, so the first and last tiles sit 3 pt from the capsule edge and
--- stay concentric with its 16 pt corner radius. Animating both columns lets
--- the glass capsule spring smoothly when tiles enter, leave, or expand.
+-- Shared capsule for the bar pills (controls, live, AirPods, mic): the same
+-- cross-axis footprint as workspaces, on its own glass capsule. Vertical bars
+-- stack tiles in a column; horizontal bars place them in a row. Animating both
+-- containers lets the glass capsule spring smoothly when tiles enter or leave.
 function pills.pill(items, ctx)
-    items.w = pillWidth(ctx)
+    local vertical = glass.isVertical(ctx)
+    if vertical then
+        items.w = pillWidth(ctx)
+    else
+        items.h = pillWidth(ctx)
+    end
     items.animate = items.animate or glass.SPRING
-    local outer = glass.props({ ui.column(items) }, ctx)
+    local inner = if vertical then ui.column(items) else ui.row(items)
+    local outer = glass.props({ inner }, ctx)
     outer.animate = outer.animate or glass.SPRING
-    return ui.column(capsulePresence(outer, ctx))
+    local wrapped = capsulePresence(outer, ctx)
+    return if vertical then ui.column(wrapped) else ui.row(wrapped)
 end
 
--- A tile in the bottom pills (see widgets/controls): `size` wide, one symbol
--- tall, with the hover and press motion of a button when it is one.
-function pills.tile(size: number, child, props)
+-- A tile in a bar pill (see widgets/controls): on a vertical bar, `size` wide
+-- and one symbol tall; on a horizontal bar, `size` tall (square by default),
+-- with the hover and press motion of a button when it is one.
+function pills.tile(size: number, child, props, ctx)
     props = props or {}
-    props.w = size
-    props.h = props.h or tileHeight(size)
-    props.radius = math.min(size, props.h) / 2
+    if ctx ~= nil and not glass.isVertical(ctx) then
+        props.w = props.w or size
+        props.h = props.h or size
+    else
+        props.w = size
+        props.h = props.h or tileHeight(size)
+    end
+    props.radius = math.min(props.w, props.h) / 2
     if props.onClick or props.onRightClick or props.onScroll then
         props.hover = props.hover or HOVER
         pressable(props)
@@ -71,38 +83,62 @@ function pills.tile(size: number, child, props)
     return ui.stack(props)
 end
 
--- Symbol over a small caption, as the alerts, batteries and headphones in
--- the bottom pills show them. text nil: the symbol alone, larger
--- (look.captionlessGlyph), centred in a plain tile (the room the caption took
--- goes to the symbol).
+-- Symbol with a small caption (alerts, batteries, headphones). On a vertical
+-- bar the caption sits under the symbol; on a horizontal bar it sits beside it
+-- in a pill row. text nil: the symbol alone, larger (look.captionlessGlyph),
+-- centred in a plain tile.
 -- icon: an element drawn instead of the symbol (symbol is then unused). The
--- tile then stays one column with or without its caption, so a caption coming
--- and going (muting headphones) never rebuilds it; its parts are keyed from
--- props.key and the caption glides in and out.
+-- tile then stays one container kind with or without its caption, so a caption
+-- coming and going (muting headphones) never rebuilds it; its parts are keyed
+-- from props.key and the caption glides in and out.
 function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props,
     icon: any?)
     if not text and not icon then
         return pills.tile(size, L.barGlyph(ctx, { name = symbol, size = glyph * L.captionlessGlyph,
-            color = color or IDLE_SYMBOL }), props)
+            color = color or IDLE_SYMBOL }), props, ctx)
     end
     props = props or {}
-    props.w = size
-    props.gap = 1
-    props.center = true
-    props.radius = size / 2
+    local vertical = glass.isVertical(ctx)
     if props.onClick or props.onRightClick or props.onScroll then
         props.hover = props.hover or HOVER
         pressable(props)
     end
+    local key = if icon then props.key else nil
+    local function part(name: string): string?
+        return if key then key .. "-" .. name else nil
+    end
+
+    if not vertical then
+        props.h = size
+        props.center = true
+        props.radius = size / 2
+        if not text then
+            props.w = size
+            props.gap = 0
+            props[1] = ui.stack{ key = part("icon"), w = size, h = size, icon }
+            return ui.row(props)
+        end
+        local gap = 4
+        local side = math.max(3, math.round(size * 0.24) - gap)
+        props.gap = gap
+        local caption = { key = part("caption"), text = text, size = math.max(11, glass.barTextSize(ctx) - 1),
+            weight = "semibold", color = color or "secondaryForeground" }
+        props[1] = ui.box{ key = part("pad-start"), w = side, h = 1, decorative = if key then true else nil }
+        props[2] = icon or L.barGlyph(ctx, { name = symbol, size = glyph, color = color or IDLE_SYMBOL })
+        props[3] = ui.text(if key then presence(caption) else caption)
+        props[4] = ui.box{ key = part("pad-end"), w = side, h = 1, decorative = if key then true else nil }
+        return ui.row(props)
+    end
+
+    props.w = size
+    props.gap = 1
+    props.center = true
+    props.radius = size / 2
     if not text then
         props.h = tileHeight(size)
         props.radius = math.min(size, props.h) / 2
         props[1] = icon
         return ui.column(props)
-    end
-    local key = if icon then props.key else nil
-    local function part(name: string): string?
-        return if key then key .. "-" .. name else nil
     end
     local caption = { key = part("caption"), text = text, size = glass.captionSize(size), weight = "semibold",
         color = color or "secondaryForeground", maxWidth = size - 2 }
@@ -113,13 +149,10 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     return ui.column(props)
 end
 
--- Hook for an OmniWM bar widget that repeats a menu bar item: on the
--- vertical bar it draws nothing while the helper's option for `key` hides
--- it (lib/mullion/menubar), otherwise renders the matched Mullion glass tile.
+-- Hook for an OmniWM bar widget that repeats a menu bar item: draws nothing
+-- while the helper's option for `key` hides it (lib/mullion/menubar),
+-- otherwise renders the matched Mullion glass tile.
 local function menuBarTile(ctx, key: string, child)
-    if not ctx.select("bar", "style", "vertical") then
-        return nil
-    end
     if not menubar.shows(ctx, key) then
         return ui.box{ w = 0, h = 0 }
     end
@@ -185,14 +218,20 @@ function pills.controlCenterBar(ctx, state)
     return menuBarTile(ctx, "controlCenter", L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }))
 end
 
--- Weather tile on the vertical bar: Mullion symbol vibrancy and caption scale
--- matching Brightness and Notifications.
+-- Weather tile on vertical and horizontal bars: Mullion symbol vibrancy and
+-- caption scale matching Brightness and Notifications.
 function pills.weatherBar(ctx, state)
-    if not ctx.select("bar", "style", "vertical") then
-        return nil
-    end
+    local vertical = glass.isVertical(ctx)
     local w = pillWidth(ctx)
     local glyph = L.controlGlyph * L.scale(ctx)
+    if not vertical then
+        return pills.barButton(ctx, {
+            hover = HOVER,
+            gap = 5,
+            L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }),
+            ui.text{ text = state.temp, size = glass.barTextSize(ctx), weight = "semibold", color = "foreground/0.9" },
+        })
+    end
     return pills.barButton(ctx, {
         hover = HOVER,
         L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }),
@@ -201,20 +240,17 @@ function pills.weatherBar(ctx, state)
     })
 end
 
--- Hook for a widget the controls pill draws on the vertical bar: an empty
--- slot that only anchors the widget's own panel.
-function pills.anchor(ctx, _state)
-    if not ctx.select("bar", "style", "vertical") then
-        return nil
-    end
+-- Hook for a widget the controls or live pill draws: an empty slot that only
+-- anchors the widget's own panel for "shell toggle" keyboard shortcuts.
+function pills.anchor(_ctx, _state)
     return ui.box{ w = 1, h = 1 }
 end
 
--- Bar button of any OmniWM widget (clock, Wi-Fi, Bluetooth, weather,
--- notifications, Control Center…) on the vertical bar: one tile on its own
--- glass capsule, the same footprint as the bottom pills, so a widget added
--- in Settings > Styles & Widgets > Bar fits in. The widget sets its click
--- and tooltip on the returned capsule.
+-- Bar button of any OmniWM widget (clock, weather, notifications, Control
+-- Center…) on vertical and horizontal bars: one tile on its own Liquid Glass
+-- capsule, the same cross-axis footprint as the shared pills, so any widget
+-- added in Settings > Styles & Widgets > Bar fits in. The widget sets its
+-- click and tooltip on the returned capsule.
 function pills.barButton(ctx, props)
     if props.symbol then
         table.insert(props, 1, L.glyph{ name = props.symbol, size = L.px(ctx, "symbol"), color = props.tint })
@@ -223,33 +259,50 @@ function pills.barButton(ctx, props)
     if props.onClick or props.onRightClick or props.onScroll then
         props.hover = props.hover or HOVER
     end
-    if not ctx.select("bar", "style", "vertical") then
-        -- Mullion is drawn for a side bar; on a top or bottom bar, a plain row.
-        props.gap = props.gap or 5
-        props.pad = props.pad or 4
-        props.radius = RADIUS
-        props.h = props.h or (ctx.select("bar", "style", "height") or 48) - 4
-        return ui.row(props)
-    end
-    local w = pillWidth(ctx)
-    props.w = w
-    props.gap = props.gap or 1
-    props.pad = 0
-    props.center = true
-    props.radius = w / 2
+    local size = pillWidth(ctx)
+    local vertical = glass.isVertical(ctx)
     local interactive = props.onClick ~= nil or props.onRightClick ~= nil or props.onScroll ~= nil
     if interactive then
         pressable(props)
     elseif props.hover then
         props.hoverAnimate = props.hoverAnimate or "smooth"
     end
+
+    if not vertical then
+        local h = props.h or size
+        props.h = h
+        props.gap = props.gap or 5
+        props.pad = 0
+        props.center = true
+        props.radius = h / 2
+        local outer
+        if #props <= 1 then
+            props.w = props.w or h
+            outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
+        else
+            local side = math.max(4, math.round(h * 0.30) - props.gap)
+            table.insert(props, 1, ui.box{ w = side, h = 1 })
+            props[#props + 1] = ui.box{ w = side, h = 1 }
+            outer = capsulePresence(glass.props({ ui.row(props) }, ctx), ctx)
+        end
+        if not interactive and props.hover then
+            pressable(outer)
+        end
+        return ui.row(outer)
+    end
+
+    props.w = size
+    props.gap = props.gap or 1
+    props.pad = 0
+    props.center = true
+    props.radius = size / 2
     -- A lone standalone symbol sits in a true circular macOS 27 Liquid Glass
-    -- button (w x w, matching Titlebars and Toolbars XL 36x36 circles) instead
-    -- of a squashed oval; multi-child tiles (symbol + caption) keep vertical
-    -- breathing room concentric with the 3 pt capsule pad.
+    -- button (size x size, matching Titlebars and Toolbars XL 36x36 circles)
+    -- instead of a squashed oval; multi-child tiles (symbol + caption) keep
+    -- vertical breathing room concentric with the capsule pad.
     local outer
     if #props <= 1 then
-        props.h = props.h or w
+        props.h = props.h or size
         outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
     else
         table.insert(props, 1, ui.box{ w = 1, h = 3 })
@@ -306,16 +359,47 @@ local function rolling(key: string, text: string, label: { [string]: any })
     return ui.row(row)
 end
 
--- Clock on the vertical bar: hours over minutes, then the weekday and day
--- when the clock's "Show date" option is on. Click opens the calendar
+-- Clock on vertical and horizontal bars: rolling odometer digits, plus the
+-- date when the clock's "Show date" option is on. Click opens the calendar
 -- (month and events).
 function pills.clockBar(ctx, m)
-    if not ctx.select("bar", "style", "vertical") then
-        return nil
-    end
     if not menubar.shows(ctx, "clock") then
         return ui.box{ w = 0, h = 0 }
     end
+    local dark = ctx.data.appearance == "dark"
+    local shadow = if dark then TEXT_SHADOW else nil
+    local shadowRadius = if dark then 2 else nil
+    local shadowOffset = if dark then TEXT_LIFT else nil
+
+    if not glass.isVertical(ctx) then
+        local textSize = glass.barTextSize(ctx)
+        local props: { [any]: any } = { gap = 0, hover = HOVER }
+        if m.showIcon then
+            props[#props + 1] = L.glyph{ name = "calendar", size = textSize - 1, color = IDLE_SYMBOL }
+            props[#props + 1] = ui.box{ w = 5, h = 1 }
+        end
+        if m.showDate then
+            local now = os.time()
+            local dateText = ctx.format.date(now, "EEEdMMM") or m.date
+            props[#props + 1] = ui.text{ text = dateText, size = textSize - 1, weight = "medium",
+                color = IDLE_HINT }
+            props[#props + 1] = ui.box{ w = 7, h = 1 }
+        end
+        local digitStyle = { size = textSize, weight = "semibold", style = "rounded",
+            color = "foreground/0.94", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
+        props[#props + 1] = rolling("hour", m.hour, digitStyle)
+        props[#props + 1] = ui.text{ text = ":", size = textSize, weight = "semibold", style = "rounded",
+            dy = -0.5, color = "foreground/0.72", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
+        props[#props + 1] = rolling("minute", m.minute, digitStyle)
+        if m.meridiem then
+            props[#props + 1] = ui.box{ w = 3, h = 1 }
+            props[#props + 1] = ui.text{ text = m.meridiem, size = math.max(10, textSize - 2), weight = "semibold",
+                color = IDLE_HINT }
+        end
+        props.help = m.date .. " " .. m.time
+        return pills.barButton(ctx, props)
+    end
+
     local w = pillWidth(ctx)
     local factor = w / 32
     local hourSize = math.round(16 * factor)
@@ -335,10 +419,6 @@ function pills.clockBar(ctx, m)
     -- The hour leads, bold; the minutes sit lighter under it. A subtle 1 pt
     -- shadow keeps white digits crisp over bright wallpaper in Dark Mode,
     -- while Light Mode stays clean without a dark halo behind dark text.
-    local dark = ctx.data.appearance == "dark"
-    local shadow = if dark then TEXT_SHADOW else nil
-    local shadowRadius = if dark then 2 else nil
-    local shadowOffset = if dark then TEXT_LIFT else nil
     props[#props + 1] = rolling("hour", m.hour, { size = hourSize, weight = "bold", style = "rounded",
         shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset })
     props[#props + 1] = rolling("minute", m.minute, { size = minuteSize, weight = "medium", style = "rounded",

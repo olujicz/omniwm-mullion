@@ -52,6 +52,17 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
         if type(child) == "table" then
             if type(child.key) == "string" and string.sub(child.key, 1, #BRIGHTNESS_PREFIX) == BRIGHTNESS_PREFIX
                 and type(child.w) == "number" then
+                -- Match Overview's Display pill: secondary sun glyph and
+                -- tabular mono percentage so dragging never shifts the row.
+                local leading = node[index - 1]
+                if type(leading) == "table" and leading.name == "sun.max" and leading.color == nil then
+                    leading.color = "secondaryForeground"
+                end
+                local trailing = node[index + 1]
+                if type(trailing) == "table" and type(trailing.text) == "string" then
+                    trailing.style = "mono"
+                    trailing.color = "secondaryForeground"
+                end
                 node[index] = controls.slider(ctx, {
                     key = child.key, w = child.w, h = 24, trackH = 4, thumbW = 20, thumbH = 16,
                     value = child.value, color = "accent", dragging = dragId ~= nil and child.key == BRIGHTNESS_PREFIX .. dragId,
@@ -65,6 +76,13 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
                     key = "cc-media-scrub", w = child.w, h = 20, trackH = 4.5,
                     value = child.value, onChange = child.onChange,
                 })
+            elseif type(child.value) == "number" and child.h == 4 and child.fill == "foreground/0.08"
+                and child.onChange == nil then
+                -- Upgrade System tab gauges to macOS 27 Small over-glass
+                -- progress bars so the empty track stays crisp in Light Mode.
+                child.h = 6
+                child.radius = 3
+                child.fill = glass.emptyTrack(ctx)
             else
                 upgradeControlCenterNode(ctx, child, depth - 1, labels)
             end
@@ -258,7 +276,7 @@ local function heroRow(L, ctx, outerW: number)
     local btSub = if not bt then "Unavailable"
         elseif not btGranted then "Allow Access"
         elseif not bt.power then "Off"
-        elseif btConnected > 0 then (tostring(btConnected) .. " · " .. "Connected")
+        elseif btConnected > 0 then (tostring(btConnected) .. " Connected")
         else "On"
 
     return ui.row{ w = outerW, gap = GAP,
@@ -409,6 +427,7 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
         tabs.radius = 17
         tabs.material = "glass"
         tabs.fill = glass.popoverTint(ctx)
+        local light = ctx.data.appearance == "light"
         local chosen = {}
         for index, tab in ipairs(tabs) do
             if type(tab) == "table" then
@@ -417,7 +436,10 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
                 tab.w = tabWidth
                 tab.h = 28
                 tab.radius = 14
-                tab.fill = if active then "foreground/0.16" else nil
+                tab.fill = if not active then nil elseif light then "#FFFFFFCC" else "foreground/0.16"
+                tab.shadow = if active and light then "#0000001A" else nil
+                tab.shadowRadius = if active and light then 2 else nil
+                tab.shadowOffset = if active and light then { x = 0, y = 0.5 } else nil
                 tab.hover = if active then nil else glass.HOVER
                 tab.pressFill = if active then nil else glass.PRESS_FILL
                 tab.pressScale = if active then nil else glass.PRESS
@@ -453,9 +475,10 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
         -- Only the slider being dragged shows the lens, not every display's.
         dragId = (ctx.state.brightnessDrag or {}).id,
     })
-    -- audio.content already starts with its own "Sound" panelTitle, so omit
-    -- the duplicate "Audio" tab heading above it.
-    local sheet = if tabId == "audio" then { w = outerW, props[3] } else { w = outerW, props[1], props[3] }
+    -- audio.content ("Sound") and calendar.content (month title) already start
+    -- with their own header row, so omit the duplicate tab heading above them.
+    local sheet = if tabId == "audio" or tabId == "calendar" then { w = outerW, props[3] }
+        else { w = outerW, props[1], props[3] }
     shell[#shell + 1] = L.panel(ctx, sheet)
     return ui.column(shell)
 end

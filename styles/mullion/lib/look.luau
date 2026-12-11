@@ -403,6 +403,19 @@ local hooks = {
     size = { icon = 16.5, slot = 18.5, barSymbol = 12, symbol = 12 },
 
     bar = pills.barButton,
+    barSymbolProps = function(ctx, props)
+        if not glass.isVertical(ctx) then
+            if props.size == nil then
+                props.size = L.px(ctx, "barSymbol")
+            end
+            if props.weight == nil then
+                props.weight = L.barWeight
+            end
+        end
+        return props
+    end,
+    isVertical = glass.isVertical,
+    barTextSize = glass.barTextSize,
     tileHeight = glass.tileHeight,
     captionSize = glass.captionSize,
     hairline = glass.hairline,
@@ -494,10 +507,7 @@ local hooks = {
         return systemStats.section(L, ctx, kind, m, width)
     end,
 
-    systemStatsButton = function(ctx, _glyph)
-        if not ctx.select("bar", "style", "vertical") then
-            return nil
-        end
+    systemStatsButton = function(_ctx, _glyph)
         return { w = 1, h = 1, opacity = 0 } -- frame for the widget's own glyph
     end,
 }

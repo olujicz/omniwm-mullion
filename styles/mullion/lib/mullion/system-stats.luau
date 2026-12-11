@@ -74,10 +74,10 @@ local function meter(look, ctx, metric, width: number)
         look.glyph{ name = metric.symbol, w = 15, h = 15, color = "secondaryForeground" },
         look.text{ text = metric.title, size = 13, grow = 1 } }
     if metric.temperatureText then
-        title[#title + 1] = look.text{ text = metric.temperatureText, size = 12,
+        title[#title + 1] = look.text{ text = metric.temperatureText, size = 12, style = "mono",
             color = if metric.hot then "error" else "secondaryForeground" }
     end
-    title[#title + 1] = look.text{ text = metric.percent, size = 13, weight = "medium" }
+    title[#title + 1] = look.text{ text = metric.percent, size = 13, weight = "medium", style = "mono" }
     return ui.column{ w = width, gap = 5, center = false,
         ui.row(title),
         ui.progress{ value = metric.value or 0, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
@@ -144,7 +144,7 @@ local function battery(look, ctx, m, width: number)
         ui.row{ w = width, gap = 8,
             look.glyph{ name = level.symbol, w = 15, h = 15, color = "secondaryForeground" },
             look.text{ text = "Battery", size = 13, grow = 1 },
-            look.text{ text = level.percent, size = 13, weight = "medium" } },
+            look.text{ text = level.percent, size = 13, weight = "medium", style = "mono" } },
         ui.progress{ value = level.level, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
             color = if level.low then "warning" else "success" },
         look.text{ text = status, size = 11, color = "secondaryForeground", maxWidth = width } }

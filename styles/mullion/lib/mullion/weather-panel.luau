@@ -122,8 +122,8 @@ function weather.panel(L, ctx, m, width: number)
                 L.glyph{ name = day.symbol, w = DAY_SYMBOL, h = DAY_SYMBOL, help = day.condition,
                     color = "foreground" } }
             if hasRain then
-                row[#row + 1] = L.text{ text = day.rain or "", size = 10, color = "accent", w = DAY_RAIN,
-                    maxWidth = DAY_RAIN }
+                row[#row + 1] = L.text{ text = day.rain or "", size = 10, weight = "semibold", color = "accent",
+                    w = DAY_RAIN, maxWidth = DAY_RAIN }
             end
             row[#row + 1] = ui.row{ w = DAY_TEMP, ui.box{ grow = 1 },
                 L.text{ text = day.low, size = 12, color = "secondaryForeground", maxWidth = DAY_TEMP } }

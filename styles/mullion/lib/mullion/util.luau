@@ -68,12 +68,12 @@ function util.once(name: string, seconds: number): boolean
     return true
 end
 
--- A tile in the bottom pills (look.tile) that glides in and out (look.presence).
-function util.slot(size: number, child, props)
-    return pills.tile(size, child, glass.presence(props or {}))
+-- A tile in a bar pill (look.tile) that glides in and out (look.presence).
+function util.slot(size: number, child, props, ctx)
+    return pills.tile(size, child, glass.presence(props or {}), ctx)
 end
 
--- A symbol (or an icon element) over a caption in the bottom pills
+-- A symbol (or an icon element) with a caption in a bar pill
 -- (look.captionedTile), gliding in and out like util.slot.
 function util.captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props,
     icon: any?)
@@ -81,12 +81,17 @@ function util.captioned(ctx, size: number, glyph: number, symbol: string, text: 
 end
 
 -- An inset hairline between a pill's sections: put after the first `count`
--- items when both sections have any.
+-- items when both sections have any. Horizontal on a vertical bar, vertical
+-- on a horizontal bar.
 function util.insertDivider(ctx, items, count: number, size: number, key: string)
     if count > 0 and #items > count then
-        table.insert(items, count + 1,
-            ui.stack{ key = key, w = size, h = 5, decorative = true,
-                glass.divider(ctx, math.max(12, size - 12)) })
+        local span = math.max(10, size - 12)
+        local divider = if glass.isVertical(ctx)
+            then ui.stack{ key = key, w = size, h = 5, decorative = true,
+                glass.divider(ctx, span) }
+            else ui.stack{ key = key, w = 5, h = size, decorative = true,
+                ui.box{ w = glass.hairlineFor(ctx), h = span, fill = glass.SEPARATOR, decorative = true } }
+        table.insert(items, count + 1, divider)
     end
 end
 

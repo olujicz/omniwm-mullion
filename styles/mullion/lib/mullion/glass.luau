@@ -222,30 +222,57 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
     return ui.stack(stack)
 end
 
--- The bar is 48 pt wide and the default item 44 pt. Tiles are 36 pt wide
--- (matching macOS 27's 36x36 circular toolbar buttons); with the capsule's
--- 3 pt padding the glass is 42 pt wide (scaling cleanly for 40, 44 and 50 pt
--- bars).
-local INSET = 8
-local CAPSULE_PAD = 3
-function glass.inner(m) return m.item - INSET end
+-- The bar is 48 pt wide by default (44 pt item): 36 pt inner tiles inside a
+-- 42 pt Liquid Glass capsule (3 pt pad, matching macOS 27's 36x36 circular
+-- toolbar buttons). Slimmer horizontal top bars (32–38 pt) tighten to a 2 pt
+-- pad (24–30 pt tiles inside 28–34 pt capsules, matching macOS 27's Regular
+-- and Large toolbar capsules).
+local INSET, SLIM_INSET = 8, 4
+local CAPSULE_PAD, SLIM_PAD = 3, 2
+local SLIM_THRESHOLD = 40
 
--- Inner width of the bottom pills, from the bar width like the workspace
--- metrics (item = bar width - 4), so the pills line up with the workspace tiles.
-function glass.pillWidth(ctx)
-    local height = ctx and ctx.select("bar", "style", "height") or 48
-    return math.max(16, height - 4) - INSET
+function glass.isVertical(ctx): boolean
+    return ctx == nil or ctx.select("bar", "style", "vertical") ~= false
 end
 
--- True macOS 27 capsule corner radius: half the capsule's outer width
--- (21 pt on the 42 pt capsule of a 48 pt bar; 19 on 44 pt; 22 on 50 pt), and
--- the concentric inner tile radius (capsuleRadius - CAPSULE_PAD).
+function glass.position(ctx): string
+    return (ctx and ctx.select("bar", "style", "position")) or "left"
+end
+
+function glass.capsulePad(ctx): number
+    local height = ctx and ctx.select("bar", "style", "height") or 48
+    return if height < SLIM_THRESHOLD then SLIM_PAD else CAPSULE_PAD
+end
+
+function glass.inner(m): number
+    local inset = if m.item < SLIM_THRESHOLD - 4 then SLIM_INSET else INSET
+    return math.max(16, m.item - inset)
+end
+
+-- Inner cross-axis size of the bar pills, matching workspace metrics
+-- (item = bar thickness - 4), so every capsule shares one height/width.
+function glass.pillWidth(ctx): number
+    local height = ctx and ctx.select("bar", "style", "height") or 48
+    local inset = if height < SLIM_THRESHOLD then SLIM_INSET else INSET
+    return math.max(16, math.max(16, height - 4) - inset)
+end
+
+-- True macOS 27 capsule corner radius: half the capsule's outer thickness
+-- (21 pt on 48 pt bar; 19 on 44 pt; 17 on 40 pt; 16 on 36 pt; 14 on 32 pt),
+-- and the concentric inner tile radius (capsuleRadius - capsulePad).
 function glass.capsuleRadius(ctx): number
-    return (glass.pillWidth(ctx) + CAPSULE_PAD * 2) / 2
+    return (glass.pillWidth(ctx) + glass.capsulePad(ctx) * 2) / 2
 end
 
 function glass.tileRadiusFor(ctx): number
     return glass.pillWidth(ctx) / 2
+end
+
+-- Label font size for horizontal bar capsules (clock, weather, battery,
+-- alerts), matching macOS 27 menu bar & toolbar SF Pro 13 pt at 32 pt height.
+function glass.barTextSize(ctx): number
+    local height = ctx and ctx.select("bar", "style", "height") or 32
+    return math.clamp(math.round(13 * height / 32), 12, 15)
 end
 
 -- Default inner tile corner radius (18 = 21 - 3 on the 48 pt bar, concentric
@@ -258,14 +285,14 @@ glass.RADIUS = 18
 -- NSGlassEffectView draws its own specular rim, so no manual border is added.
 local BAR_CAPSULE_FILL = table.freeze({ light = "#FFFFFF4A", dark = "foreground/0.055" })
 
--- ctx: the widget's context, for the appearance and bar width; without one
+-- ctx: the widget's context, for the appearance and bar thickness; without one
 -- the glass takes the Dark Mode tint and the 48 pt capsule radius.
 function glass.props(items, ctx)
     local opaqueBar = ctx ~= nil and ctx.select("bar", "style", "transparent") == false
     items.material = "glass"
     items.fill = if opaqueBar then tint(ctx, BAR_CAPSULE_FILL) else tint(ctx, TINT)
     items.radius = glass.capsuleRadius(ctx)
-    items.pad = CAPSULE_PAD
+    items.pad = glass.capsulePad(ctx)
     return items
 end
 
@@ -319,9 +346,15 @@ end
 -- Cohesive popover enter transition anchored to the bar's edge: one unified
 -- Liquid Glass sheet scaling crisply from the anchor side without child stagger.
 function glass.panelEnter(ctx)
-    local right = ctx ~= nil and ctx.select("bar", "style", "position") == "right"
-    local sign = if right then 1 else -1
-    return { opacity = 0, scale = 0.96, dx = sign * 6, curve = "fastSpatial" }
+    local pos = glass.position(ctx)
+    if pos == "right" then
+        return { opacity = 0, scale = 0.96, dx = 6, curve = "fastSpatial" }
+    elseif pos == "bottom" then
+        return { opacity = 0, scale = 0.96, dy = 6, curve = "fastSpatial" }
+    elseif pos == "top" or pos == "overlappingMenuBar" or pos == "belowMenuBar" then
+        return { opacity = 0, scale = 0.96, dy = -6, curve = "fastSpatial" }
+    end
+    return { opacity = 0, scale = 0.96, dx = -6, curve = "fastSpatial" }
 end
 
 -- SF Symbols Bounce-style one-shot pulse for discrete state toggles (Night
@@ -352,36 +385,50 @@ function glass.presence(props)
     return props
 end
 
--- Top-level glass capsules on the vertical bar glide in from and back toward
--- the screen edge (left or right), like the macOS Dock, when the bar mounts or
--- a capsule comes and goes (workspaces, scratchpads, AirPods, mic, menu bar
--- tiles).
--- Built once per side: every capsule takes them on every render.
-local function capsuleMotion(sign: number)
+-- Top-level glass capsules glide in from and back toward the screen edge
+-- (left, right, top or bottom), like the macOS Dock, when the bar mounts or
+-- a capsule comes and goes. Built once per edge: every capsule takes them on
+-- every render.
+local function horizontalEdgeMotion(sign: number)
     local anchor = table.freeze({ x = if sign > 0 then 1 else 0, y = 0.5 })
     return table.freeze({
         appear = table.freeze({ opacity = 0, scale = 0.94, dx = sign * 14, anchor = anchor, animate = glass.SPRING }),
         exit = table.freeze({ opacity = 0, scale = 0.94, dx = sign * 10, anchor = anchor, animate = glass.GENTLE }),
     })
 end
-local CAPSULE_LEFT, CAPSULE_RIGHT = capsuleMotion(-1), capsuleMotion(1)
+
+local function verticalEdgeMotion(sign: number)
+    local anchor = table.freeze({ x = 0.5, y = if sign > 0 then 1 else 0 })
+    return table.freeze({
+        appear = table.freeze({ opacity = 0, scale = 0.94, dy = sign * 10, anchor = anchor, animate = glass.SPRING }),
+        exit = table.freeze({ opacity = 0, scale = 0.94, dy = sign * 8, anchor = anchor, animate = glass.GENTLE }),
+    })
+end
+
+local CAPSULE_LEFT, CAPSULE_RIGHT = horizontalEdgeMotion(-1), horizontalEdgeMotion(1)
+local CAPSULE_TOP, CAPSULE_BOTTOM = verticalEdgeMotion(-1), verticalEdgeMotion(1)
+
 function glass.capsulePresence(props, ctx)
-    local right = ctx ~= nil and ctx.select("bar", "style", "position") == "right"
-    local motion = if right then CAPSULE_RIGHT else CAPSULE_LEFT
+    local pos = glass.position(ctx)
+    local motion = if pos == "right" then CAPSULE_RIGHT
+        elseif pos == "bottom" then CAPSULE_BOTTOM
+        elseif pos == "top" or pos == "overlappingMenuBar" or pos == "belowMenuBar" then CAPSULE_TOP
+        else CAPSULE_LEFT
     props.appear = motion.appear
     props.exit = motion.exit
     return props
 end
 
--- Column shared by the workspaces and scratchpads: one glass capsule, with
--- a steadier tint than the bottom capsules (COLUMN_TINT above) when floating.
-function glass.panel(items, ctx)
+-- Container shared by the workspaces and scratchpads: one glass capsule, with
+-- a steadier tint than the smaller capsules (COLUMN_TINT above) when floating.
+function glass.panel(items, ctx, horizontal: boolean?)
     items.pad = 0
     glass.props(items, ctx)
     if ctx == nil or ctx.select("bar", "style", "transparent") ~= false then
         items.fill = tint(ctx, COLUMN_TINT)
     end
-    return ui.column(glass.capsulePresence(items, ctx))
+    local wrapped = glass.capsulePresence(items, ctx)
+    return if horizontal then ui.row(wrapped) else ui.column(wrapped)
 end
 
 -- Group look shared by workspaces and scratchpads: accent fill when active

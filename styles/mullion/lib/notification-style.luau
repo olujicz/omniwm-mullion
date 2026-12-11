@@ -12,28 +12,29 @@ local look = require("./look")
 local menubar = require("./mullion/menubar")
 
 local function bar(ctx, props)
-    if ctx.select("bar", "style", "vertical") and not menubar.shows(ctx, "notifications") then
+    if not menubar.shows(ctx, "notifications") then
         return ui.box{ w = 0, h = 0 }
     end
-    if ctx.select("bar", "style", "vertical") then
-        -- The count is the child whose text is a number, wherever the
-        -- Default presentation puts it, so a reordered bar keeps it.
-        local w = look.pillWidth(ctx)
-        local hasCount = false
-        for index, child in ipairs(props) do
-            local n = if type(child) == "table" and type(child.text) == "string" then tonumber(child.text) else nil
-            if n then
-                hasCount = true
-                props[index] = ui.text{ text = if n > 99 then "99+" else child.text, size = look.captionSize(w),
-                    weight = "semibold", color = "secondaryForeground", maxWidth = w - 2 }
-                break
-            end
+    local vertical = look.isVertical(ctx)
+    -- The count is the child whose text is a number, wherever the Default
+    -- presentation puts it, so a reordered bar keeps it.
+    local w = look.pillWidth(ctx)
+    local hasCount = false
+    for index, child in ipairs(props) do
+        local n = if type(child) == "table" and type(child.text) == "string" then tonumber(child.text) else nil
+        if n then
+            hasCount = true
+            props[index] = ui.text{ text = if n > 99 then "99+" else child.text,
+                size = if vertical then look.captionSize(w) else look.barTextSize(ctx) - 1,
+                weight = "semibold", color = "secondaryForeground",
+                maxWidth = if vertical then w - 2 else nil }
+            break
         end
-        if not hasCount and type(props[1]) == "table" and type(props[1].size) == "number" then
-            props[1].size = props[1].size * look.captionlessGlyph
-        end
-        props.gap = 1
     end
+    if not hasCount and type(props[1]) == "table" and type(props[1].size) == "number" then
+        props[1].size = props[1].size * look.captionlessGlyph
+    end
+    props.gap = if vertical then 1 else 4
     return look.bar(ctx, props)
 end
 
@@ -76,12 +77,10 @@ end
 return require("./notification-presentation")({
     scale = look.scale,
     bar = bar,
-    icon = function(issue, size, ctx)
-        if ctx.select("bar", "style", "vertical") then
-            size = look.controlGlyph * look.scale(ctx)
-        end
-        return look.barGlyph(ctx, { name = if issue then "bell.badge" else "bell", size = size,
-            color = if ctx.select("bar", "style", "vertical") then look.controlTint else nil })
+    icon = function(issue, _size, ctx)
+        return look.barGlyph(ctx, { name = if issue then "bell.badge" else "bell",
+            size = look.controlGlyph * look.scale(ctx),
+            color = look.controlTint })
     end,
     button = button,
     hover = look.hover,

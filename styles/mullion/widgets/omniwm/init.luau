@@ -26,11 +26,13 @@ local function iconColor(settings): string
 end
 
 function render(ctx: Context)
-    if ctx.select("bar", "style", "vertical") and not menubar.shows(ctx, "omniwm") then
+    if not menubar.shows(ctx, "omniwm") then
         return ui.box{ w = 0, h = 0 }
     end
+    local vertical = look.isVertical(ctx)
     local locked = ctx.select("bar", "style", "secureInput") == true
-    local size = math.round(look.pillWidth(ctx) * 0.48)
+    local tile = look.pillWidth(ctx)
+    local size = math.round(tile * 0.48)
     local props = {
         onClick = "shell menu",
         onRightClick = "shell menu",
@@ -41,8 +43,11 @@ function render(ctx: Context)
     }
     local symbol, name = layoutMark({ layout = ctx.select("bar", "layout") } :: any)
     if symbol and name then
-        props[#props + 1] = ui.box{ w = 1, h = 2 }
-        props[#props + 1] = look.glyph{ name = symbol, size = math.max(9, math.round(look.pillWidth(ctx) * 0.34)),
+        if vertical then
+            props[#props + 1] = ui.box{ w = 1, h = 2 }
+        end
+        props[#props + 1] = look.glyph{ name = symbol,
+            size = math.max(9, math.round(tile * (if vertical then 0.34 else 0.40))),
             color = "secondaryForeground", help = name }
     end
     return look.bar(ctx, props)

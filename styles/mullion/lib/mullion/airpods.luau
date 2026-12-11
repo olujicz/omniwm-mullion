@@ -56,7 +56,7 @@ end
 -- output and pods-control reports supported listening modes.
 function airpods.ancPill(ctx)
     local options = (ctx.instance and ctx.instance.options) or {}
-    if not ctx.select("bar", "style", "vertical") or options.noiseControl == false then
+    if options.noiseControl == false then
         return ui.box{ w = 0, h = 0 }
     end
     local instance = assert(ctx.instance)
@@ -96,6 +96,7 @@ function airpods.ancPill(ctx)
     local displayMode = if type(pendingId) == "string" and supported[pendingId] then pendingId else state.mode
     local items = { gap = 2, center = true }
 
+    local vertical = look.isVertical(ctx)
     local revealIndex = 0
     for _, mode in MODES do
         local current = state.mode == mode.id
@@ -133,27 +134,31 @@ function airpods.ancPill(ctx)
                     borderWidth = if border then glass.hairlineFor(ctx) else nil,
                     hover = hover,
                     opacity = if pending then 0.62 else nil,
-                    appear = { opacity = 0, scale = 0.85, dy = -5, delay = delay, animate = glass.SPRING },
-                    exit = { opacity = 0, scale = 0.85, dy = -4, animate = glass.GENTLE },
+                    appear = { opacity = 0, scale = 0.85,
+                        dx = if vertical then nil else -5, dy = if vertical then -5 else nil,
+                        delay = delay, animate = glass.SPRING },
+                    exit = { opacity = 0, scale = 0.85,
+                        dx = if vertical then nil else -4, dy = if vertical then -4 else nil,
+                        animate = glass.GENTLE },
                     help = if shown and not open then string.format("%s (click to change)", mode.name) else mode.name,
                     onClick = function(next)
                         if next.state.airpodsOpen and not shown then
                             send(instance, "airpods-set", { mode = mode.id, device = output.name })
                         end
                         toggleModes(next)
-                    end })
+                    end }, ctx)
         end
     end
 
     if instance.state.failed then
         items[#items + 1] = look.tile(size,
             look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }),
-            look.presence({ key = "airpods-error", h = math.max(20, math.round(size * 0.65)),
+            look.presence({ key = "airpods-error", h = if vertical then math.max(20, math.round(size * 0.65)) else size,
                 help = string.format("Could not change the mode: %s (click to retry)", tostring(instance.state.failed)),
                 onClick = function()
                     instance.state.failed = nil
                     send(instance, "airpods-refresh", { device = output.name })
-                end }))
+                end }), ctx)
     end
 
     if #items == 0 then

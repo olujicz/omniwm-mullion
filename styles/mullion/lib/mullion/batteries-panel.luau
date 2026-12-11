@@ -128,7 +128,8 @@ local function healthCells(ctx, width: number)
                 look.glyph{ name = entry.symbol, size = 12, color = entry.color or "secondaryForeground" },
                 look.text{ text = entry.value, size = 13, weight = "semibold", style = "rounded",
                     color = entry.color, maxWidth = cellWidth - 12 },
-                look.text{ text = entry.label, size = 10, color = "secondaryForeground", maxWidth = cellWidth - 12 } }
+                look.text{ text = entry.label, size = 10, weight = "medium", color = "secondaryForeground",
+                    maxWidth = cellWidth - 12 } }
         end
         return ui.row(row)
     end

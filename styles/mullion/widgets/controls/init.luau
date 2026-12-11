@@ -53,11 +53,12 @@ end
 -- Connectivity (Wi-Fi, Bluetooth when hidden from the macOS menu bar) and
 -- keyboard layout: top sub-section of the unified System capsule.
 local function addConnectivityAndInput(ctx, items, size: number)
+    local vertical = look.isVertical(ctx)
     if menubar.shows(ctx, "wifi") then
         local state = wifi.state(ctx)
         if state then
             items[#items + 1] = slot(size, look.wifiIcon(ctx, state),
-                opens({ key = "wifi", help = state.help }, "wifi"))
+                opens({ key = "wifi", help = state.help }, "wifi"), ctx)
         end
     end
 
@@ -65,7 +66,7 @@ local function addConnectivityAndInput(ctx, items, size: number)
         local state = bluetooth.state(ctx)
         if state then
             items[#items + 1] = slot(size, look.bluetoothIcon(ctx, state),
-                opens({ key = "bluetooth", help = state.help }, "bluetooth"))
+                opens({ key = "bluetooth", help = state.help }, "bluetooth"), ctx)
         end
     end
 
@@ -86,22 +87,26 @@ local function addConnectivityAndInput(ctx, items, size: number)
         local hairline = look.hairlineFor(ctx)
         local chip = look.layoutChip
         local factor = size / chip.base
-        local pillH = math.round(chip.h * factor)
-        local fontSize = math.max(8.5, math.round(chip.text * factor * 2) / 2)
+        local pillH = if vertical then math.round(chip.h * factor) else math.clamp(size - 6, 16, 20)
+        local pillW = if vertical then size - 4 else math.max(26, math.round(pillH * 1.45))
+        local fontSize = if vertical
+            then math.max(8.5, math.round(chip.text * factor * 2) / 2)
+            else math.max(9.5, math.round(pillH * 0.56))
         items[#items + 1] = slot(size,
-            ui.stack{ w = size - 4, h = pillH, radius = pillH / 2,
+            ui.stack{ w = pillW, h = pillH, radius = pillH / 2,
                 fill = if away then "warning/0.20" else "foreground/0.12",
                 border = if away then "warning/0.50" else nil,
                 borderWidth = if away then hairline else nil,
                 ui.text{ text = layout.short, size = fontSize, weight = "semibold", style = "rounded",
-                    color = if away then "warning" else "foreground/0.92", maxWidth = size - 8 } },
-            { key = "layout", onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
+                    color = if away then "warning" else "foreground/0.92", maxWidth = pillW - 4 } },
+            { key = "layout", w = if vertical then nil else pillW + 4,
+              onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
               onPress = function(next, event)
                   if event.button == "right" and event.phase == "down" then
                       next.state.panel = "layout"
                   end
               end,
-              help = string.format("%s (click for %s)", layout.name, nextSource.name) })
+              help = string.format("%s (click for %s)", layout.name, nextSource.name) }, ctx)
     end
 end
 
@@ -169,14 +174,11 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
     else
         items[#items + 1] = slot(size,
             look.speakerIcon(volume.volume, volume.muted, volumeGlyph, look.controlTint, "secondaryForeground"),
-            volumeProps)
+            volumeProps, ctx)
     end
 end
 
 function render(ctx)
-    if not ctx.select("bar", "style", "vertical") then
-        return ui.box{ w = 0, h = 0 }
-    end
     local size = look.pillWidth(ctx)
     local glyph = look.controlGlyph * look.scale(ctx)
     local items = { gap = 2, center = true }

@@ -175,6 +175,7 @@ local function microphoneRow(ctx, width: number)
         row[#row + 1] = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
             { key = "mic-mute", w = 22, h = 22, radius = 11, size = 13,
               fill = if muted then look.statusFill("error", "muted") else nil,
+              hover = if muted then "error/0.26" else nil,
               color = if muted then "error" else "secondaryForeground",
               pulse = look.mutePulse(muted, "mic-mute"),
               help = if muted then "Unmute" else "Mute" })

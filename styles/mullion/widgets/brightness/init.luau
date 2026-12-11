@@ -54,6 +54,7 @@ function render(ctx: Context)
         help ..= " · " .. (if nightOn then "Night Shift is on (click to turn off)"
             else "Night Shift is off (click to turn on)")
     end
+    local vertical = look.isVertical(ctx)
     local showPercent = setting(ctx, "percent", true)
     local w = look.pillWidth(ctx)
     local props = {
@@ -70,8 +71,11 @@ function render(ctx: Context)
         }),
     }
     if showPercent then
-        props[#props + 1] = ui.text{ text = percent, size = look.captionSize(w), weight = "semibold",
-            color = if nightOn then "warning" else "secondaryForeground", maxWidth = w - 2 }
+        props[#props + 1] = ui.text{ text = percent,
+            size = if vertical then look.captionSize(w) else look.barTextSize(ctx) - 1,
+            weight = "semibold",
+            color = if nightOn then "warning" else "secondaryForeground",
+            maxWidth = if vertical then w - 2 else nil }
     end
     return look.bar(ctx, props)
 end

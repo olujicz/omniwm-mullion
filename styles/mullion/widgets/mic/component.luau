@@ -17,17 +17,17 @@ return {
             -- Setting (component.manifest.luau): camera.
             local options = (ctx.instance and ctx.instance.options) or {}
             local cameraOn = options.camera ~= false and ctx.select("privacy", "camera") == true
-            if not ctx.select("bar", "style", "vertical") or not (micOn or cameraOn) then
+            if not (micOn or cameraOn) then
                 return ui.box{ w = 0, h = 0 }
             end
-            local size = look.pillWidth(ctx) -- same inner width as the controls pill
+            local size = look.pillWidth(ctx) -- same cross-axis size as the controls pill
             local glyph = look.controlGlyph * look.scale(ctx)
             local items = { gap = 2, center = true }
 
             if cameraOn then
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "success" }),
-                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"), help = "Camera in use" }))
+                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"), help = "Camera in use" }), ctx)
             end
 
             if micOn then
@@ -42,7 +42,7 @@ return {
                         color = if muted then "error" else "warning",
                         pulse = look.mutePulse(muted == true, "mic") }),
                     look.presence({ key = "mic", h = size, fill = if muted then look.statusFill("error", "muted") else look.statusFill("warning", "privacy"),
-                        help = help, onClick = if canMute then "microphone mute" else nil }))
+                        help = help, onClick = if canMute then "microphone mute" else nil }), ctx)
             end
 
             -- A lone privacy indicator (camera or mic alone) renders as a
