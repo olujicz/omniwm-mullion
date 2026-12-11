@@ -76,19 +76,19 @@ jobs:
   # mullion-helper (helper/): the same for every OmniWM build, so built once.
   swift:
     name: check (mullion-helper)
-    runs-on: macos-15
-    timeout-minutes: 15
-    # Xcode 26.3 (Swift 6.2), not the image's default 16.4 (Swift 6.1):
-    # helper/Package.swift needs swift-tools-version 6.2. A missing Xcode
+    # The Xcode 27 image (macOS 27), with Xcode 27.2 picked over its
+    # default 27.1: the Swift the helper is developed with. A missing Xcode
     # fails the job rather than falling back.
+    runs-on: xcode-27
+    timeout-minutes: 15
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      # mullion-helper needs Swift 6.2. Its version is part of the cache key,
-      # so a new Xcode on the runner starts from a clean build.
+      # mullion-helper needs Swift 6.2 or later. Its version is part of the
+      # cache key, so a new Xcode on the runner starts from a clean build.
       - name: Swift version
         id: swift
         run: |
