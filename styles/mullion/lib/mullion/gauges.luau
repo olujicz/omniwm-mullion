@@ -16,33 +16,41 @@ local gauges = {}
 
 -- 24×24 viewBox geometry: radius 9.6 leaves 2.4 units (~3 pt on a 30 pt ring)
 -- of outer margin so rounded stroke caps never clip while giving a ~21.5 pt
--- inner well for numerals or glyphs.
-local CX, CY, R = 12, 12, 9.6
+-- inner well for numerals or glyphs. Perimeter rings (Now Playing artwork) hug
+-- the outer edge at radius 11.2 with a thinner 1.5–1.6 pt stroke.
+local CX, CY, R, PERIM_R = 12, 12, 9.6, 11.2
 -- Open gauge sweeps 276° clockwise from 222° (bottom-left) to 138° (bottom-
 -- right), leaving an 84° opening at 6 o'clock for the bottom symbol.
 local OPEN_START_DEG = 222
 local OPEN_SPAN_DEG = 276
-local CLOSED_TRACK = string.format("M%.2f %.2f A%.2f %.2f 0 1 1 %.2f %.2f A%.2f %.2f 0 1 1 %.2f %.2f",
-    CX, CY - R, R, R, CX, CY + R, R, R, CX, CY - R)
 
--- Point on the ring at `deg` degrees clockwise from 12 o'clock.
-local function ringPoint(deg: number): (number, number)
+local function fullCircle(radius: number): string
+    return string.format("M%.2f %.2f A%.2f %.2f 0 1 1 %.2f %.2f A%.2f %.2f 0 1 1 %.2f %.2f",
+        CX, CY - radius, radius, radius, CX, CY + radius, radius, radius, CX, CY - radius)
+end
+
+local CLOSED_TRACK = fullCircle(R)
+local PERIMETER_TRACK = fullCircle(PERIM_R)
+
+-- Point on a ring of `radius` at `deg` degrees clockwise from 12 o'clock.
+local function ringPoint(deg: number, radius: number): (number, number)
     local rad = math.rad(deg)
-    return CX + R * math.sin(rad), CY - R * math.cos(rad)
+    return CX + radius * math.sin(rad), CY - radius * math.cos(rad)
 end
 
--- Arc path from `startDeg` clockwise by `spanDeg` degrees (0 < spanDeg < 360).
-local function arcPath(startDeg: number, spanDeg: number): string
-    local sx, sy = ringPoint(startDeg)
-    local ex, ey = ringPoint(startDeg + spanDeg)
+-- Arc path on a ring of `radius` from `startDeg` clockwise by `spanDeg` degrees.
+local function arcPath(startDeg: number, spanDeg: number, radius: number): string
+    local sx, sy = ringPoint(startDeg, radius)
+    local ex, ey = ringPoint(startDeg + spanDeg, radius)
     local largeArc = if spanDeg > 180 then 1 else 0
-    return string.format("M%.2f %.2f A%.2f %.2f 0 %d 1 %.2f %.2f", sx, sy, R, R, largeArc, ex, ey)
+    return string.format("M%.2f %.2f A%.2f %.2f 0 %d 1 %.2f %.2f", sx, sy, radius, radius, largeArc, ex, ey)
 end
 
-local OPEN_TRACK = arcPath(OPEN_START_DEG, OPEN_SPAN_DEG)
+local OPEN_TRACK = arcPath(OPEN_START_DEG, OPEN_SPAN_DEG, R)
 
 gauges.CLOSED_TRACK = CLOSED_TRACK
 gauges.OPEN_TRACK = OPEN_TRACK
+gauges.PERIMETER_TRACK = PERIMETER_TRACK
 
 -- Ring diameter inside a tile of inner width `tileSize` (30 pt on the 48 pt
 -- bar's 36 pt tiles, matching watchOS circular complications).
@@ -64,7 +72,19 @@ function gauges.closedArc(fraction: number): string?
     if clamped >= 0.995 then
         return CLOSED_TRACK
     end
-    return arcPath(0, clamped * 360)
+    return arcPath(0, clamped * 360, R)
+end
+
+-- Foreground arc for a perimeter 360° progress ring (0..1); nil when empty.
+function gauges.perimeterArc(fraction: number): string?
+    local clamped = math.clamp(fraction, 0, 1)
+    if clamped <= 0.005 then
+        return nil
+    end
+    if clamped >= 0.995 then
+        return PERIMETER_TRACK
+    end
+    return arcPath(0, clamped * 360, PERIM_R)
 end
 
 -- Foreground arc for an open 276° gauge (0..1); nil when effectively empty.
@@ -76,7 +96,26 @@ function gauges.openArc(fraction: number): string?
     if clamped >= 0.995 then
         return OPEN_TRACK
     end
-    return arcPath(OPEN_START_DEG, clamped * OPEN_SPAN_DEG)
+    return arcPath(OPEN_START_DEG, clamped * OPEN_SPAN_DEG, R)
+end
+
+-- Playback progress fraction (0..1) from a media snapshot without reading
+-- ctx.data.seconds; returns nil for live streams or snapshots without timing.
+function gauges.mediaFraction(playing: any, now: number?): number?
+    if type(playing) ~= "table" then
+        return nil
+    end
+    local duration = playing.duration
+    local elapsed = playing.elapsed
+    if type(duration) ~= "number" or duration <= 0 or type(elapsed) ~= "number" then
+        return nil
+    end
+    local position = elapsed
+    if playing.playing == true and type(playing.sampledAt) == "number" then
+        local rate = if type(playing.rate) == "number" then playing.rate else 1
+        position += math.max(0, (now or os.time()) - playing.sampledAt) * rate
+    end
+    return math.clamp(position / duration, 0, 1)
 end
 
 -- Draining fraction (0..1) for a meeting countdown: drains from 1 at
@@ -238,6 +277,45 @@ function gauges.open(ctx: Context?, opts: GaugeOpts): Element
             dy = math.max(0.5, math.round(ringSize * 0.03 * 2) / 2),
             decorative = true,
             opts.badge,
+        }
+    end
+    return ui.stack(stack)
+end
+
+-- Thin 360° perimeter progress ring (e.g. around Now Playing album artwork),
+-- sized to hug the outer edge of a `size × size` circular tile.
+function gauges.perimeterRing(ctx: Context?, opts: GaugeOpts): Element
+    local ringSize = opts.size
+    local stroke = math.clamp(math.round(ringSize * 0.045 * 10) / 10, 1.3, 1.8)
+    local keyPrefix = opts.key
+    local stack: { [any]: any } = {
+        key = if keyPrefix then keyPrefix .. "-perim" else nil,
+        w = ringSize,
+        h = ringSize,
+        decorative = true,
+        ui.path{
+            key = if keyPrefix then keyPrefix .. "-perim-track" else nil,
+            w = ringSize,
+            h = ringSize,
+            viewBox = { 0, 0, 24, 24 },
+            d = PERIMETER_TRACK,
+            border = glass.emptyTrack(ctx),
+            borderWidth = stroke,
+            decorative = true,
+        },
+    }
+    local arc = gauges.perimeterArc(opts.fraction)
+    if arc then
+        stack[#stack + 1] = ui.path{
+            key = if keyPrefix then keyPrefix .. "-perim-fill" else nil,
+            w = ringSize,
+            h = ringSize,
+            viewBox = { 0, 0, 24, 24 },
+            d = arc,
+            border = opts.color,
+            borderWidth = stroke,
+            animate = glass.GENTLE,
+            decorative = true,
         }
     end
     return ui.stack(stack)

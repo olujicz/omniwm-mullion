@@ -226,10 +226,48 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
     end
 end
 
+local EQ_MASK = "M0 0 H1 V1 H0 Z"
+local MINI_EQ_SPEC = table.freeze({
+    table.freeze({ lo = 0.72, hi = 0.16, period = 0.74 }),
+    table.freeze({ lo = 0.76, hi = 0.04, period = 0.56 }),
+    table.freeze({ lo = 0.68, hi = 0.24, period = 0.88 }),
+})
+
+-- Mini 3-bar GPU-looped waveform for the Now Playing orb's playing badge
+-- (iPhone Duo / Dynamic Island model: unmistakably shows active playback
+-- instead of an ambiguous play triangle, with zero extra Lua redraws).
+local function miniWaveform(badgeSize: number)
+    local barH = math.max(5.5, math.round(badgeSize * 0.50 * 2) / 2)
+    local barW = math.max(1.3, math.round(badgeSize * 0.115 * 10) / 10)
+    local gap = math.max(0.9, math.round(badgeSize * 0.08 * 10) / 10)
+    local eqW = barW * 3 + gap * 2
+    local row: { [any]: any } = { key = "media-eq-bars", w = eqW, h = barH, gap = gap, center = false, decorative = true }
+    for index, spec in MINI_EQ_SPEC do
+        row[#row + 1] = ui.box{
+            key = "media-eq-bar-" .. tostring(index),
+            w = barW,
+            h = barH,
+            radius = barW / 2,
+            fill = "foreground",
+            dy = 0,
+            loop = { dy = { barH * spec.lo, barH * spec.hi, spec.period } },
+            decorative = true,
+        }
+    end
+    return ui.stack{
+        key = "media-eq-clip",
+        w = eqW,
+        h = barH,
+        decorative = true,
+        ui.path{ key = "media-eq-mask", d = EQ_MASK, viewBox = { 0, 0, 1, 1 }, w = eqW, h = barH, mask = true },
+        ui.row(row),
+    }
+end
+
 -- The media to draw, steadied across song switches (lib/mullion/media-hold).
--- Read artwork from ctx.data.media directly (like media.model) rather than
--- ctx.select("media", "artwork"), which does not deliver artwork updates to
--- the bar tile.
+-- Read artwork and timing from ctx.data.media directly (like media.model)
+-- rather than ctx.select("media", "artwork"), which does not deliver artwork
+-- updates to the bar tile.
 local function stabilizedMedia(ctx)
     local raw = media.state(ctx)
     if raw then
@@ -237,6 +275,12 @@ local function stabilizedMedia(ctx)
         raw.album = if data then data.album else ctx.select("media", "album")
         raw.bundle = if data then data.bundle else ctx.select("media", "bundle")
         raw.artwork = if data then data.artwork else nil
+        if data then
+            raw.duration = data.duration
+            raw.elapsed = data.elapsed
+            raw.sampledAt = data.sampledAt
+            raw.rate = data.rate
+        end
     end
     return hold.media(ctx, "mediaHold", raw)
 end
@@ -246,9 +290,11 @@ local function addMedia(ctx, items, size: number)
     if not playing then
         return
     end
-    -- Fill the tile concentrically (36 pt on the 48 pt bar, matching the mic
-    -- orb's circle and keeping a uniform 3 pt glass rim around the artwork).
-    local cover = size
+    local fraction = gauges.mediaFraction(playing)
+    -- When track timing is known, inset the artwork slightly so a thin
+    -- monochrome perimeter ring tracks progress concentrically around it; live
+    -- streams without duration fill the full 36 pt circle.
+    local cover = if fraction ~= nil then (size - (if size < 30 then 5 else 6)) else size
     local artRadius = cover / 2
     local opacity = if playing.playing then 1 else 0.72
     -- Keep one stable ui.image slot instead of re-keying per cover: OmniShell
@@ -272,15 +318,28 @@ local function addMedia(ctx, items, size: number)
             pulse = hold.breath("art-breath:", playing.artwork, 0.04) }
     end
     local artFrame = ui.stack(artStack)
-    local badgeSize = if size < 30 then math.max(8, math.round(size * 0.34)) else math.max(10, math.round(size * 0.36))
-    local artWithBadge = ui.stack{ w = size, h = size,
-        artFrame,
-        ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = badgeSize, h = badgeSize,
-            radius = badgeSize / 2, fill = "background/0.88",
-            shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
-            ui.symbol{ key = "media-badge-glyph", name = if playing.playing then "play.fill" else "pause.fill",
-                size = badgeSize / 2, dx = if playing.playing then 0.5 else 0, color = "foreground",
-                pulse = look.bounce(if playing.playing then "play" else "pause") } } }
+    local badgeSize = if size < 30 then math.max(10, math.round(size * 0.38)) else math.max(12, math.round(size * 0.39))
+    local badgeContent = if playing.playing
+        then miniWaveform(badgeSize)
+        else ui.symbol{ key = "media-badge-pause", name = "pause.fill",
+            size = badgeSize * 0.48, color = "foreground/0.88",
+            pulse = look.bounce("pause"), decorative = true }
+    local orb: { [any]: any } = { w = size, h = size, artFrame }
+    if fraction ~= nil then
+        local ringColor = if playing.playing then "foreground/0.86" else "secondaryForeground/0.55"
+        orb[#orb + 1] = gauges.perimeterRing(ctx, {
+            key = "media",
+            size = size,
+            fraction = fraction,
+            color = ringColor,
+        })
+    end
+    local inset = if fraction ~= nil then 0 else -1
+    orb[#orb + 1] = ui.stack{ key = "media-badge", align = "bottomTrailing", dx = inset, dy = inset,
+        w = badgeSize, h = badgeSize, radius = badgeSize / 2, fill = "background/0.88",
+        shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
+        badgeContent }
+    local artWithBadge = ui.stack(orb)
     local toggle = hold.toggle(playing, playing.toggle)
     if not look.isVertical(ctx) then
         local titleSize = math.max(11, look.barTextSize(ctx) - 1)

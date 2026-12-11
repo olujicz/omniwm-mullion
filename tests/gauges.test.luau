@@ -24,6 +24,7 @@ local env = setmetatable({
 
 setfenv(gauges.closed, env)
 setfenv(gauges.open, env)
+setfenv(gauges.perimeterRing, env)
 setfenv(gauges.valueLabel, env)
 setfenv(gauges.badgeSymbol, env)
 
@@ -100,6 +101,27 @@ check("thermal at ceiling", gauges.thermalFraction(105), 1)
 check("thermal above ceiling", gauges.thermalFraction(120), 1)
 check("thermal midpoint", gauges.thermalFraction(72.5), 0.5)
 
+-- ---- perimeterArc & mediaFraction ----
+
+check("perimeterArc 0 is nil", gauges.perimeterArc(0), nil)
+check("perimeterArc 1 is perimeter track", gauges.perimeterArc(1), gauges.PERIMETER_TRACK)
+do
+    local q = gauges.perimeterArc(0.25)
+    checkTrue("perimeterArc 0.25 uses radius 11.2",
+        q ~= nil and string.find(q, "^M12%.00 0%.80 A11%.20 11%.20 0 0 1 23%.20 12%.00$") ~= nil)
+end
+
+check("mediaFraction nil input", gauges.mediaFraction(nil, 100), nil)
+check("mediaFraction live stream (duration 0)", gauges.mediaFraction({ duration = 0, elapsed = 10, playing = true }, 100), nil)
+check("mediaFraction missing elapsed", gauges.mediaFraction({ duration = 200, playing = true }, 100), nil)
+check("mediaFraction paused holds elapsed", gauges.mediaFraction({ duration = 200, elapsed = 50, sampledAt = 90, playing = false }, 100), 0.25)
+check("mediaFraction playing advances by sampledAt",
+    gauges.mediaFraction({ duration = 200, elapsed = 50, sampledAt = 90, rate = 1, playing = true }, 140), 0.5)
+check("mediaFraction playing respects rate",
+    gauges.mediaFraction({ duration = 100, elapsed = 10, sampledAt = 90, rate = 2, playing = true }, 110), 0.5)
+check("mediaFraction clamped to 1",
+    gauges.mediaFraction({ duration = 100, elapsed = 95, sampledAt = 90, rate = 1, playing = true }, 120), 1)
+
 -- ---- element builders ----
 
 do
@@ -135,6 +157,14 @@ do
     check("open center lifted", openNode[3].dy < 0, true)
     check("open badge bottom aligned", openNode[4].align, "bottom")
     check("open badge symbol", openNode[4][1].name, "cpu")
+
+    local perimEmpty = gauges.perimeterRing(darkCtx, { key = "media", size = 36, fraction = 0, color = "foreground/0.86" })
+    check("empty perimeterRing has track only", #perimEmpty, 1)
+    check("perimeterRing stroke thin", perimEmpty[1].borderWidth, 1.6)
+
+    local perimHalf = gauges.perimeterRing(darkCtx, { key = "media", size = 36, fraction = 0.5, color = "foreground/0.86" })
+    check("half perimeterRing has track + fill", #perimHalf, 2)
+    check("perimeterRing fill color", perimHalf[2].border, "foreground/0.86")
 end
 
 if failures > 0 then
