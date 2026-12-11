@@ -1,6 +1,6 @@
 # OmniWM bugs to report
 
-Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues for [OmniNull/OmniWM](https://github.com/OmniNull/OmniWM/issues). None is reported yet. Once one is filed, link it here and in [Known issues](known-issues.md).
+Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues for [OmniNull/OmniWM](https://github.com/OmniNull/OmniWM/issues). Once one is filed, link it here and in [Known issues](known-issues.md).
 
 ## Microphone privacy state stays on after Chrome ends a call
 
@@ -10,7 +10,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 - **Likely cause:** `PrivacyMonitor` updates the value only when Core Audio notifies a change. It seems to miss the notice when Chrome ends its audio process while it is still recording. Re-reading the state on a timer, or when a process that was recording exits, would catch it.
 - **Workaround:** restart OmniWM.
 - **Effect on Mullion:** the microphone capsule stays orange after the call.
-- **Reported:** not yet. Checked on 2026-12-09: no OmniWM issue or pull request covers it (#597 is an unrelated microphone entitlement for the quake terminal).
+- **Reported:** [#1485](https://github.com/OmniNull/OmniWM/issues/1485) on 2026-12-11, with the fix in pull request [#1486](https://github.com/OmniNull/OmniWM/pull/1486). It rereads the processes still marked as recording whenever the process list changes.
 
 ## A style's component goes missing after its folder is replaced
 
