@@ -1,0 +1,52 @@
+# SwiftLint for mullion-helper (make lint). Default rules, minus the ones
+# that fight this code's style: short names for bytes, indexes and C
+# handles, and trailing commas (which swift-format adds). Layout is
+# swift-format's job (helper/.swift-format), so no layout rules are added.
+included:
+  - Package.swift
+  - Sources
+  - Tests
+excluded:
+  - .build
+disabled_rules:
+  - identifier_name
+  - trailing_comma
+  # Layout swift-format decides otherwise: a brace after wrapped
+  # parameters, and closure parameters on their own line.
+  - closure_parameter_position
+  - opening_brace
+line_length:
+  warning: 100
+  ignores_comments: true
+# Opt-in rules worth having: idiomatic collection calls, no force unwraps
+# or implicitly unwrapped optionals, Self in static members, weak over
+# unowned captures.
+opt_in_rules:
+  - contains_over_filter_count
+  - contains_over_first_not_nil
+  - discouraged_object_literal
+  - empty_count
+  - empty_string
+  - explicit_init
+  - fatal_error_message
+  - first_where
+  - flatmap_over_map_reduce
+  - force_unwrapping
+  - identical_operands
+  - implicitly_unwrapped_optional
+  - last_where
+  - legacy_multiple
+  - modifier_order
+  - overridden_super_call
+  - pattern_matching_keywords
+  - prefer_self_in_static_references
+  - prefer_self_type_over_type_of_self
+  - redundant_nil_coalescing
+  - redundant_type_annotation
+  - sorted_first_last
+  - static_operator
+  - toggle_bool
+  - unavailable_function
+  - unneeded_parentheses_in_closure_argument
+  - unowned_variable_capture
+  - yoda_condition

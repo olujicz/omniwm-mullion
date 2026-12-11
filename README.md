@@ -49,7 +49,7 @@ make install    # check and test, back up the installed copy, then update ~/.con
 make uninstall  # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>
 ```
 
-CI runs the same checks against OmniWM's own sources at two commits, listed under `matrix.omniwm` in `.github/workflows/check.yml`. One is the release named by `minOmniWM` in `style.luau`, so move it when that goes up. The other is the newest canary tested, so move it when you install a newer canary.
+CI runs the same checks against OmniWM's own sources at the commit listed under `matrix.omniwm` in `.github/workflows/check.yml`: the newest canary tested, so move it when you install a newer canary. The 0.9.0 release is no longer checked, because Mullion uses shell API added after it.
 
 `make install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`.
 

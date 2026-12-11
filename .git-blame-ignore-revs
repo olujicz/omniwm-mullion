@@ -1,0 +1,5 @@
+# Formatting-only commits, skipped by git blame (GitHub reads this file;
+# locally: git config blame.ignoreRevsFile .git-blame-ignore-revs).
+
+# Use Apple's swift-format style in full: 2 spaces, 100 columns
+9fad572ec3ffef78307c2d2d6158a3e63e77ebdf

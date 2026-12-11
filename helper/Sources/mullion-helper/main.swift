@@ -15,34 +15,37 @@ import Darwin
 import MullionHelperCore
 
 let usage = """
-    usage: mullion-helper capabilities
-           mullion-helper watch-hyper <absolute-path-to-omniwmctl> [modifiers]
-           mullion-helper idevices \(IDevicesCommand.usageArguments)
-           mullion-helper --version
+  usage: mullion-helper capabilities
+         mullion-helper watch-hyper <absolute-path-to-omniwmctl> [modifiers]
+         mullion-helper idevices \(IDevicesCommand.usageArguments)
+         mullion-helper --version
 
-    """
+  """
 
 let args = Array(CommandLine.arguments.dropFirst())
 handleVersion(args, usage: usage)
 switch args.first {
 case "capabilities":
-    guard args.count == 1 else { fail(usage, Exit.usage) }
-    print(Capabilities.jsonLine())
+  guard args.count == 1 else { fail(usage, Exit.usage) }
+  print(Capabilities.jsonLine())
 case "watch-hyper":
-    guard (2...3).contains(args.count), !args[1].isEmpty else { fail(usage, Exit.usage) }
-    // posix_spawn does not search PATH: the path must name the program
-    // itself, checked now rather than failing silently on every publish.
-    let ctl = args[1]
-    guard ctl.hasPrefix("/"), access(ctl, X_OK) == 0 else {
-        fail("mullion-helper: watch-hyper needs the absolute path of an executable omniwmctl, not \(ctl)\n", Exit.usage)
-    }
-    watchHyper(ctl: ctl, modifiers: args.count == 3 ? args[2] : nil)
+  guard (2...3).contains(args.count), !args[1].isEmpty else { fail(usage, Exit.usage) }
+  // posix_spawn does not search PATH: the path must name the program
+  // itself, checked now rather than failing silently on every publish.
+  let ctl = args[1]
+  guard ctl.hasPrefix("/"), unsafe access(ctl, X_OK) == 0 else {
+    fail(
+      "mullion-helper: watch-hyper needs the absolute path of an executable omniwmctl, "
+        + "not \(ctl)\n",
+      Exit.usage)
+  }
+  watchHyper(ctl: ctl, modifiers: args.count == 3 ? args[2] : nil)
 case "idevices":
-    // Checked here too, so a usage error reads the same with or without
-    // the idevices executable.
-    let rest = Array(args.dropFirst())
-    guard IDevicesCommand.parse(rest) != nil else { fail(usage, Exit.usage) }
-    launchIDevices(rest)
+  // Checked here too, so a usage error reads the same with or without
+  // the idevices executable.
+  let rest = Array(args.dropFirst())
+  guard IDevicesCommand.parse(rest) != nil else { fail(usage, Exit.usage) }
+  launchIDevices(rest)
 default:
-    fail(usage, Exit.usage)
+  fail(usage, Exit.usage)
 }

@@ -23,11 +23,10 @@ jobs:
       fail-fast: false
       matrix:
         # The OmniWM builds Mullion is checked against: their omniwm.d.luau
-        # and default style. The release is minOmniWM in
-        # styles/mullion/style.luau; the canary is the newest one tested.
+        # and default style. Only the newest canary tested: Mullion uses
+        # shell API from after the 0.9.0 release, which no longer
+        # type-checks against it.
         omniwm:
-          - name: "0.9.0"
-            commit: 1e6894dbac573c2bac6d2c69a3fbba6fc5ebc1ed
           - name: canary 20261211-0448
             commit: e264a70377b1756b79226b26cfbae5053d31c0f4
     env:
@@ -55,7 +54,8 @@ jobs:
           cp omniwm/Sources/OmniWM/Resources/omniwm.d.luau "$RUNNER_TEMP/shell/"
           cp -R omniwm/Sources/OmniWM/ShellDefault "$RUNNER_TEMP/shell/default"
           echo "OMNIWM_SHELL=$RUNNER_TEMP/shell" >> "$GITHUB_ENV"
-      # luau, luau-lsp, shellcheck and actionlint, pinned in mise.toml.
+      # luau, luau-lsp, shellcheck, actionlint and swiftlint, pinned in
+      # mise.toml.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.4
@@ -75,14 +75,19 @@ jobs:
   # mullion-helper (helper/): the same for every OmniWM build, so built once.
   swift:
     name: check (mullion-helper)
-    runs-on: macos-15
+    # The Xcode 27 image (macOS 27), with Xcode 27.2 picked over its
+    # default 27.1: the Swift the helper is developed with. A missing Xcode
+    # fails the job rather than falling back.
+    runs-on: xcode-27
     timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      # mullion-helper needs Swift 6. Its version is part of the cache key,
-      # so a new Xcode on the runner starts from a clean build.
+      # mullion-helper needs Swift 6.2 or later. Its version is part of the
+      # cache key, so a new Xcode on the runner starts from a clean build.
       - name: Swift version
         id: swift
         run: |

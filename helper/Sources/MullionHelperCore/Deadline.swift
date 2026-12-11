@@ -3,13 +3,13 @@
 
 /// An overall time limit, in seconds on any steady clock.
 public struct Deadline: Sendable {
-    public let end: Double
+  public let end: Double
 
-    public init(seconds: Double, start: Double) {
-        end = start + seconds
-    }
+  public init(seconds: Double, start: Double) {
+    end = start + seconds
+  }
 
-    public func remaining(now: Double) -> Double {
-        max(0, end - now)
-    }
+  public func remaining(now: Double) -> Double {
+    max(0, end - now)
+  }
 }
