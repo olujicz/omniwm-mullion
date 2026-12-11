@@ -14,6 +14,7 @@
 
 local look = require("../lib/look")
 local glass = require("../lib/mullion/glass")
+local gauges = require("../lib/mullion/gauges")
 local audio = require("../lib/audio")
 local bluetooth = require("../lib/bluetooth")
 local wifi = require("../lib/wifi")
@@ -110,9 +111,69 @@ local function addConnectivityAndInput(ctx, items, size: number)
     end
 end
 
+-- watchOS circular battery complication for the vertical bar: a 360° closed
+-- ring for plain Mac battery, or a 276° open-bottom ring when a charging bolt,
+-- plug, or peripheral device symbol sits in the bottom opening. Keeps resting
+-- charge monochrome on Liquid Glass and tints only for charging or low levels.
+local function batteryGaugeTile(ctx, size: number, opts: {
+    key: string,
+    level: number,
+    charging: boolean?,
+    plugged: boolean?,
+    symbol: string,
+    showPercent: boolean,
+    badge: string?,
+    help: string,
+})
+    local ringSize = gauges.ringSize(size)
+    local tint = power.tint(opts.level, opts.charging)
+    local ringColor = tint or look.controlTint
+    local props = opens({ key = opts.key, h = size, help = opts.help }, "batteries")
+    local ring
+    if opts.showPercent then
+        local label = gauges.valueLabel(tostring(math.round(opts.level)), ringSize, tint or look.controlTint)
+        if opts.badge then
+            local badgeColor = if opts.charging then "success"
+                elseif opts.plugged and not opts.charging then "secondaryForeground"
+                else ringColor
+            ring = gauges.open(ctx, {
+                key = opts.key,
+                size = ringSize,
+                fraction = opts.level / 100,
+                color = ringColor,
+                center = label,
+                badge = gauges.badgeSymbol(opts.badge, ringSize, badgeColor),
+            })
+        else
+            ring = gauges.closed(ctx, {
+                key = opts.key,
+                size = ringSize,
+                fraction = opts.level / 100,
+                color = ringColor,
+                center = label,
+            })
+        end
+    else
+        local glyphName = if opts.charging then "bolt.fill" else opts.symbol
+        ring = gauges.closed(ctx, {
+            key = opts.key,
+            size = ringSize,
+            fraction = opts.level / 100,
+            color = ringColor,
+            center = look.barGlyph(ctx, {
+                name = glyphName,
+                size = math.max(10, math.round(ringSize * 0.44)),
+                color = ringColor,
+            }),
+        })
+    end
+    return slot(size, ring, props, ctx)
+end
+
 -- Batteries: the Mac's own, or the lowest connected device on a Mac without
 -- one; low keyboards and mice add an alert tile.
-local function addBatteries(ctx, items, size: number, glyph: number, caption, output, muted: boolean)
+local function addBatteries(ctx, items, size: number, glyph: number, showPercent: boolean, caption, output, muted: boolean)
+    local vertical = look.isVertical(ctx)
     local mac = battery.state(ctx)
     local others = power.devices(ctx)
     local shownDevice = nil
@@ -120,15 +181,43 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
         and not muted
         and devices.battery(ctx, output) ~= nil and output.name or nil
     if mac then
-        items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.percent),
-            power.tint(mac.level, mac.charging),
-            opens({ key = "battery", help = mac.percent }, "batteries"))
+        if vertical then
+            local badge = if mac.charging then "bolt.fill"
+                elseif mac.plugged then "powerplug.fill"
+                else nil
+            items[#items + 1] = batteryGaugeTile(ctx, size, {
+                key = "battery",
+                level = mac.level,
+                charging = mac.charging,
+                plugged = mac.plugged,
+                symbol = "laptopcomputer",
+                showPercent = showPercent,
+                badge = badge,
+                help = mac.percent,
+            })
+        else
+            items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, caption(mac.percent),
+                power.tint(mac.level, mac.charging),
+                opens({ key = "battery", help = mac.percent }, "batteries"))
+        end
     elseif others[1] then
         shownDevice = others[1]
         local level = ctx.format.percent(shownDevice.level / 100)
-        items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(shownDevice.level, shownDevice.charging), caption(level),
-            power.tint(shownDevice.level, shownDevice.charging),
-            opens({ key = "battery", help = shownDevice.name .. " " .. level }, "batteries"))
+        if vertical then
+            items[#items + 1] = batteryGaugeTile(ctx, size, {
+                key = "battery",
+                level = shownDevice.level,
+                charging = shownDevice.charging,
+                symbol = shownDevice.symbol,
+                showPercent = showPercent,
+                badge = if shownDevice.charging then "bolt.fill" else shownDevice.symbol,
+                help = shownDevice.name .. " " .. level,
+            })
+        else
+            items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(shownDevice.level, shownDevice.charging), caption(level),
+                power.tint(shownDevice.level, shownDevice.charging),
+                opens({ key = "battery", help = shownDevice.name .. " " .. level }, "batteries"))
+        end
     end
     -- Tiles are keyed by the device's id when it has one, else by its name,
     -- with a count for a second device of the same name, so two devices
@@ -142,18 +231,32 @@ local function addBatteries(ctx, items, size: number, glyph: number, caption, ou
                 id = if named[device.name] > 1 then device.name .. "#" .. named[device.name] else device.name
             end
             local level = ctx.format.percent(device.level / 100)
-            items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(device.level, device.charging), caption(level),
-                power.tint(device.level, device.charging),
-                opens({ key = "battery-low-" .. id, help = device.name .. " " .. level }, "batteries"))
+            if vertical then
+                items[#items + 1] = batteryGaugeTile(ctx, size, {
+                    key = "battery-low-" .. id,
+                    level = device.level,
+                    charging = device.charging,
+                    symbol = device.symbol,
+                    showPercent = showPercent,
+                    badge = device.symbol,
+                    help = device.name .. " " .. level,
+                })
+            else
+                items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(device.level, device.charging), caption(level),
+                    power.tint(device.level, device.charging),
+                    opens({ key = "battery-low-" .. id, help = device.name .. " " .. level }, "batteries"))
+            end
         end
     end
 end
 
 -- Volume: scroll changes it, middle click mutes or unmutes, click opens the
 -- sound panel. Keeps one stable container kind under key = "volume" so muting
--- Bluetooth headphones never tears down the tile, and uses the layered vector
--- speaker for non-Bluetooth outputs so waves ripple smoothly across levels.
-local function addVolume(ctx, items, size: number, glyph: number, caption, output, volume)
+-- Bluetooth headphones never tears down the tile, wraps Bluetooth headphones
+-- in a closed watchOS battery ring on the vertical bar, and uses the layered
+-- vector speaker for non-Bluetooth outputs so waves ripple smoothly across levels.
+local function addVolume(ctx, items, size: number, glyph: number, showPercent: boolean, caption, output, volume)
+    local vertical = look.isVertical(ctx)
     local volumeProps = devices.volumeControls({ key = "volume", help = "Volume" }, true)
     local volumeGlyph = glyph * look.volumeGlyph
     local isBluetooth = output ~= nil and output.transport == "bluetooth"
@@ -161,8 +264,41 @@ local function addVolume(ctx, items, size: number, glyph: number, caption, outpu
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
         local level = devices.battery(ctx, output)
         local percent = if level then ctx.format.percent(level / 100) else nil
-        local shownCaption = if percent and not volume.muted then caption(percent) else nil
         volumeProps.help = if percent then (output.name .. " " .. percent) else output.name
+        if vertical then
+            volumeProps.h = size
+            local icon
+            if volume.muted then
+                icon = look.speakerIcon(0, true, volumeGlyph, look.controlTint, "secondaryForeground")
+            elseif level ~= nil and showPercent then
+                local ringSize = gauges.ringSize(size)
+                local ringColor = power.tint(level) or look.controlTint
+                icon = gauges.closed(ctx, {
+                    key = "bt-volume",
+                    size = ringSize,
+                    fraction = level / 100,
+                    color = ringColor,
+                    center = look.barGlyph(ctx, {
+                        key = "bt-volume-glyph",
+                        name = symbol,
+                        size = math.max(11, math.round(ringSize * 0.46)),
+                        color = ringColor,
+                        pulse = look.mutePulse(false, "bt-volume"),
+                    }),
+                })
+            else
+                icon = look.barGlyph(ctx, {
+                    key = "bt-volume-glyph",
+                    name = symbol,
+                    size = volumeGlyph,
+                    color = (if level then power.tint(level) else nil) or look.controlTint,
+                    pulse = look.mutePulse(false, "bt-volume"),
+                })
+            end
+            items[#items + 1] = slot(size, icon, volumeProps, ctx)
+            return
+        end
+        local shownCaption = if percent and not volume.muted then caption(percent) else nil
         local icon = if volume.muted
             then look.speakerIcon(0, true, volumeGlyph, look.controlTint, "secondaryForeground")
             else look.barGlyph(ctx, { key = "bt-volume-glyph", name = symbol,
@@ -195,8 +331,8 @@ function render(ctx)
     end
     local output = util.defaultOutput(ctx)
     local volume = audio.state(ctx)
-    addBatteries(ctx, items, size, glyph, caption, output, volume.muted)
-    addVolume(ctx, items, size, glyph, caption, output, volume)
+    addBatteries(ctx, items, size, glyph, showPercent, caption, output, volume.muted)
+    addVolume(ctx, items, size, glyph, showPercent, caption, output, volume)
 
     util.insertDivider(ctx, items, topCount, size, "controls-divider")
 

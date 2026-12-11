@@ -12,8 +12,10 @@
 
 local look = require("../lib/look")
 local media = require("../lib/media")
+local gauges = require("../lib/mullion/gauges")
 local glass = require("../lib/mullion/glass")
 local hold = require("../lib/mullion/media-hold")
+local meetings = require("../lib/mullion/meetings")
 local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
 
@@ -63,7 +65,24 @@ local function nextMeeting(ctx)
     return nil
 end
 
+local function alertGaugeTile(ctx, size: number, key: string, fraction: number, valueText: string, symbol: string,
+    color: string, props)
+    local ringSize = gauges.ringSize(size)
+    props.key = key
+    props.h = size
+    local ring = gauges.open(ctx, {
+        key = key,
+        size = ringSize,
+        fraction = fraction,
+        color = color,
+        center = gauges.valueLabel(valueText, ringSize, color),
+        badge = gauges.badgeSymbol(symbol, ringSize, color),
+    })
+    return slot(size, ring, props, ctx)
+end
+
 local function addAlerts(ctx, items, size: number, glyph: number)
+    local vertical = look.isVertical(ctx)
     local shown = ctx.state.shownAlerts
     if not shown then
         shown = {}
@@ -81,11 +100,23 @@ local function addAlerts(ctx, items, size: number, glyph: number)
             local color = if value >= math.max(alert.hot, show) then "error" else "warning"
             local text = if alert.unit == "%" then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
-            items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
-                { key = alert.key, fill = look.statusFill(color, "alert"),
-                  hover = color .. "/0.22", pressFill = color .. "/0.28",
-                  onClick = "toggle-system-stats",
-                  help = alert.label .. " " .. text })
+            if vertical then
+                local fraction = if alert.key == "thermal" then gauges.thermalFraction(value) else value / 100
+                local valueText = if alert.unit == "%" then tostring(math.round(value)) else text
+                items[#items + 1] = alertGaugeTile(ctx, size, alert.key, fraction, valueText, alert.symbol, color, {
+                    fill = look.statusFill(color, "alert"),
+                    hover = color .. "/0.22",
+                    pressFill = color .. "/0.28",
+                    onClick = "toggle-system-stats",
+                    help = alert.label .. " " .. text,
+                })
+            else
+                items[#items + 1] = captioned(ctx, size, glyph, alert.symbol, text, color,
+                    { key = alert.key, fill = look.statusFill(color, "alert"),
+                      hover = color .. "/0.22", pressFill = color .. "/0.28",
+                      onClick = "toggle-system-stats",
+                      help = alert.label .. " " .. text })
+            end
         end
     end
 
@@ -94,23 +125,66 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local used = ctx.data.memory
         local text = if used then ctx.format.percent(used / 100) else "!"
         local color = if pressure == "critical" then "error" else "warning"
-        items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text, color,
-            { key = "memory", fill = look.statusFill(color, "alert"),
-              hover = color .. "/0.22", pressFill = color .. "/0.28",
-              onClick = "toggle-system-stats",
-              help = string.format("Memory pressure: %s", if pressure == "critical" then "Critical" else "Warning") })
+        local help = string.format("Memory pressure: %s", if pressure == "critical" then "Critical" else "Warning")
+        if vertical then
+            local fraction = if used then used / 100 elseif pressure == "critical" then 0.95 else 0.78
+            local valueText = if used then tostring(math.round(used)) else "!"
+            items[#items + 1] = alertGaugeTile(ctx, size, "memory", fraction, valueText, "memorychip", color, {
+                fill = look.statusFill(color, "alert"),
+                hover = color .. "/0.22",
+                pressFill = color .. "/0.28",
+                onClick = "toggle-system-stats",
+                help = help,
+            })
+        else
+            items[#items + 1] = captioned(ctx, size, glyph, "memorychip", text, color,
+                { key = "memory", fill = look.statusFill(color, "alert"),
+                  hover = color .. "/0.22", pressFill = color .. "/0.28",
+                  onClick = "toggle-system-stats",
+                  help = help })
+        end
     end
 
     local event = nextMeeting(ctx)
     if event then
-        local minutes = math.ceil((event.start - os.time()) / 60)
+        local soon = setting(ctx, "meetingMinutes", SOON)
+        local remaining = event.start - os.time()
+        local minutes = math.ceil(remaining / 60)
         local text = if minutes <= 0 then "now" else string.format("%dm", minutes)
         local hot = minutes <= SOON_HOT
-        items[#items + 1] = captioned(ctx, size, glyph, "calendar", text, if hot then "warning" else nil,
-            { key = "meeting", fill = if hot then look.statusFill("warning", "alert") else nil,
-              hover = if hot then "warning/0.22" else nil, pressFill = if hot then "warning/0.28" else nil,
-              onClick = "calendar open " .. event.id,
-              help = event.title .. " · " .. event.time .. (if event.location and event.location ~= "" then " · " .. event.location else "") })
+        local callUrl = meetings.link(meetings.list(ctx), event)
+        local help = event.title .. " · " .. event.time
+            .. (if event.location and event.location ~= "" then " · " .. event.location else "")
+            .. (if callUrl then " (right-click to join)" else "")
+        local onRightClick = if callUrl then function() omniwm.open(callUrl) end else nil
+        if vertical then
+            local liveCall = minutes <= 0 and callUrl ~= nil
+            local ringColor = if liveCall then "success"
+                elseif hot then "warning"
+                elseif callUrl then "accent"
+                else look.controlTint
+            local fill = if liveCall then look.statusFill("success", "privacy")
+                elseif hot then look.statusFill("warning", "alert")
+                else nil
+            local hover = if liveCall then "success/0.24" elseif hot then "warning/0.22" else nil
+            local pressFill = if liveCall then "success/0.30" elseif hot then "warning/0.28" else nil
+            items[#items + 1] = alertGaugeTile(ctx, size, "meeting", gauges.meetingFraction(remaining, soon), text,
+                if callUrl then "video.fill" else "calendar", ringColor, {
+                    fill = fill,
+                    hover = hover,
+                    pressFill = pressFill,
+                    onClick = "calendar open " .. event.id,
+                    onRightClick = onRightClick,
+                    help = help,
+                })
+        else
+            items[#items + 1] = captioned(ctx, size, glyph, if callUrl then "video.fill" else "calendar", text,
+                if hot then "warning" else nil,
+                { key = "meeting", fill = if hot then look.statusFill("warning", "alert") else nil,
+                  hover = if hot then "warning/0.22" else nil, pressFill = if hot then "warning/0.28" else nil,
+                  onClick = "calendar open " .. event.id, onRightClick = onRightClick,
+                  help = help })
+        end
     end
 
     if setting(ctx, "meetingMinutes", SOON) > 0 and ctx.select("calendar", "access") == "notDetermined" then
