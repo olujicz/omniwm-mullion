@@ -11,8 +11,12 @@ excluded:
 disabled_rules:
   - identifier_name
   - trailing_comma
+  # Layout swift-format decides otherwise: a brace after wrapped
+  # parameters, and closure parameters on their own line.
+  - closure_parameter_position
+  - opening_brace
 line_length:
-  warning: 120
+  warning: 100
   ignores_comments: true
 # Opt-in rules worth having: idiomatic collection calls, no force unwraps
 # or implicitly unwrapped optionals, Self in static members, weak over

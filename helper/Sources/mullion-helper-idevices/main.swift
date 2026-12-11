@@ -12,11 +12,11 @@ import Darwin
 import MullionHelperCore
 
 let usage = """
-    usage: mullion-helper idevices \(IDevicesCommand.usageArguments)
-           mullion-helper-idevices \(IDevicesCommand.usageArguments)
-           mullion-helper-idevices --version
+  usage: mullion-helper idevices \(IDevicesCommand.usageArguments)
+         mullion-helper-idevices \(IDevicesCommand.usageArguments)
+         mullion-helper-idevices --version
 
-    """
+  """
 
 let args = Array(CommandLine.arguments.dropFirst())
 handleVersion(args, usage: usage)
