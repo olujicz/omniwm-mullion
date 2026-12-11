@@ -26,9 +26,9 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
 
 ### iPhone Duo & iOS 27 Limited-Width Live Activities
 
-- [x] **Now Playing orb: animated 3-bar waveform badge + radial progress ring** (*HIG › Live Activities › Limited width*)
+- [x] **Now Playing orb: radial progress ring** (*HIG › Live Activities › Limited width*)
   - **Where**: `styles/mullion/widgets/live/init.luau` (`addMedia`).
-  - **Idea**: Replace the corner `play.fill` glyph while playing with a mini 3-bar animated equalizer (reusing the GPU loop from `lib/mullion/media-panel.luau`) so playing vs. paused has no action-vs-state ambiguity (`pause.fill` stays for paused). Optionally add a thin 1.5 pt radial track-progress ring around the 36 pt circular artwork.
+  - **Idea**: Add a thin 1.6 pt radial track-progress ring around the circular artwork. *(Tried an animated 3-bar waveform in the corner badge, reverted to the static `play.fill`/`pause.fill` glyph since continuous motion on the bar is distracting.)*
 - [x] **Meeting countdown orb: draining ring & direct join affordance**
   - **Where**: `styles/mullion/widgets/live/init.luau` (`addAlerts` › `nextMeeting`).
   - **Idea**: Add a draining circular ring from `meetingMinutes` down to 0, switch the glyph to `video.fill` (green/accent) when a call link is joinable, and allow right-click to join directly.
