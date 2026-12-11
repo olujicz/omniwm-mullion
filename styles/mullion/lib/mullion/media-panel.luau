@@ -51,17 +51,13 @@ end
 -- Opens the playing app. "media open" only activates the player process, which
 -- shows nothing when the app has no open window (Spotifast, Spotify with its
 -- window closed). Relaunching by bundle id sends a reopen event, so the app
--- brings its main window back. Runs on press-up (fired just before the click,
--- and only when released inside), so onClick stays ui.popout: the click then
--- closes the popout this panel sits in. fallback runs without a bundle id
--- ("media open"); Control Center's Now Playing module opens the app the same way.
-function media.openPlayer(bundle: string?, fallback: string)
-    local command = if bundle and bundle ~= "" then "notifications open " .. bundle else fallback
-    return function(_ctx, event)
-        if event.phase == "up" then
-            omniwm.run(command)
-        end
-    end
+-- brings its main window back. Returned as an onClick command string: the host
+-- runs it at once. An omniwm.run from onPress is queued for the script and is
+-- dropped (source_surface_unavailable) once the click has closed the popout it
+-- came from. fallback runs without a bundle id ("media open"); Control
+-- Center's Now Playing module opens the app the same way.
+function media.openPlayer(bundle: string?, fallback: string): string
+    return if bundle and bundle ~= "" then "notifications open " .. bundle else fallback
 end
 
 -- Album artwork, with the playing app's icon in its corner; opens the app.
@@ -95,7 +91,7 @@ local function cover(m)
             ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }
     end
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
-        onClick = ui.popout, onPress = media.openPlayer(m.bundle, m.open), help = "Open", ui.stack(inner) }, 0.96))
+        onClick = media.openPlayer(m.bundle, m.open), help = "Open", ui.stack(inner) }, 0.96))
 end
 
 -- Mini 3-bar equalizer button in the title row: reacts to live system audio
@@ -159,7 +155,7 @@ local function equalizerButton(ctx, m)
         h = 22,
         radius = 11,
         hover = glass.HOVER,
-        onClick = ui.popout, onPress = media.openPlayer(m.bundle, m.open),
+        onClick = media.openPlayer(m.bundle, m.open),
         help = "Open",
         eq,
     }))

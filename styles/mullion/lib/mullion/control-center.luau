@@ -181,12 +181,11 @@ local function mediaSquircle(L, ctx, w: number, h: number)
             L.glyph{ name = "music.note", w = 18, h = 18, color = "secondaryForeground" } }
     end
     -- Reopen by bundle id like media-panel.luau so players whose main window
-    -- is closed (Spotifast, Spotify) actually reappear, then close the popout.
+    -- is closed (Spotifast, Spotify) actually reappear.
     local artRow = if hasMedia
         then ui.row{ w = inner,
             ui.stack(glass.pressable({ w = artSize, h = artSize, radius = 12,
-                onClick = ui.popout,
-                onPress = media.openPlayer(m.bundle, "media open"),
+                onClick = media.openPlayer(m.bundle, "media open"),
                 help = "Open", cover }, 0.94)),
             ui.box{ grow = 1 } }
         else ui.row{ w = inner, cover, ui.box{ grow = 1 } }
