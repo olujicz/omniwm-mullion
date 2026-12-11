@@ -24,7 +24,7 @@ local menubar = {}
 -- checks that they match).
 local DEFAULTS: { [string]: string } = table.freeze({
     clock = "always", notifications = "auto", wifi = "auto", bluetooth = "auto", controlCenter = "auto",
-    omniwm = "auto", tray = "auto", power = "auto", systemStats = "auto",
+    omniwm = "auto", tray = "auto", power = "auto",
 }) :: any
 
 -- Names a Hidden Bar item may have for a tile's menu bar item.
@@ -58,33 +58,17 @@ local function reading(ctx)
     return if old then { off = true } else value
 end
 
-local function chosen(menu: any, key: string): string
-    local modes: { [string]: any } = if type(menu.modes) == "table" then menu.modes else {}
-    local mode = modes[key]
-    if mode ~= "auto" and mode ~= "always" and mode ~= "never" then
-        mode = DEFAULTS[key] or "always"
-    end
-    return mode
-end
-
--- The mode chosen for `key` (a helper option name): "auto", "always" or
--- "never", its default without a fresh reading. For a tile that repeats no
--- menu bar item (systemStats), where "auto" means the style's own choice.
-function menubar.mode(ctx, key: string): string
-    local menu = reading(ctx)
-    if not menu or menu.off == true then
-        return DEFAULTS[key] or "always"
-    end
-    return chosen(menu, key)
-end
-
 -- Whether the tile for `key` (a helper option name) shows on this bar.
 function menubar.shows(ctx, key: string): boolean
     local menu = reading(ctx)
     if not menu or menu.off == true then
         return true
     end
-    local mode = chosen(menu, key)
+    local modes = if type(menu.modes) == "table" then menu.modes else {}
+    local mode = modes[key]
+    if mode ~= "auto" and mode ~= "always" and mode ~= "never" then
+        mode = DEFAULTS[key] or "always"
+    end
     if mode ~= "auto" then
         return mode == "always"
     end

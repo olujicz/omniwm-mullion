@@ -30,7 +30,6 @@ local pills = require("./mullion/pills")
 local workspaceHooks = require("./mullion/workspace-hooks")
 -- The command palette in the same glass (lib/mullion/palette.luau).
 local palette = require("./mullion/palette")
-local menubar = require("./mullion/menubar")
 local systemStats = require("./mullion/system-stats")
 local weatherPanel = require("./mullion/weather-panel")
 -- Panel titles, section labels and list rows (lib/mullion/parts.luau).
@@ -420,10 +419,12 @@ local hooks = {
         return systemStats.section(L, ctx, kind, m, width)
     end,
 
-    -- Hidden unless the helper's System Stats option is "always": then nil
-    -- lets the widget draw its glyph in a bar button (pills.barButton).
+    -- Hidden unless System Stats' "button" option is on
+    -- (widgets/system-stats/settings.luau): then nil lets the widget draw its
+    -- glyph in a bar button (pills.barButton).
     systemStatsButton = function(ctx, _glyph)
-        if menubar.mode(ctx, "systemStats") == "always" then
+        local settings = ctx.data.settings or {}
+        if settings.button == true then
             return nil
         end
         return { w = 1, h = 1, opacity = 0 } -- frame for the widget's own glyph
