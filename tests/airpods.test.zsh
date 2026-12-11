@@ -47,6 +47,7 @@ print -r -- '#!/bin/sh
 printf "%s\n" "$*" >> '${(qq)CALLS}'
 case "$*" in
     *"listening-mode list"*) echo "{\"result\":\"ok\",\"device\":\"Pods\",\"listeningMode\":\"adaptive\",\"supportedListeningModes\":[\"off\",\"adaptive\"]}" ;;
+    *"conversation-awareness get"*) echo "{\"result\":\"ok\",\"device\":\"Pods\",\"conversationAwareness\":\"off\"}" ;;
     *"listening-mode set off"*) echo "{\"result\":\"ok\"}" ;;
     *"listening-mode set"*) echo "{\"result\":\"error\",\"error\":\"unsupported\"}" ;;
 esac' >|$PODS
@@ -56,14 +57,18 @@ action() { # name args-json
     handle "$($JQ -cn --arg name $1 --argjson args "$2" '["action", "1", $name, $args]')"
 }
 
-STATE='{"device":"Pods","mode":"adaptive","modes":["off","adaptive"],"error":null}'
+STATE='{"device":"Pods","mode":"adaptive","modes":["off","adaptive"],"error":null,"conversationAwareness":"off"}'
 # Not in $( ): the provider remembers the device between actions.
 : >|$CALLS
 action airpods-refresh '{"device":"Pods"}' >|$WORK/out
 out=$(<$WORK/out)
 check "refresh state" "$(head -1 <<<$out)" "[\"state\",\"mode\",$STATE]"
 check "refresh result" "$(tail -1 <<<$out)" "[\"result\",\"1\",true,$STATE]"
-check "no shell value" "$(grep -c '^shell set mullion\.airpods ' $PUBLISHED)" "0"
+check "shell value sent" "$(grep -c '^shell set mullion\.airpods ' $PUBLISHED)" "1"
+check "shell value: mode" "$(grep '^shell set mullion\.airpods ' $PUBLISHED | grep -c '"mode"')" "1"
+# The same reading again is not sent again within a minute.
+action airpods-refresh '{"device":"Pods"}' >/dev/null
+check "unchanged: not sent again" "$(grep -c '^shell set mullion\.airpods ' $PUBLISHED)" "1"
 check "device passed on" "$(head -1 $CALLS)" "--device Pods listening-mode list --json"
 
 check "set" "$(action airpods-set '{"mode":"off"}' | tail -1 | $JQ -c '.[2]')" "true"

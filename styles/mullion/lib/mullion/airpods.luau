@@ -11,12 +11,15 @@
 --              expand all supported modes.
 --   Expanded:  click another mode to switch (or the active mode to close).
 --
--- Options (widgets/helper/component.manifest.luau): noiseControl.
+-- Options (widgets/helper/component.manifest.luau): noiseControl. Once the
+-- mullion-airpods Flex commands load, noise control moves to the sound
+-- panel (noise-control.luau) and the orb leaves the bar.
 
 local look = require("../look")
 local glass = require("./glass")
 local power = require("./power")
 local util = require("./util")
+local noise = require("./noise-control")
 
 local airpods = {}
 
@@ -56,7 +59,7 @@ end
 -- output and pods-control reports supported listening modes.
 function airpods.ancPill(ctx)
     local options = (ctx.instance and ctx.instance.options) or {}
-    if options.noiseControl == false then
+    if options.noiseControl == false or noise.inPanel(ctx) then
         return ui.box{ w = 0, h = 0 }
     end
     local instance = assert(ctx.instance)

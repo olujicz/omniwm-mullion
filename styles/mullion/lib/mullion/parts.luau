@@ -49,7 +49,8 @@ export type ListRow = {
     trailing: { any }?,
     reserve: number?,
     key: string?,
-    onClick: string?,
+    -- A command, or a handler (noise-control.luau runs a Flex command).
+    onClick: (string | (any) -> ())?,
 }
 
 function parts.listRow(L, props: ListRow)

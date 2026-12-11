@@ -22,10 +22,14 @@
 --   rows (listed even when there is only one), and the System Audio
 --   Recording prompt as look.promptRow;
 -- * audio.level and audio.content name their optional width apart, for the
---   type checker.
+--   type checker;
+-- * AirPods listening modes and Conversation Awareness open under the
+--   AirPods output row when it is clicked while in use, as in the Sound menu, once the
+--   mullion-airpods Flex commands load (lib/mullion/noise-control.luau).
 
 local look = require("./look")
 local drag = require("./mullion/slider-drag")
+local noise = require("./mullion/noise-control")
 
 local audio = {}
 local PRECISE_POINTS_PER_STEP = 12
@@ -219,9 +223,18 @@ function audio.content(ctx, requested: number?, m)
         local outputs = { w = width, gap = 2, center = false,
             look.sectionLabel("Output", width) }
         for _, output in m.outputs do
+            -- The AirPods row in use opens and closes its listening modes, as in
+            -- the Sound menu; any other row switches the output to it.
+            local listening = output.default and noise.reading(ctx) ~= nil
             outputs[#outputs + 1] = look.listRow{ key = "output:" .. output.select, w = width,
                 badge = look.badge(output.symbol, output.default, output.select),
-                title = output.name, selected = output.default, onClick = output.select }
+                title = output.name, selected = output.default,
+                onClick = if listening then noise.toggle else output.select,
+                trailing = if listening then { noise.chevron(ctx) } else nil,
+                reserve = if listening then 28 else nil }
+            if listening then
+                outputs[#outputs + 1] = noise.section(ctx, width)
+            end
         end
         rows[#rows + 1] = ui.column(outputs)
     end

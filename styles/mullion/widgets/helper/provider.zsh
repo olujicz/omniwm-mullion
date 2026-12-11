@@ -82,11 +82,16 @@
 # AirPods connect or become the sound output, so they show at once), and every
 # AIRPODS_MISSING_POLL seconds while it is not installed, in the background
 # like the device readings:
-#   {"device": name, "mode": id, "modes": [id], "error": null | "not-installed" | ..., "at": seconds}
+#   {"device": name, "mode": id, "modes": [id], "error": null | "not-installed" | ...,
+#    "conversationAwareness": "on" | "off" (when the AirPods report it), "at": seconds}
 # Actions: airpods-refresh {device?} reads it now, airpods-set {mode, device?}
 # switches the mode. The device name is remembered and passed on, which
 # matters when more than one pair is connected. Turned off (no pods-control
 # runs) when noise control is off in the options.
+# The same reading goes out as the shell value mullion.airpods for the
+# sound panel (lib/mullion/noise-control.luau), which cannot read the
+# provider's state. It is sent when it changes and at least every
+# AIRPODS_REPUBLISH seconds, and {"off": true} when the provider stops.
 #
 # libimobiledevice, OpenLogi and pods-control are optional and looked up again now and then
 # while missing, so installing them later works without restarting OmniWM.
@@ -193,6 +198,9 @@ next_meetings=0
 next_airpods=0
 AIRPODS_POLL=10
 AIRPODS_IDLE_POLL=60
+# How often the unchanged reading is sent to the sound panel again, so it
+# never looks stale (it is dropped after AIRPODS_STALE in noise-control.luau).
+AIRPODS_REPUBLISH=60
 AIRPODS_MISSING_POLL=300
 AIRPODS_TIMEOUT=5
 AP_OUTPUT=$JOBS/airpods.out
@@ -678,6 +686,14 @@ airpods_read() {
              error: (if .result == "ok" then null else (.error // "failed") end)}
         else error("bad") end' <<<"$(pods_raw listening-mode list)" 2>/dev/null)
     [[ -n $out ]] || out='{"device":null,"mode":null,"modes":[],"error":"bad-output"}'
+    # Conversation Awareness ("on" or "off") for the sound panel, left out
+    # when the AirPods do not report it.
+    if [[ $out == *'"error":null}' ]]; then
+        local ca
+        ca=$($JQ -r 'objects | select(.result == "ok") | .conversationAwareness
+            | select(. == "on" or . == "off")' <<<"$(pods_raw conversation-awareness get)" 2>/dev/null)
+        [[ -n $ca ]] && out=${out%\}},\"conversationAwareness\":\"$ca\"}
+    fi
     print -r -- $out
 }
 
@@ -685,13 +701,20 @@ airpods_read() {
 # while AirPods answer, rarely while none are connected (the pill sends
 # airpods-refresh when they connect) or pods-control is missing. One jq.
 airpods_state='{}'
+airpods_published=
+airpods_published_at=0
 airpods_apply() {
     local -a out
-    out=("${(@f)$($JQ -r 'objects | (["state", "mode", .] | tojson), (.error // "" | tostring)' \
+    out=("${(@f)$($JQ -r --argjson at $EPOCHSECONDS 'objects
+        | (["state", "mode", .] | tojson), (.error // "" | tostring),
+          (del(.at) | tojson), (. + {at: $at} | tojson)' \
         <<<"$1" 2>/dev/null)}")
     [[ ${out[1]:-} == '["state",'* ]] || return
     airpods_state=$1
     print -r -- $out[1]
+    if [[ ${out[3]:-} != "$airpods_published" ]] || (( SECONDS >= airpods_published_at + AIRPODS_REPUBLISH )); then
+        publish mullion.airpods "${out[4]}" && airpods_published=${out[3]} airpods_published_at=$SECONDS
+    fi
     local wait
     case ${out[2]:-} in
         '') wait=$AIRPODS_POLL ;;
@@ -1296,6 +1319,7 @@ stop() {
         mullion.hyper "{\"enabled\":$hints_on,\"hyper\":false}"
         mullion.idevices '{"devices":[]}'
         mullion.logitech '{"devices":[]}'
+        mullion.airpods '{"off":true}'
     )
     for name in ${(k)off}; do
         TOOL_TIMEOUT=1 timed /dev/null "$CTL" shell set $name "$off[$name]" &

@@ -164,12 +164,12 @@ OMNIWM_PROVIDER_OPTIONS='{"shortcutHints":false}' zsh -c 'source "$1"; CTL=$2; h
 check "hints off: start" "$(grep -c 'shell set mullion.hyper {"enabled":false,"hyper":false}' $CALLS)" "2"
 check "hints off: no letters" "$(grep -c 'mullion.scratchpadHints' $CALLS)" "0"
 
-# Stop: every value, and no mullion.airpods (no widget reads it).
+# Stop: every value, mullion.airpods too (the sound panel reads it).
 : >|$CALLS
 ( stop )
 check "stop: hyper" "$(grep -c 'shell set mullion.hyper {"enabled":true,"hyper":false}' $CALLS)" "1"
 check "stop: values" "$(sed 's/^shell set \([^ ]*\) .*/\1/' $CALLS | sort | tr '\n' ' ')" \
-    "mullion.hyper mullion.idevices mullion.logitech mullion.menubar "
+    "mullion.airpods mullion.hyper mullion.idevices mullion.logitech mullion.menubar "
 
 # The watcher (stood in for): started with the modifiers outside comments,
 # restarted when they change or when it died, checked at most every
