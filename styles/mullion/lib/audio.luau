@@ -247,7 +247,8 @@ function audio.content(ctx, requested: number?, m)
 
     if #m.apps > 0 then
         rows[#rows + 1] = look.divider(ctx, width)
-        local mixer = { w = width, gap = 6, center = false,
+        -- Keyed and animated, so it glides when the listening modes open above.
+        local mixer = { key = "mixer", w = width, gap = 6, center = false, animate = look.gentle,
             look.sectionLabel("Applications", width) }
         for _, app in m.apps do
             local key = "volumeDrag:" .. app.id

@@ -46,6 +46,11 @@ local STALE = 180
 local PENDING = 6
 -- The band's inset around its rows.
 local BAND_PAD = 4
+-- Opening and closing: the band and the rows after it glide to their new
+-- places, and the band's rows fade in from above one after another, each
+-- ROW_DELAY after the last.
+local MOTION = glass.GENTLE
+local ROW_DELAY = 0.018
 
 -- Whether noise control is in the sound panel: the Flex commands loaded.
 function noise.inPanel(ctx): boolean
@@ -79,9 +84,12 @@ end
 -- The chevron on the AirPods row: down while the band is open. The whole
 -- row opens and closes it (noise.toggle), so the chevron only shows which.
 function noise.chevron(ctx)
+    -- One chevron that turns, as a disclosure triangle does, instead of
+    -- swapping symbols.
     return ui.box{ w = 22, h = 22, center = true,
-        look.glyph{ name = if noise.isOpen(ctx) then "chevron.down" else "chevron.right", w = 12, h = 12,
-            color = "secondaryForeground" } }
+        ui.box{ key = "listening-chevron", w = 12, h = 12, center = true,
+            rotate = if noise.isOpen(ctx) then 90 else 0, animate = MOTION,
+            look.glyph{ name = "chevron.right", w = 12, h = 12, color = "secondaryForeground" } } }
 end
 
 -- The AirPods row's click while they are the output: opens or closes the band.
@@ -106,14 +114,21 @@ local function shown(ctx, reading, field: string): string?
     return value
 end
 
+-- A band row's entrance, the nth from the top.
+local function entrance(n: number)
+    return { opacity = 0, dy = -4, delay = math.min(n * ROW_DELAY, 0.2), animate = MOTION }
+end
+
 -- One block of the band: its label and a menu row per entry.
 local function block(ctx, band, inner: number, title: string, field: string, command: string,
     entries, current: string?)
-    band[#band + 1] = ui.row{ w = inner, pad = 3, look.sectionLabel(title, inner - 6) }
+    band[#band + 1] = ui.row{ key = field .. ":label", w = inner, pad = 3, appear = entrance(#band),
+        look.sectionLabel(title, inner - 6) }
     for _, entry in entries do
         local on = entry.id == current
         local key = field .. ":" .. entry.id
         band[#band + 1] = ui.row(glass.menuRow(ctx, { key = key, w = inner, gap = 6, pad = 0,
+            appear = entrance(#band),
             onClick = function(next)
                 next.state.listeningPending = { field = field, value = entry.id, at = os.time() }
                 omniwm.invokeFlexCommand(command .. entry.id)
@@ -142,8 +157,11 @@ function noise.section(ctx, width: number): any?
         end
     end
     local inner = width - 2 * BAND_PAD
+    -- It grows down from the AirPods row and folds back up into it.
     local band = { key = "listening-mode", w = width, gap = 0, pad = BAND_PAD, center = false,
-        radius = look.radius(10), fill = "foreground/0.05" }
+        radius = look.radius(10), fill = "foreground/0.05", animate = MOTION,
+        appear = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
+        exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION } }
     block(ctx, band, inner, "Listening Mode", "mode", "mullion-airpods-", modes, shown(ctx, reading, "mode"))
     -- Conversation Awareness needs version 2 of the commands, and AirPods
     -- that report it.
@@ -151,7 +169,7 @@ function noise.section(ctx, width: number): any?
     local awareness = shown(ctx, reading, "conversationAwareness")
     if type(commands) == "table" and type(commands.version) == "number" and commands.version >= 2
         and (awareness == "on" or awareness == "off") then
-        band[#band + 1] = ui.box{ w = inner, h = 6 }
+        band[#band + 1] = ui.box{ key = "awareness:gap", w = inner, h = 6 }
         block(ctx, band, inner, "Conversation Awareness", "conversationAwareness", "mullion-airpods-ca-",
             AWARENESS, awareness)
     end
