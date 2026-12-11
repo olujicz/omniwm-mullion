@@ -44,7 +44,7 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
 - [ ] **Transient scroll-HUD feedback on Volume & Brightness**
   - **Where**: `styles/mullion/widgets/controls/init.luau` (`addVolume`), `styles/mullion/widgets/brightness/init.luau`.
   - **Idea**: Briefly (~1.2 s after scroll, tracked via `ctx.state`) display an in-place perimeter ring fill or numeric percentage when scrolling Volume or Brightness, giving continuous level feedback beyond the speaker's 3 wave thresholds without opening a popover.
-- [ ] **Gliding selection lens in Control Center's segmented tab switcher**
+- [x] **Gliding selection lens in Control Center's segmented tab switcher**
   - **Where**: `styles/mullion/lib/mullion/control-center.luau` (tab switcher, lines 435–475).
   - **Idea**: Replace the snapping active tab fill with a single sliding `ui.box` lens behind the tabs (matching `slidingSelection` in `lib/mullion/workspace-hooks.luau`) for unified spring motion across bar and popovers.
 
@@ -69,12 +69,12 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
     - The main keyboard layout chip (`US`) uses a filled oval (`foreground/0.12`) at rest while neighboring Bluetooth/Battery/Volume items are bare borderless glyphs.
   - **Change**: Use a quieter monochrome `foreground/0.85` connected indicator for Bluetooth (or brighter connected vs. dimmer idle rune), and render the main keyboard layout as a hairline keycap outline (like macOS's menu bar Input Source glyph) or bare rounded text, reserving the filled amber pill strictly for non-main (`away`) layouts.
 
-- [ ] **Keep Control Center Overview Wi-Fi / Bluetooth tiles inline** (*HIG › Design principles › Agency*)
+- [x] **Keep Control Center Overview Wi-Fi / Bluetooth tiles inline** (*HIG › Design principles › Agency*)
   - **Where**: `styles/mullion/lib/mullion/control-center.luau` (`heroRow`).
   - **Issue**: Clicking the Wi-Fi or Bluetooth capsule jumps out to macOS System Settings (`"wifi settings"` / `"bluetooth settings"`).
   - **Change**: Stay inline — open the Wi-Fi / Bluetooth detail view (or toggle power on the circular icon disc if OmniWM exposes a toggle command), keeping System Settings on right-click or footer.
 
-- [ ] **Temperature-encoded range bars & current-temp dot in Weather popover** (*HIG › Gauges*)
+- [x] **Temperature-encoded range bars & current-temp dot in Weather popover** (*HIG › Gauges*)
   - **Where**: `styles/mullion/lib/mullion/weather-panel.luau` (daily rows, lines 127–132).
   - **Issue**: Every day's temperature range bar is flat `accent` blue with no current-temperature marker.
   - **Change**: Color range bars by temperature band (cool blue → mild green → warm amber → hot orange) and place a 4 pt white current-temperature dot on Today's bar.

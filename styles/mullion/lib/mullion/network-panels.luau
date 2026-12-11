@@ -49,14 +49,22 @@ local function addActions(L: any, ctx: Context, rows: { [any]: any }, list: { an
     end
 end
 
--- Native macOS 27 Bluetooth popover: single smoky Liquid Glass sheet with
--- hairline dividers, 26×26 blue/neutral circular device badges, clean
--- single-line device names, pill battery indicator, and Settings footer.
-function panels.bluetoothPanel(L: any, ctx, m, width: number)
+-- Native macOS 27 Bluetooth rows (shared by the standalone Bluetooth popover
+-- and Control Center's inline Bluetooth detail view).
+function panels.bluetoothRows(L: any, ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
+    local title = if backAction
+        then ui.row{ w = width, gap = 6,
+            L.button("chevron.left", backAction, { key = "cc-bt-back", w = 22, h = 22, radius = 11, size = 11,
+                fill = "foreground/0.08", hover = "foreground/0.14", pressFill = "foreground/0.20", help = "Back" }),
+            L.panelTitle("Bluetooth", width - 28, m and m.status or nil) }
+        else L.panelTitle("Bluetooth", width, m and m.status or nil)
     if not m then
-        return unavailable(L, ctx, "Bluetooth", width)
+        return { w = glass.panelOuter(width), gap = 10,
+            title,
+            glass.divider(ctx, width),
+            L.text{ text = "Unavailable", size = 13, color = "secondaryForeground" } }
     end
-    local rows = { w = glass.panelOuter(width), gap = 10, L.panelTitle("Bluetooth", width, m.status) }
+    local rows: { [any]: any } = { w = glass.panelOuter(width), gap = 10, title }
     local hasPrompt = false
     for _, action in m.actions do
         if action.prompt then
@@ -82,19 +90,41 @@ function panels.bluetoothPanel(L: any, ctx, m, width: number)
         rows[#rows + 1] = L.text{ text = "No Devices", size = 13, color = "secondaryForeground" }
     end
     addActions(L, ctx, rows, m.actions, width)
-    return L.panel(ctx, rows)
+    return rows
 end
 
--- Native macOS 27 Wi-Fi popover: single smoky Liquid Glass sheet with hairline
--- dividers, 26×26 solid blue circle + white Wi-Fi signal fan, compact network
--- details, and Settings footer.
-function panels.wifiPanel(L: any, ctx, m, width: number)
-    if not m or (not m.wired and not m.available) then
-        return unavailable(L, ctx, "Wi-Fi", width)
+-- Native macOS 27 Bluetooth popover: single smoky Liquid Glass sheet with
+-- hairline dividers, 26×26 blue/neutral circular device badges, clean
+-- single-line device names, pill battery indicator, and Settings footer.
+function panels.bluetoothPanel(L: any, ctx, m, width: number)
+    if not m then
+        return unavailable(L, ctx, "Bluetooth", width)
     end
-    local rows = { w = glass.panelOuter(width), gap = 10 }
+    return L.panel(ctx, panels.bluetoothRows(L, ctx, m, width))
+end
+
+-- Native macOS 27 Wi-Fi rows (shared by the standalone Wi-Fi popover and
+-- Control Center's inline Wi-Fi detail view).
+function panels.wifiRows(L: any, ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
+    local function headerRow(label: string, status: string?)
+        if not backAction then
+            return L.panelTitle(label, width, status)
+        end
+        local button = L.button("chevron.left", backAction, { key = "cc-wifi-back", w = 22, h = 22, radius = 11,
+            size = 11, fill = "foreground/0.08", hover = "foreground/0.14", pressFill = "foreground/0.20",
+            help = "Back" })
+        backAction = nil
+        return ui.row{ w = width, gap = 6, button, L.panelTitle(label, width - 28, status) }
+    end
+    if not m or (not m.wired and not m.available) then
+        return { w = glass.panelOuter(width), gap = 10,
+            headerRow("Wi-Fi"),
+            glass.divider(ctx, width),
+            L.text{ text = "Unavailable", size = 13, color = "secondaryForeground" } }
+    end
+    local rows: { [any]: any } = { w = glass.panelOuter(width), gap = 10 }
     if m.wired then
-        rows[#rows + 1] = L.panelTitle("Network", width)
+        rows[#rows + 1] = headerRow("Network")
         rows[#rows + 1] = glass.divider(ctx, width)
         rows[#rows + 1] = L.listRow{ w = width, badge = L.badge("network", true),
             title = "Ethernet", selected = true, subtitle = "Connected" }
@@ -103,7 +133,7 @@ function panels.wifiPanel(L: any, ctx, m, width: number)
         end
     end
     if m.available then
-        rows[#rows + 1] = L.panelTitle("Wi-Fi", width, m.status)
+        rows[#rows + 1] = headerRow("Wi-Fi", m.status)
         if m.power then
             rows[#rows + 1] = glass.divider(ctx, width)
             if m.connected then
@@ -122,7 +152,17 @@ function panels.wifiPanel(L: any, ctx, m, width: number)
         end
     end
     addActions(L, ctx, rows, m.actions, width)
-    return L.panel(ctx, rows)
+    return rows
+end
+
+-- Native macOS 27 Wi-Fi popover: single smoky Liquid Glass sheet with hairline
+-- dividers, 26×26 solid blue circle + white Wi-Fi signal fan, compact network
+-- details, and Settings footer.
+function panels.wifiPanel(L: any, ctx, m, width: number)
+    if not m or (not m.wired and not m.available) then
+        return unavailable(L, ctx, "Wi-Fi", width)
+    end
+    return L.panel(ctx, panels.wifiRows(L, ctx, m, width))
 end
 
 return table.freeze(panels)

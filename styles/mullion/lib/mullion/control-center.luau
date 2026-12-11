@@ -9,9 +9,127 @@ local controls = require("./controls-ui")
 local drag = require("./slider-drag")
 local hold = require("./media-hold")
 local media = require("./media-panel")
+local networkPanels = require("./network-panels")
 local power = require("./power")
 
 local controlCenter = {}
+local TAB_SLIDE = table.freeze({ response = 0.26, bounce = 0.12 })
+local BT_KINDS = table.freeze({
+    headphones = "headphones",
+    keyboard = "keyboard",
+    mouse = "magicmouse",
+    gamepad = "gamecontroller",
+    phone = "iphone",
+    computer = "laptopcomputer",
+})
+
+local function rssiBars(rssi: number?): number
+    if not rssi then
+        return 0
+    elseif rssi >= -60 then
+        return 3
+    elseif rssi >= -70 then
+        return 2
+    end
+    return if rssi >= -80 then 1 else 0
+end
+
+local function rssiQuality(rssi: number): string
+    if rssi >= -60 then
+        return "Excellent"
+    elseif rssi >= -70 then
+        return "Good"
+    end
+    return if rssi >= -80 then "Fair" else "Weak"
+end
+
+-- Lightweight Wi-Fi model for Control Center's inline detail view (avoids a
+-- circular require back through default/lib/wifi -> lib/look).
+local function inlineWifiModel(ctx)
+    local data = ctx.data.wifi
+    local connection = ctx.data.connection
+    local wired = connection ~= nil and connection.kind == "ethernet"
+    if not data and not wired then
+        return nil
+    end
+    local m: { [string]: any } = {
+        wired = wired,
+        available = data ~= nil,
+        power = data ~= nil and data.power == true,
+        connected = data ~= nil and data.connected == true,
+        level = if data and data.connected then rssiBars(data.rssi) else -1,
+        details = {},
+        actions = {},
+    }
+    if data then
+        m.status = if data.power then "On" else "Off"
+        m.name = data.ssid or "Network name hidden"
+        if data.power and data.connected then
+            if data.rssi then
+                m.details[#m.details + 1] = { value = string.format("%d dBm · %s", data.rssi, rssiQuality(data.rssi)) }
+            end
+            if data.band then
+                m.details[#m.details + 1] = {
+                    value = if data.channel then string.format("%s · %d", data.band, data.channel) else data.band,
+                }
+            end
+            if data.security then
+                m.details[#m.details + 1] = { value = data.security }
+            end
+        end
+        if data.power and data.location ~= "authorized" then
+            m.actions[#m.actions + 1] = {
+                symbol = "location.fill",
+                text = "Allow Location Access to show the network name",
+                command = "wifi authorize",
+                wrap = true,
+                prompt = true,
+            }
+        end
+    end
+    m.actions[#m.actions + 1] = { symbol = "gearshape", text = "Wi-Fi Settings…", command = "wifi settings", wrap = true }
+    return m
+end
+
+-- Lightweight Bluetooth model for Control Center's inline detail view.
+local function inlineBluetoothModel(ctx)
+    local data = ctx.data.bluetooth
+    if not data then
+        return nil
+    end
+    local granted = data.access == "granted"
+    local m: { [string]: any } = {
+        power = data.power == true,
+        granted = granted,
+        status = if not granted then nil elseif data.power then "On" else "Off",
+        devices = {},
+        actions = {},
+    }
+    if data.power then
+        for _, entry in data.devices or {} do
+            local battery = if entry.connected then entry.battery else nil
+            m.devices[#m.devices + 1] = {
+                name = entry.name,
+                connected = entry.connected == true,
+                symbol = BT_KINDS[entry.kind] or "dot.radiowaves.left.and.right",
+                battery = battery,
+                batteryText = if battery then ctx.format.percent(battery / 100) else nil,
+                lowBattery = battery ~= nil and battery <= power.LOW,
+            }
+        end
+    end
+    if not granted then
+        m.actions[#m.actions + 1] = {
+            symbol = "lock.fill",
+            text = "Allow Bluetooth access to list devices",
+            command = "bluetooth authorize",
+            wrap = true,
+            prompt = true,
+        }
+    end
+    m.actions[#m.actions + 1] = { symbol = "gearshape", text = "Bluetooth Settings…", command = "bluetooth settings" }
+    return m
+end
 
 -- Upgrades Control Center's sub-tab content tree in place with macOS 27 Golden
 -- Gate interactive toggle switches (Night Shift) and brightness sliders.
@@ -301,12 +419,19 @@ local function heroRow(L, ctx, outerW: number)
         ui.column{ w = halfW, gap = GAP, center = false,
             capsuleTile(L, ctx, {
                 w = halfW, h = PILL_H, active = wifiActive, symbol = wifiSymbol,
-                title = wifiTitle, subtitle = wifiSub, onClick = "wifi settings",
+                title = wifiTitle, subtitle = wifiSub,
+                onClick = function(next) next.state.overviewDetail = "wifi" end,
+                onRightClick = "wifi settings",
+                help = "Show Wi-Fi details (right-click for Settings)",
             }),
             capsuleTile(L, ctx, {
                 w = halfW, h = PILL_H, active = btActive, rune = true,
                 title = "Bluetooth", subtitle = btSub,
-                onClick = if bt and not btGranted then "bluetooth authorize" else "bluetooth settings",
+                onClick = if bt and not btGranted then "bluetooth authorize"
+                    else function(next) next.state.overviewDetail = "bluetooth" end,
+                onRightClick = "bluetooth settings",
+                help = if bt and not btGranted then "Allow Bluetooth Access"
+                    else "Show Bluetooth details (right-click for Settings)",
             }) },
         mediaSquircle(L, ctx, halfW, PILL_H * 2 + GAP) }
 end
@@ -432,55 +557,108 @@ end
 function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: number)
     local outerW: number = props.w or 308
     local tabs = props[2]
+    local tabBar = tabs
     if type(tabs) == "table" and #tabs >= 2 then
-        -- The macOS 27 UI Kit's over-glass segmented control (Large, 28 pt):
-        -- every symbol in the label colour, the chosen segment on a lighter
-        -- lens, and 1 pt dividers between two unchosen segments.
+        -- The macOS 27 UI Kit's over-glass segmented control (Large, 28 pt)
+        -- with a single sliding glass lens gliding between segments (matching
+        -- workspace-hooks.luau) and softly fading 1 pt dividers.
         local pad = 3
         local count = #tabs
-        local tabWidth = (outerW - pad * 2 - (count - 1)) / count
-        tabs.w = outerW
-        tabs.pad = pad
-        tabs.gap = 0
-        tabs.radius = 17
-        tabs.material = "glass"
-        tabs.fill = glass.popoverTint(ctx)
+        local innerW = outerW - pad * 2
+        local tabWidth = (innerW - (count - 1)) / count
         local light = glass.isLight(ctx)
         local chosen = {}
+        local activeIndex = 1
+        local row: { [any]: any } = { w = innerW, h = 28, gap = 0, pad = 0 }
         for index, tab in ipairs(tabs) do
             if type(tab) == "table" then
                 local active = tab.fill ~= nil
                 chosen[index] = active
+                if active then
+                    activeIndex = index
+                end
                 tab.w = tabWidth
                 tab.h = 28
                 tab.radius = 14
-                tab.fill = if not active then nil elseif light then "#FFFFFFCC" else "foreground/0.16"
-                tab.shadow = if active and light then "#0000001A" else nil
-                tab.shadowRadius = if active and light then 2 else nil
-                tab.shadowOffset = if active and light then { x = 0, y = 0.5 } else nil
+                tab.fill = nil
+                tab.shadow = nil
+                tab.shadowRadius = nil
+                tab.shadowOffset = nil
                 tab.hover = if active then nil else glass.HOVER
                 tab.pressFill = if active then nil else glass.PRESS_FILL
                 tab.pressScale = if active then nil else glass.PRESS
+                local prevClick = tab.onClick
+                if type(prevClick) == "function" then
+                    tab.onClick = function(owner, event)
+                        owner.state.overviewDetail = nil
+                        prevClick(owner, event)
+                    end
+                end
                 local glyph = tab[1]
                 if type(glyph) == "table" then
                     glyph.color = if active then "foreground" else glass.IDLE_SYMBOL
                 end
+                row[#row + 1] = tab
             end
         end
         for index = count - 1, 1, -1 do
             local divided = not chosen[index] and not chosen[index + 1]
-            table.insert(tabs, index + 1, ui.box{ w = 1, h = 14, radius = 0.5,
-                fill = if divided then glass.SEPARATOR else nil })
+            table.insert(row, index + 1, ui.box{
+                key = "cc-tab-div-" .. tostring(index),
+                w = 1,
+                h = 14,
+                radius = 0.5,
+                fill = glass.SEPARATOR,
+                opacity = if divided then 1 else 0,
+                animate = glass.GENTLE,
+                decorative = true,
+            })
         end
+        local lens = ui.box{
+            key = "cc-tab-lens",
+            align = "leading",
+            dx = (activeIndex - 1) * (tabWidth + 1),
+            w = tabWidth,
+            h = 28,
+            radius = 14,
+            fill = if light then "#FFFFFFCC" else "foreground/0.16",
+            shadow = if light then "#0000001A" else nil,
+            shadowRadius = if light then 2 else nil,
+            shadowOffset = if light then { x = 0, y = 0.5 } else nil,
+            animate = TAB_SLIDE,
+            trail = true,
+            decorative = true,
+        }
+        tabBar = ui.stack{
+            key = "cc-tab-bar",
+            w = outerW,
+            pad = pad,
+            radius = 17,
+            material = "glass",
+            fill = glass.popoverTint(ctx),
+            ui.stack{ w = innerW, h = 28, align = "leading", lens, ui.row(row) },
+        }
     end
 
     local tabId = ctx.state.tab or (ctx.data.settings or {}).tab or "overview"
     local shell = {
         w = outerW, gap = 10, center = false,
         open = panelOpen, close = panelClose, enter = glass.panelEnter(ctx),
-        tabs,
+        tabBar,
     }
     if tabId == "overview" then
+        local detail = ctx.state.overviewDetail
+        if detail == "wifi" or detail == "bluetooth" then
+            local innerW = outerW - 2 * glass.PANEL_PAD
+            local back = function(owner)
+                owner.state.overviewDetail = nil
+            end
+            local detailRows = if detail == "wifi"
+                then networkPanels.wifiRows(L, ctx, inlineWifiModel(ctx), innerW, back)
+                else networkPanels.bluetoothRows(L, ctx, inlineBluetoothModel(ctx), innerW, back)
+            shell[#shell + 1] = L.panel(ctx, detailRows)
+            return ui.column(shell)
+        end
         for _, mod in overviewModules(L, ctx, outerW) do
             shell[#shell + 1] = mod
         end

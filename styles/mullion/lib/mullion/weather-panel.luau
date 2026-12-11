@@ -24,6 +24,90 @@ local HOURS, DAYS = 5, 5
 -- and the least the range track between low and high takes.
 local DAY_LABEL, DAY_SYMBOL, DAY_RAIN, DAY_TEMP, DAY_GAP = 52, 16, 28, 30, 6
 local MIN_TRACK = 36
+local RANGE_SLICES = 5
+
+-- Apple Weather temperature spectrum stops in °C (cool blue -> mint -> amber ->
+-- orange -> coral red), interpolated smoothly along each day's low..high span.
+local TEMP_STOPS = table.freeze({
+    table.freeze({ c = -5, r = 90, g = 200, b = 250 }),
+    table.freeze({ c = 6, r = 56, g = 189, b = 248 }),
+    table.freeze({ c = 15, r = 52, g = 211, b = 153 }),
+    table.freeze({ c = 23, r = 251, g = 191, b = 36 }),
+    table.freeze({ c = 31, r = 251, g = 146, b = 60 }),
+    table.freeze({ c = 38, r = 248, g = 113, b = 113 }),
+})
+
+function weather.toCelsius(value: number, unit: string?): number
+    if unit == "°F" then
+        return (value - 32) * 5 / 9
+    end
+    return value
+end
+
+function weather.tempColor(celsius: number): string
+    local first = TEMP_STOPS[1]
+    if celsius <= first.c then
+        return string.format("#%02X%02X%02XFF", first.r, first.g, first.b)
+    end
+    for index = 2, #TEMP_STOPS do
+        local lo, hi = TEMP_STOPS[index - 1], TEMP_STOPS[index]
+        if celsius <= hi.c then
+            local t = (celsius - lo.c) / (hi.c - lo.c)
+            local r = math.round(lo.r + (hi.r - lo.r) * t)
+            local g = math.round(lo.g + (hi.g - lo.g) * t)
+            local b = math.round(lo.b + (hi.b - lo.b) * t)
+            return string.format("#%02X%02X%02XFF", r, g, b)
+        end
+    end
+    local last = TEMP_STOPS[#TEMP_STOPS]
+    return string.format("#%02X%02X%02XFF", last.r, last.g, last.b)
+end
+
+-- Normalised 0..1 track position for Today's current-temperature dot along the
+-- multi-day range scale; nil when numeric readings are unavailable.
+function weather.todayDot(day: any, currentTemp: number?): number?
+    if type(currentTemp) ~= "number" or type(day) ~= "table" or type(day.reading) ~= "table" then
+        return nil
+    end
+    local low, high = day.reading.low, day.reading.high
+    if type(low) ~= "number" or type(high) ~= "number" then
+        return nil
+    end
+    local t = if high > low then math.clamp((currentTemp - low) / (high - low), 0, 1) else 0.5
+    return math.clamp(day.from + t * (day.to - day.from), 0, 1)
+end
+
+-- Capsule range bar coloured by temperature span (HIG › Gauges: colour-coded
+-- temperature gradient), masked cleanly to a 4 pt pill.
+local function rangeBar(day: any, unit: string?, barX: number, barW: number): Element
+    local reading = day.reading
+    if type(reading) ~= "table" or type(reading.low) ~= "number" or type(reading.high) ~= "number" then
+        return ui.box{ align = "leading", dx = barX, w = barW, h = 4, radius = 2, fill = "accent", decorative = true }
+    end
+    local lowC = weather.toCelsius(reading.low, unit)
+    local highC = weather.toCelsius(reading.high, unit)
+    if barW < 12 or math.abs(highC - lowC) < 2 then
+        return ui.box{ align = "leading", dx = barX, w = barW, h = 4, radius = 2,
+            fill = weather.tempColor((lowC + highC) / 2), decorative = true }
+    end
+    local slices: { [any]: any } = { w = barW, h = 4, gap = 0, decorative = true }
+    local sliceW = barW / RANGE_SLICES
+    for index = 1, RANGE_SLICES do
+        local frac = (index - 0.5) / RANGE_SLICES
+        local c = lowC + (highC - lowC) * frac
+        slices[#slices + 1] = ui.box{ w = sliceW, h = 4, fill = weather.tempColor(c), decorative = true }
+    end
+    local maskD = string.format("M2 0 H%.2f A2 2 0 0 1 %.2f 4 H2 A2 2 0 0 1 2 0 Z", barW - 2, barW - 2)
+    return ui.stack{
+        align = "leading",
+        dx = barX,
+        w = barW,
+        h = 4,
+        decorative = true,
+        ui.path{ d = maskD, viewBox = { 0, 0, barW, 4 }, w = barW, h = 4, mask = true },
+        ui.row(slices),
+    }
+end
 
 -- L: the look table (lib/look.luau), passed in since look requires this.
 function weather.panel(L: any, ctx: Context, m: any, width: number)
@@ -111,6 +195,8 @@ function weather.panel(L: any, ctx: Context, m: any, width: number)
         local fixed = DAY_LABEL + DAY_SYMBOL + (if hasRain then DAY_RAIN + DAY_GAP else 0) + DAY_TEMP * 2
             + DAY_GAP * 4
         local track = math.max(MIN_TRACK, width - fixed)
+        local unit = if reading and type(reading.unit) == "string" then reading.unit else nil
+        local currentTemp = if reading and type(reading.temp) == "number" then reading.temp else nil
         local daily = { w = width, gap = DAY_GAP, center = false }
         for index = 1, shown do
             local day = m.days[index]
@@ -126,8 +212,19 @@ function weather.panel(L: any, ctx: Context, m: any, width: number)
                 L.text{ text = day.low, size = 12, color = "secondaryForeground", maxWidth = DAY_TEMP } }
             local barW = math.clamp((day.to - day.from) * track, 4, track)
             local barX = math.clamp(day.from * track, 0, track - barW)
-            row[#row + 1] = ui.stack{ w = track, h = 4, radius = 2, fill = glass.emptyTrack(ctx),
-                ui.box{ align = "leading", dx = barX, w = barW, h = 4, radius = 2, fill = "accent" } }
+            local trackStack: { [any]: any } = { w = track, h = 6,
+                ui.box{ w = track, h = 4, radius = 2, fill = glass.emptyTrack(ctx), decorative = true },
+                rangeBar(day, unit, barX, barW) }
+            if index == 1 then
+                local dotPos = weather.todayDot(day, currentTemp)
+                if dotPos then
+                    local dotX = math.clamp(dotPos * track - 3, 0, math.max(0, track - 6))
+                    trackStack[#trackStack + 1] = ui.box{ align = "leading", dx = dotX, w = 6, h = 6, radius = 3,
+                        fill = "#FFFFFFFF", border = "background/0.55", borderWidth = 1,
+                        shadow = "#00000038", shadowRadius = 2, decorative = true }
+                end
+            end
+            row[#row + 1] = ui.stack(trackStack)
             row[#row + 1] = ui.row{ w = DAY_TEMP, ui.box{ grow = 1 },
                 L.text{ text = day.high, size = 12, weight = "semibold", maxWidth = DAY_TEMP } }
             daily[#daily + 1] = ui.row(row)
