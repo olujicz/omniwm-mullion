@@ -51,7 +51,8 @@ public enum IDevicesCommand {
                 route = value
             case "--deadline":
                 guard deadline == nil, let seconds = Double(value), seconds.isFinite, seconds > 0,
-                      seconds <= maxDeadline else {
+                    seconds <= maxDeadline
+                else {
                     return nil
                 }
                 deadline = seconds

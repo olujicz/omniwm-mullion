@@ -2,6 +2,7 @@
 // Copyright (C) 2026 olujicz
 
 import Testing
+
 @testable import MullionHelperCore
 
 /// Records spawns; children run until finishAll(failing:) is called. A
@@ -75,11 +76,11 @@ final class FakeSpawner: Spawner {
     let publisher = Publisher(spawner: spawner)
     publisher.publish(true, now: 0)
     #expect(spawner.spawned == [true])
-    #expect(publisher.pump(now: 0.2)) // waiting for 0.25
+    #expect(publisher.pump(now: 0.2))  // waiting for 0.25
     #expect(spawner.spawned == [true])
     #expect(publisher.pump(now: 0.25))
     #expect(spawner.spawned == [true, true])
-    #expect(publisher.pump(now: 0.7)) // next at 0.75
+    #expect(publisher.pump(now: 0.7))  // next at 0.75
     #expect(spawner.spawned.count == 2)
     #expect(publisher.pump(now: 0.75))
     #expect(spawner.spawned.count == 3)
@@ -97,7 +98,7 @@ final class FakeSpawner: Spawner {
     spawner.finishAll()
     #expect(!publisher.pump(now: 0.05))
     publisher.publish(false, now: 0.1)
-    spawner.finishAll(failing: true) // omniwmctl exited non-zero
+    spawner.finishAll(failing: true)  // omniwmctl exited non-zero
     #expect(publisher.pump(now: 0.15))
     #expect(spawner.spawned == [true, false])
     #expect(publisher.pump(now: 0.4))
@@ -125,7 +126,7 @@ final class FakeSpawner: Spawner {
     #expect(publisher.pump(now: 1.1))
     #expect(spawner.killed == [101])
     spawner.finishAll()
-    #expect(publisher.pump(now: 1.2)) // reaped as failed: retry at 1.45
+    #expect(publisher.pump(now: 1.2))  // reaped as failed: retry at 1.45
     #expect(spawner.spawned == [false])
     #expect(publisher.pump(now: 1.45))
     #expect(spawner.spawned == [false, false])
@@ -135,7 +136,7 @@ final class FakeSpawner: Spawner {
     let spawner = FakeSpawner()
     let publisher = Publisher(spawner: spawner)
     publisher.publish(true, now: 0)
-    publisher.publish(false, now: 0.01) // waits for the first child
+    publisher.publish(false, now: 0.01)  // waits for the first child
     spawner.finishAll(failing: true)
     #expect(publisher.pump(now: 0.02))
     #expect(spawner.spawned == [true, false])
@@ -176,7 +177,7 @@ final class FakeSpawner: Spawner {
     #expect(publisher.pump(now: 1.1))
     #expect(spawner.killed == [101])
     #expect(spawner.spawned == [true])
-    spawner.finishAll() // the kill took: the child exits
+    spawner.finishAll()  // the kill took: the child exits
     #expect(publisher.pump(now: 1.2))
     #expect(spawner.spawned == [true, false])
     spawner.finishAll()

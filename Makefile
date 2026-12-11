@@ -15,12 +15,13 @@ ifeq ($(strip $(STYLE)),)
 $(error STYLE must not be empty)
 endif
 
-.PHONY: check check-style check-swift lint test test-scripts test-swift install uninstall
+.PHONY: check check-style check-swift format lint test test-scripts test-swift install uninstall
 
 # Type-checks the style laid over the installed OmniWM default style, also
 # OmniWM's own files against the libs the style replaces, and the Luau tests,
 # and checks its strings (see tools/check.sh); then builds mullion-helper
-# (helper/) with warnings as errors. After installing, read
+# (helper/) with warnings as errors and checks its format with the
+# toolchain's swift-format (helper/.swift-format). After installing, read
 # `omniwmctl query shell-widgets` for load errors. check-style and
 # check-swift run each half on its own (CI runs them in separate jobs).
 check: lint check-style check-swift
@@ -29,14 +30,21 @@ check-style:
 	@sh tools/check.sh $(SRC) tests
 
 check-swift:
-	@if xcode-select -p >/dev/null 2>&1; then swift build -q --package-path helper -Xswiftc -warnings-as-errors; \
+	@if xcode-select -p >/dev/null 2>&1; then swift build -q --package-path helper -Xswiftc -warnings-as-errors \
+		&& swift format lint --strict --recursive --configuration helper/.swift-format \
+			helper/Package.swift helper/Sources helper/Tests; \
 	else echo "check: Swift skipped (needs the Command Line Tools)"; fi
 
+# Formats mullion-helper's Swift in place (helper/.swift-format).
+format:
+	@swift format --in-place --recursive --configuration helper/.swift-format \
+		helper/Package.swift helper/Sources helper/Tests
+
 # The tools' own scripts: shellcheck, the GitHub workflows: actionlint, and
-# mullion-helper's Swift: swiftlint and swiftformat (helper/.swiftlint.yml,
-# helper/.swiftformat; `swiftformat helper` applies the format), each
-# skipped with a warning when it is not installed; and the syntax of the
-# zsh tests (shellcheck cannot read zsh).
+# mullion-helper's Swift: swiftlint (helper/.swiftlint.yml), each skipped
+# with a warning when it is not installed; and the syntax of the zsh tests
+# (shellcheck cannot read zsh). The Swift format is checked in check-swift,
+# with the toolchain's own swift-format.
 lint:
 	@for t in tests/*.zsh; do zsh -n "$$t" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -x tools/*.sh; \
@@ -45,8 +53,6 @@ lint:
 	else echo "lint: workflows skipped (actionlint not installed)"; fi
 	@if command -v swiftlint >/dev/null 2>&1; then cd helper && swiftlint lint --strict --quiet; \
 	else echo "lint: Swift skipped (swiftlint not installed)"; fi
-	@if command -v swiftformat >/dev/null 2>&1; then swiftformat --lint --quiet helper; \
-	else echo "lint: Swift format skipped (swiftformat not installed)"; fi
 
 # Unit tests: every tests/*.test.zsh (the helper provider and its AirPods
 # actions: call links, the statusBar parser, the Calendar query, meeting

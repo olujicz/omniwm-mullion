@@ -2,6 +2,7 @@
 // Copyright (C) 2026 olujicz
 
 import Testing
+
 @testable import MullionHelperCore
 
 @Test func waitStatusExitZeroSucceeds() {
@@ -14,7 +15,7 @@ import Testing
 }
 
 @Test func waitStatusSignalOrStopFails() {
-    #expect(!Exit.succeeded(waitStatus: 9)) // killed by SIGKILL
-    #expect(!Exit.succeeded(waitStatus: 15 | 0x80)) // SIGTERM, core dumped
-    #expect(!Exit.succeeded(waitStatus: 0x7F | (17 << 8))) // stopped by SIGSTOP
+    #expect(!Exit.succeeded(waitStatus: 9))  // killed by SIGKILL
+    #expect(!Exit.succeeded(waitStatus: 15 | 0x80))  // SIGTERM, core dumped
+    #expect(!Exit.succeeded(waitStatus: 0x7F | (17 << 8)))  // stopped by SIGSTOP
 }

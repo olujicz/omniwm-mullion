@@ -2,23 +2,28 @@
 // Copyright (C) 2026 olujicz
 
 import Testing
+
 @testable import MullionHelperCore
 
 @Test func deviceLine() {
-    #expect(DeviceLine.json(.init(id: "phone", name: "My iPhone", kind: .iphone, level: 42, charging: true))
-        == #"{"id":"phone","name":"My iPhone","kind":"iphone","level":42,"charging":true}"#)
+    #expect(
+        DeviceLine.json(.init(id: "phone", name: "My iPhone", kind: .iphone, level: 42, charging: true))
+            == #"{"id":"phone","name":"My iPhone","kind":"iphone","level":42,"charging":true}"#)
 }
 
 @Test func escapesName() {
-    #expect(DeviceLine.json(.init(id: "w1", name: "Ana's \"Watch\"\t\\", kind: .watch, level: 5, charging: false))
-        == #"{"id":"w1","name":"Ana's \"Watch\"\u0009\\","kind":"watch","level":5,"charging":false}"#)
+    #expect(
+        DeviceLine.json(.init(id: "w1", name: "Ana's \"Watch\"\t\\", kind: .watch, level: 5, charging: false))
+            == #"{"id":"w1","name":"Ana's \"Watch\"\u0009\\","kind":"watch","level":5,"charging":false}"#)
 }
 
 @Test func missingNameUsesKind() {
-    #expect(DeviceLine.json(.init(id: "p", name: nil, kind: .ipad, level: 9, charging: false))
-        == #"{"id":"p","name":"iPad","kind":"ipad","level":9,"charging":false}"#)
-    #expect(DeviceLine.json(.init(id: "w", name: "", kind: .watch, level: 9, charging: false))
-        == #"{"id":"w","name":"Apple Watch","kind":"watch","level":9,"charging":false}"#)
+    #expect(
+        DeviceLine.json(.init(id: "p", name: nil, kind: .ipad, level: 9, charging: false))
+            == #"{"id":"p","name":"iPad","kind":"ipad","level":9,"charging":false}"#)
+    #expect(
+        DeviceLine.json(.init(id: "w", name: "", kind: .watch, level: 9, charging: false))
+            == #"{"id":"w","name":"Apple Watch","kind":"watch","level":9,"charging":false}"#)
 }
 
 @Test func kindFromDeviceClass() {
@@ -30,8 +35,9 @@ import Testing
 @Test func unknownKindPrintsAsItIs() {
     let kind = DeviceLine.kind(deviceClass: "AppleTV")
     #expect(kind.rawValue == "appletv")
-    #expect(DeviceLine.json(.init(id: "t", name: nil, kind: kind, level: 1, charging: false))
-        == #"{"id":"t","name":"appletv","kind":"appletv","level":1,"charging":false}"#)
+    #expect(
+        DeviceLine.json(.init(id: "t", name: nil, kind: kind, level: 1, charging: false))
+            == #"{"id":"t","name":"appletv","kind":"appletv","level":1,"charging":false}"#)
 }
 
 @Test func levelInRange() {

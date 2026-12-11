@@ -65,26 +65,6 @@ checksum_source = "mise-versions"
 url = "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.darwin.x86_64.tar.xz"
 url_api = "https://api.github.com/repos/koalaman/shellcheck/releases/assets/279056930"
 
-[[tools.swiftformat]]
-version = "0.64.8"
-backend = "github:nicklockwood/SwiftFormat"
-specifiers = ["0.64.8"]
-
-[tools.swiftformat.options]
-no_app = "true"
-
-[tools.swiftformat."platforms.macos-arm64"]
-checksum = "sha256:0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b"
-checksum_source = "mise-versions"
-url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat.zip"
-url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/842326351"
-
-[tools.swiftformat."platforms.macos-x64"]
-checksum = "sha256:0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b"
-checksum_source = "mise-versions"
-url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat.zip"
-url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/842326351"
-
 [[tools.swiftlint]]
 version = "0.65.1"
 backend = "aqua:realm/SwiftLint"

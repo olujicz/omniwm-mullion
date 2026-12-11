@@ -2,6 +2,7 @@
 // Copyright (C) 2026 olujicz
 
 import Testing
+
 @testable import MullionHelperCore
 
 @Test func shortTapNeverShows() {

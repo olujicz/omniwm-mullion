@@ -24,11 +24,11 @@ public enum LibraryPaths {
     /// Homebrew's folders, Apple Silicon first.
     public static let candidates = ["/opt/homebrew/lib", "/usr/local/lib"]
 
-    private static let typeMask: UInt16 = 0o170000 // S_IFMT
-    private static let regularFile: UInt16 = 0o100000 // S_IFREG
-    private static let directory: UInt16 = 0o040000 // S_IFDIR
-    private static let groupWrite: UInt16 = 0o020 // S_IWGRP
-    private static let otherWrite: UInt16 = 0o002 // S_IWOTH
+    private static let typeMask: UInt16 = 0o170000  // S_IFMT
+    private static let regularFile: UInt16 = 0o100000  // S_IFREG
+    private static let directory: UInt16 = 0o040000  // S_IFDIR
+    private static let groupWrite: UInt16 = 0o020  // S_IWGRP
+    private static let otherWrite: UInt16 = 0o002  // S_IWOTH
     /// Groups whose members can already become root: wheel and admin.
     /// Homebrew leaves its own folders (Cellar, lib) writable by admin.
     private static let rootEquivalentGroups: Set<UInt32> = [0, 80]

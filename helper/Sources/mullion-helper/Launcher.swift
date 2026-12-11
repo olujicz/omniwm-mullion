@@ -63,7 +63,7 @@ func launchIDevices(_ args: [String]) -> Never {
 /// rather than run with the app's permissions.
 private func disclaimResponsibility(_ attr: inout posix_spawnattr_t?) -> Int32 {
     typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
-    let rtldDefault = unsafe UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT
+    let rtldDefault = unsafe UnsafeMutableRawPointer(bitPattern: -2)  // RTLD_DEFAULT
     guard let symbol = unsafe dlsym(rtldDefault, "responsibility_spawnattrs_setdisclaim") else { return ENOTSUP }
     return unsafe unsafeBitCast(symbol, to: Disclaim.self)(&attr, 1)
 }

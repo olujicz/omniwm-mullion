@@ -11,7 +11,7 @@ import Darwin
 import MachO
 import MullionHelperCore
 
-typealias Handle = OpaquePointer // idevice_t, lockdownd_client_t, companion_proxy_client_t, plist_t
+typealias Handle = OpaquePointer  // idevice_t, lockdownd_client_t, companion_proxy_client_t, plist_t
 typealias CString = UnsafePointer<CChar>
 typealias DeviceList = UnsafeMutablePointer<UnsafeMutableRawPointer?>
 
@@ -34,13 +34,13 @@ struct IDeviceInfo {
 }
 
 enum Connection {
-    static let usbmuxd: Int32 = 1 // CONNECTION_USBMUXD
-    static let network: Int32 = 2 // CONNECTION_NETWORK
+    static let usbmuxd: Int32 = 1  // CONNECTION_USBMUXD
+    static let network: Int32 = 2  // CONNECTION_NETWORK
 }
 
 enum Lookup {
-    static let usbmux: Int32 = 1 << 1 // IDEVICE_LOOKUP_USBMUX
-    static let network: Int32 = 1 << 2 // IDEVICE_LOOKUP_NETWORK
+    static let usbmux: Int32 = 1 << 1  // IDEVICE_LOOKUP_USBMUX
+    static let network: Int32 = 1 << 2  // IDEVICE_LOOKUP_NETWORK
 }
 
 enum PlistType {
@@ -93,7 +93,7 @@ final class MobileDevice: @unchecked Sendable {
     static func load() -> MobileDevice? {
         for dir in LibraryPaths.candidates {
             guard let plistPath = resolvedPath(dir + "/libplist-2.0.dylib"),
-                  let imdPath = resolvedPath(dir + "/libimobiledevice-1.0.dylib")
+                let imdPath = resolvedPath(dir + "/libimobiledevice-1.0.dylib")
             else { continue }
             if let problem = LibraryCheck.problem(roots: [plistPath, imdPath]) {
                 LibraryCheck.refuse(problem)
@@ -200,9 +200,9 @@ final class MobileDevice: @unchecked Sendable {
 /// takes and returns plain values, so callers need no `unsafe`.
 private enum LibraryCheck {
     #if arch(arm64)
-    static let cpu = MachODependencies.arm64
+        static let cpu = MachODependencies.arm64
     #else
-    static let cpu = MachODependencies.x86_64
+        static let cpu = MachODependencies.x86_64
     #endif
 
     /// Why one of `roots` or a library they load, at any depth, must not be
@@ -251,7 +251,7 @@ private enum LibraryCheck {
 
     /// The install names a library loads (MachODependencies.names), or nil.
     static func dependencies(_ path: String) -> [String]? {
-        let fd = unsafe open(path, O_RDONLY | O_CLOEXEC) // variadic C
+        let fd = unsafe open(path, O_RDONLY | O_CLOEXEC)  // variadic C
         guard fd >= 0 else { return nil }
         defer { close(fd) }
         return MachODependencies.names(cpu: cpu) { offset, count in

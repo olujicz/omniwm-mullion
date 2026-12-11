@@ -4,15 +4,17 @@
 /// The libraries a Mach-O file loads, read from its load commands, so they
 /// can be checked before dlopen runs any of their code.
 public enum MachODependencies {
-    private static let magic64: UInt32 = 0xFEED_FACF // MH_MAGIC_64
-    private static let fatMagic: UInt32 = 0xCAFE_BABE // FAT_MAGIC (big-endian)
-    private static let fatMagic64: UInt32 = 0xCAFE_BABF // FAT_MAGIC_64 (big-endian)
-    public static let arm64: UInt32 = 0x0100_000C // CPU_TYPE_ARM64
-    public static let x86_64: UInt32 = 0x0100_0007 // CPU_TYPE_X86_64
+    private static let magic64: UInt32 = 0xFEED_FACF  // MH_MAGIC_64
+    private static let fatMagic: UInt32 = 0xCAFE_BABE  // FAT_MAGIC (big-endian)
+    private static let fatMagic64: UInt32 = 0xCAFE_BABF  // FAT_MAGIC_64 (big-endian)
+    public static let arm64: UInt32 = 0x0100_000C  // CPU_TYPE_ARM64
+    // swift-format-ignore: AlwaysUseLowerCamelCase
+    // Named as the architecture is everywhere else (arch(x86_64), lipo).
+    public static let x86_64: UInt32 = 0x0100_0007  // CPU_TYPE_X86_64
     /// LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB,
     /// LC_LAZY_LOAD_DYLIB, LC_LOAD_UPWARD_DYLIB.
     private static let dylibCommands: Set<UInt32> = [0xC, 0x8000_0018, 0x8000_001F, 0x20, 0x8000_0023]
-    private static let headerSize = 32 // mach_header_64
+    private static let headerSize = 32  // mach_header_64
     private static let maxCommandsSize: UInt32 = 1 << 20
 
     /// The install names (as written: absolute, or starting with @) of the

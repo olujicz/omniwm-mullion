@@ -2,11 +2,13 @@
 // Copyright (C) 2026 olujicz
 
 import Testing
+
 @testable import MullionHelperCore
 
 @Test func siblingIsInTheSameFolder() {
-    #expect(IDevicesCommand.siblingPath(of: "/opt/homebrew/Cellar/mullion-helper/0.1.0/bin/mullion-helper")
-        == "/opt/homebrew/Cellar/mullion-helper/0.1.0/bin/mullion-helper-idevices")
+    #expect(
+        IDevicesCommand.siblingPath(of: "/opt/homebrew/Cellar/mullion-helper/0.1.0/bin/mullion-helper")
+            == "/opt/homebrew/Cellar/mullion-helper/0.1.0/bin/mullion-helper-idevices")
     #expect(IDevicesCommand.siblingPath(of: "/mullion-helper") == "/mullion-helper-idevices")
     #expect(IDevicesCommand.siblingPath(of: "mullion-helper") == "mullion-helper-idevices")
 }

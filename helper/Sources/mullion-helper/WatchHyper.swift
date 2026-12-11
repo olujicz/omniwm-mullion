@@ -22,7 +22,7 @@ import Darwin
 import MullionHelperCore
 import Synchronization
 
-private let triggerKey: CGKeyCode = 79 // kVK_F18
+private let triggerKey: CGKeyCode = 79  // kVK_F18
 private let pollInterval = 0.025
 private let pumpInterval = 0.02
 private let watchdogInterval = 0.5
@@ -50,8 +50,8 @@ private final class OmniWMCtlSpawner: Spawner {
         guard unsafe posix_spawn_file_actions_init(&actions) == 0 else { return nil }
         defer { unsafe posix_spawn_file_actions_destroy(&actions) }
         guard unsafe posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0,
-              unsafe posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0) == 0,
-              unsafe posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0
+            unsafe posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0) == 0,
+            unsafe posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0
         else { return nil }
 
         var attr: posix_spawnattr_t?
@@ -63,7 +63,7 @@ private final class OmniWMCtlSpawner: Spawner {
         // CLOEXEC_DEFAULT: only the three descriptors above reach the child.
         let flags = Int16(POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_CLOEXEC_DEFAULT)
         guard unsafe posix_spawnattr_setsigdefault(&attr, &defaults) == 0,
-              unsafe posix_spawnattr_setflags(&attr, flags) == 0
+            unsafe posix_spawnattr_setflags(&attr, flags) == 0
         else { return nil }
 
         var pid: pid_t = 0
@@ -158,7 +158,7 @@ private final class HyperWatcher {
             publish(true)
         case .hide:
             publish(false)
-        case let .armTimer(at):
+        case .armTimer(let at):
             cancelHold()
             // `at` is on the steady clock; the run loop wants a wall-clock date.
             let timer = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: at - now()), 0, 0, 0) { [weak self] _ in
@@ -210,7 +210,8 @@ private final class HyperWatcher {
     /// A listen-only head tap with its run loop source, or nil without
     /// Input Monitoring (or when the source cannot be made).
     func makeTap() -> (CFMachPort, CFRunLoopSource)? {
-        let events: CGEventMask = (1 << CGEventType.flagsChanged.rawValue)
+        let events: CGEventMask =
+            (1 << CGEventType.flagsChanged.rawValue)
             | (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
         let callback: CGEventTapCallBack = { _, type, event, refcon in
             if let refcon = unsafe refcon {
@@ -219,10 +220,12 @@ private final class HyperWatcher {
             }
             return unsafe Unmanaged.passUnretained(event)
         }
-        guard let tap = unsafe CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
-                                                 options: .listenOnly, eventsOfInterest: events,
-                                                 callback: callback,
-                                                 userInfo: Unmanaged.passUnretained(self).toOpaque())
+        guard
+            let tap = unsafe CGEvent.tapCreate(
+                tap: .cgSessionEventTap, place: .headInsertEventTap,
+                options: .listenOnly, eventsOfInterest: events,
+                callback: callback,
+                userInfo: Unmanaged.passUnretained(self).toOpaque())
         else { return nil }
         guard let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else {
             CFMachPortInvalidate(tap)

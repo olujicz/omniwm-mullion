@@ -21,7 +21,9 @@ public func resolvedPath(_ path: String) -> String? {
 /// freed when it returns. For posix_spawn, which wants that, not [String].
 public func withCArgv<R>(_ words: [String], _ body: ([UnsafeMutablePointer<CChar>?]) throws -> R) rethrows -> R {
     let argv: [UnsafeMutablePointer<CChar>?] = unsafe words.map { unsafe strdup($0) } + [nil]
-    defer { unsafe argv.forEach { unsafe free($0) } }
+    defer {
+        for unsafe word in unsafe argv { unsafe free(word) }
+    }
     return try unsafe body(argv)
 }
 

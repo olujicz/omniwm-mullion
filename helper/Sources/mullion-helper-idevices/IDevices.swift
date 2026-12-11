@@ -62,8 +62,10 @@ private func readWatches(_ md: MobileDevice, _ device: Handle) {
             unsafe md.plistFree(chargingNode)
             unsafe md.plistFree(nameNode)
         }
-        unsafe emit(DeviceReading(id: watch, name: md.string(nameNode), kind: .watch, level: level,
-                                  charging: md.bool(chargingNode) ?? false))
+        unsafe emit(
+            DeviceReading(
+                id: watch, name: md.string(nameNode), kind: .watch, level: level,
+                charging: md.bool(chargingNode) ?? false))
     }
 }
 
@@ -95,11 +97,13 @@ private func readDevice(_ md: MobileDevice, udid: String, lookup: Int32) {
         unsafe md.plistFree(deviceClass)
     }
     guard let battery = unsafe battery, unsafe md.nodeType(battery) == PlistType.dict,
-          let level = unsafe md.level(md.dictItem(battery, "BatteryCurrentCapacity"))
+        let level = unsafe md.level(md.dictItem(battery, "BatteryCurrentCapacity"))
     else { return }
     let kind = unsafe DeviceLine.kind(deviceClass: md.string(deviceClass))
-    unsafe emit(DeviceReading(id: udid, name: md.string(name), kind: kind, level: level,
-                              charging: md.bool(md.dictItem(battery, "BatteryIsCharging")) ?? false))
+    unsafe emit(
+        DeviceReading(
+            id: udid, name: md.string(name), kind: kind, level: level,
+            charging: md.bool(md.dictItem(battery, "BatteryIsCharging")) ?? false))
     if kind == .iphone { unsafe readWatches(md, device) }
 }
 

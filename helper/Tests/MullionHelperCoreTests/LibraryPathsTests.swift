@@ -2,6 +2,7 @@
 // Copyright (C) 2026 olujicz
 
 import Testing
+
 @testable import MullionHelperCore
 
 @Test func homebrewFolders() {
@@ -27,8 +28,8 @@ private let file: UInt16 = 0o100000
 }
 
 @Test func refusesWhatIsNotARegularFile() {
-    #expect(!LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: 0o040755), user: 501)) // directory
-    #expect(!LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: 0o120755), user: 501)) // symlink
+    #expect(!LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: 0o040755), user: 501))  // directory
+    #expect(!LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: 0o120755), user: 501))  // symlink
 }
 
 private let dir: UInt16 = 0o040000
@@ -46,7 +47,7 @@ private let dir: UInt16 = 0o040000
 }
 
 @Test func refusesFoldersOthersCanWrite() {
-    #expect(!LibraryPaths.isTrustedDirectory(FileStat(owner: 0, group: 0, mode: dir | 0o1777), user: 501)) // /tmp
+    #expect(!LibraryPaths.isTrustedDirectory(FileStat(owner: 0, group: 0, mode: dir | 0o1777), user: 501))  // /tmp
     #expect(!LibraryPaths.isTrustedDirectory(FileStat(owner: 501, group: 80, mode: dir | 0o757), user: 501))
     #expect(!LibraryPaths.isTrustedDirectory(FileStat(owner: 502, group: 20, mode: dir | 0o755), user: 501))
     #expect(!LibraryPaths.isTrustedDirectory(FileStat(owner: 501, group: 20, mode: file | 0o755), user: 501))
