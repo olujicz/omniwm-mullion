@@ -28,3 +28,12 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 - **Likely cause:** `ShellWidgetHost.run(_:origin:for:)` handles `.toggle(widget)` with `toggle(widget, on: origin.monitor)`. It drops `origin.anchor`, which `runCommand` fills from the click. `togglePopout(of:on:anchor:)` already takes an explicit anchor, so passing `origin.anchor` through `toggle(_:on:)` would fix it.
 - **Workaround:** open the panel as the clicking widget's own popout (`popout = true` with an `onClick` that names the panel in `ctx.state`).
 - **Effect on Mullion:** the controls pill shows the batteries, volume and media panels as its own popout. System Stats still opens from its hidden slot above the pill, since its panel is OmniWM's own widget.
+
+## A shown tooltip keeps its old text after the widget renders again
+
+- **Seen with:** OmniWM 0.9.0 (build e264a7037), a bar element whose `help` reports a live value, such as Mullion's volume.
+- **What happens:** hover the volume until its tooltip shows "Volume 40%", then scroll to change the volume. The icon updates, but the tooltip keeps saying 40% until the pointer leaves the element.
+- **Expected:** the tooltip follows the element's `help`, as the icon does.
+- **Likely cause:** `ShellWidgetSurface.updateTooltip(at:)` reads the help text once, when the pointer reaches the element, and only runs again when the pointer moves to another element. `apply` never looks at the tooltip after a render.
+- **Fix (not filed yet):** local branch `fix/tooltip-follows-help` in the OmniWM checkout, uncommitted. It reads the text when the tooltip appears and, after each render, shows the new text if the element's help changed. The test `testAShownTooltipFollowsItsHelpAcrossRenders` covers it.
+- **Effect on Mullion:** the volume tooltip shows a stale percentage while scrolling.
