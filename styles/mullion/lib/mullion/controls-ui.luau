@@ -21,6 +21,10 @@ local SLIDER_MOTION = table.freeze({ response = 0.18, bounce = 0 })
 local THUMB_MORPH = table.freeze({ response = 0.22, bounce = 0.16 })
 local controls = {}
 
+-- The height of a panel's slider row (the Sound and Display sliders); the
+-- track and knob keep controls.slider's Regular sizes.
+controls.SLIDER_H = 24
+
 local emptyTrack = glass.emptyTrack
 
 -- macOS 27 Golden Gate Liquid Glass linear slider: slim accent-filled track
@@ -44,7 +48,7 @@ function controls.slider(ctx, opts)
     local level = math.clamp(opts.value or 0, 0, 1)
     local dragging = opts.dragging == true
     local muted = opts.muted == true
-    local light = ctx and ctx.data.appearance == "light"
+    local light = glass.isLight(ctx)
     local hairline = glass.hairlineFor(ctx)
     local keyPrefix = opts.key or "slider"
     local growW = 6
@@ -71,7 +75,7 @@ function controls.slider(ctx, opts)
             w = if dragging then activeW else thumbW,
             h = if dragging then activeH else thumbH,
             radius = (if dragging then activeH else thumbH) / 2,
-            fill = if muted then (if light then "#FFFFFFCC" else "#FFFFFFA6") else "#FFFFFFFF",
+            fill = if muted then (if light then "#F2F2F2FF" else "#D4D4D4FF") else "#FFFFFFFF",
             border = if light and not dragging then "foreground/0.10" else nil,
             borderWidth = if light and not dragging then hairline else nil,
             opacity = if dragging then 0.16 else 1,
@@ -106,6 +110,7 @@ function controls.slider(ctx, opts)
         ui.box{ key = keyPrefix .. ":fill", align = "leading", dx = fillInset, w = fillW, h = trackH,
             radius = trackH / 2,
             fill = if muted then "mutedForeground" else (opts.color or "accent"),
+            opacity = if level <= 0.001 then 0 else 1,
             animate = trackAnimate, decorative = true },
         carrier,
         ui.slider{ key = opts.key, value = level, w = width, h = hitH, opacity = 0.001,
@@ -121,10 +126,10 @@ function controls.toggle(ctx, on: boolean, opts)
     local w: number = (opts and opts.w) or 44
     local h: number = (opts and opts.h) or 20
     local thumbW: number = math.round(w * 0.59)
-    local thumbH: number = h - 4
-    local pad: number = 2
+    local pad: number = if h <= 16 then 1.5 else 2
+    local thumbH: number = h - pad * 2
     local dx = if on then (w - thumbW - pad) else pad
-    local light = ctx and ctx.data.appearance == "light"
+    local light = glass.isLight(ctx)
     local hairline = glass.hairlineFor(ctx)
     local trackColor = if on then ((opts and opts.color) or "accent") else emptyTrack(ctx)
     return ui.stack{ w = w, h = h, radius = h / 2, fill = trackColor, animate = glass.GENTLE, decorative = true,
@@ -144,7 +149,7 @@ function controls.scrubBar(ctx, opts)
     local hitH: number = opts.h or 20
     local level = math.clamp(opts.value or 0, 0, 1)
     local dragging = opts.dragging == true
-    local light = ctx and ctx.data.appearance == "light"
+    local light = glass.isLight(ctx)
     local hairline = glass.hairlineFor(ctx)
     local keyPrefix = opts.key or "scrub"
     local barH = if dragging then trackH + 1.5 else trackH
@@ -154,7 +159,7 @@ function controls.scrubBar(ctx, opts)
     local knobX = math.clamp(math.round(width * level - knobW / 2), 0, math.max(0, width - knobW))
     return ui.stack{ key = keyPrefix .. ":root", w = width, h = hitH,
         ui.box{ key = keyPrefix .. ":track", w = width, h = barH, radius = barH / 2, fill = emptyTrack(ctx),
-            animate = animate, decorative = true },
+            animate = THUMB_MORPH, decorative = true },
         ui.box{ key = keyPrefix .. ":fill", align = "leading", w = fillW, h = barH, radius = barH / 2,
             fill = opts.color or "accent", opacity = if level <= 0 then 0 else 1,
             animate = animate, decorative = true },
@@ -193,8 +198,8 @@ function controls.volumeRow(L, ctx, opts)
     local muteH = math.max(22, opts.muteH or 22)
     return ui.row{ w = opts.w, gap = 8,
         L.muteButton(muted, opts.mute, { key = key .. "-mute", w = 22, h = muteH, radius = 11, size = 13 }),
-        controls.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = 24, trackH = 4,
-            thumbW = 20, thumbH = 16, value = level, muted = muted,
+        controls.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = controls.SLIDER_H,
+            value = level, muted = muted,
             dragging = drag.active(ctx.state, dragKey),
             onChange = drag.handler(dragKey, drag.setPercent("volume"), true) }),
         L.glyph{ key = key .. "-max", name = "speaker.wave.3.fill", size = 13, w = 20, h = 18,

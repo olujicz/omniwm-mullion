@@ -55,20 +55,55 @@ jobs:
           cp omniwm/Sources/OmniWM/Resources/omniwm.d.luau "$RUNNER_TEMP/shell/"
           cp -R omniwm/Sources/OmniWM/ShellDefault "$RUNNER_TEMP/shell/default"
           echo "OMNIWM_SHELL=$RUNNER_TEMP/shell" >> "$GITHUB_ENV"
-      # luau, luau-lsp, shellcheck, ruff and actionlint, pinned in mise.toml.
+      # luau, luau-lsp, shellcheck and actionlint, pinned in mise.toml.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.4
       - run: actionlint
-      # mullion-helper (helper/) needs Swift 6.
-      - run: swift --version
       # Locally a missing tool only skips its check; here every check must run.
+      # mullion-helper's Swift is checked once, in the swift job.
       - name: Check and test
         shell: bash
         run: |
           set -o pipefail
-          make check test 2>&1 | tee "$RUNNER_TEMP/check.log"
+          make lint check-style test-scripts 2>&1 | tee "$RUNNER_TEMP/check.log"
           if grep -E 'skipped|Luau syntax only' "$RUNNER_TEMP/check.log"; then
             echo "::error::A check was skipped: a tool or OmniWM's files are missing"
+            exit 1
+          fi
+
+  # mullion-helper (helper/): the same for every OmniWM build, so built once.
+  swift:
+    name: check (mullion-helper)
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # mullion-helper needs Swift 6. Its version is part of the cache key,
+      # so a new Xcode on the runner starts from a clean build.
+      - name: Swift version
+        id: swift
+        run: |
+          swift --version
+          echo "version=$(swift --version 2>&1 | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      # The build folder, keyed on the package, its sources and tests. The
+      # embedded Info.plist and the entitlements are in the prefix too:
+      # SwiftPM does not relink when they change (see helper/Package.swift),
+      # so a build made with other ones is never restored.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: helper/.build
+          key: swift-${{ steps.swift.outputs.version }}-${{ hashFiles('helper/Package.swift', 'helper/Package.resolved', 'helper/*.plist', 'helper/*.entitlements') }}-${{ hashFiles('helper/Sources/**', 'helper/Tests/**') }}
+          restore-keys: |
+            swift-${{ steps.swift.outputs.version }}-${{ hashFiles('helper/Package.swift', 'helper/Package.resolved', 'helper/*.plist', 'helper/*.entitlements') }}-
+      - name: Check and test
+        shell: bash
+        run: |
+          set -o pipefail
+          make check-swift test-swift 2>&1 | tee "$RUNNER_TEMP/check.log"
+          if grep -E 'skipped' "$RUNNER_TEMP/check.log"; then
+            echo "::error::The Swift checks were skipped: the Command Line Tools are missing"
             exit 1
           fi

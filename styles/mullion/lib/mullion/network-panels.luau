@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -20,7 +21,7 @@ local function batteryPill(ctx, level: number, low: boolean)
 end
 
 -- A panel whose reading is missing: its title over "Unavailable".
-local function unavailable(L, ctx, title: string, width: number)
+local function unavailable(L: any, ctx, title: string, width: number)
     return L.panel(ctx, { w = glass.panelOuter(width),
         L.panelTitle(title, width),
         glass.divider(ctx, width),
@@ -30,7 +31,7 @@ end
 -- Permission prompts sit in their own separated section above the settings
 -- footer (matching audio.luau and batteries-panel.luau), while plain settings
 -- links become footer rows that look.panel sets apart with a hairline.
-local function addActions(L, ctx, rows, list, width: number)
+local function addActions(L: any, ctx: Context, rows: { [any]: any }, list: { any }, width: number)
     local hasPrompt = false
     for _, action in list do
         if action.prompt then
@@ -51,10 +52,7 @@ end
 -- Native macOS 27 Bluetooth popover: single smoky Liquid Glass sheet with
 -- hairline dividers, 26×26 blue/neutral circular device badges, clean
 -- single-line device names, pill battery indicator, and Settings footer.
-function panels.bluetoothPanel(L, ctx, m, width: number)
-    local function divider()
-        return glass.divider(ctx, width)
-    end
+function panels.bluetoothPanel(L: any, ctx, m, width: number)
     if not m then
         return unavailable(L, ctx, "Bluetooth", width)
     end
@@ -67,7 +65,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
         end
     end
     if m.power and #m.devices > 0 then
-        rows[#rows + 1] = divider()
+        rows[#rows + 1] = glass.divider(ctx, width)
         local list = { w = width, gap = 2, center = false }
         for _, entry in m.devices do
             list[#list + 1] = L.listRow{ w = width, badge = L.badge(entry.symbol, entry.connected),
@@ -80,7 +78,7 @@ function panels.bluetoothPanel(L, ctx, m, width: number)
         end
         rows[#rows + 1] = ui.column(list)
     elseif m.power and not hasPrompt then
-        rows[#rows + 1] = divider()
+        rows[#rows + 1] = glass.divider(ctx, width)
         rows[#rows + 1] = L.text{ text = "No Devices", size = 13, color = "secondaryForeground" }
     end
     addActions(L, ctx, rows, m.actions, width)
@@ -90,29 +88,24 @@ end
 -- Native macOS 27 Wi-Fi popover: single smoky Liquid Glass sheet with hairline
 -- dividers, 26×26 solid blue circle + white Wi-Fi signal fan, compact network
 -- details, and Settings footer.
-function panels.wifiPanel(L, ctx, m, width: number)
-    local function divider()
-        return glass.divider(ctx, width)
-    end
+function panels.wifiPanel(L: any, ctx, m, width: number)
     if not m or (not m.wired and not m.available) then
         return unavailable(L, ctx, "Wi-Fi", width)
     end
     local rows = { w = glass.panelOuter(width), gap = 10 }
     if m.wired then
-        if not m.available then
-            rows[#rows + 1] = L.panelTitle("Network", width)
-            rows[#rows + 1] = divider()
-        end
+        rows[#rows + 1] = L.panelTitle("Network", width)
+        rows[#rows + 1] = glass.divider(ctx, width)
         rows[#rows + 1] = L.listRow{ w = width, badge = L.badge("network", true),
             title = "Ethernet", selected = true, subtitle = "Connected" }
         if m.available then
-            rows[#rows + 1] = divider()
+            rows[#rows + 1] = glass.divider(ctx, width)
         end
     end
     if m.available then
         rows[#rows + 1] = L.panelTitle("Wi-Fi", width, m.status)
         if m.power then
-            rows[#rows + 1] = divider()
+            rows[#rows + 1] = glass.divider(ctx, width)
             if m.connected then
                 local summaryParts = {}
                 for _, entry in m.details do

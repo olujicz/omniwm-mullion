@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -34,25 +35,25 @@ function power.tint(level: number, charging: boolean?): string?
     return nil
 end
 
-local SYMBOLS = table.freeze({ keyboard = "keyboard", mouse = "computermouse", gamepad = "gamecontroller",
-    headphones = "headphones", phone = "iphone", computer = "laptopcomputer" })
+local SYMBOLS: { [string]: string } = table.freeze({ keyboard = "keyboard", mouse = "computermouse",
+    gamepad = "gamecontroller", headphones = "headphones", phone = "iphone", computer = "laptopcomputer" }) :: any
 
 -- Optional providers that hand on devices as shell values (JSON), with the
 -- symbol for each device they list.
-local SOURCES = {
-    { key = "mullion.idevices", symbol = function(device): string
+local SOURCES: { { key: string, symbol: (any) -> string } } = {
+    { key = "mullion.idevices", symbol = function(device: any): string
         return if device.kind == "ipad" then "ipad" elseif device.kind == "watch" then "applewatch" else "iphone"
     end },
-    { key = "mullion.logitech", symbol = function(device): string
+    { key = "mullion.logitech", symbol = function(device: any): string
         return SYMBOLS[device.kind] or "computermouse"
     end },
 }
 
 -- Whether an audio output is a pair of AirPods (any model), by the kind
 -- macOS reports, so renamed AirPods count too.
-local AIRPODS_KINDS = table.freeze({ airpods = true, airpodspro = true, airpodsmax = true })
+local AIRPODS_KINDS: { [string]: boolean } = table.freeze({ airpods = true, airpodspro = true, airpodsmax = true }) :: any
 
-function power.isAirPodsOutput(output): boolean
+function power.isAirPodsOutput(output: any): boolean
     return output ~= nil and output.transport == "bluetooth" and AIRPODS_KINDS[output.kind] == true
 end
 
@@ -101,8 +102,17 @@ end
 -- Connected devices with a battery level, lowest first: { name, symbol,
 -- level, charging, airpods, detail? }. AirPods count by their lower bud and list
 -- both buds and the case as the detail.
-function power.devices(ctx)
-    local result = {}
+export type Battery = {
+    name: string,
+    symbol: string,
+    level: number,
+    detail: string?,
+    charging: boolean,
+    airpods: boolean,
+}
+
+function power.devices(ctx): { Battery }
+    local result: { Battery } = {}
     local bt = ctx.data.bluetooth
     for _, device in (bt and bt.devices) or {} do
         if device.connected then
@@ -150,7 +160,7 @@ function power.devices(ctx)
             end
         end
     end
-    table.sort(result, function(a, b)
+    table.sort(result, function(a: Battery, b: Battery)
         if a.level ~= b.level then
             return a.level < b.level
         end

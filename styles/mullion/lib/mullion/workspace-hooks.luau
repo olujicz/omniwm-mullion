@@ -9,6 +9,7 @@
 local glass = require("./glass")
 local util = require("./util")
 local vars = require("./vars")
+local nav = require("./workspace-nav")
 -- Workspace labels by name; see lib/mullion/workspaces.luau to customize them.
 local WORKSPACES = require("./workspaces")
 
@@ -26,22 +27,8 @@ local inner, panel, paintGroup = glass.inner, glass.panel, glass.paintGroup
 
 -- The label for a workspace: its configured symbol, or else its name as text
 -- (a number, or a name). nil keeps the default label.
-local function workspaceLabel(name: string)
-    local info = WORKSPACES[name]
-    -- An entry needs a symbol (or text); anything else keeps the default label.
-    if type(info) == "table" and (type(info.symbol) == "string" or type(info.text) == "string") then
-        return info
-    end
-    if string.match(name, "^%d+$") then
-        return { text = name, numeric = true }
-    end
-    -- Any other name as text: short ones in full at the label size, longer
-    -- ones smaller and cut to the group's width (the tooltip has it all).
-    if name ~= "" then
-        local length = utf8.len(name)
-        return { text = name, long = length ~= nil and length > 3 }
-    end
-    return nil
+local function workspaceLabel(name: string): nav.Label?
+    return nav.label(name, WORKSPACES)
 end
 
 -- Layout of the vertical workspace bar, after iPhone Duo's adaptive
@@ -61,55 +48,11 @@ local function scrollWorkspaces(ctx, event)
     if steps == 0 then
         return
     end
+    -- The target workspace, building on a flick still under way
+    -- (workspace-nav.luau).
     local bar = ctx.data.bar
-    local list = bar and bar.workspaces
-    if not list then
-        return
-    end
-    local current
-    for index, workspace in list do
-        if workspace.focused then
-            current = index
-        end
-    end
-    if not current then
-        return
-    end
-    -- Steps build on the workspace last switched to while the bar may not
-    -- show it yet (until the redraw after switch-workspace), so a quick
-    -- flick of several steps is not counted as one. The target counts only
-    -- while the bar shows a workspace on the way from where the flick
-    -- started to it (the bar may catch up one step at a time), for at most
-    -- a second (os.clock: sub-second, unlike os.time); once the bar
-    -- reached it, or moved anywhere else, it is dropped.
-    local base = current
-    local state = ctx.state
-    local pending, from, at = state.workspaceTarget, state.workspaceTargetFrom, state.workspaceTargetAt
-    if pending ~= nil then
-        local fromIndex, pendingIndex
-        for index, workspace in list do
-            if workspace.id == from then
-                fromIndex = index
-            end
-            if workspace.id == pending then
-                pendingIndex = index
-            end
-        end
-        local onTheWay = fromIndex ~= nil and pendingIndex ~= nil and current ~= pendingIndex
-            and (current - fromIndex) * (pendingIndex - current) >= 0
-        if onTheWay and type(at) == "number" and os.clock() - at <= 1 then
-            base = pendingIndex
-        else
-            state.workspaceTarget, state.workspaceTargetFrom, state.workspaceTargetAt = nil, nil, nil
-        end
-    end
-    -- Up (positive) goes to the previous workspace, down to the next.
-    local index = math.clamp(base - steps, 1, #list)
-    local target = list[index]
-    if target and index ~= base then
-        -- A flick still under way keeps the workspace it started from.
-        local start = if state.workspaceTarget ~= nil then state.workspaceTargetFrom else list[current].id
-        state.workspaceTarget, state.workspaceTargetFrom, state.workspaceTargetAt = target.id, start, os.clock()
+    local target = nav.flickTarget(bar and bar.workspaces, ctx.state, steps, os.clock())
+    if target then
         omniwm.run("switch-workspace " .. target.id)
     end
 end
@@ -273,7 +216,7 @@ end
 local function unreadDot(dx: number?, dy: number?, size: number?)
     dx, dy, size = dx or -5.5, dy or 6.5, size or 4.5
     return ui.box{ align = "topTrailing", dx = dx, dy = dy, w = size, h = size, radius = size / 2,
-        fill = "badge", shadow = "#00000040", shadowRadius = 2, decorative = true }
+        fill = "badge", shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS, decorative = true }
 end
 
 -- Subtle inset hairlines between the groups, fading out next to the active
@@ -282,7 +225,7 @@ end
 local function withSeparators(ctx, nodes, cells, m, horizontal: boolean?)
     local cross = inner(m)
     local hairline = glass.hairlineFor(ctx)
-    local sepSpan = math.max(10, cross - 12)
+    local sepSpan = glass.insetSpan(cross)
     local spaced: { [any]: any } = { gap = DIVIDER_GAP, onScroll = scrollWorkspaces }
     for index, node in ipairs(nodes) do
         spaced[#spaced + 1] = node
@@ -306,11 +249,13 @@ local function withSeparators(ctx, nodes, cells, m, horizontal: boolean?)
     return spaced
 end
 
--- The least height of a vertical capsule that scrolls because the bar has no
--- room for it.
-local MIN_SCROLL_H = 40
+-- The least length of a capsule that scrolls because the bar has no room
+-- for it.
+local MIN_SCROLL_LENGTH = 40
 
-local function groupHeight(cells, stepGap: number): number?
+-- The length along the bar of the groups in `cells`, `stepGap` apart; nil
+-- while any group is unmeasured.
+local function groupLength(cells, stepGap: number): number?
     local total = 0
     for index, cell in ipairs(cells) do
         if type(cell.length) ~= "number" then
@@ -325,50 +270,37 @@ local function groupHeight(cells, stepGap: number): number?
 end
 
 -- The spaced groups on their glass panel, with the sliding selection lens
--- behind them when there is one.
-local function wrapSelection(ctx, spaced, cells, nodes, m)
-    local selection = slidingSelection(ctx, cells, nodes, m, GROUP_STEP, false)
+-- behind them when there is one: a column on the vertical bar, and on a
+-- horizontal bar a row with fading vertical hairlines and a horizontally
+-- gliding lens.
+local function wrapSelection(ctx, spaced, cells, nodes, m, horizontal: boolean)
+    local selection = slidingSelection(ctx, cells, nodes, m, GROUP_STEP, horizontal)
+    local line = if horizontal then ui.row else ui.column
+    local align = if horizontal then "leading" else "top"
     local room = ctx.data.bar and ctx.data.bar.workspacesRoom
-    local contentH = groupHeight(cells, GROUP_STEP)
+    local contentLength = groupLength(cells, GROUP_STEP)
     local capsulePad = glass.capsulePad(ctx) * 2
-    if type(room) == "number" and room > 0 and contentH ~= nil and contentH + capsulePad > room then
+    if type(room) == "number" and room > 0 and contentLength ~= nil and contentLength + capsulePad > room then
         -- Scroll inside the capsule rather than pushing trailing capsules
-        -- (scratchpads, controls, clock) off the bottom of the bar.
+        -- (scratchpads, controls, clock) off the end of the bar.
         spaced.onScroll = nil
-        local innerH = math.max(MIN_SCROLL_H, room - capsulePad)
+        local innerLength = math.max(MIN_SCROLL_LENGTH, room - capsulePad)
         local body = if selection
-            then ui.stack{ align = "top", selection, ui.column(spaced) }
-            else ui.column(spaced)
-        return panel({ ui.column{ h = innerH, scroll = true, body } }, ctx)
+            then ui.stack{ align = align, selection, line(spaced) }
+            else line(spaced)
+        local scroller: { [any]: any } = { scroll = true, body }
+        if horizontal then
+            scroller.w = innerLength
+        else
+            scroller.h = innerLength
+        end
+        return panel({ line(scroller) }, ctx, horizontal)
     end
     if not selection then
-        return panel(spaced, ctx)
+        return panel(spaced, ctx, horizontal)
     end
     return panel({ onScroll = scrollWorkspaces,
-        ui.stack{ align = "top", selection, ui.column(spaced) } }, ctx)
-end
-
--- Horizontal Liquid Glass workspace capsule: pills laid out in a row with
--- fading vertical hairlines and a horizontally gliding accent lens.
-local function horizontalWorkspaceGroup(ctx, pills, cells, m)
-    local spaced = withSeparators(ctx, pills, cells, m, true)
-    local selection = slidingSelection(ctx, cells, pills, m, GROUP_STEP, true)
-    local room = ctx.data.bar and ctx.data.bar.workspacesRoom
-    local contentW = groupHeight(cells, GROUP_STEP)
-    local capsulePad = glass.capsulePad(ctx) * 2
-    if type(room) == "number" and room > 0 and contentW ~= nil and contentW + capsulePad > room then
-        spaced.onScroll = nil
-        local innerW = math.max(MIN_SCROLL_H, room - capsulePad)
-        local body = if selection
-            then ui.stack{ align = "leading", selection, ui.row(spaced) }
-            else ui.row(spaced)
-        return panel({ ui.row{ w = innerW, scroll = true, body } }, ctx, true)
-    end
-    if not selection then
-        return panel(spaced, ctx, true)
-    end
-    return panel({ onScroll = scrollWorkspaces,
-        ui.stack{ align = "leading", selection, ui.row(spaced) } }, ctx, true)
+        ui.stack{ align = align, selection, line(spaced) } }, ctx, horizontal)
 end
 
 -- Deduplicated apps on a workspace for Duo's compact inactive preview (so
@@ -441,9 +373,11 @@ local function duoMiniCluster(apps, w: number, m)
     elseif count == 4 then
         second = ui.row{ gap = gap, center = true, miniIcon(apps[3], size, hit, hit), miniIcon(apps[4], size, hit, hit) }
     else
+        local extra = count - 3
+        local moreText = if extra > 9 then "9+" else ("+" .. tostring(extra))
         local more = ui.stack{ w = hit, h = hit, radius = math.max(3, math.round(size * 0.26)),
             fill = "foreground/0.14",
-            ui.text{ text = "+" .. tostring(count - 3), size = math.max(7, math.round(size * 0.62)),
+            ui.text{ text = moreText, size = math.max(7, math.round(size * 0.62)),
                 weight = "bold", style = "rounded", color = "foreground/0.88", maxWidth = hit - 2 } }
         second = ui.row{ gap = gap, center = true, miniIcon(apps[3], size, hit, hit), more }
     end
@@ -544,7 +478,7 @@ local function duoWorkspaceGroup(ctx, pills, cells, m)
         end
     end
 
-    return wrapSelection(ctx, withSeparators(ctx, duoPills, duoCells, m), duoCells, duoPills, m)
+    return wrapSelection(ctx, withSeparators(ctx, duoPills, duoCells, m), duoCells, duoPills, m, false)
 end
 
 function hooks.workspaceGroup(ctx, pills, cells, _style, m)
@@ -552,7 +486,7 @@ function hooks.workspaceGroup(ctx, pills, cells, _style, m)
     -- render), so the group drops the render's ctx rather than keep it.
     currentCtx = nil
     if not m.vertical then
-        return horizontalWorkspaceGroup(ctx, pills, cells, m)
+        return wrapSelection(ctx, withSeparators(ctx, pills, cells, m, true), cells, pills, m, true)
     end
     return duoWorkspaceGroup(ctx, pills, cells, m)
 end
@@ -586,54 +520,69 @@ local function hintsActive(ctx, style): boolean
         or mode == "prefix" or mode == "window" or mode == "named"
 end
 
+-- A label's symbol (or text) tone and its hint's: the accent symbol tone
+-- when `active` on the display with keyboard focus, SOFT_SYMBOL (and
+-- `softHint`) when active on another display, so accent unambiguously marks
+-- where keyboard input goes, and `idle` (and HINT_TONE) otherwise.
+local function labelTone(ctx, active: boolean, displayFocused: boolean, idle: string, softHint: string): (string, string)
+    if active and displayFocused then
+        local accent = glass.sidebarActiveSymbol(ctx)
+        return accent, accent
+    elseif active then
+        return SOFT_SYMBOL, softHint
+    end
+    return idle, HINT_TONE
+end
+
+-- A label's shortcut hint: `value` when it is text, else nil.
+local function labelHint(value: any): string?
+    return if type(value) == "string" and value ~= "" then value else nil
+end
+
+-- A workspace header's frame: as wide as the group on the vertical bar, and
+-- on a horizontal bar as tall, and as wide as a longer text label needs.
+local function markerFrame(ctx, info: nav.Label, m, vertical: boolean, quiet: boolean, size: number,
+    weight: string): (number, number)
+    local cross = inner(m)
+    if vertical then
+        return cross, math.round(m.icon * (if quiet then QUIET_LABEL_H else LABEL_H))
+    end
+    local text = info.text
+    if text and (info.long or (utf8.len(text) or #text) > 2) then
+        local textSize = if info.long then math.max(10, math.round(size * 0.85)) else size
+        local measured = ctx.format.measure(text, { size = textSize, weight = weight })
+        return math.clamp(math.ceil(measured) + 8, math.round(cross * 0.72), math.round(cross * 2.4)), cross
+    end
+    return math.max(18, math.round(cross * 0.72)), cross
+end
+
 -- SF Symbols for workspace headers: monochrome by default on Liquid Glass
 -- (HIG › Liquid Glass › Color on glass), with only the active workspace on the
 -- keyboard-focused display taking the accent color.
 function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
-    local displayFocused = displayHasFocus(ctx, workspace)
     local info = workspaceLabel(workspace.name)
     if not info then
         return nil
     end
     local vertical = style.vertical
-    -- Active workspace on a display without keyboard focus stays neutral so
-    -- accent blue unambiguously marks where keyboard input goes.
-    local soft = workspace.focused and not displayFocused
+    local focused = workspace.focused == true
     -- Empty workspaces stay compact so they take less space; on the vertical
     -- bar inactive occupied headers also step down slightly for Duo hierarchy.
-    local compact = not occupied and not workspace.focused
-    local duoQuiet = vertical and not workspace.focused and occupied
+    local compact = not occupied and not focused
+    local duoQuiet = vertical and not focused and occupied
     -- Refined header scale matching macOS 27's 13 pt sidebar/toolbar symbols.
     local size = math.round(m.icon * (if compact then (if vertical then 0.50 else QUIET_LABEL_SIZE)
         elseif duoQuiet then QUIET_LABEL_SIZE else LABEL_SIZE))
     local idle = if style.textColor ~= nil then "foreground"
         elseif duoQuiet then QUIET_SYMBOL else WORKSPACE_IDLE
-    local activeColor = glass.sidebarActiveSymbol(ctx)
-    local color = if workspace.focused and not soft then activeColor
-        elseif soft then SOFT_SYMBOL else idle
-    local symbolColor = color
-    local weight = if workspace.focused then "semibold" else "medium"
-    local cross = inner(m)
+    local color, hintColor = labelTone(ctx, focused, displayHasFocus(ctx, workspace), idle, "foreground/0.9")
+    local weight = if focused then "semibold" else "medium"
     local help = string.format("Focus workspace %s", workspace.name)
     if info.shortcut then
         help ..= " (" .. info.shortcut .. ")"
     end
 
-    local frameW, frameH
-    if vertical then
-        frameW = cross
-        frameH = math.round(m.icon * (if compact or duoQuiet then QUIET_LABEL_H else LABEL_H))
-    else
-        frameH = cross
-        if info.text and (info.long or (utf8.len(info.text) or #info.text) > 2) then
-            local textSize = if info.long then math.max(10, math.round(size * 0.85)) else size
-            local measured = ctx.format.measure(info.text, { size = textSize, weight = weight })
-            frameW = math.clamp(math.ceil(measured) + 8, math.round(cross * 0.72), math.round(cross * 2.4))
-        else
-            frameW = math.max(18, math.round(cross * 0.72))
-        end
-    end
-
+    local frameW, frameH = markerFrame(ctx, info, m, vertical, compact or duoQuiet, size, weight)
     local frame = { w = frameW, h = frameH, target = "workspace " .. workspace.id, help = help }
     if info.text then
         -- A number or a short name, sized like a symbol; a longer name
@@ -645,23 +594,20 @@ function hooks.workspaceMarker(ctx, workspace, style, m, occupied)
             style = if info.numeric then "rounded" else nil,
             size = textSize,
             maxWidth = frameW - 4 }
+        return ui.stack(frame)
+    end
+    local hint = labelHint(info.hint)
+    if hint then
+        -- Crossfade and scale between the SF Symbol and its shortcut hint
+        -- in place when Hyper is held (mullion.hyper) or OmniWM enters a
+        -- keyboard mode (prefix, window, named), keeping the frame size
+        -- fixed so there is zero layout shift.
+        hintSwap(frame, hintsActive(ctx, style),
+            { name = info.symbol, size = size, weight = weight, color = color },
+            { text = hint, weight = if focused then "bold" else "semibold",
+                style = if string.match(hint, "^%d+$") ~= nil then "rounded" else nil, color = hintColor })
     else
-        local showHint = type(info.hint) == "string" and info.hint ~= "" and hintsActive(ctx, style)
-        if type(info.hint) == "string" and info.hint ~= "" then
-            -- Crossfade and scale between the SF Symbol and its shortcut hint
-            -- in place when Hyper is held (mullion.hyper) or OmniWM enters a
-            -- keyboard mode (prefix, window, named), keeping the frame size
-            -- fixed so there is zero layout shift.
-            local hintNumeric = string.match(info.hint, "^%d+$") ~= nil
-            local hintColor = if workspace.focused and not soft then activeColor
-                elseif soft then "foreground/0.9" else HINT_TONE
-            hintSwap(frame, showHint,
-                { name = info.symbol, size = size, weight = weight, color = symbolColor },
-                { text = info.hint, weight = if workspace.focused then "bold" else "semibold",
-                    style = if hintNumeric then "rounded" else nil, color = hintColor })
-        else
-            frame[1] = ui.symbol{ name = info.symbol, size = size, weight = weight, color = symbolColor }
-        end
+        frame[1] = ui.symbol{ name = info.symbol, size = size, weight = weight, color = color }
     end
     return ui.stack(frame)
 end
@@ -759,39 +705,41 @@ function hooks.scratchpadLabel(scratchpad, style, m, _text, _width)
     local vertical = style.vertical
     local active = scratchpad.revealed or scratchpad.focused
     local duoQuiet = vertical and not active
-    local color = if active and currentDisplayFocused then glass.sidebarActiveSymbol(currentCtx)
-        elseif active then SOFT_SYMBOL
-        elseif duoQuiet then QUIET_SYMBOL
-        else WORKSPACE_IDLE
+    local color, hintColor = labelTone(currentCtx, active, currentDisplayFocused,
+        if duoQuiet then QUIET_SYMBOL else WORKSPACE_IDLE, HINT_TONE)
     local cross = inner(m)
     local w = if vertical then cross else math.max(18, math.round(cross * 0.72))
     local h = if vertical then math.round(m.icon * (if duoQuiet then QUIET_LABEL_H else LABEL_H)) else cross
     local size = math.round(m.icon * (if duoQuiet then QUIET_LABEL_SIZE else LABEL_SIZE))
     local weight = if active then "semibold" else "medium"
     local hints = if currentCtx then vars.read(currentCtx, "mullion.scratchpadHints") else nil
-    local labelHint = hints and hints[tostring(scratchpad.id)]
-    if type(labelHint) ~= "string" or labelHint == "" then
-        local info = WORKSPACES[scratchpad.name]
-        labelHint = if type(info) == "table" and type(info.hint) == "string" then info.hint else nil
-    end
-    if type(labelHint) == "string" and labelHint ~= "" then
-        local hintColor = if active and currentDisplayFocused then glass.sidebarActiveSymbol(currentCtx)
-            else HINT_TONE
+    local info = WORKSPACES[scratchpad.name]
+    local hint = labelHint(hints and hints[tostring(scratchpad.id)])
+        or labelHint(if type(info) == "table" then info.hint else nil)
+    if hint then
         return ui.stack(hintSwap({ w = w, h = h }, hintsActive(currentCtx, style),
             { name = "tray.fill", size = size, weight = weight, color = color },
-            { text = labelHint, weight = if active then "bold" else "semibold", style = "rounded",
+            { text = hint, weight = if active then "bold" else "semibold", style = "rounded",
                 color = hintColor }))
     end
     return ui.stack{ w = w, h = h,
         ui.symbol{ name = "tray.fill", size = size, weight = weight, color = color } }
 end
 
+-- The size of a badge on a window icon: at least 9 pt and about half the icon
+-- in a narrow slot, else at least `least` and `part` of the icon.
+local function badgeSize(m, least: number, part: number): number
+    if m.slot < 24 then
+        return math.max(9, math.round(m.icon * 0.48))
+    end
+    return math.max(least, math.round(m.icon * part))
+end
+
 -- A count in a capsule at least as wide as it is tall: `props` places and
 -- fills the capsule, `label` styles the text (its text, size and style are
 -- set here).
 local function countCapsule(m, props, label)
-    local narrow = m.slot < 24
-    local size = if narrow then math.max(9, math.round(m.icon * 0.48)) else math.max(13, math.round(m.icon * 0.52))
+    local size = badgeSize(m, 13, 0.52)
     label.size = if size >= 14 then 10 elseif size >= 11 then 9 else 8
     label.style = "rounded"
     local sidePad = if size < 12 then 2 else 3
@@ -817,10 +765,13 @@ function hooks.notificationBadge(item, mode, m)
     end
     if mode == "dot" then
         local size = math.max(5, math.round(m.icon * 0.22))
-        return ui.box{ align = "topTrailing", dx = -4, dy = 2, w = size, h = size, radius = size / 2, fill = "badge",
-            shadow = "#00000040", shadowRadius = 2 }
+        local narrow = m.slot < 24
+        return ui.box{ align = "topTrailing", dx = if narrow then -1 else -4, dy = if narrow then 1 else 2,
+            w = size, h = size, radius = size / 2, fill = "badge",
+            shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS }
     end
-    return countCapsule(m, { align = "topTrailing", dx = -2, dy = -1, fill = "badge", shadow = "#00000040", shadowRadius = 2 },
+    return countCapsule(m, { align = "topTrailing", dx = -2, dy = -1, fill = "badge",
+        shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS },
         { text = item.badge, weight = "bold", color = "#FFFFFFFF", maxWidth = inner(m) - 6 })
 end
 
@@ -833,7 +784,7 @@ function hooks.countBadge(text, m)
     local narrow = m.slot < 24
     return countCapsule(m, { align = "bottomTrailing", dx = if narrow then 0 else -2,
         dy = if vertical then 0 else -2, fill = "background/0.85",
-        shadow = "#00000040", shadowRadius = 2 },
+        shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS },
         { text = text, weight = "bold", color = "foreground" })
 end
 
@@ -844,11 +795,12 @@ function hooks.hiddenIndicator(item, m)
     local full = item.count > 0 and item.hidden == item.count
     local vertical = currentCtx == nil or glass.isVertical(currentCtx)
     local narrow = m.slot < 24
-    local size = if narrow then math.max(9, math.round(m.icon * 0.48)) else math.max(12, math.round(m.icon * 0.50))
+    local size = badgeSize(m, 12, 0.50)
     local glyph = math.max(6, math.round(size * 0.56))
     return ui.stack{ align = "bottomLeading", dx = if narrow then 0 else 2, dy = if vertical then 0 else -2,
         w = size, h = size, radius = size / 2,
-        fill = if full then "badge" else "background/0.85", shadow = "#00000040", shadowRadius = 2,
+        fill = if full then "badge" else "background/0.85",
+        shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
         ui.symbol{ name = if full then "eye.slash.fill" else "eye.slash", size = glyph, weight = "semibold",
             color = if full then "#FFFFFFFF" else "secondaryForeground" } }
 end
@@ -901,12 +853,13 @@ function hooks.windowIcon(icon, glyph, item, style, m)
         local unscaledCenter = cross / 2 - (cross / 2 - gutter / 2) / 1.1
         local dotInset = math.max(if style.vertical then 1.5 else 1.0, unscaledCenter - dotSize / 2)
         local dotColor = if currentDisplayFocused then "foreground/0.96" else "foreground/0.40"
-        local dark = currentCtx == nil or currentCtx.data.appearance ~= "light"
+        local dark = not glass.isLight(currentCtx)
+        local dotShadow = currentDisplayFocused and dark
         local dot: { [any]: any } = {
             w = dotSize, h = dotSize, radius = dotSize / 2,
             fill = dotColor,
-            shadow = if currentDisplayFocused and dark then "#00000040" else nil,
-            shadowRadius = 1.5,
+            shadow = if dotShadow then glass.BADGE_SHADOW else nil,
+            shadowRadius = if dotShadow then 1.5 else nil,
             decorative = true,
         }
         if style.vertical then

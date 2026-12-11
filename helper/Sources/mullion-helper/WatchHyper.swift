@@ -12,24 +12,28 @@
 //
 // A listen-only head event tap (no CPU at rest, and it sees F18 before
 // OmniWM swallows it); without one (no Input Monitoring), it polls the
-// keyboard state every 25 ms instead. Ends on SIGTERM, SIGINT or SIGHUP, or
+// keyboard state every 25 ms instead, trying for a tap again every few
+// seconds, so Input Monitoring granted later takes effect. Ends on SIGTERM, SIGINT or SIGHUP, or
 // when its parent (the provider) goes away, hiding the hints first.
 
 import CoreFoundation
 import CoreGraphics
 import Darwin
 import MullionHelperCore
+import Synchronization
 
 private let triggerKey: CGKeyCode = 79 // kVK_F18
 private let pollInterval = 0.025
 private let pumpInterval = 0.02
 private let watchdogInterval = 0.5
 private let publishTimeout = 1.0
+private let tapRetryInterval = 5.0
 
 /// Set from the signal handler; read by the run loop's watchdog and the poll.
 /// watchHyper sets it before installing the handlers: a global is set up
 /// lazily on first use, which is not safe to do inside a signal handler.
-nonisolated(unsafe) private var stopRequested: sig_atomic_t = 0
+/// Atomic, and lock-free, so a signal handler may store to it.
+private let stopRequested = Atomic<Bool>(false)
 
 /// Runs omniwmctl with stdin, stdout and stderr on /dev/null, SIGPIPE back
 /// to its default (this process ignores it) and no other descriptors.
@@ -62,11 +66,11 @@ private final class OmniWMCtlSpawner: Spawner {
               posix_spawnattr_setflags(&attr, flags) == 0
         else { return nil }
 
-        let words: [String] = [ctl, "shell", "set", "mullion.hyper", value]
-        let argv: [UnsafeMutablePointer<CChar>?] = words.map { strdup($0) } + [nil]
-        defer { argv.forEach { free($0) } }
         var pid: pid_t = 0
-        guard posix_spawn(&pid, ctl, &actions, &attr, argv, environ) == 0, pid > 0 else { return nil }
+        let status = withCArgv([ctl, "shell", "set", "mullion.hyper", value]) { argv in
+            posix_spawn(&pid, ctl, &actions, &attr, argv, environ)
+        }
+        guard status == 0, pid > 0 else { return nil }
         return pid
     }
 
@@ -107,12 +111,7 @@ private final class HyperWatcher {
     var pumpTimer: CFRunLoopTimer?
 
     init(ctl: String, modifiers: Modifiers) {
-        var mask: CGEventFlags = []
-        if modifiers.contains(.command) { mask.insert(.maskCommand) }
-        if modifiers.contains(.control) { mask.insert(.maskControl) }
-        if modifiers.contains(.option) { mask.insert(.maskAlternate) }
-        if modifiers.contains(.shift) { mask.insert(.maskShift) }
-        self.mask = mask
+        mask = CGEventFlags(rawValue: modifiers.eventFlags)
         publisher = Publisher(spawner: OmniWMCtlSpawner(ctl: ctl), timeout: publishTimeout)
     }
 
@@ -120,11 +119,16 @@ private final class HyperWatcher {
     /// launchd (pid 1) or otherwise.
     var shouldStop: Bool {
         let current = getppid()
-        return stopRequested != 0 || current != parent || current == 1
+        return stopRequested.load(ordering: .relaxed) || current != parent || current == 1
     }
 
     func publish(_ active: Bool) {
         publisher.publish(active, now: now())
+        startPumping()
+    }
+
+    /// In run loop mode, a timer pumps the publisher while it has work.
+    func startPumping() {
         guard useRunLoop, pumpTimer == nil, publisher.pump(now: now()) else { return }
         let timer = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: pumpInterval), pumpInterval, 0, 0) { [unowned self] _ in
             MainActor.assumeIsolated {
@@ -201,8 +205,9 @@ private final class HyperWatcher {
         }
     }
 
-    /// True when the tap ran; false when it could not be created.
-    func runTap() -> Bool {
+    /// A listen-only head tap with its run loop source, or nil without
+    /// Input Monitoring (or when the source cannot be made).
+    func makeTap() -> (CFMachPort, CFRunLoopSource)? {
         let events: CGEventMask = (1 << CGEventType.flagsChanged.rawValue)
             | (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
         let callback: CGEventTapCallBack = { _, type, event, refcon in
@@ -216,10 +221,18 @@ private final class HyperWatcher {
                                           options: .listenOnly, eventsOfInterest: events,
                                           callback: callback,
                                           userInfo: Unmanaged.passUnretained(self).toOpaque())
-        else { return false }
+        else { return nil }
+        guard let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else {
+            CFMachPortInvalidate(tap)
+            return nil
+        }
+        return (tap, source)
+    }
+
+    /// Runs on the tap until asked to stop.
+    func runTap(_ tap: CFMachPort, _ source: CFRunLoopSource) {
         self.tap = tap
         useRunLoop = true
-        let source = CFMachPortCreateRunLoopSource(nil, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         let watchdog = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: watchdogInterval), watchdogInterval, 0, 0) { [unowned self] _ in
@@ -228,6 +241,10 @@ private final class HyperWatcher {
             }
         }
         CFRunLoopAddTimer(CFRunLoopGetMain(), watchdog, .commonModes)
+        // Coming from polling: a hold under way needs its timer, and a
+        // publish under way its pump.
+        apply(state.tick(now: now()))
+        startPumping()
 
         CFRunLoopRun()
 
@@ -241,17 +258,25 @@ private final class HyperWatcher {
         CFMachPortInvalidate(tap)
         CFRunLoopSourceInvalidate(source)
         self.tap = nil
-        return true
     }
 
-    func runPolling() {
+    /// Polls the keyboard until asked to stop, trying for a tap every
+    /// tapRetryInterval; once one is made, runs on it instead.
+    func run() {
+        var nextTapTry = 0.0
         while !shouldStop {
+            if now() >= nextTapTry {
+                if let (tap, source) = makeTap() {
+                    runTap(tap, source)
+                    return
+                }
+                nextTapTry = now() + tapRetryInterval
+            }
             _ = publisher.pump(now: now())
             readKeyboard()
-            let held = modsHeld || triggerHeld
-            if state.update(held: held, now: now()) == .hide { publish(false) }
-            if state.tick(now: now()) == .show { publish(true) }
-            usleep(useconds_t(pollInterval * 1e6))
+            // poll never asks for a timer, so apply only publishes.
+            apply(state.poll(held: modsHeld || triggerHeld, now: now()))
+            sleep(seconds: pollInterval)
         }
     }
 
@@ -269,17 +294,17 @@ private final class HyperWatcher {
 @MainActor
 func watchHyper(ctl: String, modifiers: String?) -> Never {
     // Touch the flag first, so the handler never sets up the global.
-    stopRequested = 0
+    stopRequested.store(false, ordering: .relaxed)
     // No SA_RESTART: a signal ends the polling sleep at once.
     var action = sigaction()
-    action.__sigaction_u.__sa_handler = { _ in stopRequested = 1 }
+    action.__sigaction_u.__sa_handler = { _ in stopRequested.store(true, ordering: .relaxed) }
     sigemptyset(&action.sa_mask)
     action.sa_flags = 0
     for sig in [SIGTERM, SIGINT, SIGHUP] { sigaction(sig, &action, nil) }
     signal(SIGPIPE, SIG_IGN)
 
     let watcher = HyperWatcher(ctl: ctl, modifiers: Modifiers.parse(modifiers))
-    if !watcher.runTap() { watcher.runPolling() }
+    watcher.run()
     watcher.finish()
     exit(Exit.ok)
 }

@@ -10,6 +10,13 @@ public enum IDevicesCommand {
     /// The file name of the executable that reads the devices.
     public static let executableName = "mullion-helper-idevices"
 
+    /// The arguments after `idevices`, as both executables' usage shows them.
+    public static let usageArguments = "--route usb|network [--deadline <seconds>]"
+
+    /// The longest --deadline accepted. The provider stops the command long
+    /// before this anyway; a longer one is a mistake, not a wish to wait.
+    public static let maxDeadline = 120.0
+
     /// The idevices executable next to `executable` (a resolved path).
     public static func siblingPath(of executable: String) -> String {
         guard let slash = executable.lastIndex(of: "/") else { return executableName }
@@ -27,7 +34,7 @@ public enum IDevicesCommand {
     }
 
     /// The arguments after `idevices`: --route usb|network [--deadline <s>],
-    /// in any order. nil on a usage error.
+    /// in any order, the deadline in (0, maxDeadline]. nil on a usage error.
     public static func parse(_ args: [String]) -> Options? {
         var route: String?
         var deadline = 8.0
@@ -37,7 +44,9 @@ public enum IDevicesCommand {
             switch flag {
             case "--route": route = value
             case "--deadline":
-                guard let seconds = Double(value), seconds.isFinite, seconds > 0 else { return nil }
+                guard let seconds = Double(value), seconds.isFinite, seconds > 0, seconds <= maxDeadline else {
+                    return nil
+                }
                 deadline = seconds
             default: return nil
             }

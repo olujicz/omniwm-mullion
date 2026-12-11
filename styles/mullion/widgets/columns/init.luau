@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -24,10 +25,13 @@ local setting = util.setting
 local CELL_HEIGHT = 18
 local GAP = 2
 
+-- A column of the focused workspace: its index and its windows.
+type Column = { index: number, items: { any } }
+
 -- The focused workspace's tiled windows, grouped by column in order.
 -- Reading barWindowLayout asks OmniWM for one item per column member (not
 -- one per app), each with its column; until it is true, there is no map.
-local function columns(ctx)
+local function columns(ctx: Context): { Column }
     local bar = ctx.data.bar
     -- Dwindle has no columns: do not switch the shared bar data for nothing.
     if bar and bar.layout == "dwindle" then
@@ -46,7 +50,7 @@ local function columns(ctx)
     if not workspace then
         return {}
     end
-    local byColumn = {}
+    local byColumn: { [number]: { any } } = {}
     for _, item in workspace.windows do
         if item.column ~= nil and not item.floating then
             local list = byColumn[item.column] or {}
@@ -54,15 +58,15 @@ local function columns(ctx)
             byColumn[item.column] = list
         end
     end
-    local result = {}
+    local result: { Column } = {}
     for index, items in byColumn do
         result[#result + 1] = { index = index, items = items }
     end
-    table.sort(result, function(a, b) return a.index < b.index end)
+    table.sort(result, function(a: Column, b: Column) return a.index < b.index end)
     return result
 end
 
-local function cell(column, w: number, cellHeight: number?)
+local function cell(column: Column, w: number, cellHeight: number?)
     local cellH = cellHeight or CELL_HEIGHT
     local focused, tabbed, target = false, false, column.items[1]
     for _, item in column.items do
@@ -81,9 +85,10 @@ local function cell(column, w: number, cellHeight: number?)
     -- Focused column spans full height; unfocused columns recede slightly so
     -- focus is conveyed by height/shape as well as colour.
     local bodyHeight = if focused then cellH else cellH - 2
-    -- At most 7 segments: more would leave each under a point (or below
-    -- zero from 15 on); the tooltip still names every window.
-    local segments = if tabbed then 1 else math.min(#column.items, 7)
+    -- Cap segments so every stacked pane stays at least 2 pt tall (even on slim
+    -- horizontal bars); the tooltip still names every window.
+    local maxSegments = math.max(1, math.min(7, math.floor((bodyHeight + 1) / 3)))
+    local segments = if tabbed then 1 else math.min(#column.items, maxSegments)
     local names = {}
     for _, item in column.items do
         names[#names + 1] = item.name
@@ -98,8 +103,9 @@ local function cell(column, w: number, cellHeight: number?)
         props[#props + 1] = ui.box{ w = w, h = bodyHeight - 3, radius = radius, fill = fill }
     else
         local h = (bodyHeight - (segments - 1)) / segments
+        local segRadius = math.min(radius, h / 2)
         for _ = 1, segments do
-            props[#props + 1] = ui.box{ w = w, h = h, radius = radius, fill = fill }
+            props[#props + 1] = ui.box{ w = w, h = h, radius = segRadius, fill = fill }
         end
     end
     return ui.column(props)

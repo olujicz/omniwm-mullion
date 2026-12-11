@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -26,16 +27,17 @@ local function scroll(ctx, event)
         return
     end
     -- Up (positive) brightens. Steps build on the value last set while
-    -- OmniWM may not have reported it yet (within a second or two), so a
-    -- quick flick of several steps is not counted as one.
+    -- OmniWM may not have reported it yet (for up to a second; os.clock:
+    -- sub-second, unlike os.time), so a quick flick of several steps is not
+    -- counted as one.
     local base = brightness.value
     local target, at = ctx.state.brightnessTarget, ctx.state.brightnessAt
-    if type(target) == "number" and type(at) == "number" and os.time() - at <= 1 then
+    if type(target) == "number" and type(at) == "number" and os.clock() - at <= 1 then
         base = target
     end
     local value = math.clamp(math.round(base + steps * setting(ctx, "step", 5)), 0, 100)
     ctx.state.brightnessTarget = value
-    ctx.state.brightnessAt = os.time()
+    ctx.state.brightnessAt = os.clock()
     omniwm.run("brightness set " .. tostring(value))
 end
 

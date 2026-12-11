@@ -215,7 +215,7 @@ local function layoutMenu(ctx)
     if not layout or #layout.sources == 0 then
         return nil
     end
-    local light = ctx.data.appearance == "light"
+    local light = glass.isLight(ctx)
     local keyFill = if light then "foreground" else "#FFFFFFFF"
     local keyInk = if light then "background" else "#000000E6"
     local width = 216
@@ -229,8 +229,8 @@ local function layoutMenu(ctx)
             onClick = "input-source select " .. entry.id,
             ui.box{ w = 6, h = 1 },
             ui.row{ gap = 8, grow = 1,
-                look.glyph{ name = "checkmark", w = 12, h = 12, color = "foreground",
-                    opacity = if current then 1 else 0 },
+                look.glyph{ name = "checkmark", size = 11, weight = "semibold", w = 12, h = 12,
+                    color = "foreground", opacity = if current then 1 else 0 },
                 ui.stack{ w = 24, h = 16, radius = 4, fill = badgeFill,
                     ui.text{ text = entry.short, size = 10, weight = "bold", color = badgeInk, maxWidth = 22 } },
                 look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = width - 68 } },
@@ -250,7 +250,7 @@ function popout(ctx)
     elseif panel == "batteries" then
         return batteriesPanel.panel(ctx)
     elseif panel == "volume" then
-        return look.panel(ctx, { w = look.width + 28, audio.content(ctx, nil, audio.model(ctx)) })
+        return look.panel(ctx, { w = look.panelOuter(look.width), audio.content(ctx, nil, audio.model(ctx)) })
     elseif panel == "layout" then
         return layoutMenu(ctx)
     end

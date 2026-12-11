@@ -162,7 +162,7 @@ local function menuBarTile(ctx, key: string, child)
 end
 
 -- OmniWM's Wi-Fi bars: 3 from -60 dBm, 2 from -70, 1 from -80, else 0.
-local function wifiBars(rssi: number): number
+function pills.wifiBars(rssi: number): number
     return if rssi >= -60 then 3 elseif rssi >= -70 then 2 elseif rssi >= -80 then 1 else 0
 end
 
@@ -170,16 +170,18 @@ end
 -- so a signal on the edge between two levels does not flicker between them.
 local WIFI_MARGIN = 3
 
-local function steadyWifiLevel(ctx, state): number
+-- The bars to draw for Wi-Fi `state` (rssi, connected, level), kept in
+-- ctx.state.wifiLevel between renders.
+function pills.steadyWifiLevel(ctx, state): number
     local rssi = state.rssi
     if not state.connected or type(rssi) ~= "number" then
         ctx.state.wifiLevel = nil
         return state.level
     end
     local previous = ctx.state.wifiLevel
-    local level = wifiBars(rssi)
-    if type(previous) == "number" and previous >= wifiBars(rssi - WIFI_MARGIN)
-        and previous <= wifiBars(rssi + WIFI_MARGIN) then
+    local level = pills.wifiBars(rssi)
+    if type(previous) == "number" and previous >= pills.wifiBars(rssi - WIFI_MARGIN)
+        and previous <= pills.wifiBars(rssi + WIFI_MARGIN) then
         level = previous
     end
     -- Set during render, so it asks for no extra redraw.
@@ -196,7 +198,7 @@ function pills.wifiIcon(ctx, state)
     elseif not state.power then
         return L.barGlyph(ctx, { name = "wifi.slash", size = glyph * 1.15, color = IDLE_HINT })
     end
-    local level = steadyWifiLevel(ctx, state)
+    local level = pills.steadyWifiLevel(ctx, state)
     local weak = state.connected and level == 0
     return glass.wifiFan(level, glyph * 1.15, if weak then "warning" else IDLE_SYMBOL,
         if weak then "warning/0.3" else nil)
@@ -255,7 +257,8 @@ end
 -- click and tooltip on the returned capsule.
 function pills.barButton(ctx, props)
     if props.symbol then
-        table.insert(props, 1, L.glyph{ name = props.symbol, size = L.px(ctx, "symbol"), color = props.tint })
+        table.insert(props, 1, L.barGlyph(ctx, { name = props.symbol, size = L.px(ctx, "symbol"),
+            color = props.tint or IDLE_SYMBOL }))
     end
     local fit = props.fit == true
     local explicitSide = props.side
@@ -382,7 +385,7 @@ function pills.clockBar(ctx, m)
     if not menubar.shows(ctx, "clock") then
         return ui.box{ w = 0, h = 0 }
     end
-    local dark = ctx.data.appearance == "dark"
+    local dark = not glass.isLight(ctx)
     local shadow = if dark then TEXT_SHADOW else nil
     local shadowRadius = if dark then 2 else nil
     local shadowOffset = if dark then TEXT_LIFT else nil
@@ -449,7 +452,7 @@ function pills.clockBar(ctx, m)
         -- (ctx.data.clock) changes once a minute and brings the date along.
         local now = os.time()
         props[#props + 1] = ui.box{ w = 1, h = 3 }
-        props[#props + 1] = glass.divider(ctx, w - 12)
+        props[#props + 1] = glass.divider(ctx, glass.insetSpan(w))
         props[#props + 1] = ui.box{ w = 1, h = 3 }
         props[#props + 1] = ui.text{ text = ctx.format.date(now, "EEE") or "", size = smallSize, weight = "medium",
             color = IDLE_HINT, maxWidth = w - 2 }

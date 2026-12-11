@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-10. Takes the place of
+-- Modified by olujicz: 2026-12-07 to 2026-12-11. Takes the place of
 -- OmniWM's Default lib/look.luau, which builds the Default skin
 -- (lib/skin.luau) with capsules and a glass command palette panel; Mullion
 -- keeps that start and passes in its own hooks, listed below.
@@ -38,77 +38,10 @@ local parts = require("./mullion/parts")
 local HOVER, SEL_SYMBOL = glass.HOVER, glass.SEL_SYMBOL
 local IDLE_SYMBOL = glass.IDLE_SYMBOL
 
--- Footer action rows, which look.panel separates with a hairline.
-local marks = require("./mullion/marks")
+-- Footer action rows, which look.panel separates with a hairline and sets
+-- closer to the panel's edge (lib/mullion/footer.luau).
 local footerRow = require("./mullion/footer")
 local SEPARATOR = glass.SEPARATOR
-
--- The hairlines separateActions drew, so footerOf can take one along.
-local separators: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-
--- One hairline above each run of footer action rows (lib/actions.luau) that
--- follows other content, as macOS sets its settings rows apart.
-local function separateActions(column, hairline: number)
-    local index = 2
-    while column[index] ~= nil do
-        local width = marks.actions[column[index]]
-        if width and not marks.actions[column[index - 1]] then
-            local line = ui.box{ w = width, h = hairline, fill = SEPARATOR }
-            separators[line] = true
-            table.insert(column, index, line)
-            index += 1
-        end
-        index += 1
-    end
-end
-
--- Takes the run of footer rows that ends a panel, with its hairline, out of
--- the panel's last child chain (columns without their own padding or
--- scrolling, `depth` deep), and returns it; nil when the panel does not end
--- with one.
-local function footerOf(node, depth: number)
-    local last = node[#node]
-    if type(last) ~= "table" then
-        return nil
-    end
-    if not marks.actions[last] then
-        if depth <= 1 or (last.pad or 0) ~= 0 or last.scroll then
-            return nil
-        end
-        return footerOf(last, depth - 1)
-    end
-    local first = #node
-    while first > 1 and marks.actions[node[first - 1]] do
-        first -= 1
-    end
-    if first > 1 and separators[node[first - 1]] then
-        first -= 1
-    end
-    local footer = {}
-    for index = first, #node do
-        footer[#footer + 1] = node[index]
-    end
-    for _ = first, #node do
-        table.remove(node)
-    end
-    return footer
-end
-
--- Space around a panel's footer, from the macOS 27 UI Kit's menus: 6 pt
--- under the last row and 5 pt between the hairline and the first.
-local FOOTER_BOTTOM, FOOTER_GAP = 6, 5
-
-local function separateIn(node, hairline: number, depth: number)
-    separateActions(node, hairline)
-    if depth <= 1 then
-        return
-    end
-    for _, child in ipairs(node) do
-        if type(child) == "table" and not marks.actions[child] then
-            separateIn(child, hairline, depth - 1)
-        end
-    end
-end
 
 -- Pop-up panel motion: open and close times in seconds, matching macOS 27's
 -- crisp cohesive popover sheets.
@@ -211,47 +144,7 @@ local hooks = {
         props.open = props.open or PANEL_OPEN
         props.close = props.close or PANEL_CLOSE
         props.enter = props.enter or glass.panelEnter(ctx)
-        separateIn(props, glass.hairlineFor(ctx), 3)
-        -- A footer sits closer to the panel's edge than the content above
-        -- it, as in macOS menus: the panel keeps FOOTER_BOTTOM padding, the
-        -- content the rest of it.
-        local footer = if props.pad > FOOTER_BOTTOM then footerOf(props, 3) else nil
-        if footer then
-            local inset = props.pad - FOOTER_BOTTOM
-            local bleed = math.min(6, inset)
-            local body = { pad = inset, gap = props.gap, center = false }
-            for index, child in ipairs(props) do
-                body[index] = child
-            end
-            for index = #props, 1, -1 do
-                props[index] = nil
-            end
-            -- Rows follow each other with no gap, as menu rows do; only the
-            -- hairline keeps FOOTER_GAP from the first one. Footer rows widen
-            -- symmetrically by `bleed` into the panel margin so their text
-            -- lines up flush with the panel header and hairline while hover
-            -- highlights still keep comfortable horizontal padding.
-            local aligned = { gap = 0, center = false }
-            for index, child in ipairs(footer) do
-                if separators[child] then
-                    aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
-                        ui.box{ w = inset, h = 1 }, child }
-                    if index == 1 then
-                        aligned[#aligned + 1] = ui.box{ w = 1, h = FOOTER_GAP }
-                    end
-                elseif marks.actions[child] then
-                    footerRow.widen(child, bleed)
-                    aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
-                        ui.box{ w = inset - bleed, h = 1 }, child }
-                else
-                    aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
-                        ui.box{ w = inset, h = 1 }, child }
-                end
-            end
-            props.pad, props.gap = FOOTER_BOTTOM, 0
-            props[1] = ui.column(body)
-            props[2] = ui.column(aligned)
-        end
+        footerRow.layout(props, glass.hairlineFor(ctx))
         return ui.column(props)
     end,
     -- A control module card inside a glass popover, matching macOS 27 Golden
@@ -326,7 +219,7 @@ local hooks = {
                     child.h = menu.separatorH
                     child.pad = 5
                     if inner then
-                        child[1].w = math.max(1, inner - 10)
+                        child[1].w = math.max(1, inner - 12)
                     end
                     child[1].h = hairline
                     child[1].fill = SEPARATOR
@@ -350,14 +243,16 @@ local hooks = {
             if type(row[1]) == "table" then
                 row[1].fill = SEPARATOR
             end
-        elseif kind == "title" then
-            -- Title rows are single-child ui.box nodes in OmniWM's default
-            -- Hidden Bar menu, so wrap the label in a row with 6 pt side
-            -- spacers instead of inserting sibling boxes into the ui.box.
+        elseif kind == "title" or kind == "empty" then
+            -- Title and empty rows are single-child ui.box nodes in OmniWM's
+            -- default Hidden Bar menu, so wrap the label in a row with 6 pt
+            -- side spacers instead of inserting sibling boxes into the ui.box.
             local label = row[1]
             row.pad = 0
             if type(label) == "table" then
-                label.weight = "semibold"
+                if kind == "title" then
+                    label.weight = "semibold"
+                end
                 row[1] = ui.row{ gap = 0, ui.box{ w = 6, h = 1 }, label, ui.box{ w = 6, h = 1 } }
             end
         elseif kind == "item" or kind == "back" then
@@ -365,9 +260,13 @@ local hooks = {
             -- 6 pt side spacers so 24 pt menu rows keep exact 6 pt side insets
             -- regardless of row.gap and full vertical room for 13 pt labels.
             local inner = { gap = row.gap, grow = 1 }
+            local noShortcut = kind == "item" and type(item) == "table" and (item.shortcut == nil or item.shortcut == "")
             for index, child in ipairs(row) do
                 if type(child) == "table" and child.size == 13 then
                     child.weight = "medium"
+                    if noShortcut and type(child.maxWidth) == "number" then
+                        child.maxWidth += 60
+                    end
                 end
                 inner[index] = child
             end
@@ -400,6 +299,7 @@ local hooks = {
         if window and window.focused then
             row.fill = "foreground/0.07"
             row.hover = "foreground/0.12"
+            row.pressFill = "foreground/0.18"
             if type(row[1]) == "table" then
                 row[1].weight = "medium"
             end
@@ -530,8 +430,10 @@ end
 
 L = require("./skin")(palette.add(hooks, {
     hover = HOVER,
+    pressFill = glass.PRESS_FILL,
     selected = "accent/0.85",
     selectedText = SEL_SYMBOL,
+    separator = SEPARATOR,
     press = glass.PRESS,
     spring = glass.SPRING,
     hairline = glass.hairline,

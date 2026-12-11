@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -44,12 +45,12 @@ local function complete(id: string)
     end
 end
 
-local function checkbox(item, done: boolean)
+local function checkbox(item: any, done: boolean)
     if done then
         return ui.stack{ w = HIT, h = HIT, dy = -1.5,
             ui.stack{ w = RING, h = RING, radius = RING / 2, fill = item.color,
                 animate = look.spring, pulse = look.bounce("done:" .. item.id),
-                look.glyph{ name = "checkmark", size = 8.5, weight = "bold", color = "#FFFFFF" } } }
+                look.glyph{ name = "checkmark", size = 8.5, weight = "bold", color = "#FFFFFFFF" } } }
     end
     -- Identifiers carry no spaces, so the id goes in as one word.
     local props: { [any]: any } = { w = HIT, h = HIT, dy = -1.5, radius = HIT / 2,
@@ -65,7 +66,7 @@ end
 
 -- Title (with EventKit priority marks when set), then the date (red while
 -- overdue) and, with reminders from more than one list, the list's name in grey.
-local function row(ctx, item, when: string, overdue: boolean, list: string?, done: boolean, width: number)
+local function row(ctx: Context, item: any, when: string, overdue: boolean, list: string?, done: boolean, width: number)
     local room = width - HIT - ROW_GAP - 2 * ROW_PAD - 2
     local mark = priorityMark(item.priority)
     local titleNode
@@ -82,7 +83,7 @@ local function row(ctx, item, when: string, overdue: boolean, list: string?, don
     local listNode = nil
     if list then
         local whenW = ctx.format.measure(when, { size = 11 })
-        whenRoom = math.min(room - 24, math.ceil(whenW) + 2)
+        whenRoom = math.max(24, math.min(room - 24, math.ceil(whenW) + 2))
         local listRoom = math.max(24, room - whenRoom)
         listNode = look.text{ text = " · " .. list, size = 11, color = "secondaryForeground", maxWidth = listRoom }
     end
@@ -115,7 +116,7 @@ local function header(width: number)
             help = "New Reminder" }) }
 end
 
-function reminders.section(ctx: any, width: number)
+function reminders.section(ctx: any, width: number): Element?
     local data = ctx.data.reminders
     local shown = tonumber((ctx.data.settings or {}).reminders) or SHOWN
     if not data or shown < 1 then

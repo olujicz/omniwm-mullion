@@ -184,7 +184,7 @@ jobs:
 
   release:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
@@ -204,6 +204,11 @@ jobs:
           version="${TAG#helper-v}"
           archive="mullion-helper-$version-arm64.tar.gz"
           (cd dist && shasum -a 256 -c "$archive.sha256")
-          gh release create "$TAG" "dist/$archive" "dist/$archive.sha256" \
-            --title "mullion-helper $version" \
-            --notes "mullion-helper $version for Apple Silicon, GPL-2.0-only. Install with: brew install olujicz/tap/mullion-helper. The source code archives attached to this release are its complete corresponding source."
+          # A re-run finds the release made the first time: replace its files.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/$archive" "dist/$archive.sha256" --clobber
+          else
+            gh release create "$TAG" "dist/$archive" "dist/$archive.sha256" \
+              --title "mullion-helper $version" \
+              --notes "mullion-helper $version for Apple Silicon, GPL-2.0-only. Install with: brew install olujicz/tap/mullion-helper. The source code archives attached to this release are its complete corresponding source."
+          fi

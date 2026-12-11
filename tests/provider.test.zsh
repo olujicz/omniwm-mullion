@@ -117,6 +117,8 @@ check "no jq: error" "$out" '["state","error","jq is missing: Mullion helper nee
 
 OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":["Team ", "Holidays, US"]}'
 source $PROVIDER
+# Sourcing set its own EXIT trap; clean up both folders.
+trap 'rm -rf $JOBS $WORK' EXIT
 check "quiet: list" "$quiet" '["team","holidays, us"]'
 check "quiet: string" "$(OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":"A, b"}' zsh -c 'source "$1"; print -r -- $quiet' zsh $PROVIDER)" '["a","b"]'
 check "quiet: none" "$(OMNIWM_PROVIDER_OPTIONS='{}' zsh -c 'source "$1"; print -r -- $quiet' zsh $PROVIDER)" '[]'
@@ -363,7 +365,7 @@ check "job: done despite a live pid" "$(job_running logitech && print running ||
 meetings_notify() { print -r -- "notify $1" >>$WORK/notes }
 signpost_alerts() { return 1 }
 now=$EPOCHSECONDS
-meeting_reading="{\"meetings\":[{\"start\":$(( now + 30 )),\"finish\":$(( now + 600 )),\"title\":\"Sync\",\"url\":\"https://zoom.us/j/1\"}]}"
+meeting_reading="{\"meetings\":[{\"start\":$(( now + 30 )),\"finish\":$(( now + 600 )),\"end\":$(( now + 600 )),\"title\":\"Sync\",\"url\":\"https://zoom.us/j/1\"}]}"
 meeting_starts=("$(( now + 30 )) $(( now + 600 )) https://zoom.us/j/1")
 quiet='[]'
 alerted=()

@@ -62,7 +62,7 @@ private func readWatches(_ md: MobileDevice, _ device: Handle) {
             md.free(chargingNode)
             md.free(nameNode)
         }
-        emit(DeviceReading(id: watch, name: md.string(nameNode), kind: "watch", level: level,
+        emit(DeviceReading(id: watch, name: md.string(nameNode), kind: .watch, level: level,
                            charging: md.bool(chargingNode) ?? false))
     }
 }
@@ -100,7 +100,7 @@ private func readDevice(_ md: MobileDevice, udid: String, lookup: Int32) {
     let kind = DeviceLine.kind(deviceClass: md.string(deviceClass))
     emit(DeviceReading(id: udid, name: md.string(name), kind: kind, level: level,
                        charging: md.bool(md.dictItem(battery, "BatteryIsCharging")) ?? false))
-    if kind == "iphone" { readWatches(md, device) }
+    if kind == .iphone { readWatches(md, device) }
 }
 
 /// The udids on one connection type, without repeats.
@@ -143,7 +143,7 @@ func idevices(network: Bool, deadline seconds: Double) -> Never {
     // Wi-Fi could not be reached, stay until the deadline.
     if network, unreachable.load(ordering: .relaxed) {
         let left = deadline.remaining(now: monotonicSeconds())
-        if left > 0 { usleep(useconds_t(left * 1_000_000)) }
+        sleep(seconds: left)
     }
     // Under the print lock, so no line is cut off. _exit, not exit: threads
     // still inside libimobiledevice must not race atexit handlers and

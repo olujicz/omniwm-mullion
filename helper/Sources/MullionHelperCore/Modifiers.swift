@@ -26,4 +26,17 @@ public struct Modifiers: OptionSet, Sendable {
         if spec.contains("shift") { mask.insert(.shift) }
         return mask.isEmpty ? .defaultHyper : mask
     }
+
+    /// The same keys as CGEventFlags raw bits, for CGEventFlags(rawValue:).
+    /// Core does not import CoreGraphics, so the bits are written out:
+    /// maskShift 1 << 17, maskControl 1 << 18, maskAlternate 1 << 19 and
+    /// maskCommand 1 << 20 (NX_SHIFTMASK … NX_COMMANDMASK in IOLLEvent.h).
+    public var eventFlags: UInt64 {
+        var flags: UInt64 = 0
+        if contains(.shift) { flags |= 1 << 17 }
+        if contains(.control) { flags |= 1 << 18 }
+        if contains(.option) { flags |= 1 << 19 }
+        if contains(.command) { flags |= 1 << 20 }
+        return flags
+    }
 }

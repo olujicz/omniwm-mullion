@@ -12,26 +12,9 @@ command -v omniwmctl >/dev/null 2>&1 || exit 0
 jq=/usr/bin/jq
 [ -x "$jq" ] || jq=$(command -v jq) || exit 0
 
-# omniwmctl, stopped after 5 seconds (SIGTERM, then SIGKILL a second later
-# if it ignores that), so a wedged OmniWM cannot hang make install. Waits by
-# polling, so no stray sleep is left behind when omniwmctl ends first.
-ctl() {
-    omniwmctl "$@" &
-    pid=$!
-    left=50 # tenths of a second
-    signal=TERM
-    while kill -0 "$pid" 2>/dev/null; do
-        if [ "$left" -le 0 ]; then
-            kill -s "$signal" "$pid" 2>/dev/null
-            [ "$signal" = KILL ] && break
-            signal=KILL
-            left=10
-        fi
-        sleep 0.1
-        left=$((left - 1))
-    done
-    wait "$pid"
-}
+# ctl: omniwmctl within a timeout.
+# shellcheck source=tools/ctl.sh
+. "$(dirname "$0")/ctl.sh"
 
 # Read as JSON, so the check does not depend on how omniwmctl spaces it.
 # Any "error" anywhere in the answer that names a missing component counts.

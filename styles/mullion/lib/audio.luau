@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-10.
+-- Modified by olujicz: 2026-12-07 to 2026-12-11.
 -- OmniWM's Default lib/audio.luau with local changes:
 -- * the headphone kinds' symbols are their own table, audio.HEADPHONES,
 --   which Mullion's controls pill reads too;
@@ -25,11 +25,14 @@
 --   type checker;
 -- * AirPods listening modes and Conversation Awareness open under the
 --   AirPods output row when it is clicked while in use, as in the Sound menu, once the
---   mullion-airpods Flex commands load (lib/mullion/noise-control.luau).
+--   mullion-airpods Flex commands load (lib/mullion/noise-control.luau);
+-- * scrolling counts steps with util.scrollSteps (lib/mullion/util.luau), so
+--   a mouse wheel notch is one step however small macOS makes its delta.
 
 local look = require("./look")
 local drag = require("./mullion/slider-drag")
 local noise = require("./mullion/noise-control")
+local util = require("./mullion/util")
 
 local audio = {}
 local PRECISE_POINTS_PER_STEP = 12
@@ -72,15 +75,9 @@ local function defaultKind(outputs): string?
     return nil
 end
 
+-- Local change: util.scrollSteps, where a wheel notch is one step.
 function audio.scroll(ctx, event, step: number?)
-    local delta = if event.precise then event.dy / PRECISE_POINTS_PER_STEP else event.dy
-    local total = ctx.state.scroll or 0
-    if total * delta < 0 then
-        total = 0
-    end
-    total += delta
-    local steps = if total >= 0 then math.floor(total) else math.ceil(total)
-    ctx.state.scroll = total - steps
+    local steps = util.scrollSteps(ctx, "scroll", event, PRECISE_POINTS_PER_STEP)
     if steps ~= 0 then
         local size = step or tonumber((ctx.data.settings or {}).step) or 6.25
         omniwm.run(string.format("volume %s %g", if steps > 0 then "up" else "down", math.abs(steps) * size))
@@ -180,6 +177,7 @@ local function microphoneRow(ctx, width: number)
             { key = "mic-mute", w = 22, h = 22, radius = 11, size = 13,
               fill = if muted then look.statusFill("error", "muted") else nil,
               hover = if muted then "error/0.26" else nil,
+              pressFill = if muted then "error/0.32" else nil,
               color = if muted then "error" else "secondaryForeground",
               pulse = look.mutePulse(muted, "mic-mute"),
               help = if muted then "Unmute" else "Mute" })
@@ -189,8 +187,8 @@ local function microphoneRow(ctx, width: number)
     if mic.volume then
         local micLevel = drag.level(ctx.state, "micDrag", mic.volume / 100)
         -- 22 pt button + two 8 pt gaps + 34 pt trailing mono percentage box.
-        row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 72), h = 24, trackH = 4,
-            thumbW = 20, thumbH = 16, value = micLevel, muted = muted,
+        row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 72), h = 24,
+            value = micLevel, muted = muted,
             dragging = drag.active(ctx.state, "micDrag"),
             onChange = drag.handler("micDrag", drag.setPercent("microphone"), true) })
         row[#row + 1] = ui.row{ w = 34, gap = 0,

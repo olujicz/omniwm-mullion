@@ -125,8 +125,11 @@ export HOME=$WORK/home
 mkdir -p $HOME
 OMNIWM_PROVIDER_OPTIONS='{}'
 source $HELPER_DIR/provider.zsh
+# Sourcing set its own EXIT trap; clean up both folders.
+trap 'rm -rf $JOBS $WORK' EXIT
 [[ $HERE == $HELPER_DIR ]] || { print "FAIL sourcing: HERE is $HERE"; exit 1 }
 real_signpost_alerts=$functions[signpost_alerts]
+real_meetings_notify=$functions[meetings_notify]
 
 # ---- The files the provider loads: checked by their SHA-256 ----
 
@@ -349,13 +352,51 @@ check "quiet outside the window" "$(wc -l <$NOTES | tr -d ' ')" "0"
 # A meeting whose end has passed gets no alert, though it started within
 # ALERT_AFTER (the reading may be a minute old); one without an end still
 # does, for ENDLESS seconds.
-meeting_reading="{\"meetings\":[{\"start\":$(( now - 30 )),\"finish\":$(( now - 5 )),\"title\":\"Short\",\"url\":\"https://zoom.us/j/8\"},
-    {\"start\":$(( now - 30 )),\"finish\":$(( now - 30 )),\"title\":\"Open\",\"url\":\"https://zoom.us/j/9\"}]}"
+meeting_reading=$(/usr/bin/jq -c --argjson at $(( now - 60 )) --argjson endless $ENDLESS -f $HELPER_DIR/meetings.jq <<<"[
+    {\"start\":$(( now - 30 )),\"finish\":$(( now - 5 )),\"title\":\"Short\",\"text\":\"https://zoom.us/j/8\"},
+    {\"start\":$(( now - 30 )),\"finish\":$(( now - 30 )),\"title\":\"Open\",\"text\":\"https://zoom.us/j/9\"}]")
 meeting_starts=("$(( now - 30 )) $(( now - 5 )) https://zoom.us/j/8" "$(( now - 30 )) $(( now + 870 )) https://zoom.us/j/9")
 alerted=()
 : >|$NOTES
 meetings_alert
 check "ended: no alert" "$(sort $NOTES | paste -sd, -)" "notify Open"
+check "end from meetings.jq" "$($JQ -r '.meetings | map("\(.title) \(.end)") | sort | join(",")' <<<"$meeting_reading")" \
+    "Open $(( now - 30 + ENDLESS )),Short $(( now - 5 ))"
+
+# ---- Notifications: terminal-notifier's arguments ----
+
+# terminal-notifier reads a value starting with one of [ ( { < " - as a
+# list, a dictionary or a flag: a backslash keeps it text.
+check "notifier text: flag" "$(notifier_text -x)" '\-x'
+check "notifier text: list" "$(notifier_text '[a')" '\[a'
+check "notifier text: dictionary" "$(notifier_text '{')" '\{'
+check "notifier text: quote" "$(notifier_text '"q')" '\"q'
+check "notifier text: plain" "$(notifier_text 'Standup - Team')" 'Standup - Team'
+
+# The real meetings_notify, with a terminal-notifier stand-in that records
+# its arguments one per line.
+functions[meetings_notify]=$real_meetings_notify
+saved_dirs=($TOOL_DIRS) saved_use_path=$TOOL_USE_PATH
+TN_ARGS=$WORK/tn-args
+mkdir -p $WORK/tn
+print -r -- '#!/bin/sh
+printf "%s\n" "$@" > '${(qq)TN_ARGS}'.tmp && mv '${(qq)TN_ARGS}'.tmp '${(qq)TN_ARGS} >|$WORK/tn/terminal-notifier
+chmod +x $WORK/tn/terminal-notifier
+TOOL_DIRS=($WORK/tn) TOOL_USE_PATH=
+meetings_notify '-Standup' https://zoom.us/j/5 '09:00–09:30 · Zoom'
+for i in {1..100}; do [[ -e $TN_ARGS ]] && break; sleep 0.05; done
+check "notify: arguments" "$(cat $TN_ARGS 2>&1)" '-title
+\-Standup
+-message
+09:00–09:30 · Zoom
+-open
+https://zoom.us/j/5
+-sound
+default
+-group
+mullion.meeting.https://zoom.us/j/5'
+TOOL_DIRS=($saved_dirs) TOOL_USE_PATH=$saved_use_path
+signpost_alerts() { return 1 }
 
 # ---- Signpost: alerts when it has its alert handler ----
 
@@ -369,14 +410,14 @@ check "signpost: 0.1.0 with alerts" "$(signpost_alerts && print yes || print no)
 
 # ---- Call services: the same hosts as links.luau (tests/links.test.luau) ----
 
-check "service meet" "$(call_service https://meet.google.com/abc-defg-hij)" "Google Meet"
-check "service zoom" "$(call_service https://zoom.us/j/1)" "Zoom"
-check "service zoom subdomain" "$(call_service 'https://acme.zoom.us/j/1?pwd=x')" "Zoom"
-check "service zoom upper" "$(call_service https://ACME.ZOOM.US/j/1)" "Zoom"
-check "service teams" "$(call_service https://teams.microsoft.com/l/meetup-join/x)" "Microsoft Teams"
-check "service teams live" "$(call_service https://teams.live.com/meet/1)" "Microsoft Teams"
-check "service lookalike prefix" "$(call_service https://evilzoom.us/j/1)" ""
-check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1)" ""
+check "service meet" "$(call_service https://meet.google.com/abc-defg-hij; print -r -- $REPLY)" "Google Meet"
+check "service zoom" "$(call_service https://zoom.us/j/1; print -r -- $REPLY)" "Zoom"
+check "service zoom subdomain" "$(call_service 'https://acme.zoom.us/j/1?pwd=x'; print -r -- $REPLY)" "Zoom"
+check "service zoom upper" "$(call_service https://ACME.ZOOM.US/j/1; print -r -- $REPLY)" "Zoom"
+check "service teams" "$(call_service https://teams.microsoft.com/l/meetup-join/x; print -r -- $REPLY)" "Microsoft Teams"
+check "service teams live" "$(call_service https://teams.live.com/meet/1; print -r -- $REPLY)" "Microsoft Teams"
+check "service lookalike prefix" "$(call_service https://evilzoom.us/j/1; print -r -- $REPLY)" ""
+check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1; print -r -- $REPLY)" ""
 
 # ---- Device readings ----
 
@@ -513,9 +554,23 @@ check "logitech not running" "$(logitech_read)" '{"error":"not-running","devices
 
 # ---- Menu bar reading ----
 
-check "cc flag on" "$(cc_flag $'    "NSStatusItem VisibleCC WiFi" = 1;' WiFi false)" "true"
-check "cc flag off" "$(cc_flag $'    "NSStatusItem VisibleCC WiFi" = 0;' WiFi true)" "false"
-check "cc flag missing" "$(cc_flag '' Bluetooth false)" "false"
+flag_of() { cc_flag "$@"; print -r -- $REPLY }
+check "cc flag on" "$(flag_of $'    "NSStatusItem VisibleCC WiFi" = 1;' WiFi false)" "true"
+check "cc flag true" "$(flag_of $'    "NSStatusItem VisibleCC WiFi" = true;' WiFi false)" "true"
+check "cc flag off" "$(flag_of $'    "NSStatusItem VisibleCC WiFi" = 0;' WiFi true)" "false"
+check "cc flag false" "$(flag_of $'    "NSStatusItem VisibleCC WiFi" = false;' WiFi true)" "false"
+check "cc flag missing" "$(flag_of '' Bluetooth false)" "false"
+check "cc flag missing, on by default" "$(flag_of '' WiFi true)" "true"
+check "cc flag other item" "$(flag_of $'    "NSStatusItem VisibleCC Bluetooth" = 1;' WiFi true)" "true"
+check "cc flag among others" "$(flag_of $'{\n    "NSStatusItem VisibleCC Bluetooth" = 0;\n    "NSStatusItem VisibleCC WiFi" = 1;\n}' Bluetooth true)" "false"
+
+# file_key: modification time and size, empty for a missing file.
+print -rn -- 12345 >|$WORK/keyed
+zstat -A key_stat +mtime -- $WORK/keyed
+check "file key" "$(file_key $WORK/keyed; print -r -- $REPLY)" "$key_stat[1] 5"
+print -rn -- 123456 >|$WORK/keyed
+check "file key: size changes it" "$(file_key $WORK/keyed; print -r -- $REPLY)" "$key_stat[1] 6"
+check "file key: missing" "$(file_key $WORK/nothing; print -r -- ${REPLY:-empty})" "empty"
 
 # ---- Background jobs ----
 

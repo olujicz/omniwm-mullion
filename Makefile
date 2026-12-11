@@ -15,27 +15,30 @@ ifeq ($(strip $(STYLE)),)
 $(error STYLE must not be empty)
 endif
 
-.PHONY: check lint test install uninstall
+.PHONY: check check-style check-swift lint test test-scripts test-swift install uninstall
 
 # Type-checks the style laid over the installed OmniWM default style, also
 # OmniWM's own files against the libs the style replaces, and the Luau tests,
 # and checks its strings (see tools/check.sh); then builds mullion-helper
 # (helper/) with warnings as errors. After installing, read
-# `omniwmctl query shell-widgets` for load errors.
-check: lint
+# `omniwmctl query shell-widgets` for load errors. check-style and
+# check-swift run each half on its own (CI runs them in separate jobs).
+check: lint check-style check-swift
+
+check-style:
 	@sh tools/check.sh $(SRC) tests
+
+check-swift:
 	@if xcode-select -p >/dev/null 2>&1; then swift build -q --package-path helper -Xswiftc -warnings-as-errors; \
 	else echo "check: Swift skipped (needs the Command Line Tools)"; fi
 
-# The tools' own scripts: shellcheck and ruff, and the GitHub workflows:
+# The tools' own scripts: shellcheck, and the GitHub workflows:
 # actionlint, each skipped with a warning when it is not installed; and the
 # syntax of the zsh tests (shellcheck cannot read zsh).
 lint:
 	@for t in tests/*.zsh; do zsh -n "$$t" || exit 1; done
-	@if command -v shellcheck >/dev/null 2>&1; then shellcheck tools/*.sh; \
+	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -x tools/*.sh; \
 	else echo "lint: shell skipped (shellcheck not installed)"; fi
-	@if command -v ruff >/dev/null 2>&1; then ruff check -q tools && ruff format -q --check tools; \
-	else echo "lint: Python skipped (ruff not installed)"; fi
 	@if command -v actionlint >/dev/null 2>&1; then actionlint; \
 	else echo "lint: workflows skipped (actionlint not installed)"; fi
 
@@ -46,11 +49,19 @@ lint:
 # values, batteries, menu bar tiles, slider drags, scroll steps), and
 # mullion-helper's Swift tests (helper/), each skipped with a warning
 # without its tool: luau (mise install reads the version from mise.toml) or
-# the Command Line Tools.
-test:
-	@for t in tests/*.test.zsh; do zsh $$t || exit 1; done
-	@if luau -h >/dev/null 2>&1; then for t in tests/*.test.luau; do luau $$t || exit 1; done; \
-	else echo "test: Luau tests skipped (luau not installed)"; fi
+# the Command Line Tools. Every test file runs, a failing one or not; the
+# target fails at the end if any did. test-scripts and test-swift run each
+# half on its own (CI runs them in separate jobs).
+test: test-scripts test-swift
+
+test-scripts:
+	@failed=0; \
+	for t in tests/*.test.zsh; do zsh $$t || failed=1; done; \
+	if luau -h >/dev/null 2>&1; then for t in tests/*.test.luau; do luau $$t || failed=1; done; \
+	else echo "test: Luau tests skipped (luau not installed)"; fi; \
+	exit $$failed
+
+test-swift:
 	@if xcode-select -p >/dev/null 2>&1; then swift test -q --package-path helper; \
 	else echo "test: Swift tests skipped (needs the Command Line Tools)"; fi
 
@@ -70,10 +81,11 @@ install: check test
 	@sh tools/heal.sh $(STYLE)
 
 # Switches OmniWM to its default style first when this one is in use, as
-# tools/heal.sh does, so OmniShell is not left on a style that is gone.
+# tools/heal.sh does, so OmniShell is not left on a style that is gone;
+# omniwmctl within a timeout (tools/ctl.sh), so a wedged OmniWM cannot hang it.
 uninstall:
 	@if [ -e "$(DEST)" ] && command -v omniwmctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 \
-		&& omniwmctl query shell-widgets 2>/dev/null \
+		&& . tools/ctl.sh && ctl query shell-widgets 2>/dev/null \
 			| jq -e --arg p "$(STYLE)" '.result.payload.profile == $$p' >/dev/null 2>&1; then \
-		omniwmctl shell profile default >/dev/null && echo "Switched OmniWM to the default style"; fi
+		ctl shell profile default >/dev/null && echo "Switched OmniWM to the default style"; fi
 	@if [ -e "$(DEST)" ]; then mkdir -p "$(BACKUPS)" && mv "$(DEST)" "$(BACKUPS)/$(PREFIX)$(STAMP)" && echo "Moved to $(BACKUPS)/$(PREFIX)$(STAMP)"; fi

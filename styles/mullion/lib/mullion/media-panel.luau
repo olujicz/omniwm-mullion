@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-08 to 2026-12-10. The track clock and the
+-- Modified by olujicz: 2026-12-08 to 2026-12-11. The track clock and the
 -- lyrics list follow OmniWM's Default lib/media.luau; the rest is new.
 --
 -- Native macOS 27 Now Playing popover.
@@ -29,7 +29,8 @@ local EQ_BANDS = table.freeze({ 1, 27, 48 })
 local LYRIC_APPEAR = table.freeze({ opacity = 0, animate = glass.GENTLE })
 local LYRIC_EXIT = table.freeze({ opacity = 0, animate = TEXT_FADE })
 
-local function formatClock(seconds: number): string
+-- A track time: MM:SS under an hour, else H:MM:SS.
+function media.formatClock(seconds: number): string
     local total = math.max(0, math.floor(seconds))
     local hours, minutes, rest = total // 3600, total % 3600 // 60, total % 60
     if hours > 0 then
@@ -87,7 +88,7 @@ local function cover(m)
         -- Concentric with the 12 pt cover radius: inset 4 pt -> radius 8 pt.
         inner[#inner + 1] = ui.stack{ key = "panel-app-badge",
             align = "bottomTrailing", dx = -4, dy = -4, w = 20, h = 20, radius = 8,
-            fill = "background/0.88", shadow = "#00000040", shadowRadius = 2,
+            fill = "background/0.88", shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
             ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }
     end
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
@@ -201,12 +202,7 @@ local function transportRow(L, ctx, m, rightW: number)
         pulse = if skipDir == -1 and skipSeq
             then { key = "prev:" .. tostring(skipSeq), duration = 0.22, dx = { 0, -3.5, 0.5, 0 } } else nil,
     })
-    transport[#transport + 1] = L.button(m.playSymbol, function(next)
-        if m.playing then
-            hold.pauseByHand(next.state)
-        end
-        omniwm.run(m.toggle)
-    end, {
+    transport[#transport + 1] = L.button(m.playSymbol, hold.toggle(m, m.toggle), {
         key = "media-play", w = 34, h = 34, radius = 17, size = 20, color = "foreground",
         glyphDx = if m.playSymbol == "play.fill" then 1 else nil,
         pulse = glass.bounce(if m.playing then "play" else "pause"),
@@ -248,9 +244,9 @@ local function scrubRow(L, ctx, m, rightW: number)
         controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 18, trackH = 4.5,
             value = fraction, dragging = dragging, onChange = onSeek }),
         ui.row{ w = rightW,
-            L.text{ text = formatClock(position), size = 11, style = "mono", color = "secondaryForeground" },
+            L.text{ text = media.formatClock(position), size = 11, style = "mono", color = "secondaryForeground" },
             ui.box{ grow = 1 },
-            L.text{ text = "-" .. formatClock(math.max(0, duration - position)), size = 11, style = "mono",
+            L.text{ text = "-" .. media.formatClock(math.max(0, duration - position)), size = 11, style = "mono",
                 color = "secondaryForeground" } } }
 end
 
@@ -264,7 +260,8 @@ local function lyricsSection(L, lyric, contentW: number, trackKey: string)
     if disabled then
         return ui.column{ key = "panel-lyrics", w = contentW, gap = 3, center = false,
             L.sectionLabel("Lyrics", contentW),
-            L.text{ key = "lyrics-msg", text = lyric.message, size = 12, color = "secondaryForeground" } }
+            L.text{ key = "lyrics-msg", text = lyric.message, size = 12, color = "secondaryForeground",
+                maxWidth = contentW, lines = 2 } }
     end
     local body
     if lyric.visible then
@@ -272,7 +269,9 @@ local function lyricsSection(L, lyric, contentW: number, trackKey: string)
             center = false, scroll = true }
         for _, line in lyric.visible do
             list[#list + 1] = ui.row(glass.pressable({ key = trackKey .. ":" .. line.seek,
-                w = contentW, pad = 5, radius = 10, hover = glass.HOVER,
+                w = contentW, pad = 5, radius = 10,
+                hover = if line.current then "foreground/0.12" else glass.HOVER,
+                pressFill = if line.current then "foreground/0.18" else glass.PRESS_FILL,
                 fill = if line.current then "foreground/0.06" else nil,
                 animate = glass.GENTLE,
                 appear = LYRIC_APPEAR,

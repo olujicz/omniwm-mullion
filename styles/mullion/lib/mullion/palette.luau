@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-10.
+-- Modified by olujicz: 2026-12-07 to 2026-12-11.
 -- The command palette in plain Liquid Glass, as OmniWM's Default (no rim or
 -- shadow on top of the glass), with the selected row, mode and tile in a
 -- strong accent fill and white text like Spotlight (stronger than the bar's
@@ -10,7 +10,9 @@
 -- on a 1x display, and Spotlight has none. Rows, badges and tiles follow
 -- OmniWM's Default command palette (widgets/command-palette), with these
 -- local changes; the search field and sections keep the Default look.
--- add(hooks, theme) puts the palette hooks into a skin's hook table.
+-- add(hooks, theme) puts the palette hooks into a skin's hook table; theme
+-- gives the colours and motion (hover, pressFill, selected, selectedText,
+-- separator, press, spring, hairline, popoverTint).
 
 local ICON = 28
 local INNER = 8
@@ -50,6 +52,24 @@ local TONES = {
 local palette = {}
 
 function palette.add(hooks, theme)
+    -- Gives a control its pointer feedback: `hover` (nil for none) fading in
+    -- smoothly, a dip to `scale` (nil for none) on the theme's spring while
+    -- pressed, `pressFill` (defaulting to theme.pressFill on standard hover),
+    -- and `animate` for its own changes.
+    local function pressable(props, hover: string?, scale: number?, animate: any?, pressFill: string?)
+        props.hover = hover
+        props.hoverAnimate = "smooth"
+        props.pressScale = scale
+        props.pressAnimate = theme.spring
+        props.animate = animate
+        if pressFill ~= nil then
+            props.pressFill = pressFill
+        elseif hover == theme.hover and theme.pressFill ~= nil then
+            props.pressFill = theme.pressFill
+        end
+        return props
+    end
+
     -- On a selected (accent) row, badges turn to white on a faint white,
     -- keeping danger badges red so destructive actions stay distinct.
     local function badge(item, selected: boolean)
@@ -84,12 +104,12 @@ function palette.add(hooks, theme)
         local divider = content[2]
         if type(divider) == "table" and divider.h == 1 and divider.fill == DEFAULT_DIVIDER then
             divider.h = hairline
-            divider.fill = "foreground/0.12"
+            divider.fill = theme.separator
         end
         local last = content[#content]
         if type(last) == "table" and type(last[2]) == "table" and last[2].w == 1 and last[2].fill == DEFAULT_DIVIDER then
             last[2].w = hairline
-            last[2].fill = "foreground/0.12"
+            last[2].fill = theme.separator
         end
         return ui.column(content)
     end
@@ -112,26 +132,24 @@ function palette.add(hooks, theme)
         end
         row[#row + 1] = ui.input(input)
         if m.browseModes then
-            row[#row + 1] = ui.stack{ w = CONTROL, h = CONTROL, radius = CONTROL / 2, hover = theme.hover,
-                hoverAnimate = "smooth", pressScale = theme.press, pressAnimate = theme.spring,
+            row[#row + 1] = ui.stack(pressable({ w = CONTROL, h = CONTROL, radius = CONTROL / 2,
                 onClick = "palette menu modes", help = "Browse modes",
-                ui.symbol{ name = "ellipsis.circle", size = 17, color = "secondaryForeground" } }
+                ui.symbol{ name = "ellipsis.circle", size = 17, color = "secondaryForeground" } }, theme.hover, theme.press))
         end
         if m.query ~= "" then
-            row[#row + 1] = ui.stack{ w = 22, h = 22, radius = 11, hover = theme.hover,
-                hoverAnimate = "smooth", pressScale = theme.press, pressAnimate = theme.spring,
+            row[#row + 1] = ui.stack(pressable({ w = 22, h = 22, radius = 11,
                 onClick = "palette clear", help = "Clear",
-                ui.symbol{ name = "xmark.circle.fill", size = 15, color = "secondaryForeground" } }
+                ui.symbol{ name = "xmark.circle.fill", size = 15, color = "secondaryForeground" } }, theme.hover, theme.press))
         end
         row[#row + 1] = ui.box{ w = 14, h = 1 }
         return ui.row(row)
     end
 
     hooks.commandPaletteAction = function(_ctx, item)
-        local node = { gap = 6, pad = 6, radius = 12, fill = "foreground/0.07", hover = theme.hover,
-            hoverAnimate = "smooth", pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
+        local node = { gap = 6, pad = 6, radius = 12, fill = "foreground/0.07",
             ui.symbol{ name = item.symbol, size = 12, weight = "medium" },
             ui.text{ text = item.title, size = 12, weight = "medium" } }
+        pressable(node, "foreground/0.14", theme.press, theme.spring, "foreground/0.20")
         if item.shortcut ~= "" then
             node[#node + 1] = badge({ text = item.shortcut, tone = "shortcut" }, false)
         end
@@ -155,40 +173,37 @@ function palette.add(hooks, theme)
     hooks.commandPaletteTabs = function(_ctx, m)
         local row = { gap = 8, h = 56 }
         for _, mode in m.modes do
-            row[#row + 1] = ui.stack{ key = "mode-" .. mode.id, w = TAB, h = TAB, radius = TAB / 2,
+            local live = mode.enabled and not mode.selected
+            row[#row + 1] = ui.stack(pressable({ key = "mode-" .. mode.id, w = TAB, h = TAB, radius = TAB / 2,
                 fill = if mode.selected then theme.selected else "foreground/0.06",
                 opacity = if mode.enabled then 1 else 0.38,
-                hover = if mode.enabled and not mode.selected then "foreground/0.12" else nil,
-                hoverAnimate = "smooth",
-                pressScale = if mode.enabled and not mode.selected then theme.press else nil,
-                pressAnimate = theme.spring, animate = theme.spring,
                 onClick = if mode.enabled then "palette mode " .. mode.id else nil,
                 help = mode.title .. " (" .. mode.shortcut .. ")",
                 ui.symbol{ name = mode.symbol, size = 15, weight = if mode.selected then "semibold" else "medium",
-                    color = if mode.selected then theme.selectedText else "secondaryForeground" } }
+                    color = if mode.selected then theme.selectedText else "secondaryForeground" } },
+                if live then "foreground/0.12" else nil, if live then theme.press else nil, theme.spring,
+                if live then "foreground/0.18" else nil))
         end
         return ui.row(row)
     end
 
     hooks.commandPaletteChip = function(_ctx, item, kind)
         if item.symbol ~= "" then
-            return ui.stack{ w = TOGGLE, h = TOGGLE, radius = TOGGLE / 2,
-                hover = if item.selected then nil else theme.hover,
-                hoverAnimate = "smooth",
+            return ui.stack(pressable({ w = TOGGLE, h = TOGGLE, radius = TOGGLE / 2,
                 fill = if item.selected then "foreground/0.14" else nil,
-                pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
                 ui.symbol{ name = item.symbol, size = 12,
-                    color = if item.selected then "foreground" else "secondaryForeground" } }
+                    color = if item.selected then "foreground" else "secondaryForeground" } },
+                if item.selected then nil else theme.hover, theme.press, theme.spring))
         end
         local accentSelected = item.selected and kind == "chip"
         local selected = if kind == "chip" then theme.selected else "foreground/0.14"
-        return ui.row{ pad = 6, radius = 12,
-            hover = if item.selected then nil else theme.hover,
-            hoverAnimate = "smooth",
-            pressScale = theme.press, pressAnimate = theme.spring, animate = theme.spring,
+        local hover = if item.selected then nil elseif kind == "chip" then "foreground/0.16" else theme.hover
+        local pressFill = if item.selected then nil elseif kind == "chip" then "foreground/0.22" else nil
+        return ui.row(pressable({ pad = 6, radius = 12,
             fill = if item.selected then selected elseif kind == "chip" then "secondaryForeground/0.12" else nil,
             ui.text{ text = item.title, size = 11, weight = "medium",
-                color = if accentSelected then theme.selectedText else nil } }
+                color = if accentSelected then theme.selectedText else nil } },
+            hover, theme.press, theme.spring, pressFill))
     end
 
     hooks.commandPaletteRow = function(_ctx, item, width)
@@ -205,7 +220,10 @@ function palette.add(hooks, theme)
         for _, entry in item.badges do
             trailing[#trailing + 1] = badge(entry, selected)
         end
-        local right = { gap = 4, ui.row(trailing) }
+        local right = { gap = 4 }
+        if #trailing > 0 then
+            right[#right + 1] = ui.row(trailing)
+        end
         for _, mark in item.marks do
             right[#right + 1] = badge(mark, selected)
         end
@@ -241,12 +259,10 @@ function palette.add(hooks, theme)
         -- hover and click press stay smooth.
         local body = { w = width, gap = 10, pad = INNER, radius = ROW_RADIUS,
             fill = if selected then theme.selected else nil,
-            hover = if item.enabled and not selected then theme.hover else nil,
-            hoverAnimate = "smooth",
-            pressScale = if item.enabled then 0.99 else nil, pressAnimate = theme.spring,
             opacity = if item.enabled then nil else DISABLED }
+        pressable(body, if item.enabled and not selected then theme.hover else nil, if item.enabled then 0.99 else nil)
         if hasIcon then
-            body[#body + 1] = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = ICON, h = ICON }
+            body[#body + 1] = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = ICON, h = ICON, radius = 6 }
                 elseif item.icon.symbol then ui.stack{ w = ICON, h = ICON,
                     ui.symbol{ name = item.icon.symbol, size = 20, color = faint } }
                 else ui.icon{ app = item.icon.app, pid = item.icon.pid, w = ICON, h = ICON, placeholder = "app.fill" }
@@ -259,21 +275,19 @@ function palette.add(hooks, theme)
     end
 
     hooks.commandPaletteCell = function(_ctx, item, width, height)
-        local tile = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = TILE, h = TILE }
+        local tile = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = TILE, h = TILE, radius = 16 }
             elseif item.icon.app or item.icon.pid then ui.icon{ app = item.icon.app, pid = item.icon.pid,
                 w = TILE, h = TILE, placeholder = "app.fill" }
             else ui.symbol{ name = item.icon.symbol or "app.fill", size = TILE_SYMBOL, weight = "regular",
                 color = if item.selected then theme.selectedText else "secondaryForeground" }
-        return ui.column{ w = width, h = height, gap = CELL_GAP, pad = CELL_PAD, radius = 22,
+        return ui.column(pressable({ w = width, h = height, gap = CELL_GAP, pad = CELL_PAD, radius = 22,
             fill = if item.selected then theme.selected else nil,
-            hover = if item.selected then nil else theme.hover,
-            hoverAnimate = "smooth", animate = ROW_MOTION,
-            pressScale = theme.press, pressAnimate = theme.spring,
             ui.stack{ w = TILE, h = TILE, radius = 16,
                 fill = if item.selected then "accentForeground/0.14" else "secondaryForeground/0.12", tile },
             ui.text{ text = item.title, size = 12, weight = "medium", maxWidth = width - 2 * CELL_PAD,
                 color = if item.selected then theme.selectedText else nil,
-                lines = if item.kind == "file" then 2 else 1 } }
+                lines = if item.kind == "file" then 2 else 1 } },
+            if item.selected then nil else theme.hover, theme.press, ROW_MOTION))
     end
 
     return hooks

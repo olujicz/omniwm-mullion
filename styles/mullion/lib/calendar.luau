@@ -19,13 +19,16 @@
 -- * under the agenda, Apple Reminders that are overdue or due today, with
 --   a checkbox to complete each (lib/mullion/reminders.luau).
 -- * a plus beside the month's buttons opens the Calendar app, in place of
---   the Open Calendar… row at the bottom.
+--   the Open Calendar… row at the bottom;
+-- * scrolling counts steps with util.scrollSteps (lib/mullion/util.luau), so
+--   a mouse wheel notch is one month however small macOS makes its delta.
 
 local look = require("./look")
 local actions = require("./actions")
 local meetings = require("./mullion/meetings")
 local agenda = require("./mullion/agenda")
 local reminders = require("./mullion/reminders")
+local util = require("./mullion/util")
 
 local calendar = {}
 local SOON = 12 * 3600
@@ -64,15 +67,9 @@ local function dayHeader(ctx, event, relative: boolean): string
     return if relative and date then string.format("%s (%s)", event.day, date) else event.day
 end
 
+-- Local change: util.scrollSteps, where a wheel notch is one step.
 local function scroll(ctx, event)
-    local delta = if event.precise then event.dy / PRECISE_POINTS_PER_STEP else event.dy
-    local total = ctx.state.monthScroll or 0
-    if total * delta < 0 then
-        total = 0
-    end
-    total += delta
-    local steps = if total >= 0 then math.floor(total) else math.ceil(total)
-    ctx.state.monthScroll = total - steps
+    local steps = util.scrollSteps(ctx, "monthScroll", event, PRECISE_POINTS_PER_STEP)
     for _ = 1, math.abs(steps) do
         omniwm.run(if steps > 0 then PREVIOUS else NEXT)
     end

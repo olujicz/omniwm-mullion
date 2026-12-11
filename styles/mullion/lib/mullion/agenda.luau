@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -28,7 +29,7 @@ end
 -- began no more than `joinBefore` seconds ago (meetings.JOIN_BEFORE), so a
 -- working day or a trip still on from yesterday does not read "Now" all day
 -- and hide the call after it.
-function agenda.isNext(event, now: number, soon: number, joinBefore: number): boolean
+function agenda.isNext(event: { allDay: boolean?, start: number, ["end"]: number }, now: number, soon: number, joinBefore: number): boolean
     return not event.allDay and event["end"] > now and event.start - now < soon
         and now - event.start <= joinBefore
 end

@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -25,11 +26,7 @@ local DAY_LABEL, DAY_SYMBOL, DAY_RAIN, DAY_TEMP, DAY_GAP = 52, 16, 28, 30, 6
 local MIN_TRACK = 36
 
 -- L: the look table (lib/look.luau), passed in since look requires this.
-function weather.panel(L, ctx, m, width: number)
-    local function divider()
-        return glass.divider(ctx, width)
-    end
-
+function weather.panel(L: any, ctx: Context, m: any, width: number)
     local titleRow = { gap = 4,
         L.text{ text = m.place or "Weather", size = 14, weight = "semibold",
             maxWidth = width - PLACE_ROOM } }
@@ -70,12 +67,12 @@ function weather.panel(L, ctx, m, width: number)
         details[#details + 1] = m.wind
     end
     if m.stale then
-        rows[#rows + 1] = divider()
+        rows[#rows + 1] = glass.divider(ctx, width)
         rows[#rows + 1] = ui.row{ w = width, gap = 8,
             L.glyph{ name = "exclamationmark.triangle.fill", w = 15, h = 15, color = "warning" },
             L.text{ text = m.stale, size = 12, weight = "medium", maxWidth = width - STALE_ROOM, lines = 2 } }
     elseif #details > 0 then
-        rows[#rows + 1] = divider()
+        rows[#rows + 1] = glass.divider(ctx, width)
         rows[#rows + 1] = ui.row{ w = width, gap = 8,
             L.glyph{ name = "thermometer.medium", w = 14, h = 14, color = "foreground/0.8" },
             L.text{ text = table.concat(details, " · "), size = 12, color = "foreground/0.85",
@@ -83,7 +80,7 @@ function weather.panel(L, ctx, m, width: number)
     end
 
     if #m.hours > 0 then
-        rows[#rows + 1] = divider()
+        rows[#rows + 1] = glass.divider(ctx, width)
         local colW = width / HOURS
         local strip = { w = width, gap = 0 }
         for index, hour in m.hours do
@@ -94,13 +91,13 @@ function weather.panel(L, ctx, m, width: number)
                 L.text{ text = hour.label, size = 11, weight = "semibold",
                     color = if index == 1 then "foreground" else "secondaryForeground", maxWidth = colW },
                 L.glyph{ name = hour.symbol, w = 20, h = 20, color = "foreground" },
-                L.text{ text = hour.temp, size = 13, weight = "semibold" } }
+                L.text{ text = hour.temp, size = 13, weight = "semibold", maxWidth = colW } }
         end
         rows[#rows + 1] = ui.row(strip)
     end
 
     if #m.days > 0 then
-        rows[#rows + 1] = divider()
+        rows[#rows + 1] = glass.divider(ctx, width)
         local shown = math.min(#m.days, DAYS)
         local hasRain = false
         for index = 1, shown do
@@ -127,8 +124,8 @@ function weather.panel(L, ctx, m, width: number)
             end
             row[#row + 1] = ui.row{ w = DAY_TEMP, ui.box{ grow = 1 },
                 L.text{ text = day.low, size = 12, color = "secondaryForeground", maxWidth = DAY_TEMP } }
-            local barW = math.max(4, (day.to - day.from) * track)
-            local barX = math.min(day.from * track, track - barW)
+            local barW = math.clamp((day.to - day.from) * track, 4, track)
+            local barX = math.clamp(day.from * track, 0, track - barW)
             row[#row + 1] = ui.stack{ w = track, h = 4, radius = 2, fill = glass.emptyTrack(ctx),
                 ui.box{ align = "leading", dx = barX, w = barW, h = 4, radius = 2, fill = "accent" } }
             row[#row + 1] = ui.row{ w = DAY_TEMP, ui.box{ grow = 1 },
@@ -139,7 +136,7 @@ function weather.panel(L, ctx, m, width: number)
     end
 
     if m.attribution and m.attribution ~= "" then
-        rows[#rows + 1] = divider()
+        rows[#rows + 1] = glass.divider(ctx, width)
         rows[#rows + 1] = L.text{ text = m.attribution, size = 11, color = "secondaryForeground", maxWidth = width }
     end
     return L.panel(ctx, rows)

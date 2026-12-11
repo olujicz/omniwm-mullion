@@ -1,9 +1,11 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
 -- Small helpers Mullion's own widgets share. The files taken from OmniWM's
 -- Default style (lib/audio.luau, lib/calendar.luau) keep their own copies,
--- so they stay easy to compare with upstream.
+-- so they stay easy to compare with upstream, except that both count scroll
+-- steps with util.scrollSteps.
 
 -- The tiles below come from pills and glass, not lib/look.luau: look
 -- requires workspace-hooks, which requires this module.
@@ -13,8 +15,9 @@ local pills = require("./pills")
 local util = {}
 
 -- A widget setting's value, or `default` when it is unset or of another type.
-function util.setting(ctx, key: string, default: any): any
-    local value = (ctx.data.settings or {})[key]
+function util.setting(ctx: any, key: string, default: any): any
+    local settings: { [string]: any } = ctx.data.settings or {}
+    local value = settings[key]
     return if type(value) == type(default) then value else default
 end
 
@@ -69,14 +72,14 @@ function util.once(name: string, seconds: number): boolean
 end
 
 -- A tile in a bar pill (look.tile) that glides in and out (look.presence).
-function util.slot(size: number, child, props, ctx)
+function util.slot(size: number, child: Element, props: any?, ctx: any)
     return pills.tile(size, child, glass.presence(props or {}), ctx)
 end
 
 -- A symbol (or an icon element) with a caption in a bar pill
 -- (look.captionedTile), gliding in and out like util.slot.
-function util.captioned(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props,
-    icon: any?)
+function util.captioned(ctx: any, size: number, glyph: number, symbol: string, text: string?, color: string?,
+    props: any, icon: any?)
     return pills.captionedTile(ctx, size, glyph, symbol, text, color, glass.presence(props), icon)
 end
 
@@ -85,7 +88,7 @@ end
 -- on a horizontal bar.
 function util.insertDivider(ctx, items, count: number, size: number, key: string)
     if count > 0 and #items > count then
-        local span = math.max(10, size - 12)
+        local span = glass.insetSpan(size)
         local divider = if glass.isVertical(ctx)
             then ui.stack{ key = key, w = size, h = 5, decorative = true,
                 glass.divider(ctx, span) }

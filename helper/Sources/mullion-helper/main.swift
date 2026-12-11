@@ -17,17 +17,13 @@ import MullionHelperCore
 let usage = """
     usage: mullion-helper capabilities
            mullion-helper watch-hyper <absolute-path-to-omniwmctl> [modifiers]
-           mullion-helper idevices --route usb|network [--deadline <seconds>]
+           mullion-helper idevices \(IDevicesCommand.usageArguments)
            mullion-helper --version
 
     """
 
-func fail(_ message: String, _ code: Int32) -> Never {
-    fputs(message, stderr)
-    exit(code)
-}
-
 let args = Array(CommandLine.arguments.dropFirst())
+handleVersion(args, usage: usage)
 switch args.first {
 case "capabilities":
     guard args.count == 1 else { fail(usage, Exit.usage) }
@@ -47,9 +43,6 @@ case "idevices":
     let rest = Array(args.dropFirst())
     guard IDevicesCommand.parse(rest) != nil else { fail(usage, Exit.usage) }
     launchIDevices(rest)
-case "--version":
-    guard args.count == 1 else { fail(usage, Exit.usage) }
-    print(Capabilities.version)
 default:
     fail(usage, Exit.usage)
 }

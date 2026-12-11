@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -21,7 +22,7 @@ end
 -- the link is not one.
 function links.service(url: string): string?
     local host, rest = string.match(url, "^[hH][tT][tT][pP][sS]://([^/?#:@]+)(.*)$")
-    if not host then
+    if not host or not rest then
         return nil
     end
     if not (rest == "" or string.find(rest, "^[/?#]") or string.find(rest, "^:%d+[/?#]")
@@ -41,7 +42,7 @@ end
 
 -- The one link a set of helper meetings shares: the link, or nil and
 -- true when they hold more than one (nil and false when there are none).
-local function sole(found): (string?, boolean)
+local function sole(found: { any }): (string?, boolean)
     local url: string? = nil
     for _, meeting in found do
         if url == nil then
@@ -54,8 +55,8 @@ local function sole(found): (string?, boolean)
 end
 
 -- The meetings of found that keep(meeting) holds for.
-local function only(found, keep: (any) -> boolean)
-    local kept = {}
+local function only(found: { any }, keep: (any) -> boolean): { any }
+    local kept: { any } = {}
     for _, meeting in found do
         if keep(meeting) then
             table.insert(kept, meeting)
@@ -72,7 +73,7 @@ end
 -- (the helper's item; OmniWM's event id is "<identifier>@<start>"), is
 -- taken, and when that still leaves more than one link, none is, so Join
 -- never opens another event's call.
-function links.link(list, event): string?
+function links.link(list: { any }?, event: { start: number, title: string?, calendar: string?, id: string? }): string?
     if not list then
         return nil
     end

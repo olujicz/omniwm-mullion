@@ -3,9 +3,11 @@
 #
 # The helper's meeting reading from Calendar rows (sqlite3 -json, see
 # meetings_refresh in provider.zsh): [{start, finish, title, calendar, item,
-# text}] in, {at, meetings: [{start, finish, title, calendar, url, item?}]}
-# out, $at being now and $endless how long a meeting without an end counts
-# as on (seconds, ENDLESS in provider.zsh, which its alerts use too). Two
+# text}] in, {at, meetings: [{start, finish, end, title, calendar, url,
+# item?}]} out, $at being now and $endless how long a meeting without an end
+# counts as on (seconds, ENDLESS in provider.zsh). end is when the meeting is
+# over (see ends below), which the provider's alerts read rather than work
+# out again. Two
 # meetings at the same time with the same title both stay when their links
 # differ; only then do they keep item (the event's identifier), so the
 # calendar panel can tell them apart (links.luau).
@@ -38,9 +40,9 @@ def ends:
 ($ARGS.named.budget // 3800) as $budget
 | {at: $at, meetings: []} as $empty
 | ([(. // [])[] | select(.start | type == "number")
-    | {start, finish, title: (.title // ""), calendar: (.calendar // ""), item: (.item // "" | tostring),
-       url: ((.text // "") | call_link)}
-    | select(.url != null and ends > $at)]
+    | {start, finish, end: ends, title: (.title // ""), calendar: (.calendar // ""),
+       item: (.item // "" | tostring), url: ((.text // "") | call_link)}
+    | select(.url != null and .end > $at)]
   | unique_by([.start, .title, .url])
   | group_by([.start, .title])
   | map(if length > 1 then . else map(del(.item)) end | map(if .item == "" then del(.item) else . end))

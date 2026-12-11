@@ -22,7 +22,7 @@ None of these ship with Mullion. Each is installed separately and keeps its own 
 Used to check and test Mullion; none ships with it.
 
 - [Luau](https://luau.org) (MIT) and [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) by JohnnyMorganz (MIT): running and type-checking the style and its tests.
-- [ShellCheck](https://www.shellcheck.net) by Vidar Holen (GPL-3.0-or-later), [Ruff](https://docs.astral.sh/ruff/) by Astral (MIT) and [actionlint](https://github.com/rhysd/actionlint) by rhysd (MIT): linting the tools and workflows.
+- [ShellCheck](https://www.shellcheck.net) by Vidar Holen (GPL-3.0-or-later) and [actionlint](https://github.com/rhysd/actionlint) by rhysd (MIT): linting the tools and workflows.
 - [mise](https://mise.jdx.dev) by jdx (MIT): pinning those tools.
 
 ## Ideas

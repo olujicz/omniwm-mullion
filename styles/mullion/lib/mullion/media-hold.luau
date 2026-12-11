@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -33,30 +34,41 @@ hold.ART_PRESENCE = table.freeze({ opacity = 0, animate = hold.ART_FADE })
 
 -- A track's identity: its title and artist, or its album when the player
 -- names no artist.
-function hold.trackKey(m): string
+function hold.trackKey(m: any): string
     local by = if m.artist and m.artist ~= "" then m.artist else (m.album or "")
     return m.title .. "\0" .. by
 end
 
 -- A cover's brief inward breath when it changes, `depth` of its size; keyed
 -- by `prefix` and the artwork so each new cover plays it once.
-function hold.breath(prefix: string, artwork: string, depth: number)
+function hold.breath(prefix: string, artwork: string, depth: number): Pulse
     return { key = prefix .. artwork, duration = 0.26, scale = { 0, -depth, 0 } }
 end
 
 -- Marks a pause made by hand (a click on play/pause), shown at once instead
 -- of held. Cleared once the player plays again.
-function hold.pauseByHand(state)
+function hold.pauseByHand(state: { [string]: any })
     state.mediaManualPause = true
 end
 
-local function switching(h, now: number): boolean
+-- A click handler that plays or pauses: runs `command` (the player's
+-- toggle), marking a pause by hand when m, the media drawn, is playing.
+function hold.toggle(m: any, command: string): (any) -> ()
+    return function(next: any)
+        if m.playing then
+            hold.pauseByHand(next.state)
+        end
+        omniwm.run(command)
+    end
+end
+
+local function switching(h: any, now: number): boolean
     return h.dropped == true or (h.switchUntil ~= nil and now < h.switchUntil)
 end
 
 -- A new track opens a short switch window, which lengthens the pause hold.
 -- Media coming back after a drop with the same track was no switch at all.
-local function trackHold(h, key: string, now: number)
+local function trackHold(h: any, key: string, now: number)
     if h.track ~= nil and h.track ~= key then
         h.switchUntil = now + SWITCH_WINDOW
     end
@@ -64,7 +76,7 @@ local function trackHold(h, key: string, now: number)
     h.dropped = nil
 end
 
-local function artHold(h, artwork: string?, bundle: string?, now: number): string?
+local function artHold(h: any, artwork: string?, bundle: string?, now: number): string?
     if artwork then
         h.art, h.artBundle, h.artUntil = artwork, bundle, nil
         return artwork
@@ -79,7 +91,7 @@ local function artHold(h, artwork: string?, bundle: string?, now: number): strin
     return nil
 end
 
-local function pauseHold(state, h, playing: boolean, now: number): boolean
+local function pauseHold(state: { [string]: any }, h: any, playing: boolean, now: number): boolean
     if playing then
         state.mediaManualPause = nil
         h.pauseUntil, h.pauseExpired = nil, nil
@@ -98,7 +110,7 @@ end
 
 -- Redraws the view once the earliest pending deadline has passed. The
 -- callback changes widget state, which rerenders the widget.
-local function wake(state, name: string, h, now: number)
+local function wake(state: { [string]: any }, name: string, h: any, now: number)
     local due = math.min(h.dropUntil or math.huge, h.artUntil or math.huge, h.pauseUntil or math.huge)
     if due == math.huge or (h.wakeAt ~= nil and h.wakeAt <= due) then
         return
@@ -120,7 +132,7 @@ end
 -- while the player reports none. Returns a copy to draw with the held
 -- artwork and playing, the last one drawn while a drop is held, or nil.
 -- name: where in ctx.state this view keeps its holds.
-function hold.media(ctx, name: string, m)
+function hold.media(ctx: any, name: string, m: any): any
     local state = ctx.state
     local h = state[name]
     if not h then

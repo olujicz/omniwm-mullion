@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -34,7 +35,7 @@ local function ring(symbol: string, level: number, color: string, size: number)
             ui.box{ grow = 1 } })
 end
 
-local function percent(ctx, level: number, charging: boolean, color: string?, size: number, rounded: boolean?)
+local function percent(ctx: Context, level: number, charging: boolean, color: string?, size: number, rounded: boolean?)
     local items = { gap = 2 }
     if charging then
         items[#items + 1] = look.glyph{ name = "bolt.fill", size = size * 0.8, color = "success" }
@@ -45,7 +46,7 @@ local function percent(ctx, level: number, charging: boolean, color: string?, si
     return ui.row(items)
 end
 
-local function row(ctx, device, inner: number)
+local function row(ctx: Context, device: any, inner: number)
     local ringColor = ringTint(device.level, device.charging)
     local labelColor = power.tint(device.level, device.charging)
     local text = inner - RING - PERCENT - 20
@@ -64,8 +65,8 @@ end
 -- How long the charge lasts (on battery) or takes (charging), from
 -- OmniWM's power reading; nil when it does not say, or when fully charged
 -- (macOS still reports 0 minutes left then).
-local function timeLine(ctx, charging: boolean): string?
-    local reading = ctx.data.power or {}
+local function timeLine(ctx: Context, charging: boolean): string?
+    local reading: any = ctx.data.power or {}
     if reading.charged then
         return nil
     end
@@ -84,7 +85,7 @@ end
 -- like the stats in System Information: only what OmniWM reads on this
 -- Mac (desktop Macs and some models report none of them). Health turns
 -- amber under 80 % and red under 70 %, where macOS recommends service.
-local function healthCells(ctx, width: number)
+local function healthCells(ctx: Context, width: number): Element?
     local reading = ctx.data.power
     if not reading then
         return nil
@@ -120,7 +121,7 @@ local function healthCells(ctx, width: number)
         return nil
     end
     local gap = 6
-    local function buildRow(slice)
+    local function buildRow(slice: { any }): Element
         local cellWidth = (width - gap * (#slice - 1)) / #slice
         local row = { w = width, gap = gap }
         for _, entry in slice do
@@ -151,7 +152,7 @@ local function healthCells(ctx, width: number)
 end
 
 -- The Mac on top, larger, with how long the charge lasts or takes.
-local function hero(ctx, mac, width: number)
+local function hero(ctx: Context, mac: any, width: number)
     local charging = mac.charging == true
     local ringColor = ringTint(mac.level, charging)
     local labelColor = power.tint(mac.level, charging)
@@ -173,16 +174,13 @@ local function hero(ctx, mac, width: number)
         look.glyph{ name = "chevron.right", size = 11, color = "secondaryForeground" } }, 0.98))
 end
 
-function batteries.panel(ctx)
+function batteries.panel(ctx: Context)
     local width = look.panelWidth("batteries")
-    local function divider()
-        return look.divider(ctx, width)
-    end
     local props = { w = look.panelOuter(width), gap = 10, scroll = true,
         look.panelTitle("Batteries", width),
-        divider() }
+        look.divider(ctx, width) }
 
-    local mac = battery.model(ctx)
+    local mac = battery.model(ctx :: any)
     if mac then
         props[#props + 1] = hero(ctx, mac, width)
         local health = healthCells(ctx, width)
@@ -197,7 +195,7 @@ function batteries.panel(ctx)
     local btPrompt = bt ~= nil and bt.access == "notDetermined"
     if btPrompt then
         if mac then
-            props[#props + 1] = divider()
+            props[#props + 1] = look.divider(ctx, width)
         end
         props[#props + 1] = look.promptRow("Allow Bluetooth access to list devices",
             "bluetooth authorize", width)
@@ -205,7 +203,7 @@ function batteries.panel(ctx)
 
     if #devices > 0 then
         if mac or btPrompt then
-            props[#props + 1] = divider()
+            props[#props + 1] = look.divider(ctx, width)
         end
         local list = { w = width, gap = 8, center = false }
         for _, device in devices do
@@ -214,7 +212,7 @@ function batteries.panel(ctx)
         props[#props + 1] = ui.column(list)
     elseif not mac and not btPrompt then
         props[#props + 1] = look.text{ text = "No connected device reports its battery.", size = 13,
-            color = "secondaryForeground", maxWidth = width }
+            color = "secondaryForeground", maxWidth = width, lines = 2 }
     end
     return look.panel(ctx, props)
 end

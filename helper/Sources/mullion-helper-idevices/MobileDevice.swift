@@ -79,24 +79,31 @@ final class MobileDevice: @unchecked Sendable {
     /// load commands at any depth, must be trusted (LibraryPaths.problem:
     /// the file and every folder above it); otherwise nothing is loaded and
     /// the search ends: nil, with a message on stderr. Once loaded, every
-    /// image is checked again (checkLoadedImages).
+    /// image is checked again (checkLoadedImages). Paths are resolved
+    /// through symlinks first (resolvedPath): it is that path that is
+    /// checked and loaded, so a link changed in between cannot point
+    /// elsewhere.
     static func load() -> MobileDevice? {
         for dir in LibraryPaths.candidates {
-            guard let plistPath = resolve(dir + "/libplist-2.0.dylib"),
-                  let imdPath = resolve(dir + "/libimobiledevice-1.0.dylib")
+            guard let plistPath = resolvedPath(dir + "/libplist-2.0.dylib"),
+                  let imdPath = resolvedPath(dir + "/libimobiledevice-1.0.dylib")
             else { continue }
             let user = getuid()
             if let problem = MachODependencies.problem(
                 roots: [plistPath, imdPath],
-                resolve: resolve,
+                resolve: resolvedPath,
                 problem: { LibraryPaths.problem(path: $0, user: user, lookup: fileStat) },
                 dependencies: dependencies
             ) {
                 refuse(problem)
                 return nil
             }
-            guard let plist = dlopen(plistPath, RTLD_NOW | RTLD_LOCAL) else { continue }
+            guard let plist = dlopen(plistPath, RTLD_NOW | RTLD_LOCAL) else {
+                reportLoadError(plistPath)
+                continue
+            }
             guard let imd = dlopen(imdPath, RTLD_NOW | RTLD_LOCAL) else {
+                reportLoadError(imdPath)
                 dlclose(plist)
                 continue
             }
@@ -117,7 +124,7 @@ final class MobileDevice: @unchecked Sendable {
             guard let raw = _dyld_get_image_name(index) else { continue }
             let name = String(cString: raw)
             if LibraryPaths.isSystemImage(name) { continue }
-            guard let path = resolve(name) else {
+            guard let path = resolvedPath(name) else {
                 refuse("\(name) cannot be resolved")
                 return false
             }
@@ -133,13 +140,11 @@ final class MobileDevice: @unchecked Sendable {
         fputs("mullion-helper: not using libimobiledevice: \(problem)\n", stderr)
     }
 
-    /// The file a path names, through any symlinks (Homebrew links into its
-    /// Cellar), or nil when there is none. It is this path that is checked
-    /// and loaded, so a link changed in between cannot point elsewhere.
-    private static func resolve(_ path: String) -> String? {
-        guard let resolved = realpath(path, nil) else { return nil }
-        defer { Darwin.free(resolved) }
-        return String(cString: resolved)
+    /// dlopen failed: say why (dlerror), so exit 69 is not silent. The
+    /// search goes on with the next folder.
+    private static func reportLoadError(_ path: String) {
+        let reason = dlerror().map { String(cString: $0) } ?? "unknown error"
+        fputs("mullion-helper: cannot load \(path): \(reason)\n", stderr)
     }
 
     #if arch(arm64)
@@ -170,7 +175,12 @@ final class MobileDevice: @unchecked Sendable {
 
     private init?(imd: UnsafeMutableRawPointer, plist: UnsafeMutableRawPointer) {
         func bind<T>(_ lib: UnsafeMutableRawPointer, _ name: String, as _: T.Type = T.self) -> T? {
-            guard let symbol = dlsym(lib, name) else { return nil }
+            guard let symbol = dlsym(lib, name) else {
+                // An older or newer libimobiledevice without this call:
+                // name it, so exit 69 says what is missing.
+                MobileDevice.refuse("\(name) is missing")
+                return nil
+            }
             return unsafeBitCast(symbol, to: T.self)
         }
         guard let a = bind(imd, "idevice_get_device_list_extended", as: type(of: deviceListExtended)),

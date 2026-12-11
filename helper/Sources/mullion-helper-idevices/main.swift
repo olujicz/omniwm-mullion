@@ -12,19 +12,13 @@ import Darwin
 import MullionHelperCore
 
 let usage = """
-    usage: mullion-helper idevices --route usb|network [--deadline <seconds>]
-           mullion-helper-idevices --route usb|network [--deadline <seconds>]
+    usage: mullion-helper idevices \(IDevicesCommand.usageArguments)
+           mullion-helper-idevices \(IDevicesCommand.usageArguments)
            mullion-helper-idevices --version
 
     """
 
 let args = Array(CommandLine.arguments.dropFirst())
-if args == ["--version"] {
-    print(Capabilities.version)
-    exit(Exit.ok)
-}
-guard let options = IDevicesCommand.parse(args) else {
-    fputs(usage, stderr)
-    exit(Exit.usage)
-}
+handleVersion(args, usage: usage)
+guard let options = IDevicesCommand.parse(args) else { fail(usage, Exit.usage) }
 idevices(network: options.network, deadline: options.deadline)

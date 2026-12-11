@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -32,14 +33,19 @@ local SIDEBAR_RIM = table.freeze({ light = "accent/0.32", dark = "accent/0.34" }
 local SIDEBAR_AWAY_RIM = table.freeze({ light = "foreground/0.08", dark = "foreground/0.07" })
 local SIDEBAR_ACTIVE_SYMBOL = table.freeze({ light = "accent", dark = "foreground" })
 
-local function tint(ctx, tints): string
-    local appearance = ctx and ctx.data.appearance
-    return if appearance == "light" then tints.light else tints.dark
+-- Whether the widget draws in Light Mode. Without a context or a reported
+-- appearance it is Dark Mode, the look Mullion's glass is tuned for.
+function glass.isLight(ctx: Context?): boolean
+    return ctx ~= nil and ctx.data.appearance == "light"
+end
+
+local function tint(ctx: Context?, tints: { read light: string, read dark: string }): string
+    return if glass.isLight(ctx) then tints.light else tints.dark
 end
 
 -- Smoky appearance-aware tint for Liquid Glass popovers and floating Control
 -- Center modules so white typography stays crisp over code or bright windows.
-function glass.popoverTint(ctx): string
+function glass.popoverTint(ctx: Context?): string
     return tint(ctx, POPOVER_TINT)
 end
 
@@ -57,8 +63,8 @@ glass.IDLE_SYMBOL, glass.IDLE_HINT = "foreground/0.9", "secondaryForeground"
 
 -- Motion, after the taut Liquid Glass feel of macOS 27 Control Center and Dock:
 -- crisp springs instead of fixed fades; buttons dip slightly while held.
-glass.SPRING = table.freeze({ response = 0.26, bounce = 0.14 })
-glass.GENTLE = table.freeze({ response = 0.24, bounce = 0.08 })
+glass.SPRING = table.freeze({ response = 0.26, bounce = 0.14 }) :: Spring
+glass.GENTLE = table.freeze({ response = 0.24, bounce = 0.08 }) :: Spring
 glass.PRESS = 0.94
 
 -- Hairline width for a bar this wide. 0.5 pt is one pixel on Retina, but half
@@ -67,27 +73,33 @@ glass.PRESS = 0.94
 -- stands in for it: 50 pt and wider (the width docs/bar-size.md suggests for
 -- a 1x display) gets a 1 pt hairline, one pixel there too; the 48 pt default
 -- and anything narrower are taken as Retina.
-function glass.hairline(style): number
+function glass.hairline(style: { height: number? }?): number
     return if style and (style.height or 48) >= 50 then 1 else 0.5
 end
 
 -- glass.hairline for the bar a widget is drawn on; without a context, Retina.
-function glass.hairlineFor(ctx): number
-    return glass.hairline(ctx and { height = ctx.select("bar", "style", "height") })
+function glass.hairlineFor(ctx: Context?): number
+    return glass.hairline(ctx and { height = ctx.select("bar", "style", "height") :: number? })
 end
 
 -- Hairline dividers between sections of a panel, and in the bottom pills.
 glass.SEPARATOR = "foreground/0.12"
 
 -- A divider across a panel section: one hairline, as wide as the bar allows.
-function glass.divider(ctx, width: number)
+function glass.divider(ctx: Context?, width: number)
     return ui.box{ w = width, h = glass.hairlineFor(ctx), fill = glass.SEPARATOR, decorative = true }
+end
+
+-- The length of an inset hairline across a capsule `size` thick: 6 pt short
+-- of each side, and never under 10 pt.
+function glass.insetSpan(size: number): number
+    return math.max(10, size - 12)
 end
 
 -- The 26 pt round badge behind a panel row's icon: filled when on (accent,
 -- or onFill), grey when off. Animates fill transitions smoothly, and pulses
 -- subtly when a keyed active state changes.
-function glass.badge(on: boolean, child, onFill: string?, pulseKey: (string | number)?)
+function glass.badge(on: boolean, child: Element, onFill: string?, pulseKey: (string | number)?)
     return ui.stack{ w = 26, h = 26, radius = 13,
         fill = if on then (onFill or "accent") else "foreground/0.12",
         animate = glass.GENTLE,
@@ -157,10 +169,10 @@ local SPEAKER_WAVE_PATHS = {
     speakerWavePath(SPEAKER_WAVES[3].r, SPEAKER_WAVES[3].spread, 0.85),
 }
 local SPEAKER_SLASH = speakerSlashPath(4.2, 4.2, 19.8, 19.8, 0.95)
-local WAVE_MOTION = table.freeze({
-    table.freeze({ response = 0.22, bounce = 0.14 }),
+local WAVE_MOTION: { Spring } = table.freeze({
+    table.freeze({ response = 0.22, bounce = 0.14 }) :: Spring,
     glass.SPRING,
-    table.freeze({ response = 0.30, bounce = 0.14 }),
+    table.freeze({ response = 0.30, bounce = 0.14 }) :: Spring,
 })
 
 function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color: string, dimColor: string?)
@@ -235,26 +247,38 @@ local function barInset(height: number): number
     return if height < SLIM_THRESHOLD then SLIM_INSET elseif height < FULL_THRESHOLD then MID_INSET else INSET
 end
 
-function glass.isVertical(ctx): boolean
+function glass.isVertical(ctx: Context?): boolean
     return ctx == nil or ctx.select("bar", "style", "vertical") ~= false
 end
 
-function glass.position(ctx): string
+function glass.position(ctx: Context?): string
     return (ctx and ctx.select("bar", "style", "position")) or "left"
 end
 
-function glass.capsulePad(ctx): number
+-- The screen edge the bar sits on: "left", "right", "top" or "bottom". The
+-- positions by the menu bar count as the top.
+function glass.edge(ctx: Context?): string
+    local pos = glass.position(ctx)
+    if pos == "right" or pos == "bottom" or pos == "top" then
+        return pos
+    elseif pos == "overlappingMenuBar" or pos == "belowMenuBar" then
+        return "top"
+    end
+    return "left"
+end
+
+function glass.capsulePad(ctx: Context?): number
     local height = ctx and ctx.select("bar", "style", "height") or 48
     return if height < SLIM_THRESHOLD then SLIM_PAD else CAPSULE_PAD
 end
 
-function glass.inner(m): number
+function glass.inner(m: { item: number }): number
     return math.max(16, m.item - barInset(m.item + 4))
 end
 
 -- Inner cross-axis size of the bar pills, matching workspace metrics
 -- (item = bar thickness - 4), so every capsule shares one height/width.
-function glass.pillWidth(ctx): number
+function glass.pillWidth(ctx: Context?): number
     local height = ctx and ctx.select("bar", "style", "height") or 48
     return math.max(16, math.max(16, height - 4) - barInset(height))
 end
@@ -262,17 +286,17 @@ end
 -- True macOS 27 capsule corner radius: half the capsule's outer thickness
 -- (21 pt on 48 pt bar; 19 on 44 pt; 17 on 40 pt; 16 on 36 pt; 14 on 32 pt),
 -- and the concentric inner tile radius (capsuleRadius - capsulePad).
-function glass.capsuleRadius(ctx): number
+function glass.capsuleRadius(ctx: Context?): number
     return (glass.pillWidth(ctx) + glass.capsulePad(ctx) * 2) / 2
 end
 
-function glass.tileRadiusFor(ctx): number
+function glass.tileRadiusFor(ctx: Context?): number
     return glass.pillWidth(ctx) / 2
 end
 
 -- Label font size for horizontal bar capsules (clock, weather, battery,
 -- alerts), matching macOS 27 menu bar & toolbar SF Pro 13 pt at 32 pt height.
-function glass.barTextSize(ctx): number
+function glass.barTextSize(ctx: Context?): number
     local height = ctx and ctx.select("bar", "style", "height") or 32
     return math.clamp(math.round(13 * height / 32), 12, 15)
 end
@@ -289,7 +313,7 @@ local BAR_CAPSULE_FILL = table.freeze({ light = "#FFFFFF4A", dark = "foreground/
 
 -- ctx: the widget's context, for the appearance and bar thickness; without one
 -- the glass takes the Dark Mode tint and the 48 pt capsule radius.
-function glass.props(items, ctx)
+function glass.props(items: any, ctx: Context?)
     local opaqueBar = ctx ~= nil and ctx.select("bar", "style", "transparent") == false
     items.material = "glass"
     items.fill = if opaqueBar then tint(ctx, BAR_CAPSULE_FILL) else tint(ctx, TINT)
@@ -310,31 +334,34 @@ glass.PRESS_FILL = "foreground/0.15"
 glass.SEL_SYMBOL = "accentForeground"
 
 -- The vertical bar's selection lens and its symbol, focus pill and counts.
-function glass.sidebarSelectionFill(ctx, away: boolean?): string
+function glass.sidebarSelectionFill(ctx: Context?, away: boolean?): string
     return tint(ctx, if away then SIDEBAR_AWAY_TINT else SIDEBAR_TINT)
 end
 
-function glass.sidebarSelectionRim(ctx, away: boolean?): string
+function glass.sidebarSelectionRim(ctx: Context?, away: boolean?): string
     return tint(ctx, if away then SIDEBAR_AWAY_RIM else SIDEBAR_RIM)
 end
 
-function glass.sidebarActiveSymbol(ctx): string
+function glass.sidebarActiveSymbol(ctx: Context?): string
     return tint(ctx, SIDEBAR_ACTIVE_SYMBOL)
 end
 
 -- Appearance-aware accent lens fill: stronger in Light Mode so white symbols
 -- keep crisp contrast over light glass, glassier in Dark Mode.
-function glass.selectionFill(ctx): string
+function glass.selectionFill(ctx: Context?): string
     return tint(ctx, SELECTION_TINT)
 end
 
 -- A soft shadow under large text on dark glass.
 glass.TEXT_SHADOW = "#00000040"
+-- The soft shadow that lifts a badge or dot off what it sits on (app badges,
+-- unread dots, count capsules), and its blur.
+glass.BADGE_SHADOW, glass.BADGE_SHADOW_RADIUS = glass.TEXT_SHADOW, 2
 glass.TEXT_LIFT = table.freeze({ x = 0, y = 1 })
 
 -- Adds press and smooth hover motion to a button's props. Neutral glass tiles
 -- also deepen their highlight slightly while pressed, like macOS 27 controls.
-function glass.pressable(props, scale: number?)
+function glass.pressable(props: any, scale: number?): any
     props.pressScale = scale or glass.PRESS
     props.pressAnimate = glass.SPRING
     props.animate = props.animate or glass.GENTLE
@@ -347,13 +374,13 @@ end
 
 -- Cohesive popover enter transition anchored to the bar's edge: one unified
 -- Liquid Glass sheet scaling crisply from the anchor side without child stagger.
-function glass.panelEnter(ctx)
-    local pos = glass.position(ctx)
-    if pos == "right" then
+function glass.panelEnter(ctx: Context?): Enter
+    local edge = glass.edge(ctx)
+    if edge == "right" then
         return { opacity = 0, scale = 0.96, dx = 6, curve = "fastSpatial" }
-    elseif pos == "bottom" then
+    elseif edge == "bottom" then
         return { opacity = 0, scale = 0.96, dy = 6, curve = "fastSpatial" }
-    elseif pos == "top" or pos == "overlappingMenuBar" or pos == "belowMenuBar" then
+    elseif edge == "top" then
         return { opacity = 0, scale = 0.96, dy = -6, curve = "fastSpatial" }
     end
     return { opacity = 0, scale = 0.96, dx = -6, curve = "fastSpatial" }
@@ -362,13 +389,13 @@ end
 -- SF Symbols Bounce-style one-shot pulse for discrete state toggles (Night
 -- Shift, AirPods noise control, play/pause); never used on frequent nav.
 -- OmniWM pulse keyframes are additive deltas that return to 0 at rest.
-function glass.bounce(key: string | number)
+function glass.bounce(key: string | number): Pulse
     return { key = key, duration = 0.26, scale = { 0, 0.16, -0.03, 0 } }
 end
 
 -- Asymmetric mute/unmute pulse: muting gives a brief damped recoil and subtle
 -- head-shake (silencing), while unmuting blooms outward crisply.
-function glass.mutePulse(muted: boolean, prefix: string?)
+function glass.mutePulse(muted: boolean, prefix: string?): Pulse
     local tag = (prefix or "mute") .. (if muted then ":muted" else ":on")
     if muted then
         return { key = tag, duration = 0.28, scale = { 0, -0.08, 0.02, 0 }, rotate = { 0, -5, 4, -1.5, 0 } }
@@ -381,7 +408,7 @@ end
 -- popping.
 local PRESENCE_APPEAR = table.freeze({ opacity = 0, scale = 0.85, animate = glass.SPRING })
 local PRESENCE_EXIT = table.freeze({ opacity = 0, scale = 0.85, animate = glass.GENTLE })
-function glass.presence(props)
+function glass.presence(props: any): any
     props.appear = PRESENCE_APPEAR
     props.exit = PRESENCE_EXIT
     return props
@@ -410,11 +437,11 @@ end
 local CAPSULE_LEFT, CAPSULE_RIGHT = horizontalEdgeMotion(-1), horizontalEdgeMotion(1)
 local CAPSULE_TOP, CAPSULE_BOTTOM = verticalEdgeMotion(-1), verticalEdgeMotion(1)
 
-function glass.capsulePresence(props, ctx)
-    local pos = glass.position(ctx)
-    local motion = if pos == "right" then CAPSULE_RIGHT
-        elseif pos == "bottom" then CAPSULE_BOTTOM
-        elseif pos == "top" or pos == "overlappingMenuBar" or pos == "belowMenuBar" then CAPSULE_TOP
+function glass.capsulePresence(props: any, ctx: Context?)
+    local edge = glass.edge(ctx)
+    local motion = if edge == "right" then CAPSULE_RIGHT
+        elseif edge == "bottom" then CAPSULE_BOTTOM
+        elseif edge == "top" then CAPSULE_TOP
         else CAPSULE_LEFT
     props.appear = motion.appear
     props.exit = motion.exit
@@ -423,7 +450,7 @@ end
 
 -- Container shared by the workspaces and scratchpads: one glass capsule, with
 -- a steadier tint than the smaller capsules (COLUMN_TINT above) when floating.
-function glass.panel(items, ctx, horizontal: boolean?)
+function glass.panel(items: any, ctx: Context?, horizontal: boolean?)
     items.pad = 0
     glass.props(items, ctx)
     if ctx == nil or ctx.select("bar", "style", "transparent") ~= false then
@@ -439,7 +466,7 @@ end
 -- OmniWM's workspaces widget so inactive groups sit cleanly on the shared
 -- capsule instead of stacking into separate oval pills.
 -- quiet: the vertical bar's luminous frosted glass lens instead of solid accent.
-function glass.paintGroup(node, active, away: boolean?, ctx, quiet: boolean?)
+function glass.paintGroup(node: any, active: boolean, away: boolean?, ctx: Context?, quiet: boolean?)
     node.radius = if ctx then glass.tileRadiusFor(ctx) else glass.RADIUS
     if active then
         if quiet then
@@ -465,8 +492,8 @@ end
 -- from the macOS 27 UI Kit's "Over-glass" controls: white 4% + 3%
 -- (plus-lighter) in Dark Mode, black 20% + 7% in Light. Plain foreground at a
 -- little more stands in for the plus-lighter blend.
-function glass.emptyTrack(ctx): string
-    return if ctx and ctx.data.appearance == "light" then "foreground/0.24" else "foreground/0.11"
+function glass.emptyTrack(ctx: Context?): string
+    return if glass.isLight(ctx) then "foreground/0.24" else "foreground/0.11"
 end
 
 -- Menus, after the macOS 27 UI Kit's Regular menu: 24 pt rows with 8 pt
@@ -475,7 +502,7 @@ end
 glass.MENU = table.freeze({ rowH = 24, rowRadius = 8, pad = 5, radius = 13, separatorH = 11 })
 local MENU_ON = "accentForeground"
 
-local function recolor(node, depth: number)
+local function recolor(node: any, depth: number)
     for _, child in ipairs(node) do
         if type(child) == "table" and child.fill == nil then
             if child.color ~= nil or child.text ~= nil or child.name ~= nil then
@@ -491,7 +518,7 @@ end
 -- Makes `row` (props or a node) a menu row keyed `key` in the widget whose
 -- context is ctx: kit height and corners, and the accent hover. The hover is
 -- tracked in ctx.state.menuHover, since a hover fill cannot recolour text.
-function glass.menuRow(ctx, row, key: string, enabled: boolean?)
+function glass.menuRow(ctx: Context, row: any, key: string, enabled: boolean?)
     row.h = glass.MENU.rowH
     row.radius = glass.MENU.rowRadius
     if enabled == false then
@@ -509,7 +536,7 @@ function glass.menuRow(ctx, row, key: string, enabled: boolean?)
     end
     -- Clear hover state on activation so dismissing a menu by click never
     -- leaves the clicked row highlighted on the next open.
-    local prevPress = row.onPress
+    local prevPress: ((any, any) -> ())? = row.onPress
     row.onPress = function(c, event)
         if event.phase == "up" and c.state.menuHover == key then
             c.state.menuHover = nil

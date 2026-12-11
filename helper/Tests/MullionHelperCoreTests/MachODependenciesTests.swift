@@ -72,6 +72,26 @@ private func reader(_ file: [UInt8]) -> (Int, Int) -> [UInt8]? {
     #expect(MachODependencies.names(cpu: MachODependencies.arm64, read: reader(short)) == nil)
 }
 
+@Test func refusesFatOffsetsPastInt() {
+    // A 64-bit fat file whose arm64 slice starts at `offset`. The reader
+    // serves the slice at any offset past the table, so only the range
+    // checks stand between such an offset and a trap.
+    let slice = macho([dylib(0xC, "/opt/homebrew/a.dylib")])
+    func names(offset: UInt64) -> [String]? {
+        let file = be(0xCAFE_BABF) + be(1) + be(MachODependencies.arm64) + be(0)
+            + be(UInt32(offset >> 32)) + be(UInt32(truncatingIfNeeded: offset)) + be(0) + be(UInt32(slice.count))
+            + be(0) + be(0)
+        return MachODependencies.names(cpu: MachODependencies.arm64) { at, count in
+            if at < file.count { return at + count <= file.count ? Array(file[at..<(at + count)]) : nil }
+            let rel = at - min(Int(clamping: offset), at)
+            return rel + count <= slice.count ? Array(slice[rel..<(rel + count)]) : nil
+        }
+    }
+    #expect(names(offset: 0x100) == ["/opt/homebrew/a.dylib"])
+    #expect(names(offset: UInt64.max) == nil) // past Int.max
+    #expect(names(offset: UInt64(Int.max)) == nil) // header end overflows
+}
+
 @Test func readsARealBinary() {
     // /bin/ls is on every Mac, as a file (not only in the shared cache).
     guard let file = readFile("/bin/ls") else { return }

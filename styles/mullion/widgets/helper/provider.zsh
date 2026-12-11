@@ -48,12 +48,14 @@
 # on for ENDLESS seconds after it starts), read from macOS Calendar's
 # database (OmniWM's Full Disk Access covers this helper), for the calendar
 # panel's Join buttons:
-#   {"at": seconds, "meetings": [{start, finish, title, calendar, url}]}
+#   {"at": seconds, "meetings": [{start, finish, end, title, calendar, url}]}
 #   When the database cannot be read, the reading says so, with no meetings:
 #   {"at": seconds, "error": "no-access" | "query-failed", "meetings": []}
 #   no-access: OmniWM's Full Disk Access does not reach the helper;
 #   query-failed: the query or meetings.jq failed.
-#   start, finish: Unix seconds, as OmniWM's calendar events give them. A
+#   start, finish: Unix seconds, as OmniWM's calendar events give them; end:
+#   when the meeting is over (finish, or ENDLESS after start without a
+#   valid finish, see meetings.jq). A
 #   minute before each one starts, the helper shows Signpost's alert, a
 #   large card with Join in the middle of every display (needs a Signpost
 #   with alerts: github.com/olujicz/omniwm-signpost), or without it a macOS
@@ -127,7 +129,7 @@ JQ=/usr/bin/jq
 typeset -A SOURCE_SHA256=(
     status-icon.awk 8b361a3addff22d33c6b36e9018cd81203badc98533a49f965b66c41a5e8630f
     shortcuts.awk 4c8ba5e55a52a92d46a6c6604fe8f6e16957d93331d1850cc2193700da111d84
-    meetings.jq 53e5ad79896597c94fe22095014d6ab601b82b028594ef692a6106e3d265d40a
+    meetings.jq 6b42bdfdfd15141a7ccf523e3238711e535a0d5600847d1d3f5e537afdd67ccf
 )
 MENU_POLL=3
 MENU_FILES=($HOME/Library/Preferences/com.apple.controlcenter.plist
@@ -140,7 +142,7 @@ MEETING_POLL=60
 ALERT_BEFORE=60
 ALERT_AFTER=60
 ALERT_KEEP=86400 # how long an alerted meeting is remembered
-ENDLESS=900 # how long a meeting without an end counts as on (meetings.jq too)
+ENDLESS=900 # how long a meeting without an end counts as on (for meetings.jq)
 CALENDAR_TIMEOUT=5 # sqlite3 waits up to 2 s for Calendar's lock itself
 SIGNPOST_TRIES=3 # passes that try Signpost's card before a notification
 meeting_reading='{"meetings":[]}'
@@ -389,15 +391,15 @@ collect_jobs() {
 # ---- Menu bar ----
 
 # Whether the Control Center defaults ($1, as `defaults read` prints them)
-# show an item ($2); missing counts as the given default ($3).
+# show an item ($2), in REPLY; missing counts as the given default ($3).
 cc_flag() {
     local line=${(M)${(f)1}:#*\"NSStatusItem VisibleCC $2\" = *}
     if [[ -z $line ]]; then
-        print -r -- $3
+        REPLY=$3
     elif [[ $line == *'= 1;'* || $line == *'= true;'* ]]; then
-        print true
+        REPLY=true
     else
-        print false
+        REPLY=false
     fi
 }
 
@@ -456,7 +458,7 @@ menubar_refresh() {
     [[ $REPLY == "$menubar_files" ]] && (( SECONDS - menubar_read_at < 60 )) && return
     menubar_files=$REPLY
     menubar_read_at=$SECONDS
-    local cc autohide reading
+    local cc autohide wifi bluetooth reading
     # Within CTL_TIMEOUT seconds each, like omniwmctl: this runs in the loop,
     # so a stuck defaults would hold up actions and meeting alerts.
     TOOL_TIMEOUT=$CTL_TIMEOUT timed $JOBS/defaults.out defaults read com.apple.controlcenter
@@ -465,7 +467,11 @@ menubar_refresh() {
     autohide=$(<$JOBS/defaults.out)
     [[ $autohide == (1|true) ]] && autohide=true || autohide=false
     omniwm_icon
-    reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$(cc_flag "$cc" WiFi true),\"bluetooth\":$(cc_flag "$cc" Bluetooth false),\"omniwm\":$icon_value},\"modes\":$modes}"
+    cc_flag "$cc" WiFi true
+    wifi=$REPLY
+    cc_flag "$cc" Bluetooth false
+    bluetooth=$REPLY
+    reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$wifi,\"bluetooth\":$bluetooth,\"omniwm\":$icon_value},\"modes\":$modes}"
     # Unchanged readings go out once a minute too, in case the value was cleared.
     [[ $reading == "$last_menubar" ]] && (( SECONDS - menubar_at < 60 )) && return
     last_menubar=$reading
@@ -546,16 +552,22 @@ mh_refresh() {
 
 IDEVICES_TIMEOUT=10 # the helper's own deadline (8 s) ends it first
 
+# The id of a device's JSON line ($1) in REPLY, read without starting jq.
+line_id() {
+    REPLY=${${1#*\"id\":\"}%%\"*}
+}
+
 # The devices and watches on one route ($1: usb or network), as JSON lines;
 # ids in the seen array are skipped. When the helper cannot load
 # libimobiledevice, $JOBS/idevices.nolib is created.
 devices_on() {
-    local line id
+    local line id REPLY
     TOOL_TIMEOUT=$IDEVICES_TIMEOUT timed $ID_OUTPUT "$MH" idevices --route $1
     (( $? == 69 )) && : >|$JOBS/idevices.nolib
     for line in ${(f)"$(<$ID_OUTPUT)"}; do
         [[ $line == '{"id":"'* ]] || continue
-        id=${${line#*\"id\":\"}%%\"*}
+        line_id $line
+        id=$REPLY
         [[ -n $id && -z ${seen[$id]:-} ]] || continue
         seen[$id]=1
         print -r -- $line
@@ -574,7 +586,7 @@ idevices_read() {
     fi
     local -A seen
     local -a found wifi mtime usb
-    local line id
+    local line id REPLY
     rm -f $JOBS/idevices.nolib
     # USB first: it answers faster and also works without Wi-Fi sync.
     found=(${(f)"$(devices_on usb)"})
@@ -583,7 +595,8 @@ idevices_read() {
         return
     fi
     for line in $found; do
-        id=${${line#*\"id\":\"}%%\"*}
+        line_id $line
+        id=$REPLY
         seen[$id]=1
         [[ $line == *'"kind":"watch"'* ]] || usb+=$id
     done
@@ -599,7 +612,8 @@ idevices_read() {
     zstat -A mtime +mtime -- $JOBS/wifi.lines 2>/dev/null
     if (( ${mtime[1]:-0} && EPOCHSECONDS - mtime[1] < WIFI_POLL )); then
         for line in ${(f)"$(<$JOBS/wifi.lines)"}; do
-            id=${${line#*\"id\":\"}%%\"*}
+            line_id $line
+            id=$REPLY
             [[ -n $line && -z ${seen[$id]:-} ]] && wifi+=$line
         done
     else
@@ -746,12 +760,15 @@ airpods_action() {
                     return
                     ;;
             esac
-            local data
-            data=$(pods listening-mode set "$mode")
-            if [[ $($JQ -r '.result' <<<"$data") == ok ]]; then
+            # One jq: "ok", or "error " and pods-control's reason.
+            local answer
+            answer=$(pods listening-mode set "$mode" | $JQ -r \
+                'if .result == "ok" then "ok" else "error " + (.error // "" | tostring) end' 2>/dev/null)
+            if [[ $answer == ok ]]; then
                 result "$id" true "$airpods_state"
             else
-                result "$id" false "$(text "$($JQ -r '.error // "Could not change the mode"' <<<"$data")")"
+                answer=${answer#error}
+                result "$id" false "$(text "${${answer# }:-Could not change the mode}")"
             fi
             start_job airpods airpods_read
             ;;
@@ -916,11 +933,9 @@ meetings_refresh() {
         meetings_failed query-failed
     fi
     # The meetings that may alert, "<start> <end> <link>" (meetings_due's
-    # order, and its end rule): quiet calendars are left out.
-    meeting_starts=(${(f)"$($JQ -r --argjson quiet "$quiet" --argjson endless $ENDLESS "$LOUD"'
-        .meetings[] | loud
-        | "\(.start) \(if (.finish | type) == "number" and .finish > .start then .finish
-                        else .start + $endless end) \(.url // "")"' <<<"$reading" 2>/dev/null)"})
+    # order): quiet calendars are left out.
+    meeting_starts=(${(f)"$($JQ -r --argjson quiet "$quiet" "$LOUD"'
+        .meetings[] | loud | "\(.start) \(.end) \(.url // "")"' <<<"$reading" 2>/dev/null)"})
 }
 
 # Whether the installed Signpost has the alert: its handler, alert.luau, is
@@ -938,7 +953,7 @@ signpost_alerts() {
 # so meetings starting at the same time each get one. Signpost's card holds
 # one meeting: the first gets it, the others a notification. jq runs only
 # when a meeting not yet alerted is in that window, once for all due
-# meetings: four lines each (start, finish, link, title on one line). The
+# meetings: four lines each (start, end, link, title on one line). The
 # alerted file is read again and written under a lock meanwhile, so a second
 # helper instance (another bar or profile) does not alert the same meeting.
 # While the other instance holds the lock, this pass leaves the alerts to it
@@ -975,19 +990,16 @@ meetings_alert() {
 }
 
 # The due meetings' alerts (see meetings_alert). A meeting is over at its
-# end, or ENDLESS seconds after its start without a valid end (as
-# meetings.jq counts it); the reading may be a minute old, so that is
-# checked again here.
+# end (meetings.jq works it out); the reading may be a minute old, so that
+# is checked again here.
 meetings_due() {
     local start finish url title key card=1 changed= REPLY
     local -a fields
     fields=("${(@f)$($JQ -r --argjson now $EPOCHSECONDS --argjson before $ALERT_BEFORE \
-        --argjson after $ALERT_AFTER --argjson endless $ENDLESS --argjson quiet "$quiet" \
-        "$LOUD"'
+        --argjson after $ALERT_AFTER --argjson quiet "$quiet" "$LOUD"'
         .meetings[] | select(.start - $now <= $before and $now - .start <= $after) | loud
-            | select((if (.finish | type) == "number" and .finish > .start then .finish
-                      else .start + $endless end) > $now)
-            | .start, (.finish // .start), (.url // ""),
+            | select(.end > $now)
+            | .start, .end, (.url // ""),
               (if (.title // "") == "" then "Meeting" else .title end | gsub("[\\r\\n\\t]"; " "))' \
         <<<"$meeting_reading" 2>/dev/null)}")
     while (( ${#fields} >= 4 )); do
@@ -1041,29 +1053,32 @@ alerted_load() {
     done
 }
 
+# Keeps only the entries of the associative array named $1 whose key starts
+# with a start under ALERT_KEEP seconds old. The array is rebuilt rather
+# than unset key by key, as unset would read brackets in a link as part of
+# the subscript.
+alerts_prune() {
+    local key value
+    local -a fresh
+    for key value in "${(@Pkv)1}"; do
+        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) && fresh+=("$key" "$value")
+    done
+    set -A $1 "${fresh[@]}"
+}
+
 # Meetings over a day old leave the file and this run's memory alike
 # (alerted, alert_tries and alert_keys), so none grows for as long as the
-# provider runs. They are rebuilt rather than unset key by key, as unset
-# would read brackets in a link as part of the subscript. The file is
-# written to a new private file (mktemp) and renamed over the old one.
+# provider runs. The file is written to a new private file (mktemp) and
+# renamed over the old one.
 alerted_save() {
     local key tmp
     local -a keep
-    local -A fresh tries keys
+    alerts_prune alerted
+    alerts_prune alert_tries
+    alerts_prune alert_keys
     for key in ${(k)alerted}; do
-        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) || continue
-        fresh[$key]=$alerted[$key]
         [[ ${alerted[$key]} == 1 ]] && keep+=$key
     done
-    for key in ${(k)alert_tries}; do
-        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) && tries[$key]=$alert_tries[$key]
-    done
-    for key in ${(k)alert_keys}; do
-        [[ ${key%% *} == <-> ]] && (( EPOCHSECONDS - ${key%% *} < ALERT_KEEP )) && keys[$key]=$alert_keys[$key]
-    done
-    alerted=("${(@kv)fresh}")
-    alert_tries=("${(@kv)tries}")
-    alert_keys=("${(@kv)keys}")
     cache_dir || return 0
     tmp=$(/usr/bin/mktemp $CACHE/alerted.XXXXXX 2>/dev/null) || return 0
     if print -rl -- $keep >|$tmp 2>/dev/null; then
@@ -1073,19 +1088,21 @@ alerted_save() {
     fi
 }
 
-# The video service of a call link, by its host (as links.luau does).
+# The video service of a call link, by its host (as links.luau does), in
+# REPLY; empty for any other host.
 call_service() {
     local host=${${1:l}#https://}
     host=${host%%[/?#]*}
     case $host in
-        meet.google.com) print -r -- "Google Meet" ;;
-        zoom.us|*.zoom.us) print -r -- "Zoom" ;;
-        teams.microsoft.com|teams.live.com) print -r -- "Microsoft Teams" ;;
+        meet.google.com) REPLY="Google Meet" ;;
+        zoom.us|*.zoom.us) REPLY="Zoom" ;;
+        teams.microsoft.com|teams.live.com) REPLY="Microsoft Teams" ;;
+        *) REPLY= ;;
     esac
 }
 
-# One meeting's alert ($1: start, $2: finish, $3: link, $4: title, $5: 1 to
-# use Signpost's card). Signpost counts down to the start, opens the call
+# One meeting's alert ($1: start, $2: end, as meetings.jq works it out, $3:
+# link, $4: title, $5: 1 to use Signpost's card). Signpost counts down to the start, opens the call
 # from Join, and drops the alert when it ends.
 meeting_alert() {
     local start=$1 finish=$2 url=$3 title=$4
@@ -1094,11 +1111,12 @@ meeting_alert() {
     alert_key $start "$url" || return
     key=$REPLY
     alerted[$key]=1
-    (( finish > start )) || finish=$(( start + ENDLESS ))
-    local detail service
-    detail="$(strftime %H:%M $start)–$(strftime %H:%M $finish)"
-    service=$(call_service $url)
-    [[ -n $service ]] && detail+=" · $service"
+    local detail from to
+    strftime -s from %H:%M $start
+    strftime -s to %H:%M $finish
+    detail="$from–$to"
+    call_service $url
+    [[ -n $REPLY ]] && detail+=" · $REPLY"
     if (( $5 )) && signpost_alerts; then
         local answer card
         card=$($JQ -cn --arg title "$title" --arg detail "$detail" \
@@ -1161,8 +1179,10 @@ APPLESCRIPT
 }
 
 # An action from the component, ["action", id, name, value]: the AirPods
-# actions (see airpods_action); any other asks for every reading now, and the
-# device readings arrive when they are done.
+# actions (see airpods_action); any other asks for every reading now. It is
+# answered at once, before the readings (the meetings and the menu bar are
+# read in the loop, within their timeouts), and the readings arrive when
+# they are done.
 handle() {
     local id= name= mode= target=
     {
@@ -1189,8 +1209,8 @@ handle() {
     next_airpods=0
     menubar_read_at=-999
     menubar_at=-999
-    refresh
     result "$id" true null
+    refresh
 }
 
 # The shortcut hints' settings from settings.luau, read by shortcuts.awk

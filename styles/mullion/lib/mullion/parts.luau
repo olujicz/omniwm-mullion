@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -19,7 +20,7 @@ local parts = {}
 local STATUS_ROOM = 80
 
 -- L: the look table (lib/look.luau), passed in since look requires this.
-function parts.panelTitle(L, text: string, width: number, status: string?)
+function parts.panelTitle(L: any, text: string, width: number, status: string?)
     if not status then
         return L.text{ text = text, size = 13, weight = "semibold", maxWidth = width }
     end
@@ -28,7 +29,7 @@ function parts.panelTitle(L, text: string, width: number, status: string?)
         L.text{ text = status, size = 12, color = "secondaryForeground", maxWidth = STATUS_ROOM } }
 end
 
-function parts.sectionLabel(L, text: string, width: number?, grow: number?)
+function parts.sectionLabel(L: any, text: string, width: number?, grow: number?)
     return L.text{ text = text, size = 12, weight = "semibold", color = "secondaryForeground",
         maxWidth = width, grow = grow }
 end
@@ -53,7 +54,7 @@ export type ListRow = {
     onClick: (string | (any) -> ())?,
 }
 
-function parts.listRow(L, props: ListRow)
+function parts.listRow(L: any, props: ListRow)
     local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
     local name = L.text{ text = props.title, size = 13, grow = if props.subtitle then nil else 1,
         weight = if props.selected then "medium" else "regular", color = "foreground", maxWidth = room }
@@ -81,7 +82,7 @@ local PROMPT_ROOM = 35
 
 -- A row asking for a permission OmniWM lacks, run by command when clicked:
 -- an accent lock (or symbol) and up to two lines of text.
-function parts.promptRow(L, text: string, command: string, width: number, symbol: string?)
+function parts.promptRow(L: any, text: string, command: string, width: number, symbol: string?)
     return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = L.radius(10),
         hover = glass.HOVER, onClick = command,
         L.glyph{ name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },

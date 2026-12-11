@@ -22,9 +22,8 @@ private func ownExecutable() -> String? {
     _ = _NSGetExecutablePath(nil, &size)
     var buffer = [CChar](repeating: 0, count: Int(size) + 1)
     guard _NSGetExecutablePath(&buffer, &size) == 0 else { return nil }
-    guard let resolved = realpath(buffer, nil) else { return nil }
-    defer { free(resolved) }
-    return String(cString: resolved)
+    let path = String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+    return resolvedPath(path)
 }
 
 func launchIDevices(_ args: [String]) -> Never {
@@ -35,19 +34,20 @@ func launchIDevices(_ args: [String]) -> Never {
     guard access(sibling, X_OK) == 0 else {
         fail("mullion-helper: \(sibling) is missing: reinstall mullion-helper\n", Exit.unavailable)
     }
-    let words: [String] = [sibling] + args
-    let argv: [UnsafeMutablePointer<CChar>?] = words.map { strdup($0) } + [nil]
-    var attr: posix_spawnattr_t?
-    var status = posix_spawnattr_init(&attr)
-    if status == 0 {
-        // SETEXEC: replace this process, as execv does, keeping the pid.
-        status = posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETEXEC))
-    }
-    if status == 0 {
-        status = disclaimResponsibility(&attr)
-    }
-    if status == 0 {
-        status = posix_spawn(nil, sibling, nil, &attr, argv, environ)
+    let status = withCArgv([sibling] + args) { argv in
+        var attr: posix_spawnattr_t?
+        var status = posix_spawnattr_init(&attr)
+        if status == 0 {
+            // SETEXEC: replace this process, as execv does, keeping the pid.
+            status = posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETEXEC))
+        }
+        if status == 0 {
+            status = disclaimResponsibility(&attr)
+        }
+        if status == 0 {
+            status = posix_spawn(nil, sibling, nil, &attr, argv, environ)
+        }
+        return status
     }
     // posix_spawn with SETEXEC returns only when it failed.
     fail("mullion-helper: cannot run \(sibling): \(String(cString: strerror(status)))\n", Exit.unavailable)

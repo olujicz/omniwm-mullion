@@ -12,6 +12,7 @@
 
 local look = require("../lib/look")
 local media = require("../lib/media")
+local glass = require("../lib/mullion/glass")
 local hold = require("../lib/mullion/media-hold")
 local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
@@ -112,7 +113,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
               help = event.title .. " · " .. event.time .. (if event.location and event.location ~= "" then " · " .. event.location else "") })
     end
 
-    if ctx.select("calendar", "access") == "notDetermined" then
+    if setting(ctx, "meetingMinutes", SOON) > 0 and ctx.select("calendar", "access") == "notDetermined" then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
             { key = "calendar-access", h = size, onClick = "calendar authorize", help = "Allow calendar access for meeting reminders" }, ctx)
     end
@@ -136,7 +137,10 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
-            { key = "awake", h = size, fill = look.statusFill("warning", "alert"), help = "Keep Awake is on" }, ctx)
+            { key = "awake", h = size, fill = look.statusFill("warning", "alert"),
+              hover = "warning/0.22", pressFill = "warning/0.28",
+              onClick = "shell menu",
+              help = "Keep Awake is on (click for menu)" }, ctx)
     end
 
     if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
@@ -190,7 +194,7 @@ local function addMedia(ctx, items, size: number)
     if playing.artwork then
         artStack[#artStack + 1] = ui.image{ key = "media-art", image = playing.artwork,
             w = cover, h = cover, radius = artRadius,
-            animate = hold.ART_FADE,
+            animate = hold.ART_FADE, appear = hold.ART_PRESENCE, exit = hold.ART_PRESENCE,
             pulse = hold.breath("art-breath:", playing.artwork, 0.04) }
     end
     local artFrame = ui.stack(artStack)
@@ -198,16 +202,12 @@ local function addMedia(ctx, items, size: number)
     local artWithBadge = ui.stack{ w = size, h = size,
         artFrame,
         ui.stack{ key = "media-badge", align = "bottomTrailing", dx = -1, dy = -1, w = badgeSize, h = badgeSize,
-            radius = badgeSize / 2, fill = "background/0.88", shadow = "#00000040", shadowRadius = 2,
+            radius = badgeSize / 2, fill = "background/0.88",
+            shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
             ui.symbol{ key = "media-badge-glyph", name = if playing.playing then "play.fill" else "pause.fill",
                 size = badgeSize / 2, dx = if playing.playing then 0.5 else 0, color = "foreground",
                 pulse = look.bounce(if playing.playing then "play" else "pause") } } }
-    local toggle = function(next)
-        if playing.playing then
-            hold.pauseByHand(next.state)
-        end
-        omniwm.run(playing.toggle)
-    end
+    local toggle = hold.toggle(playing, playing.toggle)
     if not look.isVertical(ctx) then
         local titleSize = math.max(11, look.barTextSize(ctx) - 1)
         local row: { [any]: any } = { key = "media", h = size, gap = 6,

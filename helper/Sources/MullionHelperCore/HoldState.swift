@@ -49,4 +49,12 @@ public struct HoldState: Sendable {
         shown = true
         return .show
     }
+
+    /// One round of polling the keyboard, with no timer to arm: update(held:)
+    /// then tick(now:), reporting only a change to publish. Never returns
+    /// `.armTimer`: the next poll is the timer.
+    public mutating func poll(held isHeld: Bool, now: Double) -> Action {
+        if update(held: isHeld, now: now) == .hide { return .hide }
+        return tick(now: now) == .show ? .show : .none
+    }
 }

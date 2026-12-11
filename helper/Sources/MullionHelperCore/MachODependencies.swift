@@ -31,18 +31,22 @@ public enum MachODependencies {
             for i in 0..<count {
                 let entry = i * entrySize
                 guard be32(table, entry) == cpu else { continue }
-                found = big == fatMagic ? Int(be32(table, entry + 8)) : Int(be64(table, entry + 8))
+                // A 64-bit offset past Int.max is malformed, not a crash.
+                found = big == fatMagic ? Int(be32(table, entry + 8)) : Int(exactly: be64(table, entry + 8))
                 break
             }
             guard let offset = found else { return nil }
             base = offset
         }
-        guard let header = read(base, headerSize), le32(header, 0) == magic64, le32(header, 4) == cpu else {
+        // The load commands start right after the header; an offset so
+        // large that this overflows is malformed.
+        let (commandsAt, overflow) = base.addingReportingOverflow(headerSize)
+        guard !overflow, let header = read(base, headerSize), le32(header, 0) == magic64, le32(header, 4) == cpu else {
             return nil
         }
         let commandCount = Int(le32(header, 16))
         let commandsSize = le32(header, 20)
-        guard commandsSize <= maxCommandsSize, let commands = read(base + headerSize, Int(commandsSize)) else {
+        guard commandsSize <= maxCommandsSize, let commands = read(commandsAt, Int(commandsSize)) else {
             return nil
         }
         var names: [String] = []

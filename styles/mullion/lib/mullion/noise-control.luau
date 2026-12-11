@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -110,7 +111,7 @@ end
 
 -- What to show for `field`: the newer of the helper's reading and what a
 -- Flex command last set, unless a row clicked a moment ago is still pending.
-local function shown(ctx, reading, field: string): string?
+local function shown(ctx: Context, reading: any, field: string): string?
     local set = vars.read(ctx, "mullion.airpodsSet")
     local value = reading[field]
     if type(set) == "table" and type(set[field]) == "string" and type(set.at) == "number"
@@ -127,19 +128,19 @@ local function shown(ctx, reading, field: string): string?
 end
 
 -- A band row's entrance, the nth from the top.
-local function entrance(n: number)
+local function entrance(n: number): Presence
     return { opacity = 0, dy = -4, delay = math.min(n * ROW_DELAY, 0.2), animate = MOTION }
 end
 
 -- One block of the band: its label and a menu row per entry.
-local function block(ctx, band, inner: number, title: string, field: string, command: string,
-    entries, current: string?)
+local function block(ctx: Context, band: { [any]: any }, inner: number, title: string, field: string,
+    command: string, entries: { any }, current: string?)
     band[#band + 1] = ui.row{ key = field .. ":label", w = inner, pad = 3, appear = entrance(#band),
         look.sectionLabel(title, inner - 6) }
     for _, entry in entries do
         local on = entry.id == current
         local key = field .. ":" .. entry.id
-        band[#band + 1] = ui.row(glass.menuRow(ctx, { key = key, w = inner, gap = 6, pad = 0,
+        band[#band + 1] = ui.row(glass.menuRow(ctx, { key = key, w = inner, gap = 0, pad = 0,
             appear = entrance(#band),
             onClick = function(next)
                 if type(next.state.listeningPending) ~= "table" then
@@ -149,9 +150,12 @@ local function block(ctx, band, inner: number, title: string, field: string, com
                 omniwm.invokeFlexCommand(command .. entry.id)
             end,
             ui.box{ w = 6, h = 1 },
-            look.glyph{ name = "checkmark", w = 12, h = 12, color = "foreground", opacity = if on then 1 else 0 },
-            look.glyph{ name = entry.symbol, w = 16, h = 14, color = "secondaryForeground" },
-            look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = inner - 56 } }, key))
+            ui.row{ gap = 6, grow = 1,
+                look.glyph{ name = "checkmark", size = 11, weight = "semibold", w = 12, h = 12,
+                    color = "foreground", opacity = if on then 1 else 0 },
+                look.glyph{ name = entry.symbol, w = 16, h = 14, color = "secondaryForeground" },
+                look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = inner - 56 } },
+            ui.box{ w = 6, h = 1 } }, key))
     end
 end
 
@@ -173,7 +177,7 @@ function noise.section(ctx, width: number): any?
     end
     local inner = width - 2 * BAND_PAD
     -- It grows down from the AirPods row and folds back up into it.
-    local band = { key = "listening-mode", w = width, gap = 0, pad = BAND_PAD, center = false,
+    local band: { [any]: any } = { key = "listening-mode", w = width, gap = 0, pad = BAND_PAD, center = false,
         radius = look.radius(12), fill = "foreground/0.05", animate = MOTION,
         appear = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
         exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION } }

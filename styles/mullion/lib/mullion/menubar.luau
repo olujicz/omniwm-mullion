@@ -1,3 +1,4 @@
+--!strict
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
@@ -21,16 +22,16 @@ local menubar = {}
 
 -- Defaults, as in widgets/helper/component.manifest.luau (tests/power.test.luau
 -- checks that they match).
-local DEFAULTS = table.freeze({
+local DEFAULTS: { [string]: string } = table.freeze({
     clock = "always", notifications = "auto", wifi = "auto", bluetooth = "auto", controlCenter = "auto",
     omniwm = "auto", tray = "auto", power = "auto",
-})
+}) :: any
 
 -- Names a Hidden Bar item may have for a tile's menu bar item.
-local CONCEALED = table.freeze({
+local CONCEALED: { [string]: { string } } = table.freeze({
     wifi = { "wi-fi", "wifi" },
     bluetooth = { "bluetooth" },
-})
+}) :: any
 
 local function concealed(ctx, key: string): boolean
     -- Hidden Bar is read only for the tiles it can hide, and its items only

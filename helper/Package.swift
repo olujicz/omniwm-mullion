@@ -22,6 +22,8 @@ let package = Package(
         // library validation off, and holds no permission (mullion-helper
         // disclaims OmniWM's when it starts it). Its embedded Info.plist
         // lets macOS ask for Local Network access for it, for Wi-Fi reads.
+        // SwiftPM does not know the binary depends on that file: after
+        // editing it, run `swift package clean` so the next build links it.
         .executableTarget(
             name: "mullion-helper-idevices",
             dependencies: ["MullionHelperCore"],

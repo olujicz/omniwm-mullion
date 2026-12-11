@@ -47,3 +47,29 @@ import Testing
     #expect(s.tick(now: 1.08) == .show)
     #expect(s.shown)
 }
+
+@Test func pollShowsAfterDelayThenHides() {
+    var s = HoldState()
+    #expect(s.poll(held: true, now: 0) == .none)
+    #expect(s.poll(held: true, now: 0.05) == .none)
+    #expect(s.poll(held: true, now: 0.08) == .show)
+    #expect(s.poll(held: true, now: 0.1) == .none)
+    #expect(s.poll(held: false, now: 0.2) == .hide)
+    #expect(s.poll(held: false, now: 0.3) == .none)
+    #expect(!s.shown)
+}
+
+@Test func pollShortTapNeverShows() {
+    var s = HoldState()
+    #expect(s.poll(held: true, now: 0) == .none)
+    #expect(s.poll(held: false, now: 0.05) == .none)
+    #expect(s.poll(held: false, now: 0.2) == .none)
+    #expect(!s.shown)
+}
+
+@Test func pollAfterTheDelayShowsAtOnce() {
+    // A poll that first sees Hyper held still waits the full delay.
+    var s = HoldState()
+    #expect(s.poll(held: true, now: 1) == .none)
+    #expect(s.poll(held: true, now: 1.2) == .show)
+}

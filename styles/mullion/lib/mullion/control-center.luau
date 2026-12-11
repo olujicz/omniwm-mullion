@@ -40,6 +40,7 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
             if label == nightLabel and (stateText == onLabel or stateText == offLabel) then
                 local isOn = stateText == onLabel
                 local glyph = row[1]
+                glyph.name = if isOn then "sun.horizon.fill" else "sun.horizon"
                 glyph.w, glyph.h = 14, 14
                 glyph.color = if isOn then "accentForeground" else "secondaryForeground"
                 row[1] = glass.badge(isOn, glyph, "warning")
@@ -65,7 +66,7 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
                     trailing.color = "secondaryForeground"
                 end
                 node[index] = controls.slider(ctx, {
-                    key = child.key, w = child.w, h = 24, trackH = 4, thumbW = 20, thumbH = 16,
+                    key = child.key, w = child.w, h = controls.SLIDER_H,
                     value = child.value, color = "accent", dragging = dragId ~= nil and child.key == BRIGHTNESS_PREFIX .. dragId,
                     help = child.help, onChange = child.onChange,
                 })
@@ -78,15 +79,9 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
                     key = "cc-media-scrub", w = child.w, h = 20, trackH = 4.5,
                     value = drag.level(ctx.state, "ccMediaDrag", child.value),
                     dragging = drag.active(ctx.state, "ccMediaDrag"),
-                    onChange = function(owner, event)
-                        local v = event.value and math.clamp(event.value, 0, 1)
-                        if event.phase == "ended" or event.phase == "cancelled" then
-                            owner.state.ccMediaDrag = nil
-                        elseif v then
-                            owner.state.ccMediaDrag = v
-                        end
-                        forward(owner, event)
-                    end,
+                    onChange = drag.handler("ccMediaDrag", function(level: number)
+                        forward(ctx, { phase = "ended", value = level })
+                    end),
                 })
             elseif type(child.value) == "number" and child.h == 4 and child.fill == "foreground/0.08"
                 and child.onChange == nil then
@@ -94,6 +89,11 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
                 -- progress bars so the empty track stays crisp in Light Mode.
                 child.h = 6
                 child.radius = 3
+                child.fill = glass.emptyTrack(ctx)
+            elseif child.h == 4 and child.radius == 2 and child.fill == "foreground/0.12"
+                and child.onChange == nil and type(child[1]) == "table" then
+                -- Upgrade compact Weather tab range tracks so the empty track
+                -- stays legible in Light Mode.
                 child.fill = glass.emptyTrack(ctx)
             else
                 upgradeControlCenterNode(ctx, child, depth - 1, labels)
@@ -107,7 +107,7 @@ local function activeBadgeColors(ctx, active: boolean, activeTint: string?)
     if not active then
         return "foreground/0.12", "secondaryForeground"
     end
-    if ctx.data.appearance == "light" then
+    if glass.isLight(ctx) then
         return tint, "accentForeground"
     end
     -- Dark Mode native macOS 27 Control Center: crisp white circular badge with
@@ -125,6 +125,11 @@ local function floatingModule(ctx, props)
     return props
 end
 
+-- The 36 pt round badge holding a module's icon, `fill` behind it.
+local function badgeDisc(fill: string, icon)
+    return ui.stack{ w = 36, h = 36, radius = 18, fill = fill, animate = glass.GENTLE, icon }
+end
+
 local function capsuleTile(L, ctx, opts)
     local w: number = opts.w
     local h: number = opts.h or 56
@@ -138,7 +143,7 @@ local function capsuleTile(L, ctx, opts)
         w = w, h = h, radius = h / 2, pad = 10, gap = 9,
         onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
         opacity = if opts.disabled then 0.55 else nil,
-        ui.stack{ w = 36, h = 36, radius = 18, fill = badgeFill, animate = glass.GENTLE, icon },
+        badgeDisc(badgeFill, icon),
         ui.column{ gap = 1, grow = 1, center = false,
             L.text{ text = opts.title, size = 13, weight = "semibold", maxWidth = textW },
             L.text{ text = opts.subtitle, size = 11, color = "secondaryForeground", maxWidth = textW } },
@@ -155,9 +160,8 @@ local function circleToggle(L, ctx, opts)
         w = size, h = size, radius = size / 2,
         onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
         opacity = if opts.disabled then 0.55 else nil,
-        ui.stack{ w = 36, h = 36, radius = 18, fill = badgeFill, animate = glass.GENTLE,
-            L.glyph{ name = opts.symbol, w = opts.iconSize or 17, h = opts.iconSize or 17,
-                color = iconColor, pulse = opts.pulse } },
+        badgeDisc(badgeFill, L.glyph{ name = opts.symbol, w = opts.iconSize or 17, h = opts.iconSize or 17,
+            color = iconColor, pulse = opts.pulse }),
     }
     floatingModule(ctx, props)
     return ui.stack(props)
@@ -199,20 +203,14 @@ local function mediaSquircle(L, ctx, w: number, h: number)
         local btn = { key = key, w = 26, h = 26, radius = 13,
             hover = if cmd then glass.HOVER else nil, onClick = cmd,
             help = if cmd then help else nil,
-            L.glyph{ name = symbol, w = size, h = size, dx = dx, color = transportColor, pulse = pulse } }
+            L.glyph{ name = symbol, size = size, weight = "medium", dx = dx, color = transportColor,
+                pulse = pulse, animate = glass.GENTLE } }
         if cmd then
             glass.pressable(btn, 0.90)
         end
         return ui.stack(btn)
     end
-    local toggle = if hasMedia
-        then function(next)
-            if m.playing then
-                hold.pauseByHand(next.state)
-            end
-            omniwm.run("media toggle")
-        end
-        else nil
+    local toggle = if hasMedia then hold.toggle(m, "media toggle") else nil
     local transport = ui.row{ w = inner, gap = 6,
         ui.box{ grow = 1 },
         transportBtn("cc-prev", "backward.fill", if hasMedia then "media previous" else nil, 14, nil, "Previous"),
@@ -224,11 +222,12 @@ local function mediaSquircle(L, ctx, w: number, h: number)
         ui.box{ grow = 1 } }
 
     return ui.column(floatingModule(ctx, {
-        w = w, h = h, radius = 22, pad = 10, gap = 4, center = false,
+        w = w, h = h, radius = 22, pad = 10, gap = 2, center = false,
         artRow,
         ui.column{ w = inner, gap = 1, center = false,
             L.text{ text = title, size = 13, weight = "semibold", maxWidth = inner },
             L.text{ text = subtitle, size = 11, color = "secondaryForeground", maxWidth = inner } },
+        ui.box{ grow = 1 },
         transport,
     }))
 end
@@ -317,7 +316,7 @@ end
 -- into two balanced half-width capsules aligned with the columns above, avoiding
 -- a redundant Appearance pill beside Dark Mode.
 local function togglesRow(L, ctx, outerW: number)
-    local isDark = ctx.data.appearance == "dark"
+    local isDark = not glass.isLight(ctx)
     local night = ctx.data.nightShift
     local nightAvail = night ~= nil and night.available
     local nightOn = nightAvail and night.enabled
@@ -337,7 +336,7 @@ local function togglesRow(L, ctx, outerW: number)
             circleToggle(L, ctx, {
                 size = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
                 tint = "warning", onClick = nightCmd, onRightClick = "brightness settings",
-                help = "Night Shift", pulse = nightPulse,
+                help = if nightAvail then "Night Shift" else "Night Shift (Unavailable)", pulse = nightPulse,
             }),
             capsuleTile(L, ctx, {
                 w = outerW - PILL_H * 2 - GAP * 2, h = PILL_H, active = true,
@@ -387,8 +386,8 @@ local function displayPill(L, ctx, outerW: number)
     return sliderPill(L, ctx, outerW, "Display", ui.row{ w = inner, gap = 8,
         ui.stack{ w = 22, h = 22, L.glyph{ name = "sun.min", size = 14, color = "secondaryForeground" } },
         controls.slider(ctx, {
-            key = "cc-display-brightness-" .. disp.id, w = inner - 58, h = 24,
-            trackH = 4, thumbW = 20, thumbH = 16, color = "accent",
+            key = "cc-display-brightness-" .. disp.id, w = inner - 58, h = controls.SLIDER_H,
+            color = "accent",
             value = drag.level(ctx.state, "ccBrightnessDrag", math.clamp(disp.value / 100, 0, 1)),
             dragging = drag.active(ctx.state, "ccBrightnessDrag"),
             onChange = drag.handler("ccBrightnessDrag", drag.setPercent(disp.command)),
@@ -446,7 +445,7 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
         tabs.radius = 17
         tabs.material = "glass"
         tabs.fill = glass.popoverTint(ctx)
-        local light = ctx.data.appearance == "light"
+        local light = glass.isLight(ctx)
         local chosen = {}
         for index, tab in ipairs(tabs) do
             if type(tab) == "table" then
