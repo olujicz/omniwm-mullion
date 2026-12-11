@@ -18,7 +18,9 @@
 --   mullion.airpodsSet       what a Flex command just set (mode or
 --                            conversationAwareness) and when, so the row
 --                            moves before the helper reads it again
---   mullion.airpodsCommands  the commands' version, set when they load
+--   mullion.airpodsCommands  the commands' version, set when they load;
+--                            with "at" (the recipe flex/mullion-airpods
+--                            renews it every minute) it lapses after STALE
 
 local look = require("../look")
 local glass = require("./glass")
@@ -54,7 +56,7 @@ local ROW_DELAY = 0.018
 
 -- Whether noise control is in the sound panel: the Flex commands loaded.
 function noise.inPanel(ctx): boolean
-    return vars.read(ctx, "mullion.airpodsCommands") ~= nil
+    return vars.read(ctx, "mullion.airpodsCommands", STALE) ~= nil
 end
 
 -- The helper's reading while the band applies: the commands loaded, AirPods
@@ -165,7 +167,7 @@ function noise.section(ctx, width: number): any?
     block(ctx, band, inner, "Listening Mode", "mode", "mullion-airpods-", modes, shown(ctx, reading, "mode"))
     -- Conversation Awareness needs version 2 of the commands, and AirPods
     -- that report it.
-    local commands = vars.read(ctx, "mullion.airpodsCommands")
+    local commands = vars.read(ctx, "mullion.airpodsCommands", STALE)
     local awareness = shown(ctx, reading, "conversationAwareness")
     if type(commands) == "table" and type(commands.version) == "number" and commands.version >= 2
         and (awareness == "on" or awareness == "off") then

@@ -6,63 +6,34 @@ It needs [pods-control](optional-dependencies.md#airpods-noise-control-pods-cont
 
 ## Set it up
 
-Add the commands below to `~/.config/omniwm/init.luau`. The panel can't reach the helper, which runs pods-control, so its rows run these commands instead. Once they load, noise control moves from the bar to the sound panel. Remove them, and it's back on the bar after OmniWM restarts.
+Install the OmniFlex recipe **Mullion AirPods** from **Community** and choose **Turn On**. The panel can't reach the helper, which runs pods-control, so its rows run the recipe's commands instead. While the recipe is on, noise control sits in the sound panel. Turn it off, and noise control is back on the bar within three minutes.
+
+Without Community, copy [`flex/mullion-airpods/init.luau`](../flex/mullion-airpods/init.luau) into `~/.config/omniwm/init.luau`, inside a `do … end` block. The recipe and a copy can't both be on, since they declare the same commands.
 
 It isn't an option of the helper, because OmniWM gives a widget like the helper, placed on the bar, only its default options.
 
+### A shortcut
+
+The recipe takes no shortcut, so it never clashes with yours. To switch between Noise Cancellation and Transparency with Hyper+Y, add this to `init.luau`:
+
 ```lua
--- Mullion: AirPods listening modes and Conversation Awareness in the sound
--- panel. Hyper+Y switches between Noise Cancellation and Transparency.
-do
-    local PODS = "/opt/homebrew/bin/pods-control"
-
-    -- Tells the panel what changed at once; the helper reads it within 10 s.
-    local function announce(field: string, value: string)
-        omniwm.dispatch("shell", "set", "mullion.airpodsSet",
-            string.format('{"%s":"%s","at":%d}', field, value, os.time()))
-    end
-
-    -- Runs pods-control, then announces value when it succeeded.
-    local function run(argv: { string }, field: string, value: string)
-        omniwm.launch(argv, function(result)
-            if result.status == "exited" and result.code == 0 then
-                announce(field, value)
+omniwm.keymap.set("Control+Option+Command+Y", function()
+    omniwm.launch({ "/bin/sh", "-c", 'PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" exec pods-control "$@"',
+        "pods-control", "listening-mode", "cycle", "--modes", "noise-cancellation,transparency", "--json" },
+        function(result)
+            local mode = string.match(result.stdout, '"listeningMode"%s*:%s*"([%w%-]+)"')
+            if result.status == "exited" and result.code == 0 and mode then
+                -- Moves the panel's tick at once.
+                omniwm.dispatch("shell", "set", "mullion.airpodsSet",
+                    string.format('{"mode":"%s","at":%d}', mode, os.time()))
             end
         end)
-    end
-
-    for _, mode in { "off", "transparency", "adaptive", "noise-cancellation" } do
-        omniwm.command("mullion-airpods-" .. mode, function()
-            run({ PODS, "listening-mode", "set", mode }, "mode", mode)
-        end, { fromWidgets = true })
-    end
-    for _, state in { "on", "off" } do
-        omniwm.command("mullion-airpods-ca-" .. state, function()
-            run({ PODS, "conversation-awareness", "set", state }, "conversationAwareness", state)
-        end, { fromWidgets = true })
-    end
-
-    omniwm.keymap.set("Control+Option+Command+Y", function()
-        omniwm.launch({ PODS, "listening-mode", "cycle", "--modes", "noise-cancellation,transparency", "--json" },
-            function(result)
-                local mode = string.match(result.stdout, '"listeningMode"%s*:%s*"([%w%-]+)"')
-                if result.status == "exited" and result.code == 0 and mode then
-                    announce("mode", mode)
-                end
-            end)
-    end, { label = "AirPods Noise Control" })
-
-    -- Lets the panel know which commands are here.
-    omniwm.timer({ afterSeconds = 1 }, function()
-        omniwm.dispatch("shell", "set", "mullion.airpodsCommands", '{"version":2}')
-    end)
-end
+end, { label = "AirPods Noise Control" })
 ```
-
-Drop the `keymap.set` block if you don't want the shortcut, or change its keys.
 
 ## How it works
 
 - The helper reads the AirPods mode every 10 seconds and shares it as the shell value `mullion.airpods`.
+- The recipe announces its commands every minute as `mullion.airpodsCommands`; the panel shows the rows while that is under three minutes old.
 - A row runs `mullion-airpods-<mode>` or `mullion-airpods-ca-<on|off>`, which sets it with pods-control and shares it as `mullion.airpodsSet`, so the tick moves at once.
 - While AirPods are the output, clicking their row opens or closes the band, and a chevron shows which. While they aren't, the click switches to them, as before. The band starts closed and stays as you left it until OmniWM restarts.

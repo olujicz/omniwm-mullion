@@ -21,7 +21,7 @@ brew trust --formula raulgg/tap/pods-control   # Homebrew 7 and later
 brew install raulgg/tap/pods-control
 ```
 
-Approve **Mullion helper**. It draws a noise control orb above the controls capsule while AirPods are the sound output. Click it to switch between Noise Cancellation, Adaptive, Transparency and Off. Its option **Show AirPods noise control** (`noiseControl`) turns the orb off. The AirPods battery and volume show in the controls capsule's volume button without pods-control.
+Approve **Mullion helper**. It draws a noise control orb above the controls capsule while AirPods are the sound output. Click it to switch between Noise Cancellation, Adaptive, Transparency and Off. Its option **Show AirPods noise control** (`noiseControl`) turns the orb off. With the OmniFlex recipe **Mullion AirPods** on, noise control sits in the sound panel instead, as in the macOS Sound menu; see [Noise control in the sound panel](noise-control.md). The AirPods battery and volume show in the controls capsule's volume button without pods-control.
 
 ## iPhone, iPad and Apple Watch batteries (mullion-helper and libimobiledevice)
 
