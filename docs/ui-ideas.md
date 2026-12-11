@@ -57,7 +57,7 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
   - **Issue**: In 3–4 app inactive clusters, each `miniIcon` is ~14–15 pt square (below macOS's 20×20 pt minimum hit target) and intercepts clicks meant for the workspace tile.
   - **Change**: Keep 1-app mini-icons interactive (24×20 pt), but treat 2×2 clusters as a single workspace tile (like iOS/iPadOS folder icons) — click switches to the workspace; right-click or a hover preview exposes full-size 24–28 pt window rows.
 
-- [ ] **Add scroll-edge / off-screen overflow cues to the workspace capsule** (*HIG › Liquid Glass › Scroll edge effects*, *Designing for iPhone Duo › Vertical controls*)
+- [x] **Add scroll-edge / off-screen overflow cues to the workspace capsule** (*HIG › Liquid Glass › Scroll edge effects*, *Designing for iPhone Duo › Vertical controls*)
   - **Where**: `styles/mullion/lib/mullion/workspace-hooks.luau` (`wrapSelection`, when `contentLength + capsulePad > room`).
   - **Issue**: Scrolling turns on silently with no visual indicator that workspaces exist off-screen, hiding off-screen unread badges.
   - **Change**: Show subtle top/bottom fade cues or tiny overflow chevrons (tinted with the badge color when an off-screen workspace has an unread dot).
