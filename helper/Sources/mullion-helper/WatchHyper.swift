@@ -130,8 +130,9 @@ private final class HyperWatcher {
     func startPumping() {
         guard useRunLoop, pumpTimer == nil, publisher.pump(now: now()) else { return }
         let first = fireDate(in: pumpInterval)
-        let timer = CFRunLoopTimerCreateWithHandler(nil, first, pumpInterval, 0, 0) { [unowned self] _ in
+        let timer = CFRunLoopTimerCreateWithHandler(nil, first, pumpInterval, 0, 0) { [weak self] _ in
             MainActor.assumeIsolated {
+                guard let self else { return }
                 if !self.publisher.pump(now: now()), let timer = self.pumpTimer {
                     CFRunLoopTimerInvalidate(timer)
                     self.pumpTimer = nil
@@ -160,8 +161,9 @@ private final class HyperWatcher {
         case let .armTimer(at):
             cancelHold()
             // `at` is on the steady clock; the run loop wants a wall-clock date.
-            let timer = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: at - now()), 0, 0, 0) { [unowned self] _ in
+            let timer = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: at - now()), 0, 0, 0) { [weak self] _ in
                 MainActor.assumeIsolated {
+                    guard let self else { return }
                     self.holdTimer = nil
                     // Fired early while still held: tick arms the timer again.
                     self.apply(self.state.tick(now: now()))
@@ -236,8 +238,9 @@ private final class HyperWatcher {
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         let first = fireDate(in: watchdogInterval)
-        let watchdog = CFRunLoopTimerCreateWithHandler(nil, first, watchdogInterval, 0, 0) { [unowned self] _ in
+        let watchdog = CFRunLoopTimerCreateWithHandler(nil, first, watchdogInterval, 0, 0) { [weak self] _ in
             MainActor.assumeIsolated {
+                guard let self else { return }
                 if self.shouldStop { CFRunLoopStop(CFRunLoopGetMain()) }
             }
         }

@@ -33,7 +33,7 @@ public protocol Spawner: AnyObject {
 public final class Publisher {
     public static let defaultRetryDelays = [0.25, 0.5, 1.0]
 
-    private let spawner: Spawner
+    private let spawner: any Spawner
     private let timeout: Double
     private let retryDelays: [Double]
     private var child: Int32?
@@ -47,7 +47,7 @@ public final class Publisher {
     private var failures = 0
     private var retryAt: Double?
 
-    public init(spawner: Spawner, timeout: Double = 1.0, retryDelays: [Double] = Publisher.defaultRetryDelays) {
+    public init(spawner: any Spawner, timeout: Double = 1.0, retryDelays: [Double] = Publisher.defaultRetryDelays) {
         self.spawner = spawner
         self.timeout = timeout
         self.retryDelays = retryDelays

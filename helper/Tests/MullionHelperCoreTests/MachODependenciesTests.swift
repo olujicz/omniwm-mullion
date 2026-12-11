@@ -11,7 +11,7 @@ private func be(_ v: UInt32) -> [UInt8] { le(v).reversed() }
 /// A dylib load command (cmd) naming `name`, padded to 8 bytes.
 private func dylib(_ cmd: UInt32, _ name: String) -> [UInt8] {
     var text = Array(name.utf8) + [0]
-    while (24 + text.count) % 8 != 0 { text.append(0) }
+    while !(24 + text.count).isMultiple(of: 8) { text.append(0) }
     return le(cmd) + le(UInt32(24 + text.count)) + le(24) + le(2) + le(0x10000) + le(0x10000) + text
 }
 
@@ -59,6 +59,7 @@ private func reader(_ file: [UInt8]) -> (Int, Int) -> [UInt8]? {
 
 @Test func refusesWhatIsNotAMatchingMachO() {
     #expect(MachODependencies.names(cpu: MachODependencies.arm64, read: reader(Array("#!/bin/sh\n".utf8))) == nil)
+    #expect(MachODependencies.names(cpu: MachODependencies.arm64, read: reader([0xCF, 0xFA])) == nil) // too short
     let intel = macho(cpu: MachODependencies.x86_64, [])
     #expect(MachODependencies.names(cpu: MachODependencies.arm64, read: reader(intel)) == nil)
 }
@@ -70,6 +71,31 @@ private func reader(_ file: [UInt8]) -> (Int, Int) -> [UInt8]? {
     var short = macho([dylib(0xC, "/opt/homebrew/a.dylib")])
     short[32 + 4] = 4 // cmdsize below 8
     #expect(MachODependencies.names(cpu: MachODependencies.arm64, read: reader(short)) == nil)
+}
+
+/// One dylib command after the header (at 32), changed by `edit`.
+private func editedDylib(_ edit: (inout [UInt8]) -> Void) -> [String]? {
+    var file = macho([dylib(0xC, "/opt/homebrew/a.dylib")])
+    edit(&file)
+    return MachODependencies.names(cpu: MachODependencies.arm64, read: reader(file))
+}
+
+@Test func refusesMalformedDylibCommands() {
+    #expect(editedDylib { _ in } == ["/opt/homebrew/a.dylib"])
+    #expect(editedDylib { $0[16] = 2 } == nil) // ncmds past sizeofcmds
+    #expect(editedDylib { $0[32 + 4] = 16 } == nil) // cmdsize too small for a dylib_command
+    #expect(editedDylib { $0[32 + 8] = 8 } == nil) // name inside the fixed fields
+    #expect(editedDylib { $0[32 + 8] = 0xF0 } == nil) // name past the command
+    #expect(editedDylib { $0[32 + 24] = 0xFF } == nil) // name not UTF-8
+    #expect(editedDylib { $0[32 + 24] = 0 } == nil) // empty name
+}
+
+@Test func refusesFatTablesOfBadSize() {
+    let slice = macho([dylib(0xC, "/opt/homebrew/a.dylib")])
+    for count: UInt32 in [0, 64] {
+        let file = be(0xCAFE_BABE) + be(count) + be(MachODependencies.arm64) + be(0) + be(28) + be(0) + be(0) + slice
+        #expect(MachODependencies.names(cpu: MachODependencies.arm64, read: reader(file)) == nil)
+    }
 }
 
 @Test func refusesFatOffsetsPastInt() {
@@ -157,4 +183,8 @@ private func walk(bad: String? = nil, tree: [String: [String]] = tree) -> (Strin
     var rpath = tree
     rpath["/h/glue.dylib"] = ["@rpath/ssl.dylib"]
     #expect(walk(tree: rpath).0 == "/h/glue.dylib loads @rpath/ssl.dylib, which cannot be checked before loading")
+    let unreadable = MachODependencies.problem(
+        roots: ["/h/a.dylib"], resolve: { $0 }, problem: { _ in nil }, dependencies: { _ in nil }
+    )
+    #expect(unreadable == "/h/a.dylib is not a readable Mach-O library")
 }

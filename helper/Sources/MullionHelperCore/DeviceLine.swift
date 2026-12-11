@@ -9,11 +9,11 @@ public struct DeviceKind: RawRepresentable, Hashable, Sendable {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
 
-    public static let iphone = DeviceKind(rawValue: "iphone")
-    public static let ipad = DeviceKind(rawValue: "ipad")
-    public static let ipod = DeviceKind(rawValue: "ipod")
-    public static let watch = DeviceKind(rawValue: "watch")
-    public static let device = DeviceKind(rawValue: "device")
+    public static let iphone = Self(rawValue: "iphone")
+    public static let ipad = Self(rawValue: "ipad")
+    public static let ipod = Self(rawValue: "ipod")
+    public static let watch = Self(rawValue: "watch")
+    public static let device = Self(rawValue: "device")
 
     /// The name shown when the device reports none.
     public var displayName: String {

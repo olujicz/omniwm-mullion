@@ -4,6 +4,15 @@
 
 import PackageDescription
 
+/// Swift 7 behaviour, on now: `any` written out for existentials, imports
+/// internal unless marked public, and a module's members visible only
+/// where it is imported.
+let upcoming: [SwiftSetting] = [
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("InternalImportsByDefault"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+]
+
 let package = Package(
     name: "mullion-helper",
     platforms: [.macOS(.v15)],
@@ -13,11 +22,11 @@ let package = Package(
     ],
     targets: [
         // Logic without system frameworks, so it can be tested on its own.
-        .target(name: "MullionHelperCore"),
+        .target(name: "MullionHelperCore", swiftSettings: upcoming),
         // capabilities and watch-hyper (with OmniWM's Input Monitoring):
         // signed with library validation on. Its idevices command runs
         // mullion-helper-idevices.
-        .executableTarget(name: "mullion-helper", dependencies: ["MullionHelperCore"]),
+        .executableTarget(name: "mullion-helper", dependencies: ["MullionHelperCore"], swiftSettings: upcoming),
         // idevices: loads Homebrew's libimobiledevice, so it is signed with
         // library validation off, and holds no permission (mullion-helper
         // disclaims OmniWM's when it starts it). Its embedded Info.plist
@@ -27,6 +36,7 @@ let package = Package(
         .executableTarget(
             name: "mullion-helper-idevices",
             dependencies: ["MullionHelperCore"],
+            swiftSettings: upcoming,
             linkerSettings: [
                 .unsafeFlags([
                     "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
@@ -35,7 +45,7 @@ let package = Package(
                 ]),
             ]
         ),
-        .testTarget(name: "MullionHelperCoreTests", dependencies: ["MullionHelperCore"]),
+        .testTarget(name: "MullionHelperCoreTests", dependencies: ["MullionHelperCore"], swiftSettings: upcoming),
     ],
     swiftLanguageModes: [.v6]
 )

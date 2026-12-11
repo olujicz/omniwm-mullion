@@ -181,7 +181,7 @@ final class MobileDevice: @unchecked Sendable {
             guard let symbol = dlsym(lib, name) else {
                 // An older or newer libimobiledevice without this call:
                 // name it, so exit 69 says what is missing.
-                MobileDevice.refuse("\(name) is missing")
+                Self.refuse("\(name) is missing")
                 return nil
             }
             return unsafeBitCast(symbol, to: T.self)
