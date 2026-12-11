@@ -5,24 +5,24 @@ import Darwin
 
 /// Writes `message` to stderr and exits with `code`.
 public func fail(_ message: String, _ code: Int32) -> Never {
-    fputs(message, stderr)
+    unsafe fputs(message, stderr)
     exit(code)
 }
 
 /// The file a path names, through any symlinks (Homebrew links into its
 /// Cellar), or nil when there is none.
 public func resolvedPath(_ path: String) -> String? {
-    guard let resolved = realpath(path, nil) else { return nil }
-    defer { free(resolved) }
-    return String(cString: resolved)
+    guard let resolved = unsafe realpath(path, nil) else { return nil }
+    defer { unsafe free(resolved) }
+    return unsafe String(cString: resolved)
 }
 
 /// Calls `body` with `words` as a C argv (strdup'd strings, then a nil),
 /// freed when it returns. For posix_spawn, which wants that, not [String].
 public func withCArgv<R>(_ words: [String], _ body: ([UnsafeMutablePointer<CChar>?]) throws -> R) rethrows -> R {
-    let argv: [UnsafeMutablePointer<CChar>?] = words.map { strdup($0) } + [nil]
-    defer { argv.forEach { free($0) } }
-    return try body(argv)
+    let argv: [UnsafeMutablePointer<CChar>?] = unsafe words.map { unsafe strdup($0) } + [nil]
+    defer { unsafe argv.forEach { unsafe free($0) } }
+    return try unsafe body(argv)
 }
 
 /// Sleeps for `seconds` (none when not positive or not finite), with
@@ -34,7 +34,7 @@ public func sleep(seconds: Double) {
     // Past what time_t holds: a day is plenty for any caller here.
     let capped = min(whole, 86_400)
     var ts = timespec(tv_sec: Int(capped), tv_nsec: whole > capped ? 0 : Int((seconds - whole) * 1e9))
-    _ = nanosleep(&ts, nil)
+    _ = unsafe nanosleep(&ts, nil)
 }
 
 /// `--version` handling shared by both executables: alone, prints the

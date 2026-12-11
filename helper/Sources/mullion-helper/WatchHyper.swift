@@ -47,28 +47,28 @@ private final class OmniWMCtlSpawner: Spawner {
     func spawn(active: Bool) -> Int32? {
         let value = active ? #"{"enabled":true,"hyper":true}"# : #"{"enabled":true,"hyper":false}"#
         var actions: posix_spawn_file_actions_t?
-        guard posix_spawn_file_actions_init(&actions) == 0 else { return nil }
-        defer { posix_spawn_file_actions_destroy(&actions) }
-        guard posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0,
-              posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0) == 0,
-              posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0
+        guard unsafe posix_spawn_file_actions_init(&actions) == 0 else { return nil }
+        defer { unsafe posix_spawn_file_actions_destroy(&actions) }
+        guard unsafe posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0,
+              unsafe posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0) == 0,
+              unsafe posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0
         else { return nil }
 
         var attr: posix_spawnattr_t?
-        guard posix_spawnattr_init(&attr) == 0 else { return nil }
-        defer { posix_spawnattr_destroy(&attr) }
+        guard unsafe posix_spawnattr_init(&attr) == 0 else { return nil }
+        defer { unsafe posix_spawnattr_destroy(&attr) }
         var defaults = sigset_t()
-        sigemptyset(&defaults)
-        sigaddset(&defaults, SIGPIPE)
+        unsafe sigemptyset(&defaults)
+        unsafe sigaddset(&defaults, SIGPIPE)
         // CLOEXEC_DEFAULT: only the three descriptors above reach the child.
         let flags = Int16(POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_CLOEXEC_DEFAULT)
-        guard posix_spawnattr_setsigdefault(&attr, &defaults) == 0,
-              posix_spawnattr_setflags(&attr, flags) == 0
+        guard unsafe posix_spawnattr_setsigdefault(&attr, &defaults) == 0,
+              unsafe posix_spawnattr_setflags(&attr, flags) == 0
         else { return nil }
 
         var pid: pid_t = 0
-        let status = withCArgv([ctl, "shell", "set", "mullion.hyper", value]) { argv in
-            posix_spawn(&pid, ctl, &actions, &attr, argv, environ)
+        let status = unsafe withCArgv([ctl, "shell", "set", "mullion.hyper", value]) { argv in
+            unsafe posix_spawn(&pid, ctl, &actions, &attr, argv, environ)
         }
         guard status == 0, pid > 0 else { return nil }
         return pid
@@ -76,7 +76,7 @@ private final class OmniWMCtlSpawner: Spawner {
 
     func reap(_ pid: Int32) -> ChildStatus {
         var status: Int32 = 0
-        let r = waitpid(pid, &status, WNOHANG)
+        let r = unsafe waitpid(pid, &status, WNOHANG)
         if r == 0 || (r < 0 && errno == EINTR) { return .running }
         // Lost (ECHILD) counts as failed: the publish is tried again.
         guard r == pid else { return .failed }
@@ -213,16 +213,16 @@ private final class HyperWatcher {
         let events: CGEventMask = (1 << CGEventType.flagsChanged.rawValue)
             | (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
         let callback: CGEventTapCallBack = { _, type, event, refcon in
-            if let refcon {
-                let watcher = Unmanaged<HyperWatcher>.fromOpaque(refcon).takeUnretainedValue()
+            if let refcon = unsafe refcon {
+                let watcher = unsafe Unmanaged<HyperWatcher>.fromOpaque(refcon).takeUnretainedValue()
                 MainActor.assumeIsolated { watcher.handle(type: type, event: event) }
             }
-            return Unmanaged.passUnretained(event)
+            return unsafe Unmanaged.passUnretained(event)
         }
-        guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
-                                          options: .listenOnly, eventsOfInterest: events,
-                                          callback: callback,
-                                          userInfo: Unmanaged.passUnretained(self).toOpaque())
+        guard let tap = unsafe CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
+                                                 options: .listenOnly, eventsOfInterest: events,
+                                                 callback: callback,
+                                                 userInfo: Unmanaged.passUnretained(self).toOpaque())
         else { return nil }
         guard let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else {
             CFMachPortInvalidate(tap)
@@ -301,10 +301,10 @@ func watchHyper(ctl: String, modifiers: String?) -> Never {
     stopRequested.store(false, ordering: .relaxed)
     // No SA_RESTART: a signal ends the polling sleep at once.
     var action = sigaction()
-    action.__sigaction_u.__sa_handler = { _ in stopRequested.store(true, ordering: .relaxed) }
-    sigemptyset(&action.sa_mask)
+    unsafe action.__sigaction_u.__sa_handler = { _ in stopRequested.store(true, ordering: .relaxed) }
+    unsafe sigemptyset(&action.sa_mask)
     action.sa_flags = 0
-    for sig in [SIGTERM, SIGINT, SIGHUP] { sigaction(sig, &action, nil) }
+    for sig in [SIGTERM, SIGINT, SIGHUP] { unsafe sigaction(sig, &action, nil) }
     signal(SIGPIPE, SIG_IGN)
 
     let watcher = HyperWatcher(ctl: ctl, modifiers: Modifiers.parse(modifiers))

@@ -33,7 +33,7 @@ case "watch-hyper":
     // posix_spawn does not search PATH: the path must name the program
     // itself, checked now rather than failing silently on every publish.
     let ctl = args[1]
-    guard ctl.hasPrefix("/"), access(ctl, X_OK) == 0 else {
+    guard ctl.hasPrefix("/"), unsafe access(ctl, X_OK) == 0 else {
         fail("mullion-helper: watch-hyper needs the absolute path of an executable omniwmctl, not \(ctl)\n", Exit.usage)
     }
     watchHyper(ctl: ctl, modifiers: args.count == 3 ? args[2] : nil)
