@@ -13,16 +13,23 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # The OmniWM release Mullion is checked against (v0.9.0, as minOmniWM in
-  # styles/mullion/style.luau): its omniwm.d.luau and default style.
-  OMNIWM_COMMIT: 1e6894dbac573c2bac6d2c69a3fbba6fc5ebc1ed
-
 jobs:
   check:
+    name: check (OmniWM ${{ matrix.omniwm.name }})
     # macOS 15 and later ship /usr/bin/jq, which the providers use.
     runs-on: macos-15
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The OmniWM builds Mullion is checked against: their omniwm.d.luau
+        # and default style. The release is minOmniWM in
+        # styles/mullion/style.luau; the canary is the newest one tested.
+        omniwm:
+          - name: "0.9.0"
+            commit: 1e6894dbac573c2bac6d2c69a3fbba6fc5ebc1ed
+          - name: canary 20261211-0448
+            commit: e264a70377b1756b79226b26cfbae5053d31c0f4
     env:
       # Install only the versions and checksums recorded in mise.lock.
       MISE_LOCKED: "1"
@@ -34,7 +41,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: OmniNull/OmniWM
-          ref: ${{ env.OMNIWM_COMMIT }}
+          ref: ${{ matrix.omniwm.commit }}
           path: omniwm
           persist-credentials: false
           sparse-checkout-cone-mode: false

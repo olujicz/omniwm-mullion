@@ -48,7 +48,7 @@ The clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden items
 - **When the menu bar doesn't show it**: the default for every tile but the clock, which defaults to **Always**. The tile shows while the menu bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**). It also shows while that item is off in the menu bar (Wi-Fi, Bluetooth, OmniWM's icon) or hidden by the Hidden Bar. Changes show within a few seconds.
 - **Always** or **Never**.
 
-Approve **Mullion helper** once under **Settings > Network & Permissions > Programs**. Until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The same helper reads the iPhone, iPad, Apple Watch and Logitech batteries and the meetings' call links. It also watches the Hyper key for shortcut hints; see [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
+Approve **Mullion helper** under **Settings > Network & Permissions > Programs**. Until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The same helper reads the iPhone, iPad, Apple Watch and Logitech batteries and the meetings' call links. It also watches the Hyper key for shortcut hints; see [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 
 ## Controls and commands
 
@@ -74,7 +74,7 @@ omniwmctl shell trigger controls join       # join the meeting running now or st
 omniwmctl shell trigger controls mic-mute   # mute or unmute the microphone
 ```
 
-`join` opens the same call link as the calendar's **Join** button, so it needs the Mullion helper. Each runs once, however many displays show the bar.
+`join` opens the same call link as the calendar's **Join** button, so it needs the Mullion helper. From OmniWM builds after 0.9.0, a style installed from GitHub opens links by itself only after you allow it, so the first `join` asks first. Each runs once, however many displays show the bar.
 
 ### Workspace labels
 
