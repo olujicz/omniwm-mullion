@@ -171,6 +171,12 @@ check("helper off: all show", shows(off, "clock"), true)
 check("stale reading: all show", shows(stale, "clock"), true)
 check("malformed reading: shows", shows("{oops", "wifi"), true)
 check("concealed by Hidden Bar", shows(wifiShown, "wifi", { enabled = true, items = { { name = "Wi-Fi" } } }), true)
+check("system stats: hidden by default", menubar.mode(context({ ["mullion.menubar"] = wifiShown }), "systemStats"), "auto")
+check("system stats: no reading", menubar.mode(context({}), "systemStats"), "auto")
+check("system stats: always", menubar.mode(context({ ["mullion.menubar"] = value("stats always",
+    { at = NOW, modes = { systemStats = "always" } }) }), "systemStats"), "always")
+check("system stats: stale reading", menubar.mode(context({ ["mullion.menubar"] = value("stats stale",
+    { at = NOW - 1000, modes = { systemStats = "always" } }) }), "systemStats"), "auto")
 check("Hidden Bar off", shows(wifiShown, "wifi", { enabled = false, items = { { name = "Wi-Fi" } } }), false)
 
 -- The defaults repeat the helper's options; they must not drift apart.

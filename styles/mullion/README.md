@@ -48,6 +48,8 @@ The clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden items
 - **When the menu bar doesn't show it**: the default for every tile but the clock, which defaults to **Always**. The tile shows while the menu bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**). It also shows while that item is off in the menu bar (Wi-Fi, Bluetooth, OmniWM's icon) or hidden by the Hidden Bar. Changes show within a few seconds.
 - **Always** or **Never**.
 
+The helper's **System Stats button** option is different: no menu bar item matches it. Left on **auto**, the button stays hidden and the panel opens from Live Activity alerts or `shell toggle system-stats`. Set it to **Always** to keep the button on the bar.
+
 Approve **Mullion helper** under **Settings > Network & Permissions > Programs**. Until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The same helper reads the iPhone, iPad, Apple Watch and Logitech batteries and the meetings' call links. It also watches the Hyper key for shortcut hints; see [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 
 ## Controls and commands

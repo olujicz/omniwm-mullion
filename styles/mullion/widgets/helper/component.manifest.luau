@@ -76,6 +76,16 @@ return {
             default = "auto",
             choices = { "auto", "always", "never" },
         },
+        -- System Stats repeats no menu bar item: "auto" keeps its button
+        -- hidden, so the panel opens only from Live Activity alerts and
+        -- "shell toggle system-stats"; "always" draws the button
+        -- (lib/look.luau, systemStatsButton).
+        systemStats = {
+            type = "choice",
+            title = "System Stats button",
+            default = "auto",
+            choices = { "auto", "always" },
+        },
         -- Meetings in these calendars keep their Join button but get no
         -- alert (Signpost's card or a notification). A list, so a name may
         -- hold a comma; the provider still reads the comma-separated
