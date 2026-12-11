@@ -4,7 +4,7 @@ Mullion stands on other people's work. Thank you to all of them.
 
 ## Code Mullion includes
 
-- [OmniWM](https://github.com/OmniNull/OmniWM) by OmniNull (GPL-2.0-only). Mullion's look builds on OmniWM's Default skin. Its actions, sound, calendar, system stats sections, notification style, command palette rows and OmniWM button (with its settings) are OmniWM's Default versions with local changes. The Now Playing panel's track clock and lyrics list follow OmniWM's. The files keep OmniWM's notices and say when and how they were changed.
+- [OmniWM](https://github.com/OmniNull/OmniWM) by OmniNull (GPL-2.0-only). Mullion's look builds on OmniWM's Default skin. Its actions, sound, calendar, system stats sections, notification style, command palette rows, OmniWM button (with its settings) and clock are OmniWM's Default versions with local changes. The Now Playing panel's track clock and lyrics list follow OmniWM's. The files keep OmniWM's notices and say when and how they were changed.
 
 ## Tools Mullion uses when you install them
 

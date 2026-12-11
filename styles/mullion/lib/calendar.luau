@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-10.
+-- Modified by olujicz: 2026-12-07 to 2026-12-11.
 -- OmniWM's Default lib/calendar.luau with local changes:
 -- * the next timed event within 12 hours sits on an accent card under the
 --   month;
@@ -16,11 +16,14 @@
 -- * the next meeting names its Google Meet, Zoom or Teams call (links read
 --   by the Mullion helper, widgets/helper) and gets a Join button from 30
 --   minutes before it starts.
+-- * under the agenda, Apple Reminders that are overdue or due today, with
+--   a checkbox to complete each (lib/mullion/reminders.luau).
 
 local look = require("./look")
 local actions = require("./actions")
 local meetings = require("./mullion/meetings")
 local agenda = require("./mullion/agenda")
+local reminders = require("./mullion/reminders")
 
 local calendar = {}
 local SOON = 12 * 3600
@@ -306,6 +309,12 @@ function calendar.content(ctx, width: number?, m)
             rows[#rows + 1] = divider()
         end
         rows[#rows + 1] = look.promptRow(m.action.text, m.action.command, width, m.action.symbol)
+    end
+    -- Reminders due today under the agenda (lib/mullion/reminders.luau).
+    local todo = reminders.section(ctx, width)
+    if todo then
+        rows[#rows + 1] = divider()
+        rows[#rows + 1] = todo
     end
     rows[#rows + 1] = actions.row("arrow.up.forward.app", "Open Calendar…", m.open, width)
     return ui.column(rows)
