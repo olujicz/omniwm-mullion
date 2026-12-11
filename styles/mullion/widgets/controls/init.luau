@@ -81,25 +81,31 @@ local function addConnectivityAndInput(ctx, items, size: number)
                 break
             end
         end
-        -- Concentric macOS 27 over-glass pill for the keyboard layout (soft
-        -- neutral pill on main layout, warm amber pill when away). Left-click
-        -- cycles to the next layout; right-click opens the Input Source menu.
+        -- Calm macOS keycap outline on the main layout (HIG › Toolbars ›
+        -- Actions: avoid heavy filled bezels at rest inside a glass capsule),
+        -- switching to a filled amber pill only when on a secondary layout.
+        -- Left-click cycles to the next layout; right-click opens the Input
+        -- Source menu.
         local away = main ~= nil and layout.id ~= main.id
         local hairline = look.hairlineFor(ctx)
         local chip = look.layoutChip
         local factor = size / chip.base
         local pillH = if vertical then math.round(chip.h * factor) else math.clamp(size - 6, 16, 20)
-        local pillW = if vertical then size - 4 else math.max(26, math.round(pillH * 1.45))
+        local pillW = if vertical
+            then math.min(size - 6, math.round(pillH * 1.48))
+            else math.max(26, math.round(pillH * 1.45))
         local fontSize = if vertical
             then math.max(8.5, math.round(chip.text * factor * 2) / 2)
             else math.max(9.5, math.round(pillH * 0.56))
+        local radius = if away then pillH / 2 else math.min(5, math.round(pillH * 0.28))
         items[#items + 1] = slot(size,
-            ui.stack{ w = pillW, h = pillH, radius = pillH / 2,
-                fill = if away then "warning/0.20" else "foreground/0.12",
-                border = if away then "warning/0.50" else nil,
-                borderWidth = if away then hairline else nil,
+            ui.stack{ w = pillW, h = pillH, radius = radius,
+                fill = if away then "warning/0.20" else nil,
+                border = if away then "warning/0.50" else "foreground/0.36",
+                borderWidth = if away then hairline else 1.1,
+                animate = glass.GENTLE,
                 ui.text{ text = layout.short, size = fontSize, weight = "semibold", style = "rounded",
-                    color = if away then "warning" else "foreground/0.92", maxWidth = pillW - 4 } },
+                    color = if away then "warning" else glass.IDLE_SYMBOL, maxWidth = pillW - 4 } },
             { key = "layout", w = if vertical then nil else pillW + 4,
               onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
               onPress = function(next, event)

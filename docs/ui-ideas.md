@@ -52,7 +52,7 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
 
 ## 2. Specific Improvements to the Current UI
 
-- [ ] **Fix sub-minimum hit targets in inactive 2×2 workspace mini-clusters** (*HIG › Foundations › Controls*)
+- [x] **Fix sub-minimum hit targets in inactive 2×2 workspace mini-clusters** (*HIG › Foundations › Controls*)
   - **Where**: `styles/mullion/lib/mullion/workspace-hooks.luau` (`duoMiniCluster`, `miniIcon`).
   - **Issue**: In 3–4 app inactive clusters, each `miniIcon` is ~14–15 pt square (below macOS's 20×20 pt minimum hit target) and intercepts clicks meant for the workspace tile.
   - **Change**: Keep 1-app mini-icons interactive (24×20 pt), but treat 2×2 clusters as a single workspace tile (like iOS/iPadOS folder icons) — click switches to the workspace; right-click or a hover preview exposes full-size 24–28 pt window rows.
@@ -62,7 +62,7 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
   - **Issue**: Scrolling turns on silently with no visual indicator that workspaces exist off-screen, hiding off-screen unread badges.
   - **Change**: Show subtle top/bottom fade cues or tiny overflow chevrons (tinted with the badge color when an off-screen workspace has an unread dot).
 
-- [ ] **Calm resting chrome in the System & Connectivity capsule** (*HIG › Liquid Glass › Color on glass*, *HIG › Toolbars › Actions*)
+- [x] **Calm resting chrome in the System & Connectivity capsule** (*HIG › Liquid Glass › Color on glass*, *HIG › Toolbars › Actions*)
   - **Where**: `styles/mullion/lib/mullion/pills.luau` (`bluetoothIcon`), `styles/mullion/widgets/controls/init.luau` (`addConnectivityAndInput`).
   - **Issues**:
     - The solid `accent` blue dot on Bluetooth whenever any peripheral is connected competes with the active workspace lens (accent in chrome should stay reserved for active selection and primary actions).

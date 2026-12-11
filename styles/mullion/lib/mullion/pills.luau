@@ -204,15 +204,24 @@ function pills.wifiIcon(ctx, state)
         if weak then "warning/0.3" else nil)
 end
 
+-- Monochrome Bluetooth rune (HIG › Liquid Glass › Color on glass: reserve
+-- accent color for the active workspace). Connected keeps full foreground
+-- vibrancy plus a subtle monochrome dot; on-but-idle dims slightly; off fades
+-- to secondaryForeground.
 function pills.bluetoothIcon(ctx, state)
     local size = L.controlGlyph * L.scale(ctx) * 1.12
     local rune = size * 0.85
+    local connected = state.power and state.connected > 0
+    local runeColor = if connected then IDLE_SYMBOL
+        elseif state.power then "foreground/0.68"
+        else IDLE_HINT
     local stack = { w = size, h = size,
         ui.path{ w = rune, h = rune, viewBox = { 0, 0, 24, 24 }, d = glass.BT_RUNE,
-            border = if state.power then IDLE_SYMBOL else IDLE_HINT, borderWidth = 1.65 } }
-    if state.power and state.connected > 0 then
-        stack[#stack + 1] = ui.box{ align = "bottomTrailing", w = size / 4, h = size / 4, radius = size / 8,
-            fill = "accent" }
+            border = runeColor, borderWidth = 1.65 } }
+    if connected then
+        local dot = math.max(3.5, size * 0.22)
+        stack[#stack + 1] = ui.box{ align = "bottomTrailing", w = dot, h = dot, radius = dot / 2,
+            fill = IDLE_SYMBOL, shadow = glass.BADGE_SHADOW, shadowRadius = 1.5, decorative = true }
     end
     return ui.stack(stack)
 end

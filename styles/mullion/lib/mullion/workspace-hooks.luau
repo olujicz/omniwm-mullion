@@ -347,42 +347,61 @@ local function miniIcon(item, size: number, hitW: number, hitH: number)
     return ui.stack(iconProps)
 end
 
+-- Non-interactive mini app preview for multi-app inactive workspace clusters:
+-- decorative so clicks pass through to the parent workspace tile (keeping hit
+-- targets >= 20×20 pt per HIG › Foundations › Controls instead of ~14 pt cells).
+local function previewIcon(item, size: number)
+    local hidden = item.count > 0 and item.hidden == item.count
+    return ui.icon{
+        key = "preview-" .. item.id,
+        window = item.id,
+        w = size,
+        h = size,
+        radius = math.max(3, math.round(size * 0.25)),
+        opacity = if hidden then 0.45 else nil,
+        placeholder = "app.dashed",
+        decorative = true,
+    }
+end
+
 -- Compact mini-icon preview for an inactive occupied workspace (iPhone Duo
--- vertical compression): one 16 pt icon for a single app, a horizontal pair
--- for 2 apps, or a 2x2 folder-style cluster for 3+ apps (with a +N tile past 4).
--- Each mini-icon stays directly interactive: hover for live window previews,
--- click to focus that app (or open its multi-window picker), or drag across
--- workspaces without switching first.
+-- vertical compression): one 18 pt interactive icon for a single app (24×20 pt
+-- hit target), or a unified folder-style preview (horizontal pair for 2 apps,
+-- 2x2 grid for 3+ apps with a +N tile past 4) where clicking anywhere on the
+-- workspace tile switches cleanly to that workspace and expands its full icons.
 local function duoMiniCluster(apps, w: number, m)
     local count = #apps
     if count == 1 then
         local size = math.round(m.icon * 0.72)
-        local hitH = size + 2
-        return ui.stack{ w = w, h = hitH, opacity = 0.88, miniIcon(apps[1], size, size + 6, hitH) }, hitH
+        local hitH = math.max(20, size + 2)
+        return ui.stack{ w = w, h = hitH, opacity = 0.88, miniIcon(apps[1], size, math.max(20, size + 6), hitH) }, hitH
     end
-    local gap = 1
-    local size = math.max(9, math.floor((w - 6 - gap) / 2))
-    local hit = size + 1
-    local row1 = ui.row{ gap = gap, center = true, miniIcon(apps[1], size, hit, hit), miniIcon(apps[2], size, hit, hit) }
+    local gap = 2
+    local size = math.max(9, math.floor((w - 8 - gap) / 2))
+    local row1 = ui.row{ gap = gap, center = true, decorative = true,
+        previewIcon(apps[1], size), previewIcon(apps[2], size) }
     if count == 2 then
-        return ui.stack{ w = w, h = hit, opacity = 0.88, row1 }, hit
+        return ui.stack{ w = w, h = size, opacity = 0.88, decorative = true, row1 }, size
     end
     local second
     if count == 3 then
-        second = ui.row{ gap = gap, center = true, miniIcon(apps[3], size, hit, hit) }
+        second = ui.row{ gap = gap, center = true, decorative = true, previewIcon(apps[3], size) }
     elseif count == 4 then
-        second = ui.row{ gap = gap, center = true, miniIcon(apps[3], size, hit, hit), miniIcon(apps[4], size, hit, hit) }
+        second = ui.row{ gap = gap, center = true, decorative = true,
+            previewIcon(apps[3], size), previewIcon(apps[4], size) }
     else
         local extra = count - 3
         local moreText = if extra > 9 then "9+" else ("+" .. tostring(extra))
-        local more = ui.stack{ w = hit, h = hit, radius = math.max(3, math.round(size * 0.26)),
-            fill = "foreground/0.14",
+        local more = ui.stack{ w = size, h = size, radius = math.max(3, math.round(size * 0.25)),
+            fill = "foreground/0.14", decorative = true,
             ui.text{ text = moreText, size = math.max(7, math.round(size * 0.62)),
-                weight = "bold", style = "rounded", color = "foreground/0.88", maxWidth = hit - 2 } }
-        second = ui.row{ gap = gap, center = true, miniIcon(apps[3], size, hit, hit), more }
+                weight = "bold", style = "rounded", color = "foreground/0.88", maxWidth = size - 2,
+                decorative = true } }
+        second = ui.row{ gap = gap, center = true, decorative = true, previewIcon(apps[3], size), more }
     end
-    local totalH = hit * 2 + gap
-    return ui.column{ w = w, h = totalH, gap = gap, center = true, opacity = 0.88, row1, second }, totalH
+    local totalH = size * 2 + gap
+    return ui.column{ w = w, h = totalH, gap = gap, center = true, opacity = 0.88, decorative = true,
+        row1, second }, totalH
 end
 
 -- Extra bottom clearance inside an occupied active capsule so the bottom-most
