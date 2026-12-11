@@ -32,15 +32,21 @@ check-swift:
 	@if xcode-select -p >/dev/null 2>&1; then swift build -q --package-path helper -Xswiftc -warnings-as-errors; \
 	else echo "check: Swift skipped (needs the Command Line Tools)"; fi
 
-# The tools' own scripts: shellcheck, and the GitHub workflows:
-# actionlint, each skipped with a warning when it is not installed; and the
-# syntax of the zsh tests (shellcheck cannot read zsh).
+# The tools' own scripts: shellcheck, the GitHub workflows: actionlint, and
+# mullion-helper's Swift: swiftlint and swiftformat (helper/.swiftlint.yml,
+# helper/.swiftformat; `swiftformat helper` applies the format), each
+# skipped with a warning when it is not installed; and the syntax of the
+# zsh tests (shellcheck cannot read zsh).
 lint:
 	@for t in tests/*.zsh; do zsh -n "$$t" || exit 1; done
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck -x tools/*.sh; \
 	else echo "lint: shell skipped (shellcheck not installed)"; fi
 	@if command -v actionlint >/dev/null 2>&1; then actionlint; \
 	else echo "lint: workflows skipped (actionlint not installed)"; fi
+	@if command -v swiftlint >/dev/null 2>&1; then cd helper && swiftlint lint --strict --quiet; \
+	else echo "lint: Swift skipped (swiftlint not installed)"; fi
+	@if command -v swiftformat >/dev/null 2>&1; then swiftformat --lint --quiet helper; \
+	else echo "lint: Swift format skipped (swiftformat not installed)"; fi
 
 # Unit tests: every tests/*.test.zsh (the helper provider and its AirPods
 # actions: call links, the statusBar parser, the Calendar query, meeting

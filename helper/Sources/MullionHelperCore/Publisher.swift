@@ -74,7 +74,7 @@ public final class Publisher {
         if let pid = child {
             switch spawner.reap(pid) {
             case .running:
-                if !killed && now - started > timeout {
+                if !killed, now - started > timeout {
                     spawner.kill(pid)
                     killed = true
                 }

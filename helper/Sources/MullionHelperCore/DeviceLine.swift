@@ -52,8 +52,8 @@ public enum DeviceLine {
     public static func json(_ r: DeviceReading) -> String {
         var name = r.kind.displayName
         if let given = r.name, !given.isEmpty { name = given }
-        return "{\"id\":\(JSONText.quote(r.id)),\"name\":\(JSONText.quote(name)),\"kind\":\(JSONText.quote(r.kind.rawValue)),"
-            + "\"level\":\(r.level),\"charging\":\(r.charging)}"
+        return "{\"id\":\(JSONText.quote(r.id)),\"name\":\(JSONText.quote(name)),"
+            + "\"kind\":\(JSONText.quote(r.kind.rawValue)),\"level\":\(r.level),\"charging\":\(r.charging)}"
     }
 
     /// The kind from lockdown's DeviceClass ("iPhone" → "iphone").

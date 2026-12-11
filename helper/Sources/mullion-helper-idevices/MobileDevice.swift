@@ -12,6 +12,8 @@ import MachO
 import MullionHelperCore
 
 typealias Handle = OpaquePointer // idevice_t, lockdownd_client_t, companion_proxy_client_t, plist_t
+typealias CString = UnsafePointer<CChar>
+typealias DeviceList = UnsafeMutablePointer<UnsafeMutableRawPointer?>
 
 /// The fields of struct idevice_info { char *udid; enum
 /// idevice_connection_type conn_type; void *conn_data; } that idevices
@@ -23,9 +25,9 @@ struct IDeviceInfo {
     var connType: Int32
 
     init(_ raw: UnsafeMutableRawPointer) {
-        typealias CString = UnsafeMutablePointer<CChar>?
-        udid = raw.load(fromByteOffset: 0, as: CString.self)
-        connType = raw.load(fromByteOffset: MemoryLayout<CString>.size, as: Int32.self)
+        typealias Field = UnsafeMutablePointer<CChar>?
+        udid = raw.load(fromByteOffset: 0, as: Field.self)
+        connType = raw.load(fromByteOffset: MemoryLayout<Field>.size, as: Int32.self)
     }
 }
 
@@ -51,21 +53,22 @@ enum PlistType {
 /// The bound functions. Immutable once loaded, so it is shared across the
 /// per-device threads.
 final class MobileDevice: @unchecked Sendable {
-    let deviceListExtended: @convention(c) (UnsafeMutablePointer<UnsafeMutablePointer<UnsafeMutableRawPointer?>?>?, UnsafeMutablePointer<Int32>?) -> Int32
-    let deviceListExtendedFree: @convention(c) (UnsafeMutablePointer<UnsafeMutableRawPointer?>?) -> Int32
-    let deviceNew: @convention(c) (UnsafeMutablePointer<Handle?>?, UnsafePointer<CChar>?, Int32) -> Int32
+    let deviceListExtended: @convention(c) (UnsafeMutablePointer<DeviceList?>?, UnsafeMutablePointer<Int32>?) -> Int32
+    let deviceListExtendedFree: @convention(c) (DeviceList?) -> Int32
+    let deviceNew: @convention(c) (UnsafeMutablePointer<Handle?>?, CString?, Int32) -> Int32
     let deviceFree: @convention(c) (Handle?) -> Int32
-    let lockdownNew: @convention(c) (Handle?, UnsafeMutablePointer<Handle?>?, UnsafePointer<CChar>?) -> Int32
-    let lockdownGetValue: @convention(c) (Handle?, UnsafePointer<CChar>?, UnsafePointer<CChar>?, UnsafeMutablePointer<Handle?>?) -> Int32
+    let lockdownNew: @convention(c) (Handle?, UnsafeMutablePointer<Handle?>?, CString?) -> Int32
+    let lockdownGetValue: @convention(c) (Handle?, CString?, CString?, UnsafeMutablePointer<Handle?>?) -> Int32
     let lockdownFree: @convention(c) (Handle?) -> Int32
-    let companionStart: @convention(c) (Handle?, UnsafeMutablePointer<Handle?>?, UnsafePointer<CChar>?) -> Int32
+    let companionStart: @convention(c) (Handle?, UnsafeMutablePointer<Handle?>?, CString?) -> Int32
     let companionFree: @convention(c) (Handle?) -> Int32
     let companionRegistry: @convention(c) (Handle?, UnsafeMutablePointer<Handle?>?) -> Int32
-    let companionValue: @convention(c) (Handle?, UnsafePointer<CChar>?, UnsafePointer<CChar>?, UnsafeMutablePointer<Handle?>?) -> Int32
+    let companionValue: @convention(c) (Handle?, CString?, CString?, UnsafeMutablePointer<Handle?>?) -> Int32
     let nodeType: @convention(c) (Handle?) -> Int32
-    let dictItem: @convention(c) (Handle?, UnsafePointer<CChar>?) -> Handle?
+    let dictItem: @convention(c) (Handle?, CString?) -> Handle?
     let copy: @convention(c) (Handle?) -> Handle?
-    let free: @convention(c) (Handle?) -> Void
+    /// plist_free; named apart from Darwin's free, which it would shadow here.
+    let plistFree: @convention(c) (Handle?) -> Void
     let uintValue: @convention(c) (Handle?, UnsafeMutablePointer<UInt64>?) -> Void
     let realValue: @convention(c) (Handle?, UnsafeMutablePointer<Double>?) -> Void
     let boolValue: @convention(c) (Handle?, UnsafeMutablePointer<UInt8>?) -> Void
@@ -197,7 +200,7 @@ final class MobileDevice: @unchecked Sendable {
               let l = bind(plist, "plist_get_node_type", as: type(of: nodeType)),
               let m = bind(plist, "plist_dict_get_item", as: type(of: dictItem)),
               let n = bind(plist, "plist_copy", as: type(of: copy)),
-              let o = bind(plist, "plist_free", as: type(of: free)),
+              let o = bind(plist, "plist_free", as: type(of: plistFree)),
               let p = bind(plist, "plist_get_uint_val", as: type(of: uintValue)),
               let q = bind(plist, "plist_get_real_val", as: type(of: realValue)),
               let r = bind(plist, "plist_get_bool_val", as: type(of: boolValue)),
@@ -209,7 +212,7 @@ final class MobileDevice: @unchecked Sendable {
         (deviceListExtended, deviceListExtendedFree, deviceNew, deviceFree) = (a, b, c, d)
         (lockdownNew, lockdownGetValue, lockdownFree) = (e, f, g)
         (companionStart, companionFree, companionRegistry, companionValue) = (h, i, j, k)
-        (nodeType, dictItem, copy, free, uintValue, realValue, boolValue, stringValue) = (l, m, n, o, p, q, r, s)
+        (nodeType, dictItem, copy, plistFree, uintValue, realValue, boolValue, stringValue) = (l, m, n, o, p, q, r, s)
         (arraySize, arrayItem, memFree) = (t, u, v)
     }
 

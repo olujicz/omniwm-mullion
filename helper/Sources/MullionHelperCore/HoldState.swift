@@ -26,12 +26,12 @@ public struct HoldState: Sendable {
 
     /// Hyper is now held or not.
     public mutating func update(held isHeld: Bool, now: Double) -> Action {
-        if isHeld && !held {
+        if isHeld, !held {
             held = true
             showAt = now + delay
             return .armTimer(at: showAt)
         }
-        if !isHeld && held {
+        if !isHeld, held {
             held = false
             if shown {
                 shown = false

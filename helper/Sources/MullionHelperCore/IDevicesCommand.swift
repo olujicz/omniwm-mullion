@@ -17,6 +17,9 @@ public enum IDevicesCommand {
     /// before this anyway; a longer one is a mistake, not a wish to wait.
     public static let maxDeadline = 120.0
 
+    /// The --deadline used when none is given.
+    public static let defaultDeadline = 8.0
+
     /// The idevices executable next to `executable` (a resolved path).
     public static func siblingPath(of executable: String) -> String {
         guard let slash = executable.lastIndex(of: "/") else { return executableName }
@@ -27,24 +30,28 @@ public enum IDevicesCommand {
         public var network: Bool
         public var deadline: Double
 
-        public init(network: Bool, deadline: Double = 8.0) {
+        public init(network: Bool, deadline: Double = IDevicesCommand.defaultDeadline) {
             self.network = network
             self.deadline = deadline
         }
     }
 
     /// The arguments after `idevices`: --route usb|network [--deadline <s>],
-    /// in any order, the deadline in (0, maxDeadline]. nil on a usage error.
+    /// in any order, each at most once, the deadline in (0, maxDeadline].
+    /// nil on a usage error.
     public static func parse(_ args: [String]) -> Options? {
         var route: String?
-        var deadline = 8.0
+        var deadline: Double?
         var rest = args[...]
         while let flag = rest.popFirst() {
             guard let value = rest.popFirst() else { return nil }
             switch flag {
-            case "--route": route = value
+            case "--route":
+                guard route == nil else { return nil }
+                route = value
             case "--deadline":
-                guard let seconds = Double(value), seconds.isFinite, seconds > 0, seconds <= maxDeadline else {
+                guard deadline == nil, let seconds = Double(value), seconds.isFinite, seconds > 0,
+                      seconds <= maxDeadline else {
                     return nil
                 }
                 deadline = seconds
@@ -52,6 +59,6 @@ public enum IDevicesCommand {
             }
         }
         guard route == "usb" || route == "network" else { return nil }
-        return Options(network: route == "network", deadline: deadline)
+        return Options(network: route == "network", deadline: deadline ?? defaultDeadline)
     }
 }

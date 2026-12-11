@@ -33,23 +33,24 @@ public enum LibraryPaths {
     /// Homebrew leaves its own folders (Cellar, lib) writable by admin.
     private static let rootEquivalentGroups: Set<UInt32> = [0, 80]
 
-    /// Whether a library file, by its stat (owner and st_mode), may be
-    /// loaded by a process whose user is `user`: a regular file that root
-    /// or the user owns and that neither the group nor others can write.
-    public static func isTrusted(owner: UInt32, mode: UInt16, user: UInt32) -> Bool {
-        mode & typeMask == regularFile
-            && mode & (groupWrite | otherWrite) == 0
-            && (owner == 0 || owner == user)
+    /// Whether a library file, by its stat (owner and st_mode; the group
+    /// does not matter), may be loaded by a process whose user is `user`: a
+    /// regular file that root or the user owns and that neither the group
+    /// nor others can write.
+    public static func isTrusted(_ file: FileStat, user: UInt32) -> Bool {
+        file.mode & typeMask == regularFile
+            && file.mode & (groupWrite | otherWrite) == 0
+            && (file.owner == 0 || file.owner == user)
     }
 
     /// Whether a folder on a library's path may be trusted: a directory
     /// that root or the user owns, not writable by others, and writable by
     /// its group only when that group is wheel or admin.
-    public static func isTrustedDirectory(_ s: FileStat, user: UInt32) -> Bool {
-        s.mode & typeMask == directory
-            && s.mode & otherWrite == 0
-            && (s.mode & groupWrite == 0 || rootEquivalentGroups.contains(s.group))
-            && (s.owner == 0 || s.owner == user)
+    public static func isTrustedDirectory(_ folder: FileStat, user: UInt32) -> Bool {
+        folder.mode & typeMask == directory
+            && folder.mode & otherWrite == 0
+            && (folder.mode & groupWrite == 0 || rootEquivalentGroups.contains(folder.group))
+            && (folder.owner == 0 || folder.owner == user)
     }
 
     /// The folders above an absolute path, nearest first, ending with "/".
@@ -73,13 +74,14 @@ public enum LibraryPaths {
             return "\(path) is not a resolved absolute path"
         }
         guard let file = lookup(path) else { return "\(path) cannot be read" }
-        guard isTrusted(owner: file.owner, mode: file.mode, user: user) else {
+        guard isTrusted(file, user: user) else {
             return "\(path) must be a file owned by root or you, and not writable by group or others"
         }
         for dir in parents(of: path) {
-            guard let s = lookup(dir) else { return "\(dir) cannot be read" }
-            guard isTrustedDirectory(s, user: user) else {
-                return "\(dir) must be a folder owned by root or you, and not writable by others (nor its group, unless that is admin)"
+            guard let folder = lookup(dir) else { return "\(dir) cannot be read" }
+            guard isTrustedDirectory(folder, user: user) else {
+                return "\(dir) must be a folder owned by root or you, and not writable by others "
+                    + "(nor its group, unless that is admin)"
             }
         }
         return nil

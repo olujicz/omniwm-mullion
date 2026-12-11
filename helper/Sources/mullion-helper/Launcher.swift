@@ -22,6 +22,8 @@ private func ownExecutable() -> String? {
     _ = _NSGetExecutablePath(nil, &size)
     var buffer = [CChar](repeating: 0, count: Int(size) + 1)
     guard _NSGetExecutablePath(&buffer, &size) == 0 else { return nil }
+    // A C string in a [CChar], not Data: decoding is Swift 6's way to read it.
+    // swiftlint:disable:next optional_data_string_conversion
     let path = String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     return resolvedPath(path)
 }

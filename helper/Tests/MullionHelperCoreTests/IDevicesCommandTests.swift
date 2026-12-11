@@ -29,4 +29,6 @@ import Testing
     #expect(IDevicesCommand.parse(["--route", "usb", "--deadline", "5000"]) == nil)
     #expect(IDevicesCommand.parse(["--route", "usb", "extra"]) == nil)
     #expect(IDevicesCommand.parse(["--route", "usb", "--other", "1"]) == nil)
+    #expect(IDevicesCommand.parse(["--route", "usb", "--route", "network"]) == nil)
+    #expect(IDevicesCommand.parse(["--route", "usb", "--deadline", "3", "--deadline", "4"]) == nil)
 }

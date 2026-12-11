@@ -37,7 +37,7 @@ private func watchValue(_ md: MobileDevice, _ device: Handle, _ watch: String, _
     defer { _ = md.companionFree(client) }
     var reply: Handle?
     guard md.companionValue(client, watch, key, &reply) == 0, let reply else { return nil }
-    defer { md.free(reply) }
+    defer { md.plistFree(reply) }
     let item = md.nodeType(reply) == PlistType.dict ? md.dictItem(reply, key) : reply
     return item.flatMap(md.copy)
 }
@@ -49,18 +49,18 @@ private func readWatches(_ md: MobileDevice, _ device: Handle) {
     _ = md.companionRegistry(client, &registry)
     _ = md.companionFree(client)
     guard let registry else { return }
-    defer { md.free(registry) }
+    defer { md.plistFree(registry) }
     guard md.nodeType(registry) == PlistType.array else { return }
     for index in 0..<md.arraySize(registry) {
         guard let watch = md.string(md.arrayItem(registry, index)) else { continue }
         let levelNode = watchValue(md, device, watch, "BatteryCurrentCapacity")
-        defer { md.free(levelNode) }
+        defer { md.plistFree(levelNode) }
         guard let level = md.level(levelNode) else { continue }
         let chargingNode = watchValue(md, device, watch, "BatteryIsCharging")
         let nameNode = watchValue(md, device, watch, "DeviceName")
         defer {
-            md.free(chargingNode)
-            md.free(nameNode)
+            md.plistFree(chargingNode)
+            md.plistFree(nameNode)
         }
         emit(DeviceReading(id: watch, name: md.string(nameNode), kind: .watch, level: level,
                            charging: md.bool(chargingNode) ?? false))
@@ -90,9 +90,9 @@ private func readDevice(_ md: MobileDevice, udid: String, lookup: Int32) {
     _ = md.lockdownGetValue(lockdown, nil, "DeviceClass", &deviceClass)
     _ = md.lockdownFree(lockdown)
     defer {
-        md.free(battery)
-        md.free(name)
-        md.free(deviceClass)
+        md.plistFree(battery)
+        md.plistFree(name)
+        md.plistFree(deviceClass)
     }
     guard let battery, md.nodeType(battery) == PlistType.dict,
           let level = md.level(md.dictItem(battery, "BatteryCurrentCapacity"))

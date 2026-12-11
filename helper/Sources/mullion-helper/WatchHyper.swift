@@ -118,8 +118,7 @@ private final class HyperWatcher {
     /// A signal asked to stop, or the parent went away: reparented, to
     /// launchd (pid 1) or otherwise.
     var shouldStop: Bool {
-        let current = getppid()
-        return stopRequested.load(ordering: .relaxed) || current != parent || current == 1
+        stopRequested.load(ordering: .relaxed) || getppid() != parent
     }
 
     func publish(_ active: Bool) {
@@ -130,7 +129,8 @@ private final class HyperWatcher {
     /// In run loop mode, a timer pumps the publisher while it has work.
     func startPumping() {
         guard useRunLoop, pumpTimer == nil, publisher.pump(now: now()) else { return }
-        let timer = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: pumpInterval), pumpInterval, 0, 0) { [unowned self] _ in
+        let first = fireDate(in: pumpInterval)
+        let timer = CFRunLoopTimerCreateWithHandler(nil, first, pumpInterval, 0, 0) { [unowned self] _ in
             MainActor.assumeIsolated {
                 if !self.publisher.pump(now: now()), let timer = self.pumpTimer {
                     CFRunLoopTimerInvalidate(timer)
@@ -235,7 +235,8 @@ private final class HyperWatcher {
         useRunLoop = true
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        let watchdog = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: watchdogInterval), watchdogInterval, 0, 0) { [unowned self] _ in
+        let first = fireDate(in: watchdogInterval)
+        let watchdog = CFRunLoopTimerCreateWithHandler(nil, first, watchdogInterval, 0, 0) { [unowned self] _ in
             MainActor.assumeIsolated {
                 if self.shouldStop { CFRunLoopStop(CFRunLoopGetMain()) }
             }

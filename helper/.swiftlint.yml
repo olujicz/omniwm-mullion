@@ -1,0 +1,15 @@
+# SwiftLint for mullion-helper (make lint). Default rules, minus the ones
+# that fight this code's style: short names for bytes, indexes and C
+# handles, and trailing commas (which SwiftFormat keeps).
+included:
+  - Package.swift
+  - Sources
+  - Tests
+excluded:
+  - .build
+disabled_rules:
+  - identifier_name
+  - trailing_comma
+line_length:
+  warning: 120
+  ignores_comments: true

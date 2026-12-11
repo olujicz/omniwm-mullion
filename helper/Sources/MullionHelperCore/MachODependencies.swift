@@ -20,24 +20,7 @@ public enum MachODependencies {
     /// a 64-bit Mach-O with that slice, or is malformed. `read(offset,
     /// count)` returns exactly `count` bytes from the file, or nil.
     public static func names(cpu: UInt32, read: (Int, Int) -> [UInt8]?) -> [String]? {
-        guard let head = read(0, 8) else { return nil }
-        let big = be32(head, 0)
-        var base = 0
-        if big == fatMagic || big == fatMagic64 {
-            let entrySize = big == fatMagic ? 20 : 32
-            let count = Int(be32(head, 4))
-            guard count > 0, count < 64, let table = read(8, count * entrySize) else { return nil }
-            var found: Int?
-            for i in 0..<count {
-                let entry = i * entrySize
-                guard be32(table, entry) == cpu else { continue }
-                // A 64-bit offset past Int.max is malformed, not a crash.
-                found = big == fatMagic ? Int(be32(table, entry + 8)) : Int(exactly: be64(table, entry + 8))
-                break
-            }
-            guard let offset = found else { return nil }
-            base = offset
-        }
+        guard let base = sliceOffset(cpu: cpu, read: read) else { return nil }
         // The load commands start right after the header; an offset so
         // large that this overflows is malformed.
         let (commandsAt, overflow) = base.addingReportingOverflow(headerSize)
@@ -49,6 +32,31 @@ public enum MachODependencies {
         guard commandsSize <= maxCommandsSize, let commands = read(commandsAt, Int(commandsSize)) else {
             return nil
         }
+        return dylibNames(commands, count: commandCount)
+    }
+
+    /// Where the slice for `cpu` starts: 0 in a thin file, its offset from
+    /// the table of a fat one; nil when a fat file has no such slice or is
+    /// malformed. A thin file of another CPU is left to the header check.
+    private static func sliceOffset(cpu: UInt32, read: (Int, Int) -> [UInt8]?) -> Int? {
+        guard let head = read(0, 8) else { return nil }
+        let big = be32(head, 0)
+        guard big == fatMagic || big == fatMagic64 else { return 0 }
+        let entrySize = big == fatMagic ? 20 : 32
+        let count = Int(be32(head, 4))
+        guard count > 0, count < 64, let table = read(8, count * entrySize) else { return nil }
+        for i in 0..<count {
+            let entry = i * entrySize
+            guard be32(table, entry) == cpu else { continue }
+            // A 64-bit offset past Int.max is malformed, not a crash.
+            return big == fatMagic ? Int(be32(table, entry + 8)) : Int(exactly: be64(table, entry + 8))
+        }
+        return nil
+    }
+
+    /// The install names in `count` load commands, or nil when one is
+    /// malformed.
+    private static func dylibNames(_ commands: [UInt8], count commandCount: Int) -> [String]? {
         var names: [String] = []
         var at = 0
         for _ in 0..<commandCount {

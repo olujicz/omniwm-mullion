@@ -11,24 +11,24 @@ import Testing
 private let file: UInt16 = 0o100000
 
 @Test func trustsFilesOfRootOrTheUser() {
-    #expect(LibraryPaths.isTrusted(owner: 501, mode: file | 0o444, user: 501))
-    #expect(LibraryPaths.isTrusted(owner: 501, mode: file | 0o755, user: 501))
-    #expect(LibraryPaths.isTrusted(owner: 0, mode: file | 0o644, user: 501))
+    #expect(LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: file | 0o444), user: 501))
+    #expect(LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: file | 0o755), user: 501))
+    #expect(LibraryPaths.isTrusted(FileStat(owner: 0, group: 20, mode: file | 0o644), user: 501))
 }
 
 @Test func refusesOtherOwners() {
-    #expect(!LibraryPaths.isTrusted(owner: 502, mode: file | 0o444, user: 501))
+    #expect(!LibraryPaths.isTrusted(FileStat(owner: 502, group: 20, mode: file | 0o444), user: 501))
 }
 
 @Test func refusesGroupOrWorldWritable() {
-    #expect(!LibraryPaths.isTrusted(owner: 501, mode: file | 0o664, user: 501))
-    #expect(!LibraryPaths.isTrusted(owner: 0, mode: file | 0o646, user: 501))
-    #expect(!LibraryPaths.isTrusted(owner: 501, mode: file | 0o777, user: 501))
+    #expect(!LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: file | 0o664), user: 501))
+    #expect(!LibraryPaths.isTrusted(FileStat(owner: 0, group: 20, mode: file | 0o646), user: 501))
+    #expect(!LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: file | 0o777), user: 501))
 }
 
 @Test func refusesWhatIsNotARegularFile() {
-    #expect(!LibraryPaths.isTrusted(owner: 501, mode: 0o040755, user: 501)) // directory
-    #expect(!LibraryPaths.isTrusted(owner: 501, mode: 0o120755, user: 501)) // symlink
+    #expect(!LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: 0o040755), user: 501)) // directory
+    #expect(!LibraryPaths.isTrusted(FileStat(owner: 501, group: 20, mode: 0o120755), user: 501)) // symlink
 }
 
 private let dir: UInt16 = 0o040000
@@ -54,7 +54,8 @@ private let dir: UInt16 = 0o040000
 }
 
 @Test func parentsUpToRoot() {
-    #expect(LibraryPaths.parents(of: "/opt/homebrew/lib/a.dylib") == ["/opt/homebrew/lib", "/opt/homebrew", "/opt", "/"])
+    let parents = LibraryPaths.parents(of: "/opt/homebrew/lib/a.dylib")
+    #expect(parents == ["/opt/homebrew/lib", "/opt/homebrew", "/opt", "/"])
     #expect(LibraryPaths.parents(of: "/a") == ["/"])
     #expect(LibraryPaths.parents(of: "/") == ["/"])
 }
@@ -96,7 +97,8 @@ private let lib = "/opt/homebrew/Cellar/libplist/lib/libplist.dylib"
 
 @Test func refusesUnresolvedPaths() {
     #expect(LibraryPaths.problem(path: "opt/lib.dylib", user: 501) { homebrew[$0] } != nil)
-    #expect(LibraryPaths.problem(path: "/opt/homebrew/../homebrew/Cellar/libplist/lib/libplist.dylib", user: 501) { homebrew[$0] } != nil)
+    let dotted = "/opt/homebrew/../homebrew/Cellar/libplist/lib/libplist.dylib"
+    #expect(LibraryPaths.problem(path: dotted, user: 501) { homebrew[$0] } != nil)
 }
 
 @Test func systemImages() {

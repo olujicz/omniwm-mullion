@@ -17,7 +17,7 @@ private func dylib(_ cmd: UInt32, _ name: String) -> [UInt8] {
 
 /// A thin 64-bit Mach-O for `cpu` with these load commands.
 private func macho(cpu: UInt32 = MachODependencies.arm64, _ commands: [[UInt8]]) -> [UInt8] {
-    let body = commands.flatMap { $0 }
+    let body = commands.flatMap(\.self)
     return le(0xFEED_FACF) + le(cpu) + le(0) + le(6) + le(UInt32(commands.count)) + le(UInt32(body.count))
         + le(0) + le(0) + body
 }
