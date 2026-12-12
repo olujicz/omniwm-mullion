@@ -53,9 +53,16 @@ gauges.OPEN_TRACK = OPEN_TRACK
 gauges.PERIMETER_TRACK = PERIMETER_TRACK
 
 -- Ring diameter inside a tile of inner width `tileSize` (30 pt on the 48 pt
--- bar's 36 pt tiles, matching watchOS circular complications).
+-- bar's 36 pt tiles, matching watchOS circular complications with numerals).
 function gauges.ringSize(tileSize: number): number
     return math.clamp(math.round(tileSize * 0.84), 22, 34)
+end
+
+-- Slightly trimmer ring diameter for icon-only closed rings inside the System
+-- capsule (26 pt on the 48 pt bar's 36 pt tiles), matching the US keycap width
+-- and optical weight of neighboring Bluetooth and Volume glyphs.
+function gauges.compactRingSize(tileSize: number): number
+    return math.clamp(math.round(tileSize * 0.72), 20, 30)
 end
 
 -- Stroke width in points (HIG › Complications: >= 2 pt; 2.5 pt on a 30 pt ring).

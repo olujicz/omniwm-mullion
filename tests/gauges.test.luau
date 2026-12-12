@@ -50,7 +50,12 @@ check("ringSize 32 (44 pt bar)", gauges.ringSize(32), 27)
 check("ringSize 28 (40 pt bar)", gauges.ringSize(28), 24)
 check("ringSize clamped low", gauges.ringSize(16), 22)
 check("ringSize clamped high", gauges.ringSize(60), 34)
+check("compactRingSize 36 (48 pt bar)", gauges.compactRingSize(36), 26)
+check("compactRingSize 32 (44 pt bar)", gauges.compactRingSize(32), 23)
+check("compactRingSize clamped low", gauges.compactRingSize(16), 20)
+check("compactRingSize clamped high", gauges.compactRingSize(60), 30)
 check("strokeWidth 30", gauges.strokeWidth(30), 2.5)
+check("strokeWidth 26", gauges.strokeWidth(26), 2.2)
 check("strokeWidth >= 2", gauges.strokeWidth(22) >= 2.0, true)
 
 -- ---- closedArc ----

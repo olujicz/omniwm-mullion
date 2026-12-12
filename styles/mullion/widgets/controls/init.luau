@@ -132,7 +132,7 @@ local function batteryGaugeTile(ctx, size: number, opts: {
     badge: string?,
     help: string,
 })
-    local ringSize = gauges.ringSize(size)
+    local ringSize = if opts.showPercent then gauges.ringSize(size) else gauges.compactRingSize(size)
     local tint = power.tint(opts.level, opts.charging)
     local ringColor = tint or look.controlTint
     local props = opens({ key = opts.key, h = size, help = opts.help }, "batteries")
@@ -313,7 +313,7 @@ local function addVolume(ctx, items, size: number, glyph: number, showPercent: b
             if volume.muted then
                 icon = look.speakerIcon(0, true, volumeGlyph, look.controlTint, "secondaryForeground")
             elseif level ~= nil and showPercent then
-                local ringSize = gauges.ringSize(size)
+                local ringSize = gauges.compactRingSize(size)
                 local ringColor = power.tint(level) or look.controlTint
                 icon = gauges.closed(ctx, {
                     key = "bt-volume",

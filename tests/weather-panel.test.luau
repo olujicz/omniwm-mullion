@@ -52,6 +52,10 @@ do
     check("missing reading is nil", weather.todayDot({ from = 0.2, to = 0.8 }, 15), nil)
 end
 
+-- ---- panel nil guard ----
+
+check("panel nil model returns nil", weather.panel({}, {} :: any, nil, 280), nil)
+
 if failures > 0 then
     error(string.format("%d weather-panel test(s) failed", failures))
 end

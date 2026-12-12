@@ -27,11 +27,11 @@ local SELECTION_TINT = table.freeze({ light = "accent/0.82", dark = "accent/0.58
 -- keyboard-focused display, clearly readable from peripheral vision without
 -- turning into an opaque block. Displays without keyboard focus keep a calm
 -- neutral lens so accent color always marks where keyboard input goes.
-local SIDEBAR_TINT = table.freeze({ light = "accent/0.18", dark = "accent/0.22" })
+local SIDEBAR_TINT = table.freeze({ light = "accent/0.22", dark = "accent/0.22" })
 local SIDEBAR_AWAY_TINT = table.freeze({ light = "foreground/0.09", dark = "foreground/0.11" })
-local SIDEBAR_RIM = table.freeze({ light = "accent/0.32", dark = "accent/0.34" })
+local SIDEBAR_RIM = table.freeze({ light = "accent/0.40", dark = "accent/0.34" })
 local SIDEBAR_AWAY_RIM = table.freeze({ light = "foreground/0.08", dark = "foreground/0.07" })
-local SIDEBAR_ACTIVE_SYMBOL = table.freeze({ light = "accent", dark = "foreground" })
+local SIDEBAR_ACTIVE_SYMBOL = table.freeze({ light = "foreground", dark = "foreground" })
 
 -- Whether the widget draws in Light Mode. Without a context or a reported
 -- appearance it is Dark Mode, the look Mullion's glass is tuned for.
@@ -350,19 +350,6 @@ end
 -- keep crisp contrast over light glass, glassier in Dark Mode.
 function glass.selectionFill(ctx: Context?): string
     return tint(ctx, SELECTION_TINT)
-end
-
--- Subtle 1 pt status-tinted rim on inner dark-glass status tiles (privacy
--- indicators and critical alerts) so high-priority Live Activity tiles stay
--- crisp without putting a border on NSGlassEffectView's outer specular rim.
-local RIM_OPACITY: { [string]: number } = table.freeze({ error = 0.48, warning = 0.40, success = 0.40 }) :: any
-
-function glass.statusRim(ctx: Context?, color: string?): (string?, number?)
-    if color == nil or glass.isLight(ctx) then
-        return nil, nil
-    end
-    local alpha = RIM_OPACITY[color] or 0.38
-    return color .. "/" .. tostring(alpha), 1
 end
 
 -- A soft shadow under large text on dark glass.

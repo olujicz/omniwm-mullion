@@ -7,8 +7,10 @@
 -- helpers (glyph, barGlyph, px), which lib/look.luau hands over with bind()
 -- once skin() has built them.
 
+local gauges = require("./gauges")
 local glass = require("./glass")
 local menubar = require("./menubar")
+local weatherPanel = require("./weather-panel")
 
 local HOVER = glass.HOVER
 local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
@@ -152,6 +154,16 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     return ui.column(props)
 end
 
+-- Hook for an OmniWM bar widget that repeats a menu bar item: draws nothing
+-- while the helper's option for `key` hides it (lib/mullion/menubar),
+-- otherwise renders the matched Mullion glass tile.
+local function menuBarTile(ctx, key: string, child)
+    if not menubar.shows(ctx, key) then
+        return ui.box{ w = 0, h = 0 }
+    end
+    return pills.barButton(ctx, { hover = HOVER, child })
+end
+
 -- OmniWM's Wi-Fi bars: 3 from -60 dBm, 2 from -70, 1 from -80, else 0.
 function pills.wifiBars(rssi: number): number
     return if rssi >= -60 then 3 elseif rssi >= -70 then 2 elseif rssi >= -80 then 1 else 0
@@ -217,8 +229,16 @@ function pills.bluetoothIcon(ctx, state)
     return ui.stack(stack)
 end
 
--- Weather tile on vertical and horizontal bars: Mullion symbol vibrancy and
--- caption scale matching Brightness and Notifications.
+function pills.controlCenterBar(ctx, state)
+    local glyph = L.controlGlyph * L.scale(ctx) * L.captionlessGlyph
+    return menuBarTile(ctx, "controlCenter", L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }))
+end
+
+-- Weather tile on vertical and horizontal bars: on vertical bars, renders a
+-- compact 36x36 watchOS-style open temperature arc (low -> high, tinted by
+-- temperature band) with the current temperature centered and condition symbol
+-- tucked into the bottom gap; falls back to symbol + temp if daily range is
+-- unavailable.
 function pills.weatherBar(ctx, state)
     local vertical = glass.isVertical(ctx)
     local w = pillWidth(ctx)
@@ -229,6 +249,27 @@ function pills.weatherBar(ctx, state)
             gap = 5,
             L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }),
             ui.text{ text = state.temp, size = glass.barTextSize(ctx), weight = "semibold", color = "foreground/0.9" },
+        })
+    end
+    local tempVal = ctx.select("weather", "temp")
+    local lowVal = ctx.select("weather", "low")
+    local highVal = ctx.select("weather", "high")
+    local unitVal = ctx.select("weather", "unit")
+    if type(tempVal) == "number" and type(lowVal) == "number" and type(highVal) == "number" and highVal > lowVal then
+        local ringSize = gauges.ringSize(w)
+        local fraction = math.clamp((tempVal - lowVal) / (highVal - lowVal), 0, 1)
+        local arcColor = weatherPanel.tempColor(weatherPanel.toCelsius(tempVal, if type(unitVal) == "string" then unitVal else nil))
+        return pills.barButton(ctx, {
+            hover = HOVER,
+            h = w,
+            gauges.open(ctx, {
+                key = "weather",
+                size = ringSize,
+                fraction = fraction,
+                color = arcColor,
+                center = gauges.valueLabel(state.temp, ringSize, IDLE_SYMBOL),
+                badge = gauges.badgeSymbol(state.symbol, ringSize, IDLE_SYMBOL),
+            }),
         })
     end
     return pills.barButton(ctx, {

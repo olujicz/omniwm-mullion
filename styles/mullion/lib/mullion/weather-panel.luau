@@ -110,7 +110,12 @@ local function rangeBar(day: any, unit: string?, barX: number, barW: number): El
 end
 
 -- L: the look table (lib/look.luau), passed in since look requires this.
+-- Returns nil when m is unavailable so default/lib/weather.luau falls back to
+-- its standard "Unavailable" notice instead of indexing a nil model.
 function weather.panel(L: any, ctx: Context, m: any, width: number)
+    if type(m) ~= "table" then
+        return nil
+    end
     local titleRow = { gap = 4,
         L.text{ text = m.place or "Weather", size = 14, weight = "semibold",
             maxWidth = width - PLACE_ROOM } }

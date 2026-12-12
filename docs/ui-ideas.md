@@ -20,9 +20,9 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
 - [x] **Open 270° circular gauges for Live Activity alerts** (*HIG › Complications › Circular*)
   - **Where**: `styles/mullion/widgets/live/init.luau` (`addAlerts` — CPU, thermal, disk, memory pressure).
   - **Idea**: Use an open circular gauge with the SF Symbol tucked into the bottom gap and the value centered inside the arc. Fits a single 36×36 orb and conveys proximity to 100% peripherally without reading 9–10 pt text.
-- [ ] **Circular gauge for optional Weather widget** *(Brightness circular gauge done)*
-  - **Where**: `styles/mullion/lib/mullion/pills.luau` (`weatherBar`).
-  - **Idea**: Weather gets a watchOS-style open low→high temperature arc with current temperature centered. *(Brightness now uses a fixed 36×36 open/closed watchOS circular gauge on vertical bars.)*
+- [x] **Circular gauge for optional Weather & Brightness widgets**
+  - **Where**: `styles/mullion/lib/mullion/pills.luau` (`weatherBar`), `styles/mullion/widgets/brightness/init.luau`.
+  - **Idea**: Weather uses a 36×36 watchOS open low→high temperature arc (`gauges.open` + `weather-panel.luau` temperature colors) with current temperature centered and condition symbol tucked into the bottom gap (falling back cleanly to glyph + temp if daily range is unavailable); Brightness uses a fixed 36×36 open/closed watchOS circular gauge on vertical bars.
 
 ### iPhone Duo & iOS 27 Limited-Width Live Activities
 
@@ -32,12 +32,12 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
 - [x] **Meeting countdown orb: draining ring & direct join affordance**
   - **Where**: `styles/mullion/widgets/live/init.luau` (`addAlerts` › `nextMeeting`).
   - **Idea**: Add a draining circular ring from `meetingMinutes` down to 0, switch the glyph to `video.fill` (green/accent) when a call link is joinable, and allow right-click to join directly.
-- [x] **Status-tinted Live Activity keylines** (*HIG › Live Activities › Choosing colors*)
-  - **Where**: `styles/mullion/widgets/mic/component.luau`, `styles/mullion/widgets/live/init.luau`.
-  - **Idea**: Add a crisp 1 pt status-tinted outer keyline on dark glass (green for camera, orange for mic, red for critical alerts) to sharpen separation from dark wallpapers.
-- [x] **Trailing capsule consolidation / overflow when macOS menu bar auto-hides** (*HIG › Toolbars › Item groupings*, *Designing for iPhone Duo › Vertical controls*)
+- [~] **Status-tinted Live Activity keylines** *(tried and dropped after live screenshot review)*
+  - **Where**: `styles/mullion/lib/mullion/glass.luau`, `styles/mullion/widgets/mic/component.luau`, `styles/mullion/widgets/live/init.luau`.
+  - **Outcome**: Both outer borders on `NSGlassEffectView` (doubled specular rim) and inner 1 pt colored rings (`glass.statusRim`, which created a harsh concentric double-ring bullseye in Dark Mode) looked busier than the clean translucent tinted disc inside Liquid Glass. Dropped completely.
+- [~] **Trailing capsule consolidation (`utilities`) when macOS menu bar auto-hides** *(tried and dropped after live config review)*
   - **Where**: `styles/mullion/shell.luau`, `styles/mullion/lib/mullion/pills.luau`.
-  - **Idea**: HIG recommends aiming for at most 3 control groups and moving secondary items into an overflow menu (`ellipsis`). When the macOS menu bar hides, `trailing` can spawn 5–6 separate glass capsules (`tray`, `control-center`, `notifications`, `helper`, `controls`, `clock`, `power`). Consolidating menu-bar-fallback utilities into one calm utility capsule (or an overflow pill on shorter displays) preserves the bar's negative space.
+  - **Outcome**: Consolidating `tray`, `control-center`, `notifications`, and `power` into a separate `utilities` widget broke custom `shell.luau` `trailing` overrides (hiding `power`, `control-center`, and `notifications` when `"utilities"` isn't listed), silently ignored users' existing `widgets.power`/`notifications`/`tray` settings, duplicated Power menu switches, and broke individual widget add/remove/reorder in Settings. Restored standalone auto-hiding `tray`, `control-center`, `notifications`, and `power` bar buttons.
 
 ### iOS/iPadOS Control Center & visionOS
 
@@ -79,10 +79,9 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
   - **Issue**: Every day's temperature range bar is flat `accent` blue with no current-temperature marker.
   - **Change**: Color range bars by temperature band (cool blue → mild green → warm amber → hot orange) and place a 4 pt white current-temperature dot on Today's bar.
 
-- [ ] **Verify & tighten Light Mode contrast on the active workspace lens** (*HIG › Liquid Glass › Color on glass*)
-  - **Where**: `styles/mullion/lib/mullion/glass.luau` (`SIDEBAR_TINT`, `SIDEBAR_ACTIVE_SYMBOL`).
-  - **Issue**: In Light Mode, `accent` symbol over `accent/0.18` tinted glass can lose contrast over colorful/bright wallpapers.
-  - **Change**: Test against bright and warm wallpapers; consider `foreground` symbol on an accent-rimmed lens or a deeper accent tone in Light Mode.
+- [x] **Verify & tighten Light Mode contrast on the active workspace lens** (*HIG › Liquid Glass › Color on glass*)
+  - **Where**: `styles/mullion/lib/mullion/glass.luau` (`SIDEBAR_TINT`, `SIDEBAR_RIM`, `SIDEBAR_ACTIVE_SYMBOL`).
+  - **Outcome**: Confirmed live in Light Mode over warm wallpaper that `accent` blue symbol over `accent/0.18` glass lost contrast compared to the dark charcoal inactive symbols. Switched `SIDEBAR_ACTIVE_SYMBOL.light` to `"foreground"` (matching Dark Mode) and strengthened `SIDEBAR_TINT.light` to `"accent/0.22"` + `SIDEBAR_RIM.light` to `"accent/0.40"`.
 
 ---
 
@@ -128,6 +127,23 @@ Review of all UI-ideas commits merged to `main` (`1bb35a5`..`6984a2b`).
   - Increased `RANGE_SLICES` from `5` to `12` for a smooth Apple Weather spectrum gradient.
 - [ ] **Control Center `overviewDetail` persistence** (`styles/mullion/lib/mullion/control-center.luau`)
   - Closing Control Center while drilled into Wi-Fi or Bluetooth leaves `overviewDetail` set on the next open (clicking Overview tab or Back clears it). Note whether to keep as-is or reset when desired.
+
+### Live Screenshot Verification Audit (2026-12-12)
+
+Follow-up after installing to OmniWM and inspecting real Dark Mode, Light Mode, and popover screenshots:
+
+- [x] **Weather popover nil-model crash** (`styles/mullion/lib/mullion/weather-panel.luau`)
+  - Opening `weather` when `weather.model(ctx)` returned `nil` crashed at `m.place` and left a warning triangle (`⚠️`) in the bar. Added `if type(m) ~= "table" then return nil end` so `default/lib/weather.luau` falls back cleanly to its "Unavailable" notice.
+- [x] **Drop `utilities` consolidation** (`styles/mullion/widgets/utilities/`, `styles/mullion/widgets/power/init.luau`, `styles/mullion/lib/notification-style.luau`, `styles/mullion/lib/mullion/pills.luau`, `styles/mullion/lib/look.luau`, `styles/mullion/shell.luau`)
+  - Restored standalone auto-hiding `tray`, `control-center`, `notifications`, and `power` so custom `shell.luau` `trailing` lists and per-widget settings keep working.
+- [x] **Drop `glass.statusRim` dark-mode inner ring** (`styles/mullion/lib/mullion/glass.luau`, `styles/mullion/widgets/mic/component.luau`, `styles/mullion/widgets/live/init.luau`)
+  - Removed the 1 pt inner colored border on Dark Mode privacy/alert orbs after live comparison showed a concentric double-ring bullseye next to Light Mode's smooth glowing disc.
+- [x] **Trim icon-only Battery & Bluetooth headphone rings to 26 pt** (`styles/mullion/lib/mullion/gauges.luau`, `styles/mullion/widgets/controls/init.luau`)
+  - Added `gauges.compactRingSize` (26 pt on a 48 pt bar, 2.2 pt stroke) so icon-only closed battery rings align with the 26 pt `US` keycap and neighboring glyphs instead of looking oversized inside the `controls` capsule, while numeric rings (`showPercent = true`, Live Activity open gauges) stay 30 pt.
+- [x] **Tighten Light Mode active workspace lens contrast** (`styles/mullion/lib/mullion/glass.luau`)
+  - Switched `SIDEBAR_ACTIVE_SYMBOL.light` to `"foreground"` over `accent/0.22` glass + `accent/0.40` rim.
+- [x] **Add watchOS circular temperature gauge to vertical Weather tile** (`styles/mullion/lib/mullion/pills.luau`)
+  - Renders a 36×36 open temperature-colored arc when `temp`/`low`/`high` are available.
 
 ### Solid — Keep
 
