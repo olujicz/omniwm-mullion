@@ -499,7 +499,39 @@ end
 -- Menus, after the macOS 27 UI Kit's Regular menu: 24 pt rows with 8 pt
 -- corners, inset 5 pt from a 12 pt menu edge (concentric: 8 + 5 = 13), and
 -- 13 pt medium labels. The hovered row is solid accent with white text.
-glass.MENU = table.freeze({ rowH = 24, rowRadius = 8, pad = 5, radius = 13, separatorH = 11 })
+-- macOS 27 UI Kit menus (Menus/Dark/Regular): 24 pt rows with 8 pt
+-- highlights inside a 5 pt pad, labels 11 pt inside the highlight (16 pt from
+-- the menu's edge), and 1 pt white 8% separators across the content width.
+glass.MENU = table.freeze({ rowH = 24, rowRadius = 8, pad = 5, radius = 12, separatorH = 11,
+    inset = 11, separator = "foreground/0.08", symbolW = 13, symbolGap = 6 })
+
+-- A menu separator across a menu `width` wide (its rows' width): one 1 pt
+-- line, inset to the labels.
+function glass.menuSeparator(width: number)
+    return ui.stack{ w = width, h = glass.MENU.separatorH,
+        ui.box{ w = math.max(1, width - glass.MENU.inset * 2), h = 1, fill = glass.MENU.separator,
+            decorative = true } }
+end
+
+-- The SF Symbols for a menu's keyboard shortcut text such as "⌃⌘Q".
+local SHORTCUT_SYMBOLS: { [string]: string } = table.freeze({
+    ["⌃"] = "control", ["⌥"] = "option", ["⇧"] = "shift", ["⌘"] = "command" }) :: any
+
+-- A menu item's keyboard shortcut drawn as the kit draws it: modifier
+-- symbols and the key in 12 x 16 pt cells at a 13.5 pt pitch, Medium 13.
+function glass.menuShortcut(shortcut: string)
+    local cells: { [any]: any } = { gap = 1.5 }
+    for _, code in utf8.codes(shortcut) do
+        local char = utf8.char(code)
+        local name = SHORTCUT_SYMBOLS[char]
+        cells[#cells + 1] = if name
+            then ui.stack{ w = 12, h = 16, ui.symbol{ name = name, size = 11, weight = "medium",
+                color = "secondaryForeground" } }
+            else ui.stack{ w = 12, h = 16, ui.text{ text = char, size = 13, weight = "medium",
+                color = "secondaryForeground" } }
+    end
+    return ui.row(cells)
+end
 local MENU_ON = "accentForeground"
 
 local function recolor(node: any, depth: number)
@@ -547,7 +579,7 @@ function glass.menuRow(ctx: Context, row: any, key: string, enabled: boolean?)
     end
     if ctx.state.menuHover == key then
         row.fill = "accent"
-        recolor(row, 3)
+        recolor(row, 5)
     end
     return row
 end

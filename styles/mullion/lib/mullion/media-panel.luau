@@ -243,7 +243,7 @@ local function scrubRow(L, ctx, m, rightW: number)
     local timeColor = if dragging then "foreground" else "secondaryForeground"
     local timeWeight = if dragging then "semibold" else "regular"
     return ui.column{ key = "panel-scrub", w = rightW, h = RIGHT_SLOT_H, gap = 1, center = false,
-        controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 18, trackH = 4.5,
+        controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 18, trackH = 4,
             value = fraction, dragging = dragging, onChange = onSeek }),
         ui.row{ w = rightW,
             L.text{ text = media.formatClock(position), size = 11, weight = timeWeight, style = "mono",

@@ -207,7 +207,6 @@ local hooks = {
         rows.radius = menu.radius
         rows.pad = menu.pad
         rows.gap = 0
-        local hairline = glass.hairlineFor(ctx)
         local height = menu.pad * 2
         local inner = if type(rows.w) == "number" then rows.w - menu.pad * 2 else nil
         for index, child in ipairs(rows) do
@@ -219,10 +218,10 @@ local hooks = {
                     child.h = menu.separatorH
                     child.pad = 5
                     if inner then
-                        child[1].w = math.max(1, inner - 12)
+                        child[1].w = math.max(1, inner - menu.inset * 2)
                     end
-                    child[1].h = hairline
-                    child[1].fill = SEPARATOR
+                    child[1].h = 1
+                    child[1].fill = menu.separator
                 elseif child.h == HIDDEN_ROW_H then
                     if child.onClick ~= nil then
                         glass.menuRow(ctx, child, child.key or ("row" .. index))
@@ -241,23 +240,26 @@ local hooks = {
     hiddenMenuRow = function(row, item, kind)
         if kind == "separator" then
             if type(row[1]) == "table" then
-                row[1].fill = SEPARATOR
+                row[1].fill = glass.MENU.separator
             end
         elseif kind == "title" or kind == "empty" then
             -- Title and empty rows are single-child ui.box nodes in OmniWM's
-            -- default Hidden Bar menu, so wrap the label in a row with 6 pt
-            -- side spacers instead of inserting sibling boxes into the ui.box.
+            -- default Hidden Bar menu, so wrap the label in a row with the
+            -- kit's side insets instead of inserting sibling boxes into the
+            -- ui.box. Titles are the kit's menu Header: Bold 13, grey.
             local label = row[1]
+            local inset = glass.MENU.inset
             row.pad = 0
             if type(label) == "table" then
                 if kind == "title" then
-                    label.weight = "semibold"
+                    label.weight = "bold"
+                    label.color = "secondaryForeground"
                 end
-                row[1] = ui.row{ gap = 0, ui.box{ w = 6, h = 1 }, label, ui.box{ w = 6, h = 1 } }
+                row[1] = ui.row{ gap = 0, ui.box{ w = inset, h = 1 }, label, ui.box{ w = inset, h = 1 } }
             end
         elseif kind == "item" or kind == "back" then
             -- Wrap children in an inner row inside a gap = 0 outer row with
-            -- 6 pt side spacers so 24 pt menu rows keep exact 6 pt side insets
+            -- the kit's side spacers so 24 pt menu rows keep exact side insets
             -- regardless of row.gap and full vertical room for 13 pt labels.
             local inner = { gap = row.gap, grow = 1 }
             local noShortcut = kind == "item" and type(item) == "table" and (item.shortcut == nil or item.shortcut == "")
@@ -275,9 +277,9 @@ local hooks = {
             end
             row.pad = 0
             row.gap = 0
-            row[1] = ui.box{ w = 6, h = 1 }
+            row[1] = ui.box{ w = glass.MENU.inset, h = 1 }
             row[2] = ui.row(inner)
-            row[3] = ui.box{ w = 6, h = 1 }
+            row[3] = ui.box{ w = glass.MENU.inset, h = 1 }
         end
     end,
     -- Multi-window picker: lead the header with the app's icon and make rows
@@ -295,7 +297,7 @@ local hooks = {
         end
     end,
     pickerRow = function(row, window, _item)
-        row.radius = L.radius(10)
+        row.radius = L.radius(8)
         if window and window.focused then
             row.fill = "foreground/0.07"
             row.hover = "foreground/0.12"
@@ -340,7 +342,7 @@ local hooks = {
     -- A panel's title, with an optional status on its right; heading matches
     -- panelTitle so stock widgets (Control Center sub-tabs) share one scale.
     heading = function(text: string, width: number?)
-        return ui.row{ w = width, L.text{ text = text, size = 13, weight = "semibold", maxWidth = width } }
+        return ui.row{ w = width, L.text{ text = text, size = 13, weight = "bold", maxWidth = width } }
     end,
     panelTitle = function(text: string, width: number, status: string?)
         return parts.panelTitle(L, text, width, status)

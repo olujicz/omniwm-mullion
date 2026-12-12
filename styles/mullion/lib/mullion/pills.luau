@@ -45,7 +45,7 @@ function pills.modeChip(style, w: number)
             weight = "semibold", color = tint } }))
 end
 
--- Shared capsule for the bar pills (controls, live, AirPods, mic, utilities):
+-- Shared capsule for the bar pills (controls, live, AirPods, mic):
 -- the same cross-axis footprint as workspaces, on its own glass capsule.
 -- Vertical bars stack tiles in a column; horizontal bars place them in a row.
 -- Animating both containers lets the glass capsule spring smoothly when tiles

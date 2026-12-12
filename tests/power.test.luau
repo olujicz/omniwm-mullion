@@ -197,6 +197,20 @@ do
     check("cached", (vars.read(context({ c = second }), "c")).n, 2)
 end
 
+-- Bluetooth LE devices arrive as kind "other"; their names pick the symbol.
+do
+    check("mx master", power.deviceSymbol("MX Master 2S", "other"), "computermouse")
+    check("watch", power.deviceSymbol("Zoran's Apple Watch", "other"), "applewatch")
+    check("iphone", power.deviceSymbol("Zoran's iPhone", "other"), "iphone")
+    check("macbook", power.deviceSymbol("MacBook Pro (5)", "other"), "laptopcomputer")
+    check("airpods pro", power.deviceSymbol("Zoran's AirPods Pro", "headphones"), "airpodspro")
+    check("airpods", power.deviceSymbol("Zoran's AirPods", "headphones"), "airpods")
+    check("kind fallback", power.deviceSymbol("GameSir", "gamepad"), "gamecontroller")
+    check("speaker kind", power.deviceSymbol("EDIFIER R1280DB", "speaker"), "hifispeaker")
+    check("generic", power.deviceSymbol("Thing", "other"), "dot.radiowaves.left.and.right")
+    check("no name", power.deviceSymbol(nil, nil), "dot.radiowaves.left.and.right")
+end
+
 if failures > 0 then
     error(string.format("%d power test(s) failed", failures))
 end

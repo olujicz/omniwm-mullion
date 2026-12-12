@@ -45,22 +45,21 @@ function popout(ctx: Context)
         for _, action in group do
             if util.setting(ctx, action.option, true) then
                 if added == 0 and groupsShown > 0 then
-                    rows[#rows + 1] = ui.stack{ w = WIDTH, h = glass.MENU.separatorH,
-                        look.divider(ctx, WIDTH - 12) }
+                    rows[#rows + 1] = glass.menuSeparator(WIDTH)
                 end
                 added += 1
                 -- Horizontal spacers instead of all-sides pad so the 24 pt
                 -- menu row keeps its full vertical height for 13 pt text.
-                local inner = { gap = 8, grow = 1,
-                    ui.stack{ w = 16, look.glyph{ name = action.symbol, size = 13, color = "foreground" } },
+                local menu = glass.MENU
+                local inner = { gap = menu.symbolGap, grow = 1,
+                    ui.stack{ w = menu.symbolW, look.glyph{ name = action.symbol, size = 12, color = "foreground" } },
                     look.text{ text = action.title, size = 13, weight = "medium", grow = 1,
                         color = "foreground" } }
                 if action.shortcut then
-                    inner[#inner + 1] = look.text{ text = action.shortcut, size = 13, weight = "medium",
-                        color = "secondaryForeground" }
+                    inner[#inner + 1] = glass.menuShortcut(action.shortcut)
                 end
                 local row = { key = action.option, w = WIDTH, gap = 0, pad = 0, onClick = action.command,
-                    ui.box{ w = 6, h = 1 }, ui.row(inner), ui.box{ w = 6, h = 1 } }
+                    ui.box{ w = menu.inset, h = 1 }, ui.row(inner), ui.box{ w = menu.inset, h = 1 } }
                 rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, action.option))
             end
         end

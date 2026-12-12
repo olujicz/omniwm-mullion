@@ -14,15 +14,6 @@ local power = require("./power")
 
 local controlCenter = {}
 local TAB_SLIDE = table.freeze({ response = 0.26, bounce = 0.12 })
-local BT_KINDS = table.freeze({
-    headphones = "headphones",
-    keyboard = "keyboard",
-    mouse = "magicmouse",
-    gamepad = "gamecontroller",
-    phone = "iphone",
-    computer = "laptopcomputer",
-})
-
 local function rssiBars(rssi: number?): number
     if not rssi then
         return 0
@@ -111,7 +102,7 @@ local function inlineBluetoothModel(ctx)
             m.devices[#m.devices + 1] = {
                 name = entry.name,
                 connected = entry.connected == true,
-                symbol = BT_KINDS[entry.kind] or "dot.radiowaves.left.and.right",
+                symbol = power.deviceSymbol(entry.name, entry.kind),
                 battery = battery,
                 batteryText = if battery then ctx.format.percent(battery / 100) else nil,
                 lowBattery = battery ~= nil and battery <= power.LOW,
@@ -194,7 +185,7 @@ local function upgradeControlCenterNode(ctx, node, depth: number, labels: Labels
                 -- Liquid Glass scrub bar with drag-lens tracking.
                 local forward = child.onChange
                 node[index] = controls.scrubBar(ctx, {
-                    key = "cc-media-scrub", w = child.w, h = 20, trackH = 4.5,
+                    key = "cc-media-scrub", w = child.w, h = 20, trackH = 4,
                     value = drag.level(ctx.state, "ccMediaDrag", child.value),
                     dragging = drag.active(ctx.state, "ccMediaDrag"),
                     onChange = drag.handler("ccMediaDrag", function(level: number)
@@ -562,14 +553,14 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
     local tabs = props[2]
     local tabBar = tabs
     if type(tabs) == "table" and #tabs >= 2 then
-        -- The macOS 27 UI Kit's over-glass segmented control (Large, 28 pt)
-        -- with a single sliding glass lens gliding between segments (matching
-        -- workspace-hooks.luau) and softly fading 1 pt dividers.
-        local pad = 3
+        -- The macOS 27 UI Kit's over-glass segmented control (Large, 28 pt):
+        -- segments flush with the control, the selected one solid accent with
+        -- a white symbol (a lens that slides between segments), and 1 x 18 pt
+        -- dividers that fade out next to it.
+        local pad = 0
         local count = #tabs
         local innerW = outerW - pad * 2
         local tabWidth = (innerW - (count - 1)) / count
-        local light = glass.isLight(ctx)
         local chosen = {}
         local activeIndex = 1
         local row: { [any]: any } = { w = innerW, h = 28, gap = 0, pad = 0 }
@@ -599,7 +590,7 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
                 end
                 local glyph = tab[1]
                 if type(glyph) == "table" then
-                    glyph.color = if active then "foreground" else glass.IDLE_SYMBOL
+                    glyph.color = if active then "#FFFFFFFF" else glass.IDLE_SYMBOL
                 end
                 row[#row + 1] = tab
             end
@@ -609,7 +600,7 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
             table.insert(row, index + 1, ui.box{
                 key = "cc-tab-div-" .. tostring(index),
                 w = 1,
-                h = 14,
+                h = 18,
                 radius = 0.5,
                 fill = glass.SEPARATOR,
                 opacity = if divided then 1 else 0,
@@ -624,10 +615,7 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
             w = tabWidth,
             h = 28,
             radius = 14,
-            fill = if light then "#FFFFFFCC" else "foreground/0.16",
-            shadow = if light then "#0000001A" else nil,
-            shadowRadius = if light then 2 else nil,
-            shadowOffset = if light then { x = 0, y = 0.5 } else nil,
+            fill = "accent",
             animate = TAB_SLIDE,
             trail = true,
             decorative = true,
@@ -636,7 +624,7 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
             key = "cc-tab-bar",
             w = outerW,
             pad = pad,
-            radius = 17,
+            radius = 14,
             material = "glass",
             fill = glass.popoverTint(ctx),
             ui.stack{ w = innerW, h = 28, align = "leading", lens, ui.row(row) },

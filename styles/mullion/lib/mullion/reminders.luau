@@ -88,7 +88,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         listNode = look.text{ text = " · " .. list, size = 11, color = "secondaryForeground", maxWidth = listRoom }
     end
     local props: { [any]: any } = { key = "reminder:" .. item.id, w = width, gap = ROW_GAP, pad = ROW_PAD,
-        radius = look.radius(10), center = false, align = "top",
+        radius = look.radius(8), center = false, align = "top",
         opacity = if done then 0.55 else nil,
         exit = { opacity = 0, animate = look.gentle },
         checkbox(item, done),

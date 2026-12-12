@@ -6,6 +6,7 @@
 
 local glass = require("./glass")
 local footer = require("./footer")
+local power = require("./power")
 
 local panels = {}
 
@@ -68,7 +69,8 @@ function panels.bluetoothRows(L: any, ctx: Context, m: any, width: number, backA
         rows[#rows + 1] = glass.divider(ctx, width)
         local list = { w = width, gap = 2, center = false }
         for _, entry in m.devices do
-            list[#list + 1] = L.listRow{ w = width, badge = L.badge(entry.symbol, entry.connected),
+            list[#list + 1] = L.listRow{ w = width, badge = L.badge(if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
+                    entry.connected),
                 title = entry.name, selected = entry.connected,
                 trailing = if entry.battery then {
                     ui.row{ gap = 5,

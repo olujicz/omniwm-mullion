@@ -20,17 +20,19 @@ local parts = {}
 local STATUS_ROOM = 80
 
 -- L: the look table (lib/look.luau), passed in since look requires this.
+-- Titles and section labels use the kit's menu Header weight (Bold 13), as
+-- in macOS 27's own Bluetooth, Wi-Fi and Sound menus.
 function parts.panelTitle(L: any, text: string, width: number, status: string?)
     if not status then
-        return L.text{ text = text, size = 13, weight = "semibold", maxWidth = width }
+        return L.text{ text = text, size = 13, weight = "bold", maxWidth = width }
     end
     return ui.row{ w = width, gap = 8,
-        L.text{ text = text, size = 13, weight = "semibold", grow = 1, maxWidth = width - STATUS_ROOM - 8 },
+        L.text{ text = text, size = 13, weight = "bold", grow = 1, maxWidth = width - STATUS_ROOM - 8 },
         L.text{ text = status, size = 12, color = "secondaryForeground", maxWidth = STATUS_ROOM } }
 end
 
 function parts.sectionLabel(L: any, text: string, width: number?, grow: number?)
-    return L.text{ text = text, size = 12, weight = "semibold", color = "secondaryForeground",
+    return L.text{ text = text, size = 13, weight = "bold", color = "secondaryForeground",
         maxWidth = width, grow = grow }
 end
 
@@ -41,8 +43,8 @@ export type ListRow = {
     w: number,
     badge: any,
     title: string,
-    -- Medium weight for the row that is in use (the default output, a
-    -- connected device).
+    -- The row in use (the default output, a connected device); its badge
+    -- shows it, and every name is Medium 13 as in the kit's menus.
     selected: boolean?,
     subtitle: string?,
     subtitleLines: number?,
@@ -57,8 +59,8 @@ export type ListRow = {
 function parts.listRow(L: any, props: ListRow)
     local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
     local name = L.text{ text = props.title, size = 13, grow = if props.subtitle then nil else 1,
-        weight = if props.selected then "medium" else "regular", color = "foreground", maxWidth = room }
-    local row: { [any]: any } = { key = props.key, w = props.w, gap = 10, pad = 3, radius = L.radius(10),
+        weight = "medium", color = "foreground", maxWidth = room }
+    local row: { [any]: any } = { key = props.key, w = props.w, gap = 10, pad = 3, radius = L.radius(8),
         props.badge }
     if props.subtitle then
         row[#row + 1] = ui.column{ gap = 1, grow = 1, center = false, name,
@@ -83,7 +85,7 @@ local PROMPT_ROOM = 35
 -- A row asking for a permission OmniWM lacks, run by command when clicked:
 -- an accent lock (or symbol) and up to two lines of text.
 function parts.promptRow(L: any, text: string, command: string, width: number, symbol: string?)
-    return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = L.radius(10),
+    return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = L.radius(8),
         hover = glass.HOVER, onClick = command,
         L.glyph{ name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
         L.text{ text = text, size = 12, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 } }, 0.98))

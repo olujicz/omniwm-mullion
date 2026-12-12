@@ -136,7 +136,7 @@ function controls.toggle(ctx, on: boolean, opts)
             fill = "#FFFFFFFF",
             border = if light then "foreground/0.08" else nil,
             borderWidth = if light then hairline else nil,
-            shadow = if light then "#00000020" else "#00000014", shadowRadius = 6, shadowOffset = { x = 0, y = 1.5 },
+            shadow = if light then "#00000014" else "#0000000D", shadowRadius = 6, shadowOffset = { x = 0, y = 3 },
             animate = glass.SPRING, decorative = true } }
 end
 
@@ -144,7 +144,7 @@ end
 -- matching native Music/Now Playing; reveals a Liquid Glass handle while dragged.
 function controls.scrubBar(ctx, opts)
     local width: number = opts.w
-    local trackH: number = opts.trackH or 4.5
+    local trackH: number = opts.trackH or 4
     local hitH: number = opts.h or 20
     local level = math.clamp(opts.value or 0, 0, 1)
     local dragging = opts.dragging == true

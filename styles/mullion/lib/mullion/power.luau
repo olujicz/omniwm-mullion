@@ -36,7 +36,8 @@ function power.tint(level: number, charging: boolean?): string?
 end
 
 local SYMBOLS: { [string]: string } = table.freeze({ keyboard = "keyboard", mouse = "computermouse",
-    gamepad = "gamecontroller", headphones = "headphones", phone = "iphone", computer = "laptopcomputer" }) :: any
+    gamepad = "gamecontroller", headphones = "headphones", phone = "iphone", computer = "laptopcomputer",
+    speaker = "hifispeaker" }) :: any
 
 -- Optional providers that hand on devices as shell values (JSON), with the
 -- symbol for each device they list.
@@ -91,12 +92,32 @@ function power.budLevel(device): number?
     return device.battery
 end
 
-local function symbol(device, airpods: string?): string
-    local name = string.lower(device.name)
-    if string.find(name, "trackpad", 1, true) then
-        return "rectangle.and.hand.point.up.left"
+-- Name fragments and the symbol for each, checked in order. OmniWM reads a
+-- Bluetooth device's kind from its Class of Device, which Bluetooth LE devices
+-- (Magic and MX mice, iPhone, Apple Watch, Macs) leave empty, so they arrive
+-- as "other"; their names still say what they are, as in Apple's own menu.
+local NAME_SYMBOLS: { { string } } = {
+    { "airpods max", "airpodsmax" }, { "airpods pro", "airpodspro" }, { "airpods", "airpods" },
+    { "trackpad", "rectangle.and.hand.point.up.left" }, { "mouse", "computermouse" },
+    { "mx master", "computermouse" }, { "mx anywhere", "computermouse" }, { "keyboard", "keyboard" },
+    { "watch", "applewatch" }, { "iphone", "iphone" }, { "ipad", "ipad" },
+    { "macbook", "laptopcomputer" }, { "imac", "desktopcomputer" }, { "mac mini", "macmini" },
+}
+
+-- The SF Symbol for a Bluetooth device: by its name first (see NAME_SYMBOLS),
+-- then by the kind OmniWM reports, then the generic radio waves.
+function power.deviceSymbol(name: string?, kind: string?): string
+    local lowered = string.lower(name or "")
+    for _, pair in NAME_SYMBOLS do
+        if string.find(lowered, pair[1], 1, true) then
+            return pair[2]
+        end
     end
-    return airpods or SYMBOLS[device.kind] or "dot.radiowaves.left.and.right"
+    return (kind and SYMBOLS[kind]) or "dot.radiowaves.left.and.right"
+end
+
+local function symbol(device, airpods: string?): string
+    return airpods or power.deviceSymbol(device.name, device.kind)
 end
 
 -- Connected devices with a battery level, lowest first: { name, symbol,
