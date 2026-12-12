@@ -31,6 +31,7 @@ return {
                     look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"), help = "Camera in use" }), ctx)
             end
 
+            local keyline: string? = if cameraOn then "success" else nil
             if micOn then
                 local muted = ctx.select("microphone", "muted")
                 -- nil: the default input has no mute control, so there is nothing to click.
@@ -38,6 +39,11 @@ return {
                 local help = if not canMute then "Microphone in use; it has no mute control"
                     elseif muted then "Microphone muted (click to unmute)"
                     else "Microphone in use (click to mute)"
+                if muted == true then
+                    keyline = "error"
+                elseif keyline == nil then
+                    keyline = "warning"
+                end
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
                         color = if muted then "error" else "warning",
@@ -52,7 +58,7 @@ return {
             -- round orb.
             util.loneOrb(items, size)
 
-            return look.pill(items, ctx)
+            return look.pill(items, ctx, keyline)
         end,
     },
 }

@@ -37,6 +37,18 @@ local LATE = 5
 
 local setting, slot, captioned = util.setting, util.slot, util.captioned
 
+local KEYLINE_RANK: { [string]: number } = table.freeze({ success = 1, warning = 2, error = 3 })
+
+local function raiseKeyline(current: string?, candidate: string?): string?
+    if candidate == nil then
+        return current
+    end
+    if current == nil or (KEYLINE_RANK[candidate] or 0) > (KEYLINE_RANK[current] or 0) then
+        return candidate
+    end
+    return current
+end
+
 local function alertValue(ctx, key: string): number?
     if key == "thermal" then
         return ctx.select("thermal", "cpu")
@@ -81,8 +93,9 @@ local function alertGaugeTile(ctx, size: number, key: string, fraction: number, 
     return slot(size, ring, props, ctx)
 end
 
-local function addAlerts(ctx, items, size: number, glyph: number)
+local function addAlerts(ctx, items, size: number, glyph: number): string?
     local vertical = look.isVertical(ctx)
+    local keyline: string? = nil
     local shown = ctx.state.shownAlerts
     if not shown then
         shown = {}
@@ -98,6 +111,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         end
         if shown[alert.key] and value then
             local color = if value >= math.max(alert.hot, show) then "error" else "warning"
+            keyline = raiseKeyline(keyline, color)
             local text = if alert.unit == "%" then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
             if vertical then
@@ -125,6 +139,7 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         local used = ctx.data.memory
         local text = if used then ctx.format.percent(used / 100) else "!"
         local color = if pressure == "critical" then "error" else "warning"
+        keyline = raiseKeyline(keyline, color)
         local help = string.format("Memory pressure: %s", if pressure == "critical" then "Critical" else "Warning")
         if vertical then
             local fraction = if used then used / 100 elseif pressure == "critical" then 0.95 else 0.78
@@ -157,8 +172,13 @@ local function addAlerts(ctx, items, size: number, glyph: number)
             .. (if event.location and event.location ~= "" then " · " .. event.location else "")
             .. (if callUrl then " (right-click to join)" else "")
         local onRightClick = if callUrl then function() omniwm.open(callUrl) end else nil
+        local liveCall = minutes <= 0 and callUrl ~= nil
+        if liveCall then
+            keyline = raiseKeyline(keyline, "success")
+        elseif hot then
+            keyline = raiseKeyline(keyline, "warning")
+        end
         if vertical then
-            local liveCall = minutes <= 0 and callUrl ~= nil
             local ringColor = if liveCall then "success"
                 elseif hot then "warning"
                 elseif callUrl then "accent"
@@ -191,15 +211,18 @@ local function addAlerts(ctx, items, size: number, glyph: number)
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
             { key = "calendar-access", h = size, onClick = "calendar authorize", help = "Allow calendar access for meeting reminders" }, ctx)
     end
+    return keyline
 end
 
-local function addLiveStatus(ctx, items, size: number, glyph: number)
+local function addLiveStatus(ctx, items, size: number, glyph: number): string?
+    local keyline: string? = nil
     -- Skip the Wi-Fi outage alert when the System capsule already shows Wi-Fi.
     if setting(ctx, "wifiAlert", true) and not menubar.shows(ctx, "wifi") then
         local power = ctx.select("wifi", "power")
         if power ~= nil and (not power or not ctx.select("wifi", "connected")) then
             local link = ctx.select("connection", "kind")
             if link == nil or link == "wifi" or link == "none" then
+                keyline = raiseKeyline(keyline, "warning")
                 items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = "warning" }),
                     { key = "wifi", h = size, fill = look.statusFill("warning", "alert"),
                       hover = "warning/0.22", pressFill = "warning/0.28",
@@ -210,6 +233,7 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
     end
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
+        keyline = raiseKeyline(keyline, "warning")
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = "warning" }),
             { key = "awake", h = size, fill = look.statusFill("warning", "alert"),
               hover = "warning/0.22", pressFill = "warning/0.28",
@@ -218,12 +242,14 @@ local function addLiveStatus(ctx, items, size: number, glyph: number)
     end
 
     if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
+        keyline = raiseKeyline(keyline, "warning")
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = "warning" }),
             { key = "secure-input", h = size, fill = look.statusFill("warning", "alert"),
               hover = "warning/0.22", pressFill = "warning/0.28",
               onClick = "shell menu",
               help = "Secure Input is on: Option shortcuts are paused" }, ctx)
     end
+    return keyline
 end
 
 -- The media to draw, steadied across song switches (lib/mullion/media-hold).
@@ -325,14 +351,17 @@ function render(ctx)
     local size = look.pillWidth(ctx)
     local glyph = look.controlGlyph * look.scale(ctx)
     local items = { gap = 2, center = true }
+    local keyline: string? = nil
 
-    local chip = look.modeChip({ keyboardMode = ctx.select("bar", "style", "keyboardMode") }, size)
+    local mode = ctx.select("bar", "style", "keyboardMode")
+    local chip = look.modeChip({ keyboardMode = mode }, size)
     if chip then
         items[#items + 1] = chip
+        keyline = raiseKeyline(keyline, if mode == "paused" then "warning" else "success")
     end
 
-    addAlerts(ctx, items, size, glyph)
-    addLiveStatus(ctx, items, size, glyph)
+    keyline = raiseKeyline(keyline, addAlerts(ctx, items, size, glyph))
+    keyline = raiseKeyline(keyline, addLiveStatus(ctx, items, size, glyph))
     local statusCount = #items
 
     addMedia(ctx, items, size)
@@ -345,7 +374,7 @@ function render(ctx)
     -- A lone single-symbol Live Activity (window mode, Keep Awake, Secure
     -- Input, Wi-Fi alert) renders as a round orb.
     util.loneOrb(items, size)
-    return look.pill(items, ctx)
+    return look.pill(items, ctx, keyline)
 end
 
 function popout(ctx)

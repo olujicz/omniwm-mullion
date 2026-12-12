@@ -43,11 +43,13 @@ function pills.modeChip(style, w: number)
             weight = "semibold", color = tint } }))
 end
 
--- Shared capsule for the bar pills (controls, live, AirPods, mic): the same
--- cross-axis footprint as workspaces, on its own glass capsule. Vertical bars
--- stack tiles in a column; horizontal bars place them in a row. Animating both
--- containers lets the glass capsule spring smoothly when tiles enter or leave.
-function pills.pill(items, ctx)
+-- Shared capsule for the bar pills (controls, live, AirPods, mic, utilities):
+-- the same cross-axis footprint as workspaces, on its own glass capsule.
+-- Vertical bars stack tiles in a column; horizontal bars place them in a row.
+-- Animating both containers lets the glass capsule spring smoothly when tiles
+-- enter or leave. Optional `keyline` adds a subtle 1 pt status-tinted outer
+-- keyline on dark glass (HIG › Live Activities › Choosing colors).
+function pills.pill(items, ctx, keyline: string?)
     local vertical = glass.isVertical(ctx)
     if vertical then
         items.w = pillWidth(ctx)
@@ -57,6 +59,7 @@ function pills.pill(items, ctx)
     items.animate = items.animate or glass.SPRING
     local inner = if vertical then ui.column(items) else ui.row(items)
     local outer = glass.props({ inner }, ctx)
+    outer.border, outer.borderWidth = glass.statusKeyline(ctx, keyline)
     outer.animate = outer.animate or glass.SPRING
     local wrapped = capsulePresence(outer, ctx)
     return if vertical then ui.column(wrapped) else ui.row(wrapped)
