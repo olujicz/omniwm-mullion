@@ -3,44 +3,15 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Modified by olujicz: 2026-12-07 to 2026-12-10.
--- OmniWM's Default notification style. Local change: on the vertical bar
--- the bell is the controls pill's size and the count a small caption under
--- it (99+ above 99), like the battery and brightness levels, and the bell
--- shows as the helper's options say (lib/mullion/menubar.luau).
+-- OmniWM's Default notification style. Local change: Notifications is drawn
+-- inside the consolidated Utilities capsule (widgets/utilities) when the macOS
+-- menu bar hides, so the stock notifications widget renders as a 1×1 anchor
+-- for "shell toggle notifications" while keeping Mullion's popover styling.
 
 local look = require("./look")
-local menubar = require("./mullion/menubar")
 
-local function bar(ctx, props)
-    if not menubar.shows(ctx, "notifications") then
-        return ui.box{ w = 0, h = 0 }
-    end
-    local vertical = look.isVertical(ctx)
-    -- The count is the child whose text is a number, wherever the Default
-    -- presentation puts it, so a reordered bar keeps it.
-    local w = look.pillWidth(ctx)
-    local hasCount = false
-    for index, child in ipairs(props) do
-        local n = if type(child) == "table" and type(child.text) == "string" then tonumber(child.text) else nil
-        if n then
-            hasCount = true
-            props[index] = ui.text{ text = if n > 99 then "99+" else child.text,
-                size = if vertical then look.captionSize(w) else look.barTextSize(ctx) - 1,
-                weight = "semibold", color = "secondaryForeground",
-                maxWidth = if vertical then w - 2 else nil }
-            break
-        end
-    end
-    if not hasCount then
-        for _, child in ipairs(props) do
-            if type(child) == "table" and child.name ~= nil and type(child.size) == "number" then
-                child.size = child.size * look.captionlessGlyph
-                break
-            end
-        end
-    end
-    props.gap = if vertical then 1 else 4
-    return look.bar(ctx, props)
+local function bar(_ctx, _props)
+    return ui.box{ w = 1, h = 1 }
 end
 
 -- Notification Center buttons, after the macOS 27 UI Kit's over-glass

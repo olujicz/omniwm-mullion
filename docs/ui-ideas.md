@@ -32,16 +32,16 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
 - [x] **Meeting countdown orb: draining ring & direct join affordance**
   - **Where**: `styles/mullion/widgets/live/init.luau` (`addAlerts` › `nextMeeting`).
   - **Idea**: Add a draining circular ring from `meetingMinutes` down to 0, switch the glyph to `video.fill` (green/accent) when a call link is joinable, and allow right-click to join directly.
-- [ ] **Status-tinted Live Activity keylines** (*HIG › Live Activities › Choosing colors*)
+- [x] **Status-tinted Live Activity keylines** (*HIG › Live Activities › Choosing colors*)
   - **Where**: `styles/mullion/widgets/mic/component.luau`, `styles/mullion/widgets/live/init.luau`.
   - **Idea**: Add a crisp 1 pt status-tinted outer keyline on dark glass (green for camera, orange for mic, red for critical alerts) to sharpen separation from dark wallpapers.
-- [ ] **Trailing capsule consolidation / overflow when macOS menu bar auto-hides** (*HIG › Toolbars › Item groupings*, *Designing for iPhone Duo › Vertical controls*)
+- [x] **Trailing capsule consolidation / overflow when macOS menu bar auto-hides** (*HIG › Toolbars › Item groupings*, *Designing for iPhone Duo › Vertical controls*)
   - **Where**: `styles/mullion/shell.luau`, `styles/mullion/lib/mullion/pills.luau`.
   - **Idea**: HIG recommends aiming for at most 3 control groups and moving secondary items into an overflow menu (`ellipsis`). When the macOS menu bar hides, `trailing` can spawn 5–6 separate glass capsules (`tray`, `control-center`, `notifications`, `helper`, `controls`, `clock`, `power`). Consolidating menu-bar-fallback utilities into one calm utility capsule (or an overflow pill on shorter displays) preserves the bar's negative space.
 
 ### iOS/iPadOS Control Center & visionOS
 
-- [ ] **Transient scroll-HUD feedback on Volume & Brightness**
+- [x] **Transient scroll-HUD feedback on Volume & Brightness**
   - **Where**: `styles/mullion/widgets/controls/init.luau` (`addVolume`), `styles/mullion/widgets/brightness/init.luau`.
   - **Idea**: Briefly (~1.2 s after scroll, tracked via `ctx.state`) display an in-place perimeter ring fill or numeric percentage when scrolling Volume or Brightness, giving continuous level feedback beyond the speaker's 3 wave thresholds without opening a popover.
 - [x] **Gliding selection lens in Control Center's segmented tab switcher**

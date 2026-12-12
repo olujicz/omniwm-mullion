@@ -35,22 +35,23 @@ return {
     },
     trailing = {
         -- Hidden widgets that draw nothing: their panels open from
-        -- "shell toggle <name>" (keyboard shortcuts), and System Stats from
-        -- Live Activity alerts. The System capsule (controls) draws Wi-Fi,
-        -- Bluetooth, batteries and volume itself, next to the tile clicked;
-        -- Live Activity draws Now Playing. Listed first so their anchor
-        -- spacing sits above the pill, not under it.
+        -- "shell toggle <name>" (keyboard shortcuts) or from the shared
+        -- Utilities / System / Live Activity capsules, and System Stats from
+        -- Live Activity alerts. Listed first so their anchor spacing sits
+        -- above the pills, not under them.
         "system-stats",
         -- Batteries panel (Mac and Bluetooth devices).
         "batteries",
-        -- Hidden menu bar items, while OmniWM's Hidden Bar is on.
-        "tray",
         "wifi",
         "bluetooth",
         "control-center",
         "notifications",
         "media",
         "volume",
+        -- Consolidated menu-bar utilities capsule (Hidden Bar tray, Control
+        -- Center, Notifications, Power): invisible while the macOS menu bar
+        -- shows them, and a single calm capsule when the menu bar auto-hides.
+        "utilities",
         -- Mullion's helper, one approval. It reads what the macOS menu bar
         -- shows, so tiles that repeat it show only while it doesn't (its
         -- options set each to auto, always or never), draws the AirPods noise
@@ -63,8 +64,6 @@ return {
         "controls",
         -- Hours over minutes and the date; click for the calendar.
         "clock",
-        -- Lock, sleep, log out, restart, shut down.
-        "power",
     },
     -- On a crowded bar the last ones give way first.
     priority = {
@@ -74,6 +73,7 @@ return {
         "mic",
         "live",
         "scratchpads",
+        "utilities",
         "helper",
         "omniwm",
         "notifications",

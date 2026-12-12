@@ -399,15 +399,16 @@ local hooks = {
     spring = glass.SPRING,
     gentle = glass.GENTLE,
 
-    -- Control Center and Weather: standalone circular/captioned glass tiles.
-    controlCenterBar = pills.controlCenterBar,
+    -- Weather: standalone circular/captioned glass tile.
     weatherBar = pills.weatherBar,
 
-    -- Wi-Fi, Bluetooth, Media and Volume are drawn inside the shared System
-    -- and Live Activity capsules on the vertical bar; these empty slots only
-    -- anchor each widget's own panel for "shell toggle" keyboard shortcuts.
+    -- Wi-Fi, Bluetooth, Control Center, Media and Volume are drawn inside the
+    -- shared System, Utilities and Live Activity capsules on the bar; these
+    -- empty slots only anchor each widget's own panel for "shell toggle"
+    -- keyboard shortcuts and tile clicks.
     wifiIcon = pills.wifiIcon,
     bluetoothIcon = pills.bluetoothIcon,
+    controlCenterBar = pills.anchor,
     wifiBar = pills.anchor,
     bluetoothBar = pills.anchor,
     mediaBar = pills.anchor,
