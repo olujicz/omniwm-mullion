@@ -47,9 +47,8 @@ end
 -- the same cross-axis footprint as workspaces, on its own glass capsule.
 -- Vertical bars stack tiles in a column; horizontal bars place them in a row.
 -- Animating both containers lets the glass capsule spring smoothly when tiles
--- enter or leave. Optional `keyline` adds a subtle 1 pt status-tinted outer
--- keyline on dark glass (HIG › Live Activities › Choosing colors).
-function pills.pill(items, ctx, keyline: string?)
+-- enter or leave.
+function pills.pill(items, ctx)
     local vertical = glass.isVertical(ctx)
     if vertical then
         items.w = pillWidth(ctx)
@@ -59,7 +58,6 @@ function pills.pill(items, ctx, keyline: string?)
     items.animate = items.animate or glass.SPRING
     local inner = if vertical then ui.column(items) else ui.row(items)
     local outer = glass.props({ inner }, ctx)
-    outer.border, outer.borderWidth = glass.statusKeyline(ctx, keyline)
     outer.animate = outer.animate or glass.SPRING
     local wrapped = capsulePresence(outer, ctx)
     return if vertical then ui.column(wrapped) else ui.row(wrapped)
@@ -154,16 +152,6 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     return ui.column(props)
 end
 
--- Hook for an OmniWM bar widget that repeats a menu bar item: draws nothing
--- while the helper's option for `key` hides it (lib/mullion/menubar),
--- otherwise renders the matched Mullion glass tile.
-local function menuBarTile(ctx, key: string, child)
-    if not menubar.shows(ctx, key) then
-        return ui.box{ w = 0, h = 0 }
-    end
-    return pills.barButton(ctx, { hover = HOVER, child })
-end
-
 -- OmniWM's Wi-Fi bars: 3 from -60 dBm, 2 from -70, 1 from -80, else 0.
 function pills.wifiBars(rssi: number): number
     return if rssi >= -60 then 3 elseif rssi >= -70 then 2 elseif rssi >= -80 then 1 else 0
@@ -227,11 +215,6 @@ function pills.bluetoothIcon(ctx, state)
             fill = IDLE_SYMBOL, shadow = glass.BADGE_SHADOW, shadowRadius = 1.5, decorative = true }
     end
     return ui.stack(stack)
-end
-
-function pills.controlCenterBar(ctx, state)
-    local glyph = L.controlGlyph * L.scale(ctx) * L.captionlessGlyph
-    return menuBarTile(ctx, "controlCenter", L.barGlyph(ctx, { name = state.symbol, size = glyph, color = IDLE_SYMBOL }))
 end
 
 -- Weather tile on vertical and horizontal bars: Mullion symbol vibrancy and

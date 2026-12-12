@@ -458,27 +458,19 @@ local function wrapSelection(ctx, cells, nodes, m, horizontal: boolean)
             end
         end
 
-        local viewport: { [any]: any } = { gap = 0, onScroll = scrollViewport }
-        if horizontal then
-            viewport.w = innerLength
-        else
-            viewport.h = innerLength
-        end
+        local viewport: { [any]: any } = { gap = 0, onScroll = scrollViewport, animate = glass.SPRING }
         if win.hiddenBefore > 0 then
             local count, nearestUnread, unreadNames = offscreenSummary(ctx, cells, win.first - 1, 1, -1)
             viewport[#viewport + 1] = overflowCue(ctx, m, horizontal, true, count, nearestUnread, unreadNames,
                 cells[1] and cells[1].workspace, function(nextCtx) stepViewport(nextCtx, -1) end)
         end
         viewport[#viewport + 1] = body
-        if not win.overflowsSingle then
-            viewport[#viewport + 1] = ui.box{ grow = 1, decorative = true }
-        end
         if win.hiddenAfter > 0 then
             local count, nearestUnread, unreadNames = offscreenSummary(ctx, cells, win.last + 1, #cells, 1)
             viewport[#viewport + 1] = overflowCue(ctx, m, horizontal, false, count, nearestUnread, unreadNames,
                 cells[#cells] and cells[#cells].workspace, function(nextCtx) stepViewport(nextCtx, 1) end)
         end
-        return panel({ line(viewport) }, ctx, horizontal)
+        return panel({ animate = glass.SPRING, line(viewport) }, ctx, horizontal)
     end
 
     ctx.state.workspaceViewFirst = nil

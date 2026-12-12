@@ -67,6 +67,7 @@ function render(ctx: Context)
     local showPercent = setting(ctx, "percent", true)
     local w = look.pillWidth(ctx)
     local tint = if nightOn then "warning" else look.controlTint
+    local sunName = if nightOn then "sun.horizon.fill" elseif level < 50 then "sun.min.fill" else "sun.max.fill"
     local props: { [any]: any } = {
         onScroll = scroll,
         onClick = if nightAvailable then (if nightOn then "night-shift off" else "night-shift on")
@@ -74,10 +75,46 @@ function render(ctx: Context)
         onRightClick = "brightness settings",
         help = help,
     }
-    if hudActive then
-        -- Transient ~1.2 s scroll HUD: circular ring filling 0–100% with the
-        -- numeric percentage centered inside so continuous scroll feedback
-        -- reads crisply at a glance.
+    if vertical then
+        -- Fixed 36×36 watchOS circular gauge on the vertical bar so scrolling
+        -- never shifts capsule height: open-bottom ring with percentage + sun
+        -- when `percent` is on, closed ring with centered sun when off, and a
+        -- clean numeric ring dial during the ~1.2 s scroll HUD.
+        local ringSize = gauges.ringSize(w)
+        if hudActive then
+            props[1] = gauges.closed(ctx, {
+                key = "brightness",
+                size = ringSize,
+                fraction = level / 100,
+                color = tint,
+                center = gauges.valueLabel(tostring(level), ringSize, tint),
+            })
+        elseif showPercent then
+            props[1] = gauges.open(ctx, {
+                key = "brightness",
+                size = ringSize,
+                fraction = level / 100,
+                color = tint,
+                center = gauges.valueLabel(tostring(level), ringSize, tint),
+                badge = gauges.badgeSymbol(sunName, ringSize, tint),
+            })
+        else
+            props[1] = gauges.closed(ctx, {
+                key = "brightness",
+                size = ringSize,
+                fraction = level / 100,
+                color = tint,
+                center = look.barGlyph(ctx, {
+                    name = sunName,
+                    size = math.max(10, math.round(ringSize * 0.44)),
+                    color = tint,
+                    pulse = look.bounce(if nightOn then "night" else "day"),
+                }),
+            })
+        end
+        return look.bar(ctx, props)
+    end
+    if hudActive and not showPercent then
         local ringSize = gauges.ringSize(w)
         props[1] = gauges.closed(ctx, {
             key = "brightness-hud",
@@ -89,17 +126,16 @@ function render(ctx: Context)
         return look.bar(ctx, props)
     end
     props[1] = look.barGlyph(ctx, {
-        name = if nightOn then "sun.horizon.fill" elseif level < 50 then "sun.min.fill" else "sun.max.fill",
+        name = sunName,
         size = look.controlGlyph * look.scale(ctx) * (if showPercent then 1 else look.captionlessGlyph),
         color = tint,
         pulse = look.bounce(if nightOn then "night" else "day"),
     })
     if showPercent then
         props[#props + 1] = ui.text{ text = percent,
-            size = if vertical then look.captionSize(w) else look.barTextSize(ctx) - 1,
+            size = look.barTextSize(ctx) - 1,
             weight = "semibold",
-            color = if nightOn then "warning" else "secondaryForeground",
-            maxWidth = if vertical then w - 2 else nil }
+            color = if nightOn then "warning" else "secondaryForeground" }
     end
     return look.bar(ctx, props)
 end

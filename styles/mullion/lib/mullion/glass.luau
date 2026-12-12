@@ -352,16 +352,16 @@ function glass.selectionFill(ctx: Context?): string
     return tint(ctx, SELECTION_TINT)
 end
 
--- Subtle 1 pt status-tinted outer keyline on dark Liquid Glass (HIG › Live
--- Activities › Choosing colors) so privacy and critical alert capsules
--- separate crisply from dark wallpapers without doubling rims in Light Mode.
-local KEYLINE_OPACITY: { [string]: number } = table.freeze({ error = 0.48, warning = 0.40, success = 0.40 }) :: any
+-- Subtle 1 pt status-tinted rim on inner dark-glass status tiles (privacy
+-- indicators and critical alerts) so high-priority Live Activity tiles stay
+-- crisp without putting a border on NSGlassEffectView's outer specular rim.
+local RIM_OPACITY: { [string]: number } = table.freeze({ error = 0.48, warning = 0.40, success = 0.40 }) :: any
 
-function glass.statusKeyline(ctx: Context?, color: string?): (string?, number?)
+function glass.statusRim(ctx: Context?, color: string?): (string?, number?)
     if color == nil or glass.isLight(ctx) then
         return nil, nil
     end
-    local alpha = KEYLINE_OPACITY[color] or 0.38
+    local alpha = RIM_OPACITY[color] or 0.38
     return color .. "/" .. tostring(alpha), 1
 end
 

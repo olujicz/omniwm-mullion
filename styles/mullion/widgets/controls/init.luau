@@ -270,23 +270,34 @@ local function addVolume(ctx, items, size: number, glyph: number, showPercent: b
     local volumeGlyph = glyph * look.volumeGlyph
     local isBluetooth = output ~= nil and output.transport == "bluetooth"
     local hudActive, hudValue = scrollHud.active(ctx.state, "volumeHud")
-    if hudActive then
+    if hudActive and not volume.muted then
         local live = volume.volume
         local shownLevel = if type(live) == "number" and live ~= ctx.state.volumeHudBase then live
             elseif type(hudValue) == "number" then hudValue
             else (live or 0)
+        local rounded = math.round(shownLevel)
+        volumeProps.help = string.format("Volume %d%%", rounded)
+        local btCaptionOnHorizontal = not vertical and isBluetooth and showPercent
+            and devices.battery(ctx, output) ~= nil
+        if btCaptionOnHorizontal then
+            -- Keep the wide horizontal captioned pill width steady while
+            -- scrolling instead of collapsing to a narrow circle.
+            local icon = look.speakerIcon(rounded, false, glyph, look.controlTint, "secondaryForeground")
+            items[#items + 1] = captioned(ctx, size, glyph, "speaker.wave.2.fill",
+                ctx.format.percent(rounded / 100), nil, volumeProps, icon)
+            return
+        end
         local ringSize = gauges.ringSize(size)
-        local ringColor = if volume.muted or shownLevel == 0 then "secondaryForeground" else look.controlTint
-        volumeProps.help = if volume.muted then "Muted" else string.format("Volume %d%%", math.round(shownLevel))
+        local ringColor = if rounded == 0 then "secondaryForeground" else look.controlTint
         if vertical then
             volumeProps.h = size
         end
         local ring = gauges.closed(ctx, {
             key = "volume-hud",
             size = ringSize,
-            fraction = shownLevel / 100,
+            fraction = rounded / 100,
             color = ringColor,
-            center = gauges.valueLabel(tostring(math.round(shownLevel)), ringSize, ringColor),
+            center = gauges.valueLabel(tostring(rounded), ringSize, ringColor),
         })
         items[#items + 1] = slot(size, ring, volumeProps, ctx)
         return

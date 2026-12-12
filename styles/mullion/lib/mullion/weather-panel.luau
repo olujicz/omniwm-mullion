@@ -24,7 +24,7 @@ local HOURS, DAYS = 5, 5
 -- and the least the range track between low and high takes.
 local DAY_LABEL, DAY_SYMBOL, DAY_RAIN, DAY_TEMP, DAY_GAP = 52, 16, 28, 30, 6
 local MIN_TRACK = 36
-local RANGE_SLICES = 5
+local RANGE_SLICES = 12
 
 -- Apple Weather temperature spectrum stops in °C (cool blue -> mint -> amber ->
 -- orange -> coral red), interpolated smoothly along each day's low..high span.

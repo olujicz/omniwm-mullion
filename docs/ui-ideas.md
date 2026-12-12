@@ -20,9 +20,9 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
 - [x] **Open 270° circular gauges for Live Activity alerts** (*HIG › Complications › Circular*)
   - **Where**: `styles/mullion/widgets/live/init.luau` (`addAlerts` — CPU, thermal, disk, memory pressure).
   - **Idea**: Use an open circular gauge with the SF Symbol tucked into the bottom gap and the value centered inside the arc. Fits a single 36×36 orb and conveys proximity to 100% peripherally without reading 9–10 pt text.
-- [ ] **Circular gauges for optional Weather & Brightness widgets**
-  - **Where**: `styles/mullion/lib/mullion/pills.luau` (`weatherBar`), `styles/mullion/widgets/brightness/init.luau`.
-  - **Idea**: Weather gets a watchOS-style open low→high temperature arc with current temperature centered; Brightness gets a perimeter ring filling 0–100% as you scroll (Digital Crown feel).
+- [ ] **Circular gauge for optional Weather widget** *(Brightness circular gauge done)*
+  - **Where**: `styles/mullion/lib/mullion/pills.luau` (`weatherBar`).
+  - **Idea**: Weather gets a watchOS-style open low→high temperature arc with current temperature centered. *(Brightness now uses a fixed 36×36 open/closed watchOS circular gauge on vertical bars.)*
 
 ### iPhone Duo & iOS 27 Limited-Width Live Activities
 
@@ -93,3 +93,48 @@ Design backlog for Mullion's vertical bar and popovers (recorded 2026-12-11), dr
 3. **watchOS circular gauges** — Battery tile (and Bluetooth headphone ring), then Live Activity alert/meeting rings.
 4. **Popover polish** — sliding lens in Control Center tabs, inline Wi-Fi/Bluetooth actions, Weather temperature range colors + Today dot, Light Mode lens contrast check.
 5. **Overflow & consolidation** — workspace scroll-edge/unread-offscreen cues and auto-hidden menu bar utility grouping.
+
+---
+
+## 3. Post-Implementation Audit (2026-12-12)
+
+Review of all UI-ideas commits merged to `main` (`1bb35a5`..`6984a2b`).
+
+### Bugs / Issues to Fix
+
+- [x] **Brightness scroll HUD height jitter** (`styles/mullion/widgets/brightness/init.luau`)
+  - Upgraded vertical Brightness to a fixed 36×36 watchOS circular gauge (`gauges.open` with percentage + sun when `percent = true`, `gauges.closed` with sun when `percent = false`, swapping smoothly to the numeric ring on scroll with zero height jump; horizontal captioned rows keep steady width).
+- [x] **Volume scroll HUD horizontal Bluetooth width jump & muted ambiguity** (`styles/mullion/widgets/controls/init.luau`)
+  - Muting immediately clears/skips the HUD to show the muted speaker; horizontal captioned Bluetooth tiles keep their captioned width while displaying live volume percentage during scroll.
+- [x] **Now Playing progress ring freezes when all `live` alerts are disabled** (`styles/mullion/widgets/live/init.luau`)
+  - Added a playback-only 5 s `omniwm.after` tick (`syncMediaTick`) while a timed track is playing, cancelled immediately when paused or stopped.
+- [x] **Restore `"power"` anchor & check `notifications` `native` setting** (`styles/mullion/shell.luau`, `styles/mullion/widgets/power/init.luau`, `styles/mullion/widgets/utilities/`)
+  - Made `widgets/power/init.luau` a 1×1 anchor (matching `widgets/batteries`) and restored `"power"` in `shell.luau` so `"shell toggle power"` keeps working; added `nativeNotifications` option to `widgets/utilities/settings.luau`.
+- [x] **Remove dead code in `pills.luau`** (`styles/mullion/lib/mullion/pills.luau`)
+  - Removed unused `menuBarTile` and `pills.controlCenterBar`.
+
+### Drop or Reconsider
+
+- [x] **Live Activity dark-glass outer keylines** (`styles/mullion/lib/mullion/glass.luau`, `styles/mullion/widgets/mic/component.luau`, `styles/mullion/widgets/live/init.luau`)
+  - Dropped outer borders on `NSGlassEffectView` capsules (`glass.statusKeyline` / `pills.pill` keyline param) so specular rims never double; moved a subtle 1 pt inner tile rim (`glass.statusRim`) strictly to privacy (`camera`/`mic`), critical (`error`) alerts, and live joinable calls, leaving `Keep Awake` / `Secure Input` / routine warnings calm.
+- [x] **Evaluate `utilities` consolidation vs. per-widget bar editing** (`styles/mullion/widgets/utilities/init.luau`, `styles/mullion/shell.luau`)
+  - Kept consolidated `utilities` capsule (cuts 6 auto-hidden trailing capsules down to 3 and saves ~60 pt), with `"power"` anchor restored, `nativeNotifications` option added, and dead code removed.
+
+### Tweaks
+
+- [x] **Tighten workspace overflow viewport height** (`styles/mullion/lib/mullion/workspace-hooks.luau`)
+  - Removed fixed `viewport.h` + `ui.box{ grow = 1 }` so the glass capsule hugs visible tiles + cues tightly with `glass.SPRING` and zero dead gap above the bottom chevron.
+- [x] **Smooth Weather range bar gradient** (`styles/mullion/lib/mullion/weather-panel.luau`)
+  - Increased `RANGE_SLICES` from `5` to `12` for a smooth Apple Weather spectrum gradient.
+- [ ] **Control Center `overviewDetail` persistence** (`styles/mullion/lib/mullion/control-center.luau`)
+  - Closing Control Center while drilled into Wi-Fi or Bluetooth leaves `overviewDetail` set on the next open (clicking Overview tab or Back clears it). Note whether to keep as-is or reset when desired.
+
+### Solid — Keep
+
+- **watchOS circular gauges** for Battery, Bluetooth headphones, Live Activity alerts, and Meetings (`gauges.luau`, `controls/init.luau`, `live/init.luau`).
+- **Calm System capsule chrome** — monochrome Bluetooth rune + macOS keycap outline on the main keyboard layout (`pills.luau`, `controls/init.luau`).
+- **Unified 2×2 inactive workspace hit targets** (`workspace-hooks.luau`).
+- **Control Center sliding tab lens & inline Wi-Fi / Bluetooth detail views** (`control-center.luau`, `network-panels.luau`).
+- **Weather Today current-temp dot & temperature color scale** (`weather-panel.luau`, once `RANGE_SLICES` is bumped).
+- **Now Playing static play/pause badge + radial progress ring** (`live/init.luau`, keeping the alerts-off tick note in mind).
+- **Workspace overflow viewport & unread badge cues** (`workspace-nav.luau`, `workspace-hooks.luau`, once the bottom gap tweak is made).

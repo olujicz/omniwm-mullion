@@ -9,6 +9,7 @@
 -- through OmniWM's own microphone control.
 
 local look = require("../lib/look")
+local glass = require("../lib/mullion/glass")
 local util = require("../lib/mullion/util")
 
 return {
@@ -26,12 +27,13 @@ return {
             local items = { gap = 2, center = true }
 
             if cameraOn then
+                local border, borderWidth = glass.statusRim(ctx, "success")
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "success" }),
-                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"), help = "Camera in use" }), ctx)
+                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"),
+                        border = border, borderWidth = borderWidth, help = "Camera in use" }), ctx)
             end
 
-            local keyline: string? = if cameraOn then "success" else nil
             if micOn then
                 local muted = ctx.select("microphone", "muted")
                 -- nil: the default input has no mute control, so there is nothing to click.
@@ -39,16 +41,14 @@ return {
                 local help = if not canMute then "Microphone in use; it has no mute control"
                     elseif muted then "Microphone muted (click to unmute)"
                     else "Microphone in use (click to mute)"
-                if muted == true then
-                    keyline = "error"
-                elseif keyline == nil then
-                    keyline = "warning"
-                end
+                local color = if muted then "error" else "warning"
+                local border, borderWidth = glass.statusRim(ctx, color)
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
-                        color = if muted then "error" else "warning",
+                        color = color,
                         pulse = look.mutePulse(muted == true, "mic") }),
                     look.presence({ key = "mic", h = size, fill = if muted then look.statusFill("error", "muted") else look.statusFill("warning", "privacy"),
+                        border = border, borderWidth = borderWidth,
                         hover = if not canMute then nil elseif muted then "error/0.26" else "warning/0.24",
                         pressFill = if not canMute then nil elseif muted then "error/0.32" else "warning/0.30",
                         help = help, onClick = if canMute then "microphone mute" else nil }), ctx)
@@ -58,7 +58,7 @@ return {
             -- round orb.
             util.loneOrb(items, size)
 
-            return look.pill(items, ctx, keyline)
+            return look.pill(items, ctx)
         end,
     },
 }

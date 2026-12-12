@@ -11,6 +11,11 @@ return {
             title = "Show how many menu bar items are hidden",
             default = true,
         },
+        nativeNotifications = {
+            type = "boolean",
+            title = "Open macOS Notification Center on click",
+            default = false,
+        },
         lock = {
             type = "boolean",
             title = "Show Lock Screen in Power menu",

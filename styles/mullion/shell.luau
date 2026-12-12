@@ -46,6 +46,7 @@ return {
         "bluetooth",
         "control-center",
         "notifications",
+        "power",
         "media",
         "volume",
         -- Consolidated menu-bar utilities capsule (Hidden Bar tray, Control

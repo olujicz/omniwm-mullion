@@ -72,12 +72,13 @@ function render(ctx: Context)
     if menubar.shows(ctx, "notifications") then
         local value = ctx.data.notifications
         local count = visibleNotificationCount(value)
-        local issue = notificationIssue(value)
+        local native = setting(ctx, "nativeNotifications", false)
+        local issue = notificationIssue(value) and not (native and value ~= nil and value.state == "accessDenied")
         local text = if count > 99 then "99+" elseif count > 0 then tostring(count) else nil
         items[#items + 1] = captioned(ctx, size, glyph, if issue then "bell.badge" else "bell", text, nil, {
             key = "notifications",
-            onClick = "shell toggle notifications",
-            onRightClick = "notifications center",
+            onClick = if native then "notifications center" else "shell toggle notifications",
+            onRightClick = if native then "shell toggle notifications" else "notifications center",
             help = if count > 0 then string.format("Notifications (%d)", count) else "Notifications",
         })
     end
