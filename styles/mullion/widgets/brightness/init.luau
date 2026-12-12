@@ -10,6 +10,8 @@
 -- Settings (settings.luau): percent, step.
 
 local look = require("../lib/look")
+local gauges = require("../lib/mullion/gauges")
+local scrollHud = require("../lib/mullion/scroll-hud")
 local util = require("../lib/mullion/util")
 
 local setting = util.setting
@@ -38,6 +40,8 @@ local function scroll(ctx, event)
     local value = math.clamp(math.round(base + steps * setting(ctx, "step", 5)), 0, 100)
     ctx.state.brightnessTarget = value
     ctx.state.brightnessAt = os.clock()
+    ctx.state.brightnessHudBase = math.round(brightness.value)
+    scrollHud.touch(ctx.state, "brightnessHud", value)
     omniwm.run("brightness set " .. tostring(value))
 end
 
@@ -49,7 +53,10 @@ function render(ctx: Context)
     end
     local nightAvailable = ctx.select("nightShift", "available") == true
     local nightOn = nightAvailable and ctx.select("nightShift", "enabled") == true
-    local level = math.round(ctx.select("brightness", "value") or 0)
+    local liveLevel = math.round(ctx.select("brightness", "value") or 0)
+    local hudActive, hudValue = scrollHud.active(ctx.state, "brightnessHud")
+    local level = if hudActive and liveLevel == ctx.state.brightnessHudBase and type(hudValue) == "number"
+        then hudValue else liveLevel
     local percent = ctx.format.percent(level / 100)
     local help = string.format("Brightness %s", percent)
     if nightAvailable then
@@ -59,19 +66,34 @@ function render(ctx: Context)
     local vertical = look.isVertical(ctx)
     local showPercent = setting(ctx, "percent", true)
     local w = look.pillWidth(ctx)
-    local props = {
+    local tint = if nightOn then "warning" else look.controlTint
+    local props: { [any]: any } = {
         onScroll = scroll,
         onClick = if nightAvailable then (if nightOn then "night-shift off" else "night-shift on")
             else "brightness settings",
         onRightClick = "brightness settings",
         help = help,
-        look.barGlyph(ctx, {
-            name = if nightOn then "sun.horizon.fill" elseif level < 50 then "sun.min.fill" else "sun.max.fill",
-            size = look.controlGlyph * look.scale(ctx) * (if showPercent then 1 else look.captionlessGlyph),
-            color = if nightOn then "warning" else look.controlTint,
-            pulse = look.bounce(if nightOn then "night" else "day"),
-        }),
     }
+    if hudActive then
+        -- Transient ~1.2 s scroll HUD: circular ring filling 0–100% with the
+        -- numeric percentage centered inside so continuous scroll feedback
+        -- reads crisply at a glance.
+        local ringSize = gauges.ringSize(w)
+        props[1] = gauges.closed(ctx, {
+            key = "brightness-hud",
+            size = ringSize,
+            fraction = level / 100,
+            color = tint,
+            center = gauges.valueLabel(tostring(level), ringSize, tint),
+        })
+        return look.bar(ctx, props)
+    end
+    props[1] = look.barGlyph(ctx, {
+        name = if nightOn then "sun.horizon.fill" elseif level < 50 then "sun.min.fill" else "sun.max.fill",
+        size = look.controlGlyph * look.scale(ctx) * (if showPercent then 1 else look.captionlessGlyph),
+        color = tint,
+        pulse = look.bounce(if nightOn then "night" else "day"),
+    })
     if showPercent then
         props[#props + 1] = ui.text{ text = percent,
             size = if vertical then look.captionSize(w) else look.barTextSize(ctx) - 1,

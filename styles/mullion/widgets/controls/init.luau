@@ -22,6 +22,7 @@ local battery = require("../lib/battery")
 local devices = require("../lib/mullion/devices")
 local menubar = require("../lib/mullion/menubar")
 local power = require("../lib/mullion/power")
+local scrollHud = require("../lib/mullion/scroll-hud")
 local util = require("../lib/mullion/util")
 local batteriesPanel = require("../lib/mullion/batteries-panel")
 local meetings = require("../lib/mullion/meetings")
@@ -256,16 +257,40 @@ local function addBatteries(ctx, items, size: number, glyph: number, showPercent
     end
 end
 
--- Volume: scroll changes it, middle click mutes or unmutes, click opens the
--- sound panel. Keeps one stable container kind under key = "volume" so muting
--- Bluetooth headphones never tears down the tile, wraps Bluetooth headphones
--- in a closed watchOS battery ring on the vertical bar, and uses the layered
--- vector speaker for non-Bluetooth outputs so waves ripple smoothly across levels.
+-- Volume: scroll changes it (briefly showing an in-place circular level HUD
+-- for ~1.2 s so continuous scroll steps read clearly without opening the
+-- popover), middle click mutes or unmutes, click opens the sound panel. Keeps
+-- one stable container kind under key = "volume" so muting Bluetooth
+-- headphones never tears down the tile, wraps Bluetooth headphones in a closed
+-- watchOS battery ring on the vertical bar, and uses the layered vector
+-- speaker for non-Bluetooth outputs so waves ripple smoothly across levels.
 local function addVolume(ctx, items, size: number, glyph: number, showPercent: boolean, caption, output, volume)
     local vertical = look.isVertical(ctx)
-    local volumeProps = devices.volumeControls({ key = "volume", help = "Volume" }, true)
+    local volumeProps = devices.volumeControls({ key = "volume", help = "Volume" }, true, "volumeHud")
     local volumeGlyph = glyph * look.volumeGlyph
     local isBluetooth = output ~= nil and output.transport == "bluetooth"
+    local hudActive, hudValue = scrollHud.active(ctx.state, "volumeHud")
+    if hudActive then
+        local live = volume.volume
+        local shownLevel = if type(live) == "number" and live ~= ctx.state.volumeHudBase then live
+            elseif type(hudValue) == "number" then hudValue
+            else (live or 0)
+        local ringSize = gauges.ringSize(size)
+        local ringColor = if volume.muted or shownLevel == 0 then "secondaryForeground" else look.controlTint
+        volumeProps.help = if volume.muted then "Muted" else string.format("Volume %d%%", math.round(shownLevel))
+        if vertical then
+            volumeProps.h = size
+        end
+        local ring = gauges.closed(ctx, {
+            key = "volume-hud",
+            size = ringSize,
+            fraction = shownLevel / 100,
+            color = ringColor,
+            center = gauges.valueLabel(tostring(math.round(shownLevel)), ringSize, ringColor),
+        })
+        items[#items + 1] = slot(size, ring, volumeProps, ctx)
+        return
+    end
     if isBluetooth then
         local symbol = devices.HEADPHONES[output.kind] or "headphones"
         local level = devices.battery(ctx, output)
@@ -314,6 +339,9 @@ local function addVolume(ctx, items, size: number, glyph: number, showPercent: b
         items[#items + 1] = captioned(ctx, size, glyph, symbol, shownCaption,
             if level then power.tint(level) else nil, volumeProps, icon)
     else
+        if vertical then
+            volumeProps.h = size
+        end
         volumeProps.help = if volume.muted then "Muted"
             elseif volume.percent then ("Volume " .. volume.percent)
             else "Volume"

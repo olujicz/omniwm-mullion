@@ -75,13 +75,15 @@ local function defaultKind(outputs): string?
     return nil
 end
 
--- Local change: util.scrollSteps, where a wheel notch is one step.
-function audio.scroll(ctx, event, step: number?)
+-- Local change: util.scrollSteps, where a wheel notch is one step. Returns the
+-- signed step count so bar tiles can show transient scroll-HUD feedback.
+function audio.scroll(ctx, event, step: number?): number
     local steps = util.scrollSteps(ctx, "scroll", event, PRECISE_POINTS_PER_STEP)
     if steps ~= 0 then
         local size = step or tonumber((ctx.data.settings or {}).step) or 6.25
         omniwm.run(string.format("volume %s %g", if steps > 0 then "up" else "down", math.abs(steps) * size))
     end
+    return steps
 end
 
 function audio.state(ctx)

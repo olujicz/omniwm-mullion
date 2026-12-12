@@ -6,6 +6,7 @@
 
 local audio = require("../audio")
 local power = require("./power")
+local scrollHud = require("./scroll-hud")
 
 local devices = {}
 
@@ -17,7 +18,8 @@ local VOLUME_STEP = 2
 -- inPlace: the click opens the panel as the pill's own popout, next to the
 -- button (the widget's popout shows it when ctx.state.panel is "volume");
 -- otherwise "shell toggle volume" opens the volume widget's.
-function devices.volumeControls(props, inPlace: boolean?)
+-- hudKey: optional ctx.state key for transient scroll-HUD feedback (scroll-hud.luau).
+function devices.volumeControls(props, inPlace: boolean?, hudKey: string?)
     props.onClick = function(next, event)
         if event.button == "middle" then
             if inPlace then
@@ -32,7 +34,18 @@ function devices.volumeControls(props, inPlace: boolean?)
     end
     props.popout = inPlace == true
     props.onScroll = function(next, event)
-        audio.scroll(next, event, VOLUME_STEP)
+        local steps = audio.scroll(next, event, VOLUME_STEP)
+        if steps ~= 0 and hudKey ~= nil then
+            local live = next.data.volume
+            local active, prev = scrollHud.active(next.state, hudKey)
+            local base: number = if type(live) == "number" and live ~= next.state[hudKey .. "Base"] then live
+                elseif active and type(prev) == "number" then prev
+                elseif type(live) == "number" then live
+                else 0
+            local target = math.clamp(math.round(base + steps * VOLUME_STEP), 0, 100)
+            next.state[hudKey .. "Base"] = live
+            scrollHud.touch(next.state, hudKey, target)
+        end
     end
     return props
 end
