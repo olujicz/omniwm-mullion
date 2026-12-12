@@ -158,3 +158,49 @@ Follow-up after installing to OmniWM and inspecting real Dark Mode, Light Mode, 
 - **Weather Today current-temp dot & temperature color scale** (`weather-panel.luau`, once `RANGE_SLICES` is bumped).
 - **Now Playing static play/pause badge + radial progress ring** (`live/init.luau`, keeping the alerts-off tick note in mind).
 - **Workspace overflow viewport & unread badge cues** (`workspace-nav.luau`, `workspace-hooks.luau`, once the bottom gap tweak is made).
+
+---
+
+## 4. Round 2 Ideas (2026-12-12)
+
+Fresh audit of Mullion's popovers, sliders, Calendar, Media, Sound, System Stats, Columns, and Badges against macOS 27 Golden Gate / iPhone Duo / iOS 27 / watchOS HIG.
+
+### Popovers & Controls
+
+- [ ] **1. Control Center Overview: inline Battery drill-down & Now Playing mini-progress** (`styles/mullion/lib/mullion/control-center.luau`)
+  - Drill inline from the Overview Battery capsule into Mullion's Batteries view (with `< Back`, keeping Settings on right-click) to match Wi-Fi and Bluetooth.
+  - Add a slim 2.5 pt track-progress hairline inside the Overview Now Playing squircle (when duration is known) and make clicking the title/subtitle jump to the Media tab (or open the player).
+
+- [x] **2. Live `%` readout while dragging Sound/Display sliders + scrub & glass thumb polish** (`styles/mullion/lib/mullion/controls-ui.luau`, `control-center.luau`, `media-panel.luau`)
+  - While actively dragging a Sound or Display slider (`dragging == true`), swap the trailing max glyph (`speaker.wave.3.fill` / `sun.max`) in place for a tabular mono percentage (`"64%"`), crossfading back on release.
+  - Brighten Now Playing's elapsed/remaining timestamps while scrubbing, and remove the manual `border` on the dragged `material = "glass"` thumb lens so it never doubles `NSGlassEffectView`'s specular rim.
+
+- [x] **3. Calendar popover: live running-meeting progress & agenda `Join` buttons** (`styles/mullion/lib/calendar.luau`)
+  - When `upcomingCard` is currently running (`"Now"`), show remaining time (`"Now · 18m left"`) and a slim elapsed-progress bar along the bottom of the card.
+  - Surface a compact `video.fill` Join quick-action on an `agendaRow` that resolves `event.join`, from 30 minutes before it starts (same rule as the card).
+
+- [ ] **4. Now Playing popover: Apple Music lyrics hierarchy & clickable title** (`styles/mullion/lib/mullion/media-panel.luau`)
+  - Step the active synced lyric line to `13 pt` semibold `foreground`, recede already-sung past lines (`secondaryForeground/0.45`), and keep upcoming lines at `secondaryForeground/0.78`.
+  - Make the title/subtitle block clickable to open the playing app.
+
+- [ ] **5. Sound popover: collapsed AirPods mode subtitle & sharper app mixer** (`styles/mullion/lib/audio.luau`, `noise-control.luau`)
+  - Show the active listening mode (`"Noise Cancellation"`, `"Transparency"`, etc.) as the AirPods row's `subtitle` while the drawer is collapsed.
+  - Dim paused app names in the Applications mixer alongside their icons and show live `%` while dragging an app slider.
+
+### Bar & Workspace Craft
+
+- [ ] **6. Niri Column Map: focused-window segment highlight & scroll-to-cycle** (`styles/mullion/widgets/columns/init.luau`)
+  - Accent only the focused window pane inside a stacked column (`"accent"`) and soften sibling panes (`"accent/0.35"`).
+  - Add `onScroll` on the Column Map tile to cycle column focus without targeting 4–6 pt vertical bars.
+
+- [x] **7. Semantic color fix on hidden-window (`Cmd+H`) badge** (`styles/mullion/lib/mullion/workspace-hooks.luau`)
+  - Replace the red `"badge"` fill on `hiddenIndicator` when all windows of an app are hidden with a calm neutral disc (`"background/0.85"` + `"foreground"` `eye.slash.fill`), reserving red strictly for unread notifications (*HIG › Foundations › Color*).
+
+### Data Clarity & Visual Consistency
+
+- [x] **8. System Stats: Network sparkline peak label & Memory pressure bar tint** (`styles/mullion/lib/mullion/system-stats.luau`, `styles/mullion/widgets/system-stats/init.luau`)
+  - Show a quiet `10 pt` tabular peak scale caption on the Network sparkline (`"1.4 MB/s"`) so low-traffic ripples aren't visually indistinguishable from peak spikes.
+  - Tint the Memory progress bar from macOS `memory.pressure` (`warning` → amber, `critical` → red) instead of only raw `>= 90%`, matching the Live Activity memory alert orb.
+
+- [ ] **9. Unify Batteries & Bluetooth device rings on `gauges.closed`** (`styles/mullion/lib/mullion/batteries-panel.luau`, `network-panels.luau`)
+  - Switch `batteries-panel.luau` from OmniWM's default `stats.gauge` to Mullion's `gauges.closed` (rounded caps + Light-Mode-aware `glass.emptyTrack`) and match Bluetooth popover's battery indicator to the same circular gauge language.

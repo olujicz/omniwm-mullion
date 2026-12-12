@@ -70,8 +70,18 @@ meetings.service = links.service
 -- A capsule with a camera, like the Join buttons of macOS meeting apps,
 -- that opens the call in the browser. Its tooltip names the service, not
 -- the link: call links often carry the meeting's passcode.
-function meetings.joinButton(url: string)
+-- The Join button; compact is a 24 pt round video button for agenda rows.
+function meetings.joinButton(url: string, compact: boolean?)
     local service = links.service(url)
+    if compact then
+        return ui.stack{ w = 24, h = 24, radius = 12, fill = "accent", hover = "accent/0.86", pressFill = "accent/0.74",
+            help = if service then string.format("Join on %s", service) else "Join",
+            hoverAnimate = "smooth", pressScale = 0.94, pressAnimate = look.spring, animate = look.gentle,
+            onClick = function()
+                omniwm.open(url)
+            end,
+            look.glyph{ name = "video.fill", size = 10, color = "accentForeground" } }
+    end
     return ui.row{ h = 28, gap = 6, radius = 14, fill = "accent", hover = "accent/0.86", pressFill = "accent/0.74",
         help = if service then string.format("Join on %s", service) else "Join",
         hoverAnimate = "smooth", pressScale = 0.94, pressAnimate = look.spring, animate = look.gentle,

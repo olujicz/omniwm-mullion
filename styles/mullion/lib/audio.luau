@@ -148,7 +148,7 @@ local function soundSliderRow(ctx, width: number, m)
     if not m.volume then
         return look.text{ text = "Unavailable", size = 13, color = "secondaryForeground" }
     end
-    return look.volumeRow(ctx, { key = "sound", w = width, sliderW = math.max(80, width - 58), muteH = 22,
+    return look.volumeRow(ctx, { key = "sound", w = width, sliderW = math.max(80, width - 66), muteH = 22,
         muted = m.muted, mute = m.mute, level = m.level or 0 })
 end
 
@@ -188,15 +188,18 @@ local function microphoneRow(ctx, width: number)
     end
     if mic.volume then
         local micLevel = drag.level(ctx.state, "micDrag", mic.volume / 100)
+        local micDragging = drag.active(ctx.state, "micDrag")
         -- 22 pt button + two 8 pt gaps + 34 pt trailing mono percentage box.
         row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 72), h = 24,
             value = micLevel, muted = muted,
-            dragging = drag.active(ctx.state, "micDrag"),
+            dragging = micDragging,
             onChange = drag.handler("micDrag", drag.setPercent("microphone"), true) })
         row[#row + 1] = ui.row{ w = 34, gap = 0,
             ui.box{ grow = 1 },
-            look.text{ text = ctx.format.percent(micLevel), size = 11, style = "mono",
-                color = "secondaryForeground" } }
+            look.text{ text = ctx.format.percent(micLevel), size = 11,
+                weight = if micDragging then "semibold" else "regular", style = "mono",
+                color = if micDragging then "foreground" else "secondaryForeground",
+                animate = look.gentle } }
     else
         row[#row + 1] = look.text{ text = if muted then "Muted" else "On", size = 12,
             grow = 1, color = "secondaryForeground" }

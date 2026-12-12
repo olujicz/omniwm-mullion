@@ -992,7 +992,8 @@ end
 
 -- Hidden-window badge (Cmd+H): sits at bottom-left so it never collides with
 -- notification badges (top-right) or count badges (bottom-right), lifted with
--- a soft shadow instead of a nested material or fractional border.
+-- a soft shadow instead of a nested material or fractional border. Uses a calm
+-- neutral disc (reserving red "badge" strictly for unread alerts per HIG).
 function hooks.hiddenIndicator(item, m)
     local full = item.count > 0 and item.hidden == item.count
     local vertical = currentCtx == nil or glass.isVertical(currentCtx)
@@ -1001,10 +1002,10 @@ function hooks.hiddenIndicator(item, m)
     local glyph = math.max(6, math.round(size * 0.56))
     return ui.stack{ align = "bottomLeading", dx = if narrow then 0 else 2, dy = if vertical then 0 else -2,
         w = size, h = size, radius = size / 2,
-        fill = if full then "badge" else "background/0.85",
+        fill = "background/0.85",
         shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
         ui.symbol{ name = if full then "eye.slash.fill" else "eye.slash", size = glyph, weight = "semibold",
-            color = if full then "#FFFFFFFF" else "secondaryForeground" } }
+            color = if full then "foreground" else "secondaryForeground" } }
 end
 
 -- Floating windows: a small, quiet marker instead of a full-size glyph and tray.

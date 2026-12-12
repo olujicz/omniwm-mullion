@@ -240,14 +240,17 @@ local function scrubRow(L, ctx, m, rightW: number)
     local onSeek = drag.handler("mediaDrag", function(level: number)
         omniwm.run(string.format("media seek %.1f", level * duration))
     end)
+    local timeColor = if dragging then "foreground" else "secondaryForeground"
+    local timeWeight = if dragging then "semibold" else "regular"
     return ui.column{ key = "panel-scrub", w = rightW, h = RIGHT_SLOT_H, gap = 1, center = false,
         controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 18, trackH = 4.5,
             value = fraction, dragging = dragging, onChange = onSeek }),
         ui.row{ w = rightW,
-            L.text{ text = media.formatClock(position), size = 11, style = "mono", color = "secondaryForeground" },
+            L.text{ text = media.formatClock(position), size = 11, weight = timeWeight, style = "mono",
+                color = timeColor, animate = glass.GENTLE },
             ui.box{ grow = 1 },
-            L.text{ text = "-" .. media.formatClock(math.max(0, duration - position)), size = 11, style = "mono",
-                color = "secondaryForeground" } } }
+            L.text{ text = "-" .. media.formatClock(math.max(0, duration - position)), size = 11, weight = timeWeight,
+                style = "mono", color = timeColor, animate = glass.GENTLE } } }
 end
 
 -- Synced lyrics, the current line highlighted; a line seeks to it.

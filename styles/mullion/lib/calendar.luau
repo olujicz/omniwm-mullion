@@ -48,6 +48,17 @@ local function countdown(now: number, event): string?
     return nil
 end
 
+-- "18 min left" or "1 h 5 min left" for a meeting under way.
+local function remaining(now: number, finish: number): string
+    local minutes = math.max(1, math.ceil((finish - now) / 60))
+    if minutes < 60 then
+        return string.format("%d min left", minutes)
+    end
+    local hours = math.floor(minutes / 60)
+    local rest = minutes % 60
+    return if rest == 0 then string.format("%d h left", hours) else string.format("%d h %d min left", hours, rest)
+end
+
 -- A day's sort key, the same for every event that starts on it.
 local function dayKey(ctx, seconds: number): string
     return ctx.format.date(seconds, "yyyyMMdd") or tostring(math.floor(seconds / 86400))
@@ -140,13 +151,18 @@ function calendar.model(ctx, compact: boolean?)
                     key = key, header = dayHeader(ctx, event, key == today or key == tomorrow),
                     countdown = if event.allDay or over then nil else countdown(now, event),
                     join = if event.allDay or over then nil else meetings.link(links, event),
+                    soon = not event.allDay and not over and event.start - now <= meetings.JOIN_BEFORE,
                     open = "calendar open " .. event.id }
             end,
         }, SOON)
         if first then
             m.upcoming = first
-            first.soon = firstEvent.start - now <= meetings.JOIN_BEFORE
             first.running = firstEvent.start <= now
+            local finish = firstEvent["end"]
+            if first.running and finish and finish > firstEvent.start then
+                first.left = remaining(now, finish)
+                first.elapsed = math.clamp((now - firstEvent.start) / (finish - firstEvent.start), 0, 1)
+            end
         end
     elseif data.access == "notDetermined" then
         m.action = { symbol = "calendar.badge.plus", text = "Allow Calendar Access",
@@ -207,7 +223,9 @@ end
 -- One event under its day's header: title, then its times and countdown.
 -- Finished events recede.
 local function agendaRow(event, width: number)
-    local textRoom = width - 22
+    -- Join, compact, only when the meeting is close (as on the card above).
+    local join = if event.join and event.soon then event.join else nil
+    local textRoom = width - 22 - (if join then 32 else 0)
     local whenRoom = if event.countdown then math.max(40, textRoom - 68) else textRoom
     local row = { w = width, gap = 8, pad = 3, radius = look.radius(10), hover = look.hover, onClick = event.open,
         opacity = if event.past then 0.55 else nil,
@@ -218,6 +236,10 @@ local function agendaRow(event, width: number)
                 look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = whenRoom },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
                     weight = "semibold", color = "accent" } else nil } } }
+    if join then
+        row[#row + 1] = ui.box{ grow = 1 }
+        row[#row + 1] = meetings.joinButton(join, true)
+    end
     return ui.row(look.pressable(row, 0.98))
 end
 
@@ -225,8 +247,8 @@ end
 -- The next timed event within 12 hours, on an accent highlight card under
 -- the month; the agenda below leaves it out.
 local function upcomingCard(event, width: number)
-    -- A meeting under way reads "Now", not "Next meeting · Now".
-    local lead = "Now"
+    -- A meeting under way reads "Now · 18 min left", not "Next meeting · Now".
+    local lead = if event.left then "Now · " .. event.left else "Now"
     if not event.running then
         lead = "Next meeting"
         if event.countdown then
@@ -254,7 +276,11 @@ local function upcomingCard(event, width: number)
         hover = "accent/0.20", pressFill = "accent/0.26",
         center = false, onClick = event.open,
         ui.row{ w = inner, gap = 8, text,
-            if join then meetings.joinButton(join) else nil } }, 0.985))
+            if join then meetings.joinButton(join) else nil },
+        -- How far a running meeting has got.
+        if event.elapsed then ui.box{ w = 1, h = 6 } else nil,
+        if event.elapsed then ui.progress{ value = event.elapsed, w = inner, h = 3, radius = 1.5,
+            fill = "accent/0.18", color = "accent" } else nil }, 0.985))
 end
 
 function calendar.content(ctx, width: number?, m)

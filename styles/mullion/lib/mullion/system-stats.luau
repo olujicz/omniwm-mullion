@@ -78,10 +78,13 @@ local function meter(look, ctx, metric, width: number)
             color = if metric.hot then "error" else "secondaryForeground" }
     end
     title[#title + 1] = look.text{ text = metric.percent, size = 13, weight = "medium", style = "mono" }
+    local barColor = if metric.hot or metric.pressure == "critical" then "error"
+        elseif metric.warn or metric.pressure == "warning" then "warning"
+        else "accent"
     return ui.column{ w = width, gap = 5, center = false,
         ui.row(title),
         ui.progress{ value = metric.value or 0, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
-            color = if metric.hot then "error" elseif metric.warn then "warning" else "accent" },
+            color = barColor },
         look.text{ text = metric.detail, size = 11, color = "secondaryForeground", maxWidth = width, lines = 2 } }
 end
 
@@ -106,7 +109,8 @@ local function network(look, ctx, m, width: number)
     if m.network.graph then
         local down, up = m.network.graph(width, GRAPH)
         local hairline = look.hairlineFor(ctx)
-        graph[#graph + 1] = ui.box{ align = "bottom", w = width, h = hairline, fill = look.separator }
+        graph[#graph + 1] = ui.box{ align = "top", w = width, h = hairline, fill = "foreground/0.06", decorative = true }
+        graph[#graph + 1] = ui.box{ align = "bottom", w = width, h = hairline, fill = look.separator, decorative = true }
         if down then
             graph[#graph + 1] = ui.path{ d = down .. string.format(" L%.2f %.2f L0 %.2f Z", width, GRAPH, GRAPH),
                 w = width, h = GRAPH, fill = DOWN_COLOR .. "/0.12" }
@@ -116,6 +120,10 @@ local function network(look, ctx, m, width: number)
         end
         if down then
             graph[#graph + 1] = ui.path{ d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
+        end
+        if m.network.peak then
+            graph[#graph + 1] = look.text{ align = "topLeading", dy = 2, text = speed(ctx, m.network.peak), size = 10,
+                style = "mono", color = "secondaryForeground/0.72", decorative = true }
         end
     else
         graph[#graph + 1] = look.text{ text = "Collecting data…", size = 11, color = "secondaryForeground" }

@@ -500,24 +500,27 @@ local function sliderPill(L, ctx, outerW: number, title: string, row)
 end
 
 -- The main display's brightness, when it can be set. Leading and trailing
--- glyph boxes match soundPill's mute button (22 pt) and max-volume glyph
--- (20 pt) so the Display and Sound slider tracks line up vertically.
+-- slots match soundPill's mute button (22 pt) and trailing value slot (28 pt)
+-- so the Display and Sound slider tracks line up vertically.
 local function displayPill(L, ctx, outerW: number)
     local disp = primaryDisplay(ctx)
     if not disp then
         return nil
     end
     local inner = outerW - 24
+    local level = drag.level(ctx.state, "ccBrightnessDrag", math.clamp(disp.value / 100, 0, 1))
+    local dragging = drag.active(ctx.state, "ccBrightnessDrag")
     return sliderPill(L, ctx, outerW, "Display", ui.row{ w = inner, gap = 8,
         ui.stack{ w = 22, h = 22, L.glyph{ name = "sun.min", size = 14, color = "secondaryForeground" } },
         controls.slider(ctx, {
-            key = "cc-display-brightness-" .. disp.id, w = inner - 58, h = controls.SLIDER_H,
+            key = "cc-display-brightness-" .. disp.id, w = inner - 66, h = controls.SLIDER_H,
             color = "accent",
-            value = drag.level(ctx.state, "ccBrightnessDrag", math.clamp(disp.value / 100, 0, 1)),
-            dragging = drag.active(ctx.state, "ccBrightnessDrag"),
+            value = level,
+            dragging = dragging,
             onChange = drag.handler("ccBrightnessDrag", drag.setPercent(disp.command)),
         }),
-        ui.stack{ w = 20, h = 18, L.glyph{ name = "sun.max", size = 16, color = "secondaryForeground" } } })
+        controls.trailingValue(L, ctx, { key = "cc-display", symbol = "sun.max", size = 16,
+            level = level, dragging = dragging }) })
 end
 
 -- The output volume, with a mute button.
@@ -529,7 +532,7 @@ local function soundPill(L, ctx, outerW: number)
     local muted = ctx.data.muted == true
     local inner = outerW - 24
     return sliderPill(L, ctx, outerW, "Sound", controls.volumeRow(L, ctx, { key = "cc-sound",
-        w = inner, sliderW = inner - 58, muteH = 22, muted = muted, mute = "volume mute",
+        w = inner, sliderW = inner - 66, muteH = 22, muted = muted, mute = "volume mute",
         level = math.clamp(vol / 100, 0, 1) }))
 end
 

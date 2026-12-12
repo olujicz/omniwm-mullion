@@ -87,6 +87,7 @@ function controls.slider(ctx, opts)
         },
         -- Liquid Glass lens: always mounted so material never swaps class;
         -- blooms up from inside the solid thumb on grab and collapses on release.
+        -- No manual border: NSGlassEffectView renders its own specular rim.
         ui.box{
             key = keyPrefix .. ":thumb-glass",
             w = activeW,
@@ -94,8 +95,6 @@ function controls.slider(ctx, opts)
             radius = activeH / 2,
             material = "glass",
             fill = if light then "#FFFFFF32" else "#FFFFFF20",
-            border = if light then "foreground/0.14" else "#FFFFFF55",
-            borderWidth = hairline,
             shadow = "#00000028",
             shadowRadius = 4,
             opacity = if dragging then 1 else 0,
@@ -150,7 +149,6 @@ function controls.scrubBar(ctx, opts)
     local level = math.clamp(opts.value or 0, 0, 1)
     local dragging = opts.dragging == true
     local light = glass.isLight(ctx)
-    local hairline = glass.hairlineFor(ctx)
     local keyPrefix = opts.key or "scrub"
     local barH = if dragging then trackH + 1.5 else trackH
     local fillW = math.max(barH, math.round(width * level))
@@ -167,7 +165,6 @@ function controls.scrubBar(ctx, opts)
             animate = animate, decorative = true,
             ui.box{ key = keyPrefix .. ":knob", w = knobW, h = knobH, radius = knobH / 2,
                 material = "glass", fill = if light then "#FFFFFF40" else "#FFFFFF28",
-                border = if light then "foreground/0.14" else "#FFFFFF60", borderWidth = hairline,
                 shadow = "#00000028", shadowRadius = 3,
                 opacity = if dragging then 1 else 0, scale = if dragging then 1 else 0.72,
                 animate = THUMB_MORPH, decorative = true } },
@@ -179,34 +176,74 @@ end
 -- reaches FULL_VOLUME.
 local MUTED_GLYPH = 0.38
 local FULL_VOLUME = 0.995
+-- Trailing slot width shared by Sound and Display slider rows: holds the
+-- resting max glyph and crossfades in place to a live mono % while dragging.
+controls.TRAILING_W = 28
 
 -- The slider-drag key of the output volume, shared by every volume row so
 -- the Sound panel and Control Center follow the same drag.
 local VOLUME_DRAG = "volumeDrag"
 
+-- Trailing slot for a slider row: shows the resting max glyph (`symbol`) at
+-- rest, and crossfades smoothly in place to a tabular mono percentage while
+-- `dragging` is true so precision dragging never shifts the track.
+function controls.trailingValue(L, ctx, opts)
+    local key: string = opts.key
+    local level = math.clamp(opts.level or 0, 0, 1)
+    local dragging = opts.dragging == true
+    local muted = opts.muted == true
+    local w: number = opts.w or controls.TRAILING_W
+    return ui.stack{
+        key = key .. "-trail",
+        w = w,
+        h = 20,
+        decorative = true,
+        L.glyph{
+            key = key .. "-max",
+            name = opts.symbol,
+            size = opts.size or 13,
+            w = 20,
+            h = 18,
+            color = "secondaryForeground",
+            opacity = if dragging then 0 elseif muted then MUTED_GLYPH else 1,
+            scale = if dragging then 0.78 else 1,
+            animate = glass.GENTLE,
+            pulse = if not muted and not dragging and level >= FULL_VOLUME then glass.bounce(key .. "-max") else nil,
+        },
+        L.text{
+            key = key .. "-pct",
+            align = "trailing",
+            text = ctx.format.percent(level),
+            size = 10,
+            weight = "semibold",
+            style = "mono",
+            color = "foreground",
+            opacity = if dragging then 1 else 0,
+            scale = if dragging then 1 else 0.82,
+            animate = glass.GENTLE,
+            decorative = true,
+        },
+    }
+end
+
 -- The output volume row of the Sound panel and Control Center: a mute button,
--- the live volume slider and a max-volume glyph that dims while muted and
--- bounces at full volume. L is the finished look (muteButton, glyph); opts:
--- key (prefixes the parts' keys), w, sliderW, muteH, muted, mute (command),
--- level (the reported volume, 0 to 1) and dragKey (the slider-drag key,
--- VOLUME_DRAG by default); the drawn level follows the drag.
+-- the live volume slider and a trailing max-volume glyph that dims while muted,
+-- bounces at full volume, and crossfades to a live mono % while dragging.
 function controls.volumeRow(L, ctx, opts)
     local key: string = opts.key
     local dragKey: string = opts.dragKey or VOLUME_DRAG
     local level = drag.level(ctx.state, dragKey, opts.level or 0)
+    local dragging = drag.active(ctx.state, dragKey)
     local muted = opts.muted == true
     local muteH = math.max(22, opts.muteH or 22)
     return ui.row{ w = opts.w, gap = 8,
         L.muteButton(muted, opts.mute, { key = key .. "-mute", w = 22, h = muteH, radius = 11, size = 13 }),
         controls.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = controls.SLIDER_H,
             value = level, muted = muted,
-            dragging = drag.active(ctx.state, dragKey),
+            dragging = dragging,
             onChange = drag.handler(dragKey, drag.setPercent("volume"), true) }),
-        L.glyph{ key = key .. "-max", name = "speaker.wave.3.fill", size = 13, w = 20, h = 18,
-            color = "secondaryForeground",
-            opacity = if muted then MUTED_GLYPH else 1,
-            animate = glass.GENTLE,
-            pulse = if not muted and level >= FULL_VOLUME then glass.bounce(key .. "-max") else nil } }
+        controls.trailingValue(L, ctx, { key = key, symbol = "speaker.wave.3.fill", size = 13,
+            level = level, muted = muted, dragging = dragging }) }
 end
 
 return table.freeze(controls)
