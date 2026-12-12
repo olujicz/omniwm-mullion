@@ -30,7 +30,7 @@ local WIDTH = 196
 
 function render(ctx: Context)
     if not menubar.shows(ctx, "power") then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box{ w = 1, h = 1 }
     end
     return look.bar(ctx, { onClick = ui.popout, help = "Power",
         look.barGlyph(ctx, { name = "power", size = look.controlGlyph * look.scale(ctx) * look.captionlessGlyph,

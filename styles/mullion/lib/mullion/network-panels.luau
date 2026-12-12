@@ -20,14 +20,6 @@ local function batteryPill(ctx, level: number, low: boolean)
         ui.box{ w = 1.5, h = 4, radius = 0.75, fill = "foreground/0.35" } }
 end
 
--- A panel whose reading is missing: its title over "Unavailable".
-local function unavailable(L: any, ctx, title: string, width: number)
-    return L.panel(ctx, { w = glass.panelOuter(width),
-        L.panelTitle(title, width),
-        glass.divider(ctx, width),
-        L.text{ text = "Unavailable", size = 13, color = "secondaryForeground" } })
-end
-
 -- Permission prompts sit in their own separated section above the settings
 -- footer (matching audio.luau and batteries-panel.luau), while plain settings
 -- links become footer rows that look.panel sets apart with a hairline.
@@ -97,9 +89,6 @@ end
 -- hairline dividers, 26×26 blue/neutral circular device badges, clean
 -- single-line device names, pill battery indicator, and Settings footer.
 function panels.bluetoothPanel(L: any, ctx, m, width: number)
-    if not m then
-        return unavailable(L, ctx, "Bluetooth", width)
-    end
     return L.panel(ctx, panels.bluetoothRows(L, ctx, m, width))
 end
 
@@ -159,9 +148,6 @@ end
 -- dividers, 26×26 solid blue circle + white Wi-Fi signal fan, compact network
 -- details, and Settings footer.
 function panels.wifiPanel(L: any, ctx, m, width: number)
-    if not m or (not m.wired and not m.available) then
-        return unavailable(L, ctx, "Wi-Fi", width)
-    end
     return L.panel(ctx, panels.wifiRows(L, ctx, m, width))
 end
 

@@ -80,7 +80,7 @@ function render(ctx: Context)
         -- never shifts capsule height: open-bottom ring with percentage + sun
         -- when `percent` is on, closed ring with centered sun when off, and a
         -- clean numeric ring dial during the ~1.2 s scroll HUD.
-        local ringSize = gauges.ringSize(w)
+        local ringSize = if hudActive or showPercent then gauges.ringSize(w) else gauges.compactRingSize(w)
         if hudActive then
             props[1] = gauges.closed(ctx, {
                 key = "brightness",

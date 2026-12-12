@@ -337,10 +337,11 @@ local function overflowCue(ctx, m, horizontal: boolean, leading: boolean, count:
     end
 
     local rightTarget = nearestUnread or edgeWorkspace
+    local btnSpan = math.max(16, cross - 6)
     local btnProps: { [any]: any } = {
         key = key .. "-btn",
-        w = if horizontal then CUE_THICKNESS else cross,
-        h = if horizontal then cross else CUE_THICKNESS,
+        w = if horizontal then CUE_THICKNESS else btnSpan,
+        h = if horizontal then btnSpan else CUE_THICKNESS,
         radius = CUE_THICKNESS / 2,
         hover = glass.HOVER,
         help = help,

@@ -154,12 +154,13 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     return ui.column(props)
 end
 
--- Hook for an OmniWM bar widget that repeats a menu bar item: draws nothing
--- while the helper's option for `key` hides it (lib/mullion/menubar),
+-- Hook for an OmniWM bar widget that repeats a menu bar item: stays an
+-- invisible 1×1 popout anchor while the helper's option for `key` hides it
+-- (lib/mullion/menubar) so "shell toggle" keyboard shortcuts still work;
 -- otherwise renders the matched Mullion glass tile.
 local function menuBarTile(ctx, key: string, child)
     if not menubar.shows(ctx, key) then
-        return ui.box{ w = 0, h = 0 }
+        return pills.anchor(ctx)
     end
     return pills.barButton(ctx, { hover = HOVER, child })
 end
@@ -419,7 +420,7 @@ end
 -- (month and events).
 function pills.clockBar(ctx, m)
     if not menubar.shows(ctx, "clock") then
-        return ui.box{ w = 0, h = 0 }
+        return pills.anchor(ctx)
     end
     local dark = not glass.isLight(ctx)
     local shadow = if dark then TEXT_SHADOW else nil

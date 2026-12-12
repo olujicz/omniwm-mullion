@@ -125,8 +125,8 @@ Review of all UI-ideas commits merged to `main` (`1bb35a5`..`6984a2b`).
   - Removed fixed `viewport.h` + `ui.box{ grow = 1 }` so the glass capsule hugs visible tiles + cues tightly with `glass.SPRING` and zero dead gap above the bottom chevron.
 - [x] **Smooth Weather range bar gradient** (`styles/mullion/lib/mullion/weather-panel.luau`)
   - Increased `RANGE_SLICES` from `5` to `12` for a smooth Apple Weather spectrum gradient.
-- [ ] **Control Center `overviewDetail` persistence** (`styles/mullion/lib/mullion/control-center.luau`)
-  - Closing Control Center while drilled into Wi-Fi or Bluetooth leaves `overviewDetail` set on the next open (clicking Overview tab or Back clears it). Note whether to keep as-is or reset when desired.
+- [x] **Control Center `overviewDetail` persistence** (`styles/mullion/lib/mullion/control-center.luau`)
+  - Kept consistent with OmniWM's own `ctx.state.tab` persistence (clicking the Overview tab or the `<` Back button clears `overviewDetail`).
 
 ### Live Screenshot Verification Audit (2026-12-12)
 
@@ -144,6 +144,10 @@ Follow-up after installing to OmniWM and inspecting real Dark Mode, Light Mode, 
   - Switched `SIDEBAR_ACTIVE_SYMBOL.light` to `"foreground"` over `accent/0.22` glass + `accent/0.40` rim.
 - [x] **Add watchOS circular temperature gauge to vertical Weather tile** (`styles/mullion/lib/mullion/pills.luau`)
   - Renders a 36×36 open temperature-colored arc when `temp`/`low`/`high` are available.
+- [x] **Keep `"shell toggle"` working for menu-bar-hidden popout widgets** (`styles/mullion/lib/mullion/pills.luau`, `styles/mullion/lib/notification-style.luau`, `styles/mullion/widgets/power/init.luau`)
+  - Return an invisible `1×1` anchor instead of `0×0` when `menubar.shows` hides `control-center`, `notifications`, `power`, or `clock`, so keyboard shortcuts (`shell toggle <name>`) always anchor and open the popover even while the macOS menu bar is visible.
+- [x] **Fix `"ABC"` keycap badge truncation in Input Source menu & tighten polish** (`styles/mullion/widgets/controls/init.luau`, `styles/mullion/widgets/brightness/init.luau`, `styles/mullion/lib/mullion/workspace-hooks.luau`, `styles/mullion/lib/mullion/network-panels.luau`)
+  - Widened the Input Source menu keycap badge from `24 pt` to `28 pt` (`9.5 pt` bold) so 3-letter codes like `ABC` never clip to `A...`; matched Brightness's icon-only closed ring to `gauges.compactRingSize`; inset `overflowCue`'s hover pill by `6 pt` on the cross axis to sit cleanly inside rounded capsule caps; removed duplicate `unavailable()` helper in `network-panels.luau`.
 
 ### Solid — Keep
 

@@ -28,8 +28,7 @@ return {
             if cameraOn then
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = "video.fill", size = glyph * 0.85, color = "success" }),
-                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"),
-                        help = "Camera in use" }), ctx)
+                    look.presence({ key = "camera", h = size, fill = look.statusFill("success", "privacy"), help = "Camera in use" }), ctx)
             end
 
             if micOn then
@@ -39,10 +38,9 @@ return {
                 local help = if not canMute then "Microphone in use; it has no mute control"
                     elseif muted then "Microphone muted (click to unmute)"
                     else "Microphone in use (click to mute)"
-                local color = if muted then "error" else "warning"
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
-                        color = color,
+                        color = if muted then "error" else "warning",
                         pulse = look.mutePulse(muted == true, "mic") }),
                     look.presence({ key = "mic", h = size, fill = if muted then look.statusFill("error", "muted") else look.statusFill("warning", "privacy"),
                         hover = if not canMute then nil elseif muted then "error/0.26" else "warning/0.24",

@@ -106,7 +106,7 @@ local function addConnectivityAndInput(ctx, items, size: number)
                 borderWidth = if away then hairline else 1.1,
                 animate = glass.GENTLE,
                 ui.text{ text = layout.short, size = fontSize, weight = "semibold", style = "rounded",
-                    color = if away then "warning" else glass.IDLE_SYMBOL, maxWidth = pillW - 4 } },
+                    color = if away then "warning" else glass.IDLE_SYMBOL, maxWidth = pillW - 2 } },
             { key = "layout", w = if vertical then nil else pillW + 4,
               onClick = "input-source select " .. nextSource.id, onRightClick = ui.popout,
               onPress = function(next, event)
@@ -412,9 +412,9 @@ local function layoutMenu(ctx)
             ui.row{ gap = 8, grow = 1,
                 look.glyph{ name = "checkmark", size = 11, weight = "semibold", w = 12, h = 12,
                     color = "foreground", opacity = if current then 1 else 0 },
-                ui.stack{ w = 24, h = 16, radius = 4, fill = badgeFill,
-                    ui.text{ text = entry.short, size = 10, weight = "bold", color = badgeInk, maxWidth = 22 } },
-                look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = width - 68 } },
+                ui.stack{ w = 28, h = 16, radius = 4, fill = badgeFill,
+                    ui.text{ text = entry.short, size = 9.5, weight = "bold", color = badgeInk, maxWidth = 26 } },
+                look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = width - 72 } },
             ui.box{ w = 6, h = 1 } }
         rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, entry.id))
     end
