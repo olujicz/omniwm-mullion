@@ -277,11 +277,10 @@ local function addVolume(ctx, items, size: number, glyph: number, showPercent: b
             else (live or 0)
         local rounded = math.round(shownLevel)
         volumeProps.help = string.format("Volume %d%%", rounded)
-        local btCaptionOnHorizontal = not vertical and isBluetooth and showPercent
-            and devices.battery(ctx, output) ~= nil
-        if btCaptionOnHorizontal then
-            -- Keep the wide horizontal captioned pill width steady while
-            -- scrolling instead of collapsing to a narrow circle.
+        if not vertical and isBluetooth then
+            -- Horizontal Bluetooth tiles are always captioned rows, so the
+            -- HUD must be one too: switching to a ring slot would change the
+            -- container kind under key = "volume" and rebuild the tile.
             local icon = look.speakerIcon(rounded, false, glyph, look.controlTint, "secondaryForeground")
             items[#items + 1] = captioned(ctx, size, glyph, "speaker.wave.2.fill",
                 ctx.format.percent(rounded / 100), nil, volumeProps, icon)
