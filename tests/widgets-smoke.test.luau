@@ -98,6 +98,11 @@ do
     check("columns: first", first and first.onClick, "window focus a")
     check("columns: stacked", second and second.onClick, "window focus c")
     check("columns: names", second and second.help, "Column 2: B, C")
+    check("columns: right-click opens the menu", second and second.onRightClick, "ui.popout")
+    local menu = host.widget("columns").popout(context({}))
+    check("columns: menu sets the centering",
+        host.find(menu, "center-on-overflow") and host.find(menu, "center-on-overflow").onClick,
+        "set-center-focused-column on-overflow")
     -- Panes are small windows, not the filled round-ended bars of a pause
     -- glyph: window corners, wider than a bar, outlined when idle.
     local pane = first and first[1]
