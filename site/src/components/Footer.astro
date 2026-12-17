@@ -1,10 +1,13 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
+
+const hasSidebar = Astro.locals.starlightRoute.hasSidebar;
+const Tag = hasSidebar ? 'div' : 'footer';
 ---
 
-<Default><slot /></Default>
+{hasSidebar && <Default><slot /></Default>}
 
-<div class="m-footer">
+<Tag class="m-footer">
 	<div class="m-footer-brand">
 		<span>Mullion</span>
 		<span class="m-footer-sep" aria-hidden="true">·</span>
@@ -18,4 +21,4 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 		<a href="/omniwm-mullion/credits/">Credits</a>
 		<a href="https://github.com/olujicz/omniwm-mullion">GitHub</a>
 	</nav>
-</div>
+</Tag>

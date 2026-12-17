@@ -1,19 +1,19 @@
 {/* Compact macOS-style segmented appearance control: System, Light, Dark. */}
 <mullion-theme-toggle>
 	<div class="m-theme-seg" role="radiogroup" aria-label="Appearance">
-		<button type="button" role="radio" data-pref="auto" aria-checked="true" title="System appearance" aria-label="System appearance">
+		<button type="button" role="radio" data-pref="auto" aria-checked="true" tabindex="0" title="System appearance" aria-label="System appearance">
 			<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<rect x="2" y="2.75" width="12" height="8.5" rx="1.6" />
 				<path d="M5.5 13.5h5M8 11.25v2.25" />
 			</svg>
 		</button>
-		<button type="button" role="radio" data-pref="light" aria-checked="false" title="Light appearance" aria-label="Light appearance">
+		<button type="button" role="radio" data-pref="light" aria-checked="false" tabindex="-1" title="Light appearance" aria-label="Light appearance">
 			<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<circle cx="8" cy="8" r="2.75" />
 				<path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.58 3.58l1.06 1.06M11.36 11.36l1.06 1.06M12.42 3.58l-1.06 1.06M4.64 11.36l-1.06 1.06" />
 			</svg>
 		</button>
-		<button type="button" role="radio" data-pref="dark" aria-checked="false" title="Dark appearance" aria-label="Dark appearance">
+		<button type="button" role="radio" data-pref="dark" aria-checked="false" tabindex="-1" title="Dark appearance" aria-label="Dark appearance">
 			<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85Z" />
 			</svg>
@@ -22,15 +22,32 @@
 </mullion-theme-toggle>
 
 <script>
+	type ThemeWindow = Window & { __mullionSetTheme?: (p: string) => void };
+
 	class MullionThemeToggle extends HTMLElement {
 		connectedCallback() {
 			this.sync = this.sync.bind(this);
-			this.querySelectorAll<HTMLButtonElement>('button[data-pref]').forEach((btn) => {
-				btn.addEventListener('click', () => {
-					const pref = btn.dataset.pref || 'auto';
-					(window as unknown as { __mullionSetTheme?: (p: string) => void }).__mullionSetTheme?.(pref);
+			const buttons = Array.from(this.querySelectorAll<HTMLButtonElement>('button[data-pref]'));
+			const select = (btn: HTMLButtonElement) => {
+				const pref = btn.dataset.pref || 'auto';
+				(window as ThemeWindow).__mullionSetTheme?.(pref);
+			};
+
+			buttons.forEach((btn, idx) => {
+				btn.addEventListener('click', () => select(btn));
+				btn.addEventListener('keydown', (e) => {
+					let next = -1;
+					if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % buttons.length;
+					else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + buttons.length) % buttons.length;
+					else if (e.key === 'Home') next = 0;
+					else if (e.key === 'End') next = buttons.length - 1;
+					if (next === -1) return;
+					e.preventDefault();
+					select(buttons[next]);
+					buttons[next].focus();
 				});
 			});
+
 			window.addEventListener('mullion-theme-change', this.sync);
 			this.sync();
 		}
@@ -40,7 +57,9 @@
 		sync() {
 			const pref = document.documentElement.dataset.themePref || 'auto';
 			this.querySelectorAll<HTMLButtonElement>('button[data-pref]').forEach((btn) => {
-				btn.setAttribute('aria-checked', String(btn.dataset.pref === pref));
+				const checked = btn.dataset.pref === pref;
+				btn.setAttribute('aria-checked', String(checked));
+				btn.tabIndex = checked ? 0 : -1;
 			});
 		}
 	}

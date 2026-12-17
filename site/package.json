@@ -7,7 +7,7 @@
     "predev": "npm run sync",
     "dev": "astro dev",
     "prebuild": "npm run sync",
-    "build": "astro build",
+    "build": "astro build --force",
     "preview": "astro preview",
     "astro": "astro"
   },

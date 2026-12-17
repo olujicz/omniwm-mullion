@@ -19,7 +19,7 @@ export default defineConfig({
 			logo: { src: './src/assets/logo.svg' },
 			favicon: '/favicon.svg',
 			head: [
-				{ tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#f7f8fa' } },
+				{ tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#f6f7f9' } },
 				{ tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0b0c10' } },
 				{ tag: 'meta', attrs: { property: 'og:image', content: preview } },
 				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'The Mullion Liquid Glass bar along the edge of the screen, with the Sound panel open' } },
@@ -40,6 +40,22 @@ export default defineConfig({
 				styleOverrides: {
 					borderRadius: '12px',
 					borderColor: 'var(--m-border)',
+					codeBackground: 'var(--m-code-bg)',
+					codeFontSize: '0.84rem',
+					codeLineHeight: '1.6',
+					frames: {
+						editorBackground: 'var(--m-code-bg)',
+						editorTabBarBackground: 'var(--m-code-header-bg)',
+						editorTabBarBorderBottomColor: 'var(--m-border)',
+						editorActiveTabBackground: 'var(--m-code-bg)',
+						editorActiveTabIndicatorBottomColor: 'var(--sl-color-accent)',
+						terminalBackground: 'var(--m-code-bg)',
+						terminalTitlebarBackground: 'var(--m-code-header-bg)',
+						terminalTitlebarBorderBottomColor: 'var(--m-border)',
+						frameBoxShadowCssValue: 'var(--m-shadow-sm)',
+						tooltipSuccessBackground: 'var(--sl-color-accent)',
+						tooltipSuccessForeground: '#ffffff',
+					},
 				},
 			},
 			sidebar: [
