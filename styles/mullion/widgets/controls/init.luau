@@ -225,7 +225,7 @@ local function addBatteries(ctx: Context, items: { any }, size: number, glyph: n
     -- named alike get a tile each.
     local nameCount = {}
     for _, device in others do
-        if device ~= shownDevice and device.level <= power.LOW then
+        if device ~= shownDevice and device.level <= power.LOW and not device.charging then
             local id = (device :: any).id
             if type(id) ~= "string" then
                 nameCount[device.name] = (nameCount[device.name] or 0) + 1
@@ -438,6 +438,13 @@ function render(ctx: Context)
     table.move(bottom, 1, #bottom, #items + 1, items)
 
     util.insertDivider(ctx, items, topCount, size, "controls-divider")
+    -- Nothing behind the chevron: it forgets it was open, so a tile that
+    -- goes back behind it later stays tucked away.
+    if #hidden == 0 and ctx.state.more then
+        ctx.state.more = nil
+        expanded = false
+    end
+    local alone = #items == 0
 
     -- Behind the chevron, the tiles open before it (above, on a vertical
     -- bar), so it keeps its place.
@@ -448,9 +455,11 @@ function render(ctx: Context)
             table.move(hidden, 1, #hidden, 1, items)
         end
     end
-    -- The chevron alone: a round orb, not a sliver.
-    if #items == 1 and items[1].key == "more" then
-        items[1].w, items[1].h, items[1].radius = size, size, size / 2
+    -- The chevron alone: a round orb, not a sliver, open or closed, so it
+    -- keeps its size under the pointer.
+    if alone and #hidden > 0 then
+        local chevron = items[if expanded then #hidden + 1 else 1]
+        chevron.w, chevron.h, chevron.radius = size, size, size / 2
     end
     if #items == 0 then
         return ui.box{ w = 0, h = 0 }

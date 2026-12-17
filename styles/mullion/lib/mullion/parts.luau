@@ -57,6 +57,9 @@ export type ListRow = {
     onClick: (string | (any) -> ())?,
     -- Below 1 dims the row (Wi-Fi's other networks while one joins).
     opacity: number?,
+    -- The subtitle's colour, "secondaryForeground" by default ("error" when
+    -- joining a network failed).
+    subtitleColor: string?,
 }
 
 function parts.listRow(L: any, ctx: Context?, props: ListRow)
@@ -71,7 +74,7 @@ function parts.listRow(L: any, ctx: Context?, props: ListRow)
         help = help, opacity = props.opacity, props.badge }
     if props.subtitle then
         row[#row + 1] = ui.column{ gap = 1, grow = 1, center = false, name,
-            L.text{ text = props.subtitle, size = 11, color = "secondaryForeground", maxWidth = room,
+            L.text{ text = props.subtitle, size = 11, color = props.subtitleColor or "secondaryForeground", maxWidth = room,
                 lines = props.subtitleLines } }
     else
         row[#row + 1] = name

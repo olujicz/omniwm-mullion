@@ -317,6 +317,18 @@ do
     host.check("more: names them", host.find(controls.render(both), "more").help, "Show keyboard layout, batteries and volume")
     local alone = host.find(controls.render(host.ctx({ volume = 40, settings = { volume = "more" } })), "more")
     host.check("more: alone is round", alone.w == alone.h, true)
+    local aloneCtx = host.ctx({ volume = 40, settings = { volume = "more" } })
+    local closed = host.find(controls.render(aloneCtx), "more")
+    closed.onClick(aloneCtx, { button = "left", phase = "up" })
+    local opened = host.find(controls.render(aloneCtx), "more")
+    host.check("more: alone keeps its size open", opened.h, closed.h)
+    -- With nothing behind it, the chevron forgets it was open.
+    local staleCtx = host.ctx({ volume = 40, settings = { volume = "more" } })
+    staleCtx.state.more = true
+    staleCtx.data.settings = { volume = "show" }
+    controls.render(staleCtx)
+    staleCtx.data.settings = { volume = "more" }
+    host.check("more: forgets it was open", host.find(controls.render(staleCtx), "volume"), nil)
     controls.trigger(moreCtx, { name = "more" })
     host.check("more: trigger hides", host.find(controls.render(moreCtx), "volume"), nil)
 
@@ -346,6 +358,13 @@ do
     local lowHidden = controls.render(host.ctx({ battery = 80, bluetooth = { devices = low },
         settings = { batteries = "hide" } }))
     host.check("hide: low device stays out", host.find(lowHidden, "battery-low-Mouse"), nil)
+    local function phone(charging: boolean): any
+        return controls.render(host.ctx({ battery = 80, settings = { batteries = "more" },
+            vars = { ["mullion.idevices"] = host.encode({ at = host.now, devices = {
+                { name = "iPhone", kind = "iphone", level = 5, charging = charging } } }) } }))
+    end
+    host.check("more: low phone out", host.find(phone(false), "battery-low-iPhone") ~= nil, true)
+    host.check("more: charging phone stays in", host.find(phone(true), "battery-low-iPhone"), nil)
     host.reset()
 end
 

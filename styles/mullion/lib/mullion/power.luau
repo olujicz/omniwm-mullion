@@ -247,13 +247,15 @@ local function deviceFlash(device: BluetoothDevice): Flash
         level = math.min(device.left or 100, device.right or 100)
     end
     return { kind = "bluetooth", symbol = power.deviceSymbol(device.name, device.kind),
-        text = if level then percent(level) else "On",
+        text = if level then percent(level) else "Connected",
         help = device.name .. " connected" .. (if level then ", " .. percent(level) else "") }
 end
 
-local function chargerFlash(battery: number?): Flash
-    return { kind = "power", symbol = "bolt.fill", text = if battery then percent(battery) else "On",
-        help = "Charging" .. (if battery then ", " .. percent(battery) else "") }
+-- "Charging" only when the battery says so: a full or paused battery on AC
+-- is just "Power connected".
+local function chargerFlash(battery: number?, charging: boolean): Flash
+    return { kind = "power", symbol = "bolt.fill", text = if battery then percent(battery) else "Connected",
+        help = (if charging then "Charging" else "Power connected") .. (if battery then ", " .. percent(battery) else "") }
 end
 
 -- Shows `flash` for its kind's dwell, unless a higher one shows. The timer
@@ -294,7 +296,7 @@ function power.flash(ctx: Context): Flash?
         return nil
     end
     if previous.ac == false and current.ac == true then
-        offer(state, s, chargerFlash(ctx.select("battery")))
+        offer(state, s, chargerFlash(ctx.select("battery"), ctx.select("charging") == true))
     end
     if previous.devices and current.devices then
         for id, device in current.devices do

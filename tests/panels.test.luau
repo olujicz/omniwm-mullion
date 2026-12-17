@@ -349,7 +349,17 @@ do
     local deli = host.find(rows, "wifi-network-d")
     check("wifi: the others dim while joining", deli and deli.opacity, 0.5)
     rows = listed(on, { known = {}, other = {}, scanning = false, failure = { id = "x", message = "Wrong" } })
+    has("wifi: nothing else found while connected", rows, "No Other Networks")
+    rows = listed({ power = true, connected = false, location = "authorized" }, { known = {}, other = {}, scanning = false })
     has("wifi: nothing found", rows, "No Networks Found")
+    rows = listed(on, { known = {}, other = { net("c", "Cafe") }, scanning = false, failure = { id = "c", message = "Wrong" } })
+    has("wifi: a failure reads as an error", host.find(rows, "wifi-network-c"), "error")
+    rows = listed(on, { known = { net("a", "Attic") }, other = {}, scanning = false })
+    has("wifi: no empty known heading", rows, "Known Networks", false)
+    has("wifi: nothing else found", rows, "No Other Networks")
+    rows = listed(on, { known = {}, other = { net("c", "Cafe") }, scanning = false, joining = "c" })
+    has("wifi: a scan when idle", listed(on), "wifi scan")
+    has("wifi: no scan while joining", rows, "wifi scan", false)
 end
 
 -- ---- Truncated listRow expansion tooltips ----

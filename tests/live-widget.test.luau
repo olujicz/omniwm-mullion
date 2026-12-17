@@ -83,6 +83,19 @@ do
         "disk") ~= nil, true)
     check("thermal: the user's 85", find(live.render(host.ctx({ thermal = { cpu = 86 }, vars = FRESH,
         settings = { thermalAlert = 85 } })), "thermal") ~= nil, true)
+    local hot = find(live.render(host.ctx({ thermal = { cpu = 96 }, vars = FRESH })), "thermal")
+    check("thermal: the tooltip names the scale", hot and string.find(hot.help, "96°C", 1, true) ~= nil, true)
+end
+
+do
+    host.reset()
+    local ctx = host.ctx({ vars = FRESH, power = { source = "battery" }, battery = 55 })
+    live.render(ctx)
+    ctx.data.power = { source = "ac" }
+    ctx.data.charging = true
+    local flash = find(live.render(ctx), "flash")
+    check("flash: charging when it charges", flash and flash.help, "Charging, 55%")
+    host.reset()
 end
 
 -- Flashes: a change since the last draw shows for a moment; a feed that
@@ -107,7 +120,7 @@ do
     live.render(ctx)
     ctx.data.power = { source = "ac" }
     flash = find(live.render(ctx), "flash")
-    check("flash: the charger", flash and flash.help, "Charging, 55%")
+    check("flash: the charger", flash and flash.help, "Power connected, 55%")
     host.fire()
     local late = host.ctx({ vars = FRESH })
     live.render(late)

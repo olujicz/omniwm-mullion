@@ -137,7 +137,9 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
             local percent = alert.unit == "%"
             local text = if percent then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
-            statsAlert(ctx, items, size, glyph, alert.key, alert.symbol, color, text, alert.label .. " " .. text .. ". Click for System Stats")
+            -- The tile says "96°"; its tooltip names the scale.
+            local spoken = if alert.unit == "°" then text .. "C" else text
+            statsAlert(ctx, items, size, glyph, alert.key, alert.symbol, color, text, alert.label .. " " .. spoken .. ". Click for System Stats")
         end
     end
 

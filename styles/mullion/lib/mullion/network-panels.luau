@@ -122,7 +122,7 @@ local function networkRow(L: any, ctx: Context, entry: WiFiNetwork, data: WiFiNe
         else nil
     return L.listRow(ctx, { key = "wifi-network-" .. entry.id, w = width,
         badge = glass.badge(false, glass.wifiFan(pills.wifiBars(entry.rssi), 15, "foreground", "foreground/0.25")),
-        title = entry.ssid, subtitle = note, subtitleLines = 2,
+        title = entry.ssid, subtitle = note, subtitleLines = 2, subtitleColor = if failed then "error" else nil,
         trailing = if entry.secured then { L.glyph{ name = "lock.fill", w = 11, h = 11, color = "secondaryForeground" } }
             else nil,
         reserve = if entry.secured then 19 else nil,
@@ -146,27 +146,45 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
     local current = if status.connected then status.ssid else nil
     local list: { [any]: any } = { w = width, gap = 2, center = false }
     local count = 0
+    -- The connected network shows above, so a section leaves it out.
+    local function others(entries: { WiFiNetwork }): { WiFiNetwork }
+        local kept = {}
+        for _, entry in entries do
+            if entry.ssid ~= current then
+                kept[#kept + 1] = entry
+            end
+        end
+        return kept
+    end
     local function section(label: string, entries: { WiFiNetwork }, trailing: any?)
         local head: { [any]: any } = { w = width, h = 22, gap = 6, L.sectionLabel(label, nil, 1) }
         head[#head + 1] = trailing
         list[#list + 1] = ui.row(head)
         for _, entry in entries do
-            if entry.ssid ~= current then
-                list[#list + 1] = networkRow(L, ctx, entry, data, width)
-                count += 1
-            end
+            list[#list + 1] = networkRow(L, ctx, entry, data, width)
+            count += 1
         end
     end
-    if #data.known > 0 then
-        section("Known Networks", data.known)
+    local known, other = others(data.known), others(data.other)
+    if #known > 0 then
+        section("Known Networks", known)
     end
-    local refresh = if data.scanning
-        then L.text{ text = "Scanning…", size = 11, color = "secondaryForeground" }
-        else L.button("arrow.clockwise", "wifi scan", L.smallButton{ key = "wifi-scan", w = 22, h = 22, radius = 11,
-            size = 11, help = "Scan for Networks" })
-    section("Other Networks", data.other, refresh)
-    if #data.other == 0 and not data.scanning then
-        list[#list + 1] = L.text{ text = "No Networks Found", size = 13, color = "secondaryForeground" }
+    -- While a network joins, a scan waits like the rows do.
+    local refresh
+    if data.scanning then
+        refresh = L.text{ text = "Scanning…", size = 11, color = "secondaryForeground" }
+    else
+        local props = L.smallButton{ key = "wifi-scan", w = 22, h = 22, radius = 11, size = 11,
+            help = "Scan for Networks" }
+        if data.joining then
+            props.opacity, props.hover, props.pressFill = 0.5, nil, nil
+        end
+        refresh = L.button("arrow.clockwise", if data.joining then nil else "wifi scan", props)
+    end
+    section("Other Networks", other, refresh)
+    if #other == 0 and not data.scanning then
+        local text = if #known > 0 or current then "No Other Networks" else "No Networks Found"
+        list[#list + 1] = L.text{ text = text, size = 13, color = "secondaryForeground" }
     end
     if scrolls and count > SCROLL_AFTER then
         list.h, list.scroll = LIST_HEIGHT, true

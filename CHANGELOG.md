@@ -12,7 +12,12 @@
 - **Show / hide** replaces auto / always / never everywhere. On show, a tile steps aside while the macOS menu bar shows the same item: Wi-Fi and Bluetooth go behind More, the helper's tiles leave the bar. The clock and Control Center stay on show. Approve the Mullion helper again after updating.
 - **Wi-Fi and Bluetooth** are set in the capsule's settings, no longer in the Mullion helper's.
 - The capsule's symbols share one **ink**, the macOS 27 toolbar's, and the More chevron is at least 20 pt tall.
-- While a Wi-Fi network **joins**, the other networks dim.
+- While a Wi-Fi network **joins**, the other networks dim and Scan waits; a failed join's message is red.
+- Wi-Fi drops the **Known Networks** heading when the only known network is the connected one, and says "No Other Networks" when it is all there is.
+- Plugging in power flashes **"Power connected"**, and "Charging" only while the battery charges; a device with no level says "Connected".
+- The More chevron keeps its **size** when it is the capsule's only tile and opens, and closes again once nothing is behind it.
+- A **charging** device no longer comes out from behind More for its low battery.
+- The CPU temperature alert's tooltip says **°C**.
 - Live Activity alerts' tooltips say a click opens **System Stats**.
 - The site's screenshot zoom hint shows on **touch** screens.
 
