@@ -13,6 +13,10 @@ KEEP    := 5
 # passes it, since its worktree has none checked out).
 SOURCE_BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
 # make install APPROVE=1 (asks first) or APPROVE=unattended: see install.
+# A git-ignored local.mk can set your own default, for example
+# APPROVE ?= unattended; one given on the command line still wins.
+LOCAL_MK ?= local.mk
+-include $(LOCAL_MK)
 APPROVE_MODE := $(if $(filter 1,$(APPROVE)),approve,$(if $(filter unattended,$(APPROVE)),unattended,check))
 ifneq ($(filter-out 1 unattended,$(APPROVE)),)
 $(error APPROVE must be 1 or unattended)

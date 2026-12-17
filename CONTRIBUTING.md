@@ -67,6 +67,12 @@ mise exec -- make install APPROVE=unattended
 
 It approves without asking and prints the diff for the log. It refuses when no install backup holds the approved copy, so it never approves a script it cannot show the change for. Pruning keeps that backup for this reason.
 
+To make that your default, put it in a `local.mk` next to the `Makefile` (git-ignored); an `APPROVE` on the command line still wins:
+
+```make
+APPROVE ?= unattended
+```
+
 Both only carry forward an approval you already gave from this install folder. The first approval, a denied helper, and a style installed from OmniWM's gallery are left to OmniWM. Only use `APPROVE=unattended` on a checkout you trust, since whatever `provider.zsh` it installs then runs with OmniWM's permissions.
 
 ## Recipes from a checkout
