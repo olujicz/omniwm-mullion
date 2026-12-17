@@ -55,6 +55,79 @@ do
         find(live.render(host.ctx({ settings = { helperPrompt = false } })), "helper-approval"), nil)
 end
 
+-- System alerts show from the user's levels, stay until the value drops
+-- the margin below, and turn red at the hot level or the user's, if higher.
+do
+    local function alertAt(data: { [string]: any }): any
+        data.vars = FRESH
+        local ctx = host.ctx(data)
+        return find(live.render(ctx), "cpu"), ctx
+    end
+    check("cpu: 70 by default", alertAt({ cpu = 72 }) ~= nil, true)
+    check("cpu: under the user's 85", alertAt({ cpu = 80, settings = { cpuAlert = 85 } }), nil)
+    check("cpu: at the user's 85", alertAt({ cpu = 85, settings = { cpuAlert = 85 } }) ~= nil, true)
+    check("cpu: a NaN setting falls back to 70", alertAt({ cpu = 72, settings = { cpuAlert = 0 / 0 } }) ~= nil, true)
+    check("cpu: systemAlerts off", alertAt({ cpu = 99, settings = { systemAlerts = false, cpuAlert = 50 } }), nil)
+    local ctx = host.ctx({ cpu = 96, vars = FRESH, settings = { cpuAlert = 95 } })
+    local tile = find(live.render(ctx), "cpu")
+    check("cpu: red at the user's 95, over 90", tile and tile.fill, host.look.statusFill("error", "alert", ctx))
+    ctx.data.cpu = 92
+    tile = find(live.render(ctx), "cpu")
+    check("cpu: amber under the user's 95", tile and tile.fill, host.look.statusFill("warning", "alert", ctx))
+    ctx.data.cpu = 80
+    check("cpu: stays above 95 - 20", find(live.render(ctx), "cpu") ~= nil, true)
+    ctx.data.cpu = 74
+    check("cpu: gone below 95 - 20", find(live.render(ctx), "cpu"), nil)
+    check("disk: the user's 80", find(live.render(host.ctx({ disk = 82, vars = FRESH, settings = { diskAlert = 80 } })),
+        "disk") ~= nil, true)
+    check("thermal: the user's 85", find(live.render(host.ctx({ thermal = { cpu = 86 }, vars = FRESH,
+        settings = { thermalAlert = 85 } })), "thermal") ~= nil, true)
+end
+
+-- Flashes: a change since the last draw shows for a moment; a feed that
+-- appears or the first draw does not.
+do
+    host.reset()
+    local pods = { id = "p", name = "AirPods Pro", kind = "headphones", connected = false, left = 80, right = 60 }
+    local ctx = host.ctx({ vars = FRESH, volume = 40, muted = false, power = { source = "battery" }, battery = 55,
+        bluetooth = { devices = { pods } } })
+    check("flash: not on the first draw", find(live.render(ctx), "flash"), nil)
+    ctx.data.volume = 50
+    local flash = find(live.render(ctx), "flash")
+    check("flash: volume", flash and flash.help, "Volume 50%")
+    host.fire()
+    check("flash: gone after its timer", find(live.render(ctx), "flash"), nil)
+    pods.connected = true
+    ctx.data.volume = 30
+    flash = find(live.render(ctx), "flash")
+    check("flash: a device outranks the volume", flash and flash.help, "AirPods Pro connected, 60%")
+    ctx.data.volume = 35
+    flash = find(live.render(ctx), "flash")
+    check("flash: a later volume change waits", flash and flash.help, "AirPods Pro connected, 60%")
+    host.fire()
+    ctx.data.power = { source = "ac" }
+    flash = find(live.render(ctx), "flash")
+    check("flash: the charger", flash and flash.help, "Charging, 55%")
+    host.fire()
+    local late = host.ctx({ vars = FRESH })
+    live.render(late)
+    late.data.volume = 20
+    late.data.power = { source = "ac" }
+    late.data.bluetooth = { devices = { pods } }
+    check("flash: feeds that just appeared", find(live.render(late), "flash"), nil)
+    ctx.state.flashes = nil
+    live.render(ctx)
+    ctx.data.settings = { flashes = false }
+    ctx.data.volume = 70
+    check("flash: off", find(live.render(ctx), "flash"), nil)
+    host.reset()
+    host.refuse.after = "too many"
+    ctx.data.settings = nil
+    ctx.data.volume = 10
+    check("flash: no timer, no flash", find(live.render(ctx), "flash"), nil)
+    host.reset()
+end
+
 -- Nothing to show: an empty box, no capsule.
 local idle = live.render(host.ctx({ vars = FRESH }))
 check("idle: no status capsule", find(idle, "live-status"), nil)

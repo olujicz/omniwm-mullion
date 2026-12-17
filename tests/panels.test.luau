@@ -315,6 +315,37 @@ do
     end
     walk(rows)
     check("wifi: one Back", count, 1)
+
+    -- Networks to join, once Location is allowed; not the connected one.
+    local function net(id: string, ssid: string, secured: boolean?): any
+        return { id = id, ssid = ssid, rssi = -65, secured = secured == true, enterprise = false,
+            known = false, opensSettings = false }
+    end
+    local networks = { known = { net("a", "Attic", true), net("h", "Home") }, other = { net("c", "Cafe") },
+        scanning = false }
+    local on = { power = true, connected = true, ssid = "Attic", location = "authorized" }
+    local function listed(status: any, nets: any?): any
+        local m = { available = true, power = status.power, connected = status.connected, name = status.ssid,
+            actions = settings, details = {}, level = 2 }
+        return panels.wifiRows(L, context({ wifi = status, wifiNetworks = nets or networks }), m, 300)
+    end
+    rows = listed(on)
+    has("wifi: known networks", rows, "Home")
+    has("wifi: other networks", rows, "Cafe")
+    local home = host.find(rows, "wifi-network-h")
+    check("wifi: a click joins", home and home.onClick, "wifi join h")
+    drawn = texts(rows)
+    local _, attics = string.gsub(drawn, "Attic", "")
+    check("wifi: the connected one once", attics, 1)
+    has("wifi: no list without Location", listed({ power = true, connected = false, location = "denied" }),
+        "Other Networks", false)
+    has("wifi: no list when off", listed({ power = false, location = "authorized" }), "Other Networks", false)
+    rows = listed(on, { known = {}, other = { net("c", "Cafe") }, scanning = false, joining = "c" })
+    has("wifi: joining", rows, "Joining…")
+    local cafe = host.find(rows, "wifi-network-c")
+    check("wifi: no second join while joining", cafe and cafe.onClick, nil)
+    rows = listed(on, { known = {}, other = {}, scanning = false, failure = { id = "x", message = "Wrong" } })
+    has("wifi: nothing found", rows, "No Networks Found")
 end
 
 -- ---- Truncated listRow expansion tooltips ----

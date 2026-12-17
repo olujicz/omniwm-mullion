@@ -6,12 +6,36 @@
 -- Settings > Styles & Widgets.
 return {
     options = {
-        -- CPU from 70 %, CPU temperature from 95 °C, disk from 90 % full,
-        -- and memory pressure (widgets/live/init.luau, ALERTS).
+        -- CPU, CPU temperature and disk from the levels below, and memory
+        -- pressure (widgets/live/init.luau, ALERTS).
         systemAlerts = {
             type = "boolean",
             title = "Alert on high CPU, temperature, disk or memory pressure",
             default = true,
+        },
+        cpuAlert = {
+            type = "number",
+            title = "CPU alert from (%)",
+            default = 70,
+            min = 50,
+            max = 100,
+            step = 5,
+        },
+        thermalAlert = {
+            type = "number",
+            title = "Temperature alert from (°C)",
+            default = 95,
+            min = 70,
+            max = 105,
+            step = 1,
+        },
+        diskAlert = {
+            type = "number",
+            title = "Disk alert from (% full)",
+            default = 90,
+            min = 50,
+            max = 99,
+            step = 1,
         },
         meetingMinutes = {
             type = "number",
@@ -44,6 +68,12 @@ return {
         secureInput = {
             type = "boolean",
             title = "Show when Secure Input pauses shortcuts",
+            default = true,
+        },
+        -- lib/mullion/flashes.luau.
+        flashes = {
+            type = "boolean",
+            title = "Show volume, connected devices and charging for a moment",
             default = true,
         },
     },

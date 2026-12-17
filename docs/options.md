@@ -21,13 +21,15 @@ Click the meeting tile for its card at any time: **Join** when the meeting has a
 
 ## Live Activity (`live`)
 
-- **Alert on high CPU, temperature, disk or memory pressure** (`systemAlerts`, on): CPU from 70 %, temperature from 95 °C, disk from 90 % full, and memory pressure as macOS reports it.
+- **Alert on high CPU, temperature, disk or memory pressure** (`systemAlerts`, on): CPU, temperature and disk from the levels below, and memory pressure as macOS reports it. An alert stays until the value drops a little below its level, so it doesn't flicker.
+- **CPU alert from (%)** (`cpuAlert`, 70), **Temperature alert from (°C)** (`thermalAlert`, 95) and **Disk alert from (% full)** (`diskAlert`, 90): when each alert shows. It turns red at 90 % CPU, 100 °C or 97 % full, or at your level if that is higher.
 - **Countdown tile, minutes before (0: off)** (`meetingMinutes`, 15): the meeting countdown. On a vertical bar it is a ring that empties as the start nears, with the minutes left inside it.
 - **Meeting card a minute before calls (needs Mullion helper)** (`meetingCard`, on): the card with **Join** and **Ignore**. Off, Mullion shows no card and sends no notification (Calendar's own alerts stay); the countdown tile and a card opened from it still work.
 - **Alert when Wi-Fi is off or not connected** (`wifiAlert`, on). It follows the helper's Wi-Fi tile choice, so it doesn't repeat the capsule's Wi-Fi outage.
 - **Show when Keep Awake is on** (`keepAwake`, on).
 - **Show when Secure Input pauses shortcuts** (`secureInput`, on).
 - **Remind me to approve Mullion helper** (`helperPrompt`, on): the orb that opens **Extras**, with the way to Settings, until the helper is approved.
+- **Show volume, connected devices and charging for a moment** (`flashes`, on): when the volume changes, a Bluetooth device such as AirPods connects, or the charger goes in, the capsule shows it for about 1.5 seconds, with the level or the battery on a horizontal bar.
 
 With the recipe `mullion-players`, music playing behind a video or call app gets its own orb beside Now Playing. It also gets a row in the Now Playing panel to pause or play it; see [Music behind a video or call](players.md).
 

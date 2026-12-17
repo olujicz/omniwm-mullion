@@ -7,7 +7,8 @@
 local glass = require("./glass")
 local footer = require("./footer")
 local power = require("./power")
-local wifiSummary = require("./pills").wifiSummary
+local pills = require("./pills")
+local wifiSummary = pills.wifiSummary
 
 local panels = {}
 
@@ -104,9 +105,78 @@ function panels.bluetoothPanel(L: any, ctx, m, width: number)
     return L.panel(ctx, panels.bluetoothRows(L, ctx, m, width))
 end
 
+-- Networks the standalone popover shows before it scrolls, and its list's
+-- height then (Control Center's Wi-Fi detail scrolls as a whole).
+local SCROLL_AFTER = 7
+local LIST_HEIGHT = 300
+
+-- One network to join: a grey badge with its signal, its name, a lock when
+-- it needs a password, and a line while it joins, when joining failed, or
+-- when the click opens Wi-Fi Settings instead.
+local function networkRow(L: any, ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, width: number)
+    local failed = data.failure ~= nil and data.failure.id == entry.id
+    local note = if data.joining == entry.id then "Joining…"
+        elseif failed and data.failure then data.failure.message
+        elseif entry.opensSettings then "Opens Wi-Fi Settings"
+        else nil
+    return L.listRow(ctx, { key = "wifi-network-" .. entry.id, w = width,
+        badge = glass.badge(false, glass.wifiFan(pills.wifiBars(entry.rssi), 15, "foreground", "foreground/0.25")),
+        title = entry.ssid, subtitle = note, subtitleLines = 2,
+        trailing = if entry.secured then { L.glyph{ name = "lock.fill", w = 11, h = 11, color = "secondaryForeground" } }
+            else nil,
+        reserve = if entry.secured then 19 else nil,
+        onClick = if data.joining then nil else "wifi join " .. entry.id })
+end
+
+-- Known Networks and Other Networks under the connected one, as in macOS
+-- 27's Wi-Fi menu, after OmniWM's Default (wifi.networkSections). Reading
+-- ctx.data.wifiNetworks scans every 10 s, so only popouts may call this,
+-- and it stays empty until Location access is allowed.
+local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: number, scrolls: boolean)
+    local status = ctx.data.wifi
+    if not status or not status.power or status.location ~= "authorized" then
+        return
+    end
+    local data = ctx.data.wifiNetworks
+    if not data then
+        return
+    end
+    local current = if status.connected then status.ssid else nil
+    local list: { [any]: any } = { w = width, gap = 2, center = false }
+    local count = 0
+    local function section(label: string, entries: { WiFiNetwork }, trailing: any?)
+        local head: { [any]: any } = { w = width, h = 22, gap = 6, L.sectionLabel(label, nil, 1) }
+        head[#head + 1] = trailing
+        list[#list + 1] = ui.row(head)
+        for _, entry in entries do
+            if entry.ssid ~= current then
+                list[#list + 1] = networkRow(L, ctx, entry, data, width)
+                count += 1
+            end
+        end
+    end
+    if #data.known > 0 then
+        section("Known Networks", data.known)
+    end
+    local refresh = if data.scanning
+        then L.text{ text = "Scanning…", size = 11, color = "secondaryForeground" }
+        else L.button("arrow.clockwise", "wifi scan", L.smallButton{ key = "wifi-scan", w = 22, h = 22, radius = 11,
+            size = 11, help = "Scan for Networks" })
+    section("Other Networks", data.other, refresh)
+    if #data.other == 0 and not data.scanning then
+        list[#list + 1] = L.text{ text = "No Networks Found", size = 13, color = "secondaryForeground" }
+    end
+    if scrolls and count > SCROLL_AFTER then
+        list.h, list.scroll = LIST_HEIGHT, true
+    end
+    rows[#rows + 1] = glass.divider(ctx, width)
+    rows[#rows + 1] = ui.column(list)
+end
+
 -- Native macOS 27 Wi-Fi rows (shared by the standalone Wi-Fi popover and
 -- Control Center's inline Wi-Fi detail view).
 function panels.wifiRows(L: any, ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
+    local inline = backAction ~= nil
     local function headerRow(label: string, status: string?)
         if not backAction then
             return L.panelTitle(label, width, status)
@@ -153,6 +223,7 @@ function panels.wifiRows(L: any, ctx: Context, m: any, width: number, backAction
             else
                 rows[#rows + 1] = L.text{ text = "Not Connected", size = 13, color = "secondaryForeground" }
             end
+            addNetworks(L, ctx, rows, width, not inline)
         end
     end
     addActions(L, ctx, rows, m.actions, width)

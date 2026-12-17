@@ -11,12 +11,14 @@
 -- own capsule while any of the others shows. Its panel is Now Playing, or
 -- the meeting card: a minute before a call, or from a click on the meeting
 -- tile; or Extras, from a click on the helper tile.
--- Settings (widgets/live/settings.luau): systemAlerts, meetingMinutes, meetingCard,
--- wifiAlert, keepAwake, secureInput, helperPrompt.
+-- Settings (widgets/live/settings.luau): systemAlerts, cpuAlert, thermalAlert,
+-- diskAlert, meetingMinutes, meetingCard, wifiAlert, keepAwake, secureInput,
+-- helperPrompt, flashes.
 
 local look = require("../lib/look")
 local media = require("../lib/media")
 local extras = require("../lib/mullion/extras")
+local flashes = require("../lib/mullion/flashes")
 local gauges = require("../lib/mullion/gauges")
 local glass = require("../lib/mullion/glass")
 local hold = require("../lib/mullion/media-hold")
@@ -34,6 +36,9 @@ local wifi: any = require("../lib/wifi")
 -- it themselves (lib/mullion/media-hold.luau).
 interval = 5
 
+-- Each alert shows from its setting (key .. "Alert", `show` by default),
+-- stays until the value drops `margin` below that, and turns red at `hot`
+-- or at the setting, whichever is higher.
 local ALERTS: { { [string]: any } } = {
     { key = "cpu", symbol = "cpu", show = 70, margin = 20, hot = 90, unit = "%", label = "CPU" },
     { key = "thermal", symbol = "thermometer.medium", show = 95, margin = 7, hot = 100,
@@ -122,13 +127,14 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
     local systemAlerts = setting(ctx, "systemAlerts", true)
     for _, alert in ALERTS do
         local value = if systemAlerts then alertValue(ctx, alert.key) else nil
+        local from = setting(ctx, alert.key .. "Alert", alert.show)
         if not systemAlerts then
             shown[alert.key] = nil
         elseif value then
-            shown[alert.key] = if shown[alert.key] then value >= alert.show - alert.margin else value >= alert.show
+            shown[alert.key] = if shown[alert.key] then value >= from - alert.margin else value >= from
         end
         if shown[alert.key] and value then
-            local color = if value >= alert.hot then "error" else "warning"
+            local color = if value >= math.max(alert.hot, from) then "error" else "warning"
             local percent = alert.unit == "%"
             local text = if percent then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
@@ -279,6 +285,24 @@ local function addLiveStatus(ctx: Context, items, size: number, glyph: number)
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = warnInk }),
             alertProps("warning", { key = "secure-input", h = size,
                 help = "Secure Input is on: a password field has it. Option shortcuts are paused" }, ctx), ctx)
+    end
+end
+
+-- A moment of feedback (lib/mullion/flashes.luau): the volume, a device
+-- connecting or the charger. A vertical bar shows the symbol alone, no
+-- ring: a ring means time or charge left (tests/rings.test.zsh). Its
+-- readings are watched even when off, so turning it on doesn't flash.
+local function addFlash(ctx: Context, items, size: number, glyph: number)
+    local flash = flashes.observe(ctx)
+    if not flash or not setting(ctx, "flashes", true) then
+        return
+    end
+    local props = { key = "flash", help = flash.help }
+    if look.isVertical(ctx) then
+        props.h = size
+        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = flash.symbol, size = glyph }), props, ctx)
+    else
+        items[#items + 1] = captioned(ctx, size, glyph, flash.symbol, flash.text, nil, props)
     end
 end
 
@@ -476,6 +500,7 @@ function render(ctx: Context)
 
     addAlerts(ctx, status, size, glyph)
     addLiveStatus(ctx, status, size, glyph)
+    addFlash(ctx, status, size, glyph)
 
     local playing: { [any]: any } = { gap = 2, center = true }
     addMedia(ctx, playing, size)
