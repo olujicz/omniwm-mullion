@@ -115,7 +115,7 @@ end
 -- a 0×0 widget, where a 1×1 anchor added a gap beside the clock.
 do
     local hidden = host.ctx({ vars = { ["mullion.menubar"] = host.encode({ at = host.now, items = {},
-        modes = { power = "never", controlCenter = "never" } }) } })
+        modes = { power = "hide", controlCenter = "hide" } }) } })
     local power = host.widget("power").render(hidden)
     check("power hidden: no room", power and power.w == 0 and power.h == 0, true)
     local cc = host.lib("mullion/pills").controlCenterBar(hidden, { symbol = "switch.2" })

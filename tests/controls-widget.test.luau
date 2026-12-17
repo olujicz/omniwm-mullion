@@ -264,4 +264,93 @@ do
     host.check("clock: rule", rule and rule.fill, glass.separatorFor(bar))
 end
 
+-- Tiles set to "more" wait behind the chevron at the
+-- capsule's end; its click, or "shell trigger controls more", shows them.
+do
+    local data = { volume = 40, battery = 80, settings = { volume = "more" } }
+    local moreCtx = host.ctx(data)
+    local tree = controls.render(moreCtx)
+    host.check("more: volume hidden", host.find(tree, "volume"), nil)
+    host.check("more: battery kept", host.find(tree, "battery") ~= nil, true)
+    local chevron = host.find(tree, "more")
+    assert(chevron, "no more tile")
+    host.check("more: says", chevron.help, "Show more")
+    -- The chevron leads the capsule (its top on a vertical bar), pointing the
+    -- way the capsule grows.
+    local order = {}
+    local function walk(node: any)
+        if type(node) ~= "table" then
+            return
+        end
+        if type(node.key) == "string" then
+            order[#order + 1] = node.key
+        end
+        for _, child in ipairs(node) do
+            walk(child)
+        end
+    end
+    walk(tree)
+    local firstTile = nil
+    for _, key in order do
+        if key == "more" or key == "battery" or key == "volume" then
+            firstTile = key
+            break
+        end
+    end
+    host.check("more: chevron first", firstTile, "more")
+    chevron.onClick(moreCtx, { button = "left", phase = "up" })
+    tree = controls.render(moreCtx)
+    host.check("more: volume shown", host.find(tree, "volume") ~= nil, true)
+    host.check("more: says less", host.find(tree, "more").help, "Show less")
+    controls.trigger(moreCtx, { name = "more" })
+    host.check("more: trigger hides", host.find(controls.render(moreCtx), "volume"), nil)
+
+    -- "hide" leaves a tile out, expanded or not, with no chevron for it.
+    local hideCtx = host.ctx({ volume = 40, settings = { volume = "hide" } })
+    host.check("hide: volume gone", host.find(controls.render(hideCtx), "volume"), nil)
+    host.check("hide: no chevron", host.find(controls.render(hideCtx), "more"), nil)
+    hideCtx.state.more = true
+    host.check("hide: gone expanded", host.find(controls.render(hideCtx), "volume"), nil)
+
+    -- System Stats opens from Control Center and Live alerts, not the capsule.
+    local statsCtx = host.ctx({ volume = 40, settings = { stats = "show" } })
+    statsCtx.state.more = true
+    host.check("stats: not a capsule tile", host.find(controls.render(statsCtx), "stats"), nil)
+
+    -- Everything shown: no chevron.
+    host.check("more: none set", host.find(controls.render(host.ctx({ volume = 40 })), "more"), nil)
+
+    -- Low devices come out from behind More; the Mac's battery, not low, stays.
+    local low = { { name = "Mouse", connected = true, battery = 5 } }
+    local lowTree = controls.render(host.ctx({ battery = 80, bluetooth = { devices = low },
+        settings = { batteries = "more" } }))
+    host.check("more: low device out", host.find(lowTree, "battery-low-Mouse") ~= nil, true)
+    host.check("more: mac battery hidden", host.find(lowTree, "battery"), nil)
+    local lowMac = controls.render(host.ctx({ battery = 5, settings = { batteries = "more" } }))
+    host.check("more: low mac battery out", host.find(lowMac, "battery") ~= nil, true)
+    local lowHidden = controls.render(host.ctx({ battery = 80, bluetooth = { devices = low },
+        settings = { batteries = "hide" } }))
+    host.check("hide: low device stays out", host.find(lowHidden, "battery-low-Mouse"), nil)
+    host.reset()
+end
+
+-- Wi-Fi and Bluetooth on "show" go behind More while the macOS menu bar
+-- shows them, and come out again while Wi-Fi is off or not connected.
+do
+    local menu = host.encode({ at = host.now, items = { wifi = true, bluetooth = false }, modes = {} })
+    local wifiData = { power = true, connected = true, ssid = "Home", rssi = -50 }
+    local function tree(settings, data)
+        return controls.render(host.ctx({ wifi = data or wifiData, vars = { ["mullion.menubar"] = menu },
+            settings = settings }))
+    end
+    host.check("show: in menu bar, under More", host.find(tree({}), "wifi"), nil)
+    host.check("show: chevron", host.find(tree({}), "more") ~= nil, true)
+    host.check("bogus choice: show", host.find(tree({ wifi = "always" }), "wifi"), nil)
+    host.check("no reading: kept", host.find(controls.render(host.ctx({ wifi = wifiData })), "wifi") ~= nil, true)
+    host.check("off: out from under More", host.find(tree({}, { power = false }), "wifi") ~= nil, true)
+    host.check("not connected: out", host.find(tree({ wifi = "more" }, { power = true, connected = false }), "wifi") ~= nil, true)
+    host.check("off, hidden: stays out", host.find(tree({ wifi = "hide" }, { power = false }), "wifi"), nil)
+    host.reset()
+end
+
 host.done("controls-widget")

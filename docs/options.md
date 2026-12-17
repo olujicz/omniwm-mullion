@@ -25,7 +25,6 @@ Click the meeting tile for its card at any time: **Join** when the meeting has a
 - **CPU alert from (%)** (`cpuAlert`, 70), **Temperature alert from (°C)** (`thermalAlert`, 95) and **Disk alert from (% full)** (`diskAlert`, 90): when each alert shows. It turns red at 90 % CPU, 100 °C or 97 % full, or at your level if that is higher.
 - **Countdown tile, minutes before (0: off)** (`meetingMinutes`, 15): the meeting countdown. On a vertical bar it is a ring that empties as the start nears, with the minutes left inside it.
 - **Meeting card a minute before calls (needs Mullion helper)** (`meetingCard`, on): the card with **Join** and **Ignore**. Off, Mullion shows no card and sends no notification (Calendar's own alerts stay); the countdown tile and a card opened from it still work.
-- **Alert when Wi-Fi is off or not connected** (`wifiAlert`, on). It follows the helper's Wi-Fi tile choice, so it doesn't repeat the capsule's Wi-Fi outage.
 - **Show when Keep Awake is on** (`keepAwake`, on).
 - **Show when Secure Input pauses shortcuts** (`secureInput`, on).
 - **Remind me to approve Mullion helper** (`helperPrompt`, on): the orb that opens **Extras**, with the way to Settings, until the helper is approved.
@@ -33,14 +32,22 @@ Click the meeting tile for its card at any time: **Join** when the meeting has a
 
 With the recipe `mullion-players`, music playing behind a video or call app gets its own orb beside Now Playing. It also gets a row in the Now Playing panel to pause or play it; see [Music behind a video or call](players.md).
 
+
+## System & Connectivity (`controls`)
+
+Each tile is set to **show** (in the capsule), **more** (behind the **More** chevron at the capsule's start, its top on a vertical bar) or **hide**. Click the chevron to show the tiles behind it, and again to tuck them away. With nothing behind it there is no chevron.
+
+The tiles are **Wi-Fi tile** (`wifi`), **Bluetooth tile** (`bluetooth`), **Keyboard layout tile** (`layout`), **Batteries tile** (`batteries`, with the low-device tiles) and **Volume tile** (`volume`), all show by default.
+
+Wi-Fi and Bluetooth on **show** go behind More while the macOS menu bar shows them, so no icon shows twice. That follows the menu bar's auto-hide, the item's own switch and the Hidden Bar, through the Mullion helper; without the helper they stay in the capsule. A tile behind More comes out while it needs attention: Wi-Fi off or not connected, or a low battery.
+
+`omniwmctl shell trigger controls more` shows or hides them from a shortcut, and each panel's own trigger opens it even while its tile is tucked away.
+
 ## Mullion helper (`helper`)
 
-The helper watches the macOS menu bar. The clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden items and power tiles repeat what the menu bar already shows, so each one has a choice:
+The helper watches the macOS menu bar. The clock, notifications, Control Center, OmniWM, hidden items and power tiles repeat what the menu bar can show, so each one is set to **show** or **hide**, all show by default. On show, a tile steps aside while the menu bar shows its item, so no icon shows twice. Its item shows unless the menu bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**), the Hidden Bar hides it, or it is off in the menu bar (OmniWM's icon). Changes show within a few seconds. The clock and Control Center are the exceptions: macOS can't turn its own off, so on show they stay, whatever the menu bar shows.
 
-- **auto**: the tile shows while the menu bar doesn't show its item. That happens when the menu bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**) or the Hidden Bar hides the item. It also happens when the item is off in the menu bar (Wi-Fi, Bluetooth, OmniWM's icon). Changes show within a few seconds.
-- **always** or **never**.
-
-The tiles are **Clock tile** (`clock`, always), **Notifications tile** (`notifications`), **Wi-Fi tile** (`wifi`), **Bluetooth tile** (`bluetooth`), **Control Center tile** (`controlCenter`), **OmniWM button tile** (`omniwm`), **Hidden menu bar items tile** (`tray`) and **Power tile** (`power`), all auto unless noted. To hide Wi-Fi or Bluetooth, set its tile to never.
+The tiles are **Clock tile** (`clock`), **Notifications tile** (`notifications`), **Control Center tile** (`controlCenter`), **OmniWM button tile** (`omniwm`), **Hidden menu bar items tile** (`tray`) and **Power tile** (`power`). Wi-Fi and Bluetooth are set in the System & Connectivity capsule's settings.
 
 The helper's other options:
 
@@ -57,7 +64,7 @@ Approve **Mullion helper** under **Settings > Network & Permissions > Programs**
 - **OmniWM** (`omniwm`): **Icon color** (`iconColor`) sets the logo's colour. The layout (Niri or Dwindle) shows under the logo while **Settings > Menu Bar > Show Layout** is on.
 - **Hidden menu bar items** (`tray`): **Show how many items are hidden** (`count`, on). The tile shows while OmniWM's Hidden Bar is on (**Settings > Menu Bar**; needs macOS 27 and Full Disk Access).
 - **Power** (`power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on.
-- **System Stats** (`system-stats`): **Show button on the bar** (`button`, off). It has no menu bar item to follow, so its panel opens from the Live Activity's alerts or `omniwmctl shell toggle system-stats`; Control Center shows the same stats in place.
+- **System Stats** (`system-stats`) has no options. Open the stats from Control Center. It anchors the System Stats panel that the Live Activity's alerts and `omniwmctl shell toggle system-stats` open.
 - **Workspaces** (`workspaces`): **Hide icons on inactive workspaces** (`hideInactiveIcons`, off) leaves only the name or symbol of every workspace but the active one; hover for its apps. It is OmniWM's own option and needs a canary from 2026-12-16 or later.
 - **Column map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
 - **Weather** (`weather`): set a city in its options.

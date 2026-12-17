@@ -55,11 +55,6 @@ return {
             title = "Remind me to approve Mullion helper",
             default = true,
         },
-        wifiAlert = {
-            type = "boolean",
-            title = "Alert when Wi-Fi is off or not connected",
-            default = true,
-        },
         keepAwake = {
             type = "boolean",
             title = "Show when Keep Awake is on",

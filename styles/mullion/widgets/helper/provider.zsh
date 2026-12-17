@@ -58,7 +58,7 @@ typeset -A SOURCE_SHA256=(
     devices.zsh 68184cf3d8da55897c7c4d01470eac265f63ef700528320e28886f0caff7786b
     hyper.zsh cdc1eefd65ff614f73dcdfcb7ce0b1873edeb6ad332fa213017325ec5960cde4
     meetings.zsh 2db001f0cc115b869ef2b1fc762355bd2345de33c88dbdd76083912b37308b5d
-    menubar.zsh ef47a7000453306fc22421fc4a961f0e6b8e4faa5db958df6a8b2962ab07ce49
+    menubar.zsh ef62d498a87d173fe7af27feb58cff5914013e19d9ea08011553490af87deeb6
     meetings.jq f66501ca7365f9935990a7ef930050bcf9861d49c25350a9e26ecef46f116cee
 )
 MENU_POLL=3
@@ -84,7 +84,7 @@ CACHE=$HOME/Library/Caches/mullion
 # hyper_enabled: shortcut hints run unless the shortcutHints option is false.
 typeset -a provider_options
 provider_options=("${(@f)$($JQ -r '(objects // {}) as $o
-    | ($o | with_entries(select(.value == "auto" or .value == "always" or .value == "never")) | tojson),
+    | ($o | with_entries(select(.value == "show" or .value == "hide")) | tojson),
       ([$o.quietCalendars // []
         | if type == "array" then map(strings) else [] end
         | .[] | gsub("^\\s+|\\s+$"; "") | ascii_downcase | select(. != "")] | tojson),

@@ -62,8 +62,8 @@ return {
         -- Unified System & Connectivity capsule (Wi-Fi, Bluetooth, keyboard
         -- layout, batteries, volume).
         "controls",
-        -- Control Center, by the clock as in the macOS menu bar (hidden while
-        -- the menu bar shows it; a hidden tile takes no room).
+        -- Control Center, by the clock as in the macOS menu bar (hidden only
+        -- when set to hide; a hidden tile takes no room).
         "control-center",
         -- Hours over minutes and the date; click for the calendar.
         "clock",

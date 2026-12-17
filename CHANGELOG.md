@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A **More** chevron at the start of the System & Connectivity capsule (its top on a vertical bar). Each tile is set to show, more (behind the chevron) or hide; a click shows or hides the tiles behind it.
+- A tile behind More **comes out** while it needs attention: Wi-Fi off or not connected, or a low battery.
+
+### Changed
+
+- **Show / hide** replaces auto / always / never everywhere. On show, a tile steps aside while the macOS menu bar shows the same item: Wi-Fi and Bluetooth go behind More, the helper's tiles leave the bar. The clock and Control Center stay on show. Approve the Mullion helper again after updating.
+- **Wi-Fi and Bluetooth** are set in the capsule's settings, no longer in the Mullion helper's.
+
+### Removed
+
+- The Live Activity's **Wi-Fi alert** (`wifiAlert`): the capsule's Wi-Fi tile comes out instead.
+- System Stats' **Show button on the bar** option (`button`): open the stats from Control Center, or from a Live Activity alert.
+
 ## 0.6.1 (2026-12-17)
 
 ### Added

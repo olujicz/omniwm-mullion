@@ -448,13 +448,9 @@ local hooks = {
     mediaBar = pills.anchor,
     volumeBar = pills.anchor,
 
-    -- Hidden unless System Stats' "button" option is on
-    -- (widgets/system-stats/settings.luau): then nil lets the widget draw its
-    -- glyph in a bar button (pills.barButton).
-    systemStatsButton = function(ctx, _glyph)
-        if ctx.select("settings", "button") == true then
-            return nil
-        end
+    -- Always hidden: Control Center opens System Stats in place, and this
+    -- widget only anchors the panel the Live Activity's alerts open.
+    systemStatsButton = function(_ctx, _glyph)
         return { w = 1, h = 1, opacity = 0 } -- frame for the widget's own glyph
     end,
 }

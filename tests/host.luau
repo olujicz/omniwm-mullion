@@ -219,6 +219,11 @@ local stubs: { [string]: any } = {
         popout = function()
             return ui.box{ key = "fake-wifi-panel" }
         end,
+        -- Controls' Wi-Fi tile: shown while ctx.data.wifi is set.
+        state = function(ctx)
+            local data = ctx.data.wifi
+            return data and { help = "Wi-Fi", power = data.power, connected = data.connected, level = 3 }
+        end,
     }, {
         __index = function()
             return function() end

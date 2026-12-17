@@ -40,7 +40,7 @@ check "control-center amber outside low battery" "$(print -r -- $cc | grep -n -i
 check "night shift tinted" "$(print -r -- $cc | grep -i -E 'night' | grep -c -E 'tint|error|success|#[0-9A-Fa-f]')" "0"
 
 # Kept amber: each needs attention.
-for key in awake secure-input wifi; do
+for key in awake secure-input; do
     got=$(code widgets/live/init.luau | grep -c -E "alertProps\(\"warning\", \{ key = \"$key\"")
     check "live $key amber" "$got" "1"
 done

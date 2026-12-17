@@ -168,20 +168,31 @@ end
 
 local wifiShown = value("wifi shown", { at = NOW, items = { wifi = true, bluetooth = false }, modes = {} })
 local autohide = value("autohide", { at = NOW, autohide = true, items = { wifi = true }, modes = {} })
-local modes = value("modes", { at = NOW, items = { wifi = true }, modes = { wifi = "always", clock = "never",
-    bluetooth = "bogus" } })
-local off = value("off", { off = true, modes = { clock = "never" } })
-local stale = value("stale menubar", { at = NOW - 1000, items = { wifi = true }, modes = { clock = "never",
-    wifi = "never" } })
+local modes = value("modes", { at = NOW, items = { wifi = true }, modes = { power = "show", clock = "hide",
+    omniwm = "always" } })
+local off = value("off", { off = true, modes = { clock = "hide" } })
+local stale = value("stale menubar", { at = NOW - 1000, items = { wifi = true }, modes = { clock = "hide",
+    wifi = "hide" } })
 
 check("no reading: clock shows", shows(nil, "clock"), true)
-check("no reading: auto shows", shows(nil, "wifi"), true)
-check("auto, menu bar shows it", shows(wifiShown, "wifi"), false)
-check("auto, menu bar hides it", shows(wifiShown, "bluetooth"), true)
-check("auto, menu bar autohides", shows(autohide, "wifi"), true)
-check("mode always", shows(modes, "wifi"), true)
-check("mode never", shows(modes, "clock"), false)
-check("unknown mode: default", shows(modes, "bluetooth"), false)
+local function listed(reading, key: string, hiddenBar): boolean
+    local ctx = context({ ["mullion.menubar"] = reading })
+    ctx.data.hiddenBar = hiddenBar
+    return menubar.inMenuBar(ctx, key)
+end
+
+check("no reading: show shows", shows(nil, "notifications"), true)
+check("show, menu bar shows it", shows(wifiShown, "notifications"), false)
+check("clock: shows beside the menu bar's", shows(wifiShown, "clock"), true)
+check("control center: shows beside the menu bar's", shows(wifiShown, "controlCenter"), true)
+check("in menu bar", listed(wifiShown, "wifi"), true)
+check("off in menu bar", listed(wifiShown, "bluetooth"), false)
+check("menu bar autohides", listed(autohide, "wifi"), false)
+check("no reading: not in menu bar", listed(nil, "wifi"), false)
+check("show, menu bar autohides", shows(autohide, "notifications"), true)
+check("mode show, menu bar shows it", shows(modes, "power"), false)
+check("mode hide", shows(modes, "clock"), false)
+check("old mode always: default show", shows(modes, "omniwm"), false)
 check("helper off: all show", shows(off, "clock"), true)
 check("stale reading: all show", shows(stale, "wifi"), true)
 -- The clock's reading is not aged (aging reads os.time(), which would redraw
@@ -196,12 +207,12 @@ do
     shows(wifiShown, "clock")
     check("clock: no time read", calls, 0)
     shows(wifiShown, "wifi")
-    check("other tiles: aged", calls, 1)
+    check("other tiles: aged", calls > 0, true)
     env.os = nil
 end
 check("malformed reading: shows", shows("{oops", "wifi"), true)
-check("concealed by Hidden Bar", shows(wifiShown, "wifi", { enabled = true, items = { { name = "Wi-Fi" } } }), true)
-check("Hidden Bar off", shows(wifiShown, "wifi", { enabled = false, items = { { name = "Wi-Fi" } } }), false)
+check("concealed by Hidden Bar", listed(wifiShown, "wifi", { enabled = true, items = { { name = "Wi-Fi" } } }), false)
+check("Hidden Bar off", listed(wifiShown, "wifi", { enabled = false, items = { { name = "Wi-Fi" } } }), true)
 
 -- The helper's choice is the only switch: a widget option can't keep a tile.
 do
@@ -210,12 +221,10 @@ do
         ctx.data.settings = settings
         return menubar.shows(ctx, key)
     end
-    local bluetoothShown = value("bluetooth shown", { at = NOW, items = { wifi = true, bluetooth = true }, modes = {} })
-    check("old Bluetooth pin ignored", withSettings(bluetoothShown, "bluetooth", { alwaysShowBluetooth = true }), false)
-    local powerNever = value("power never", { at = NOW, items = {}, modes = { power = "never" } })
-    check("old power pin ignored", withSettings(powerNever, "power", { alwaysShow = true }), false)
-    local ccAlways = value("cc always", { at = NOW, items = { controlCenter = true }, modes = { controlCenter = "always" } })
-    check("helper's always shows", withSettings(ccAlways, "controlCenter", {}), true)
+    local powerHide = value("power hide", { at = NOW, items = {}, modes = { power = "hide" } })
+    check("old power pin ignored", withSettings(powerHide, "power", { alwaysShow = true }), false)
+    local ccOff = value("cc off", { at = NOW, items = { controlCenter = false }, modes = { controlCenter = "show" } })
+    check("helper's show, item off in the menu bar", withSettings(ccOff, "controlCenter", {}), true)
     check("no pins exported", (menubar :: any).PINNED, nil)
 end
 
@@ -232,17 +241,6 @@ do
     check("helperState: off, however old", state(value("hs off old", { off = true, at = NOW - 99999 })), "off")
 end
 
--- The Live Activity's Wi-Fi alert skips itself while the System capsule
--- shows Wi-Fi. Both go by the helper's choice, which every widget reads:
--- with Wi-Fi set to "always", the live widget sees Wi-Fi shown too.
-do
-    local ctx = context({ ["mullion.menubar"] = modes })
-    ctx.data.settings = { wifiAlert = true }
-    check("helper's always: no alert", menubar.shows(ctx, "wifi"), true)
-    ctx = context({ ["mullion.menubar"] = wifiShown })
-    ctx.data.settings = { wifiAlert = true }
-    check("auto, menu bar shows Wi-Fi: alert", menubar.shows(ctx, "wifi"), false)
-end
 
 -- The defaults repeat the helper's options; they must not drift apart.
 do

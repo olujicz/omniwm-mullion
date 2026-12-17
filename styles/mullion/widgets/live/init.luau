@@ -12,7 +12,7 @@
 -- the meeting card: a minute before a call, or from a click on the meeting
 -- tile; or Extras, from a click on the helper tile.
 -- Settings (widgets/live/settings.luau): systemAlerts, cpuAlert, thermalAlert,
--- diskAlert, meetingMinutes, meetingCard, wifiAlert, keepAwake, secureInput,
+-- diskAlert, meetingMinutes, meetingCard, keepAwake, secureInput,
 -- helperPrompt, flashes.
 
 local look = require("../lib/look")
@@ -27,7 +27,6 @@ local meetings = require("../lib/mullion/meetings")
 local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
 local vars = require("../lib/mullion/vars")
-local wifi: any = require("../lib/wifi")
 
 -- Redraws on timed updates at most every 5 s: often enough for the alerts,
 -- the meeting countdown and the Now Playing ring. It reads the clock on
@@ -225,25 +224,6 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
     end
 end
 
--- Whether the Wi-Fi outage alert applies. Skipped when the System capsule
--- already shows Wi-Fi; both go by the helper's Wi-Fi tile choice.
-local function wifiAlerting(ctx: Context): boolean
-    if not setting(ctx, "wifiAlert", true) or menubar.shows(ctx, "wifi") then
-        return false
-    end
-    local power = ctx.select("wifi", "power")
-    if power == nil or (power and ctx.select("wifi", "connected")) then
-        return false
-    end
-    local link = ctx.select("connection", "kind")
-    return link == nil or link == "wifi" or link == "none"
-end
-
--- The Wi-Fi tile's click: the panel shows Controls' Wi-Fi panel (see popout).
-local function showWifi(next)
-    next.state.panel = "wifi"
-end
-
 -- Whether Mullion helper still needs the user's approval, or stopped.
 local function helperWaits(ctx: Context): boolean
     local state = menubar.helperState(ctx)
@@ -258,14 +238,6 @@ end
 
 local function addLiveStatus(ctx: Context, items, size: number, glyph: number)
     local warnInk = look.statusInk("warning", ctx)
-    if wifiAlerting(ctx) then
-        local power = ctx.select("wifi", "power")
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "wifi.slash", size = glyph, color = warnInk }),
-            alertProps("warning", { key = "wifi", h = size, onClick = showWifi, popout = true,
-                help = if power then "Wi-Fi not connected. Click for Wi-Fi"
-                    else "Wi-Fi is off. Click for Wi-Fi" }, ctx), ctx)
-    end
-
     if setting(ctx, "helperPrompt", true) and helperWaits(ctx) then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "puzzlepiece.extension", size = glyph, color = warnInk }),
             alertProps("warning", { key = "helper-approval", h = size, onClick = showExtras, popout = true,
@@ -525,9 +497,8 @@ end
 --    live alert" (see trigger below);
 -- 2. the meeting tile was clicked ("meeting") and that meeting is neither
 --    over nor dismissed: its card;
--- 3. the Wi-Fi tile was clicked ("wifi"): Controls' Wi-Fi panel;
--- 4. the helper tile was clicked ("extras") and the helper still waits: Extras;
--- 5. Now Playing (the media orb's click, or nothing clicked yet).
+-- 3. the helper tile was clicked ("extras") and the helper still waits: Extras;
+-- 4. Now Playing (the media orb's click, or nothing clicked yet).
 -- panelAlert runs first on every draw: its draws tell whether the panel is open.
 function popout(ctx: Context)
     local due = meetings.panelAlert(ctx)
@@ -541,8 +512,6 @@ function popout(ctx: Context)
         return meetings.alertCard(ctx, due :: any, "shell toggle live")
     elseif panel == "meeting" and meeting and os.time() < meeting.finish and not meetings.ignored(meeting) then
         return meetings.alertCard(ctx, meeting, "shell toggle live")
-    elseif panel == "wifi" and wifiAlerting(ctx) then
-        return wifi.popout(ctx)
     elseif panel == "extras" and helperWaits(ctx) then
         return extras.panel(ctx)
     end

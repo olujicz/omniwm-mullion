@@ -9,12 +9,14 @@
 -- pods-control (optional) for the AirPods noise control orb it draws on the
 -- bar, and watches the Hyper key (mullion-helper, optional).
 --
--- Its options choose when each tile that repeats a menu bar item shows:
--- "auto" only while the menu bar does not show that item (it hides itself,
+-- Its options choose whether each tile that repeats a menu bar item shows:
+-- "show" only while the menu bar does not show that item (it hides itself,
 -- or the item is turned off in System Settings > Menu Bar or concealed by
--- OmniWM's Hidden Bar), "always", or "never". Without a reading from the
--- helper (not approved, stopped, or off the bar), "auto" tiles show, as if
--- the menu bar showed nothing; remove a tile in Settings to drop it.
+-- OmniWM's Hidden Bar), so no icon shows twice, or "hide". The clock and
+-- Control Center show on "show" whatever the menu bar shows. Without a reading from the helper
+-- (not approved, stopped, or off the bar), "show" tiles show, as if the
+-- menu bar showed nothing. Wi-Fi and Bluetooth live in the System capsule,
+-- whose own settings choose them (widgets/controls/settings.luau).
 return {
     title = "Mullion helper",
     icon = "menubar.rectangle",
@@ -31,50 +33,38 @@ return {
         clock = {
             type = "choice",
             title = "Clock tile",
-            default = "always",
-            choices = { "auto", "always", "never" },
+            default = "show",
+            choices = { "show", "hide" },
         },
         notifications = {
             type = "choice",
             title = "Notifications tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
-        wifi = {
-            type = "choice",
-            title = "Wi-Fi tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
-        },
-        bluetooth = {
-            type = "choice",
-            title = "Bluetooth tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
+            default = "show",
+            choices = { "show", "hide" },
         },
         controlCenter = {
             type = "choice",
             title = "Control Center tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
+            default = "show",
+            choices = { "show", "hide" },
         },
         omniwm = {
             type = "choice",
             title = "OmniWM button tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
+            default = "show",
+            choices = { "show", "hide" },
         },
         tray = {
             type = "choice",
             title = "Hidden menu bar items tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
+            default = "show",
+            choices = { "show", "hide" },
         },
         power = {
             type = "choice",
             title = "Power tile",
-            default = "auto",
-            choices = { "auto", "always", "never" },
+            default = "show",
+            choices = { "show", "hide" },
         },
         -- Meetings in these calendars keep their Join button but get no
         -- alert (the meeting card or a notification). A list, so a name may

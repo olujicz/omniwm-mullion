@@ -3,8 +3,9 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Unified System & Connectivity capsule at the bottom of the vertical bar
--- (see look.pill): Wi-Fi and Bluetooth (while hidden from the macOS menu bar),
--- keyboard layout, batteries, and volume. Transient live states (Now Playing,
+-- (see look.pill): Wi-Fi, Bluetooth, keyboard layout, batteries, and
+-- volume. Settings put each tile in the capsule, behind the
+-- More chevron at its start, or nowhere (see PLACES). Transient live states (Now Playing,
 -- meeting countdown, CPU/thermal/disk/memory alerts, Keep Awake, Secure Input,
 -- window mode) live in the center-lane Live Activity capsule (widgets/live)
 -- so this hardware rail keeps a calm, stable height.
@@ -95,28 +96,24 @@ local function menuOnRightClick(props: { [any]: any }, panel: string): { [any]: 
     return props
 end
 
--- Connectivity (Wi-Fi, Bluetooth when hidden from the macOS menu bar) and
--- keyboard layout: top sub-section of the unified System capsule. On a
+-- Connectivity (Wi-Fi, Bluetooth) and keyboard layout: top sub-section of
+-- the unified System capsule. On a
 -- vertical bar each tile is as tall as the battery and volume tiles, so this
 -- section's tiles sit as far from the capsule's top as the volume tile does
 -- from its bottom.
 local function addConnectivityAndInput(ctx: Context, items: { any }, size: number)
     local vertical = look.isVertical(ctx)
     local tileH = if vertical then size else nil
-    if menubar.shows(ctx, "wifi") then
-        local state = wifi.state(ctx)
-        if state then
-            items[#items + 1] = slot(size, look.wifiIcon(ctx, state),
-                opens({ key = "wifi", h = tileH, help = state.help }, "wifi"), ctx)
-        end
+    local wifiState = wifi.state(ctx)
+    if wifiState then
+        items[#items + 1] = slot(size, look.wifiIcon(ctx, wifiState),
+            opens({ key = "wifi", h = tileH, help = wifiState.help }, "wifi"), ctx)
     end
 
-    if menubar.shows(ctx, "bluetooth") then
-        local state = bluetooth.state(ctx)
-        if state then
-            items[#items + 1] = slot(size, look.bluetoothIcon(ctx, state),
-                opens({ key = "bluetooth", h = tileH, help = state.help }, "bluetooth"), ctx)
-        end
+    local bluetoothState = bluetooth.state(ctx)
+    if bluetoothState then
+        items[#items + 1] = slot(size, look.bluetoothIcon(ctx, bluetoothState),
+            opens({ key = "bluetooth", h = tileH, help = bluetoothState.help }, "bluetooth"), ctx)
     end
 
     local layout = ctx.data.inputSource
@@ -180,8 +177,8 @@ local function batteryGaugeTile(ctx: Context, size: number, opts: {
 end
 
 -- Batteries: the Mac's own, or the lowest connected device on a Mac without
--- one; low keyboards and mice add an alert tile.
-local function addBatteries(ctx: Context, items: { any }, size: number, glyph: number)
+-- one; low keyboards and mice add an alert tile. Low tiles go in `urgent`.
+local function addBatteries(ctx: Context, items: { any }, size: number, glyph: number, urgent: { [string]: boolean })
     local vertical = look.isVertical(ctx)
     local mac = battery.state(ctx)
     local others = power.devices(ctx)
@@ -219,6 +216,10 @@ local function addBatteries(ctx: Context, items: { any }, size: number, glyph: n
                 opens({ key = "battery", help = batteryHelp(shownDevice.name, level, shownDevice.charging) }, "batteries"))
         end
     end
+    local main = mac or shownDevice
+    if main and main.level <= power.LOW and not main.charging then
+        urgent.battery = true
+    end
     -- Tiles are keyed by the device's id when it has one, else by its name,
     -- with a count for a second device of the same name, so two devices
     -- named alike get a tile each.
@@ -231,6 +232,7 @@ local function addBatteries(ctx: Context, items: { any }, size: number, glyph: n
                 id = if nameCount[device.name] > 1 then device.name .. "#" .. nameCount[device.name] else device.name
             end
             local level = ctx.format.percent(device.level / 100)
+            urgent["battery-low-" .. id] = true
             if vertical then
                 items[#items + 1] = batteryGaugeTile(ctx, size, {
                     key = "battery-low-" .. id,
@@ -295,21 +297,123 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
     items[#items + 1] = slot(size, icon, volumeProps, ctx)
 end
 
+-- Where each tile group sits (settings.luau): "show" in the capsule,
+-- "more" behind the More chevron, "hide" nowhere; each group's default.
+-- Batteries are the Mac's tile and the low-device tiles.
+local PLACES: { [string]: string } = table.freeze({
+    wifi = "show",
+    bluetooth = "show",
+    layout = "show",
+    batteries = "show",
+    volume = "show",
+}) :: any
+
+-- Tiles the macOS menu bar can show too (lib/mullion/menubar.luau): on
+-- "show" they wait behind More while it does, so no icon shows twice.
+local IN_MENU_BAR: { [string]: boolean } = table.freeze({ wifi = true, bluetooth = true }) :: any
+
+local function groupOf(key: any): string?
+    if type(key) ~= "string" then
+        return nil
+    end
+    if key == "battery" or string.sub(key, 1, 12) == "battery-low-" then
+        return "batteries"
+    end
+    return key
+end
+
+-- Where tiles of `group` sit now: "show", "more" or "hide".
+local function place(ctx: Context, group: string): string
+    local default = PLACES[group]
+    local choice = util.setting(ctx, group, default)
+    if choice ~= "show" and choice ~= "more" and choice ~= "hide" then
+        choice = default
+    end
+    if choice == "show" and IN_MENU_BAR[group] and menubar.inMenuBar(ctx, group) then
+        return "more"
+    end
+    return choice
+end
+
+-- Whether Wi-Fi is off or not connected while nothing else (Ethernet)
+-- connects the Mac: its tile then comes out from behind More.
+local function wifiDown(ctx: Context): boolean
+    local on = ctx.select("wifi", "power")
+    if on == nil or (on and ctx.select("wifi", "connected")) then
+        return false
+    end
+    local link = ctx.select("connection", "kind")
+    return link == nil or link == "wifi" or link == "none"
+end
+
+-- Takes the tiles of `items` set to "hide" out, and moves those behind the
+-- More chevron into `hidden` (kept in place while the capsule is
+-- expanded), unless `urgent` names them: a tile that needs attention comes
+-- out. Returns how many tiles are left.
+local function sortMore(ctx: Context, items: { any }, hidden: { any }, expanded: boolean, urgent: { [string]: boolean }): number
+    local kept = 0
+    for _, item in table.clone(items) do
+        local key = type(item) == "table" and item.key
+        local group = groupOf(key)
+        local where = if group and PLACES[group] then place(ctx, group) else "show"
+        if where == "more" and urgent[key :: any] then
+            where = "show"
+        end
+        if where == "more" then
+            hidden[#hidden + 1] = item
+        end
+        if where == "hide" or (where == "more" and not expanded) then
+            table.remove(items, kept + 1)
+            continue
+        end
+        kept += 1
+    end
+    return kept
+end
+
+-- The More chevron at the capsule's start: a short tile that shows or hides
+-- the tiles behind it. The capsule sits at the bar's far end, so it grows
+-- towards the start: the chevron points up (left on a horizontal bar) while
+-- they are hidden, down (right) while shown.
+local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean)
+    local vertical = look.isVertical(ctx)
+    local name = if vertical
+        then (if expanded then "chevron.compact.down" else "chevron.compact.up")
+        else (if expanded then "chevron.compact.right" else "chevron.compact.left")
+    local short = math.round(size * 0.6)
+    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = look.controlTint }), {
+        key = "more",
+        w = if vertical then nil else short,
+        h = if vertical then short else nil,
+        help = if expanded then "Show less" else "Show more",
+        onClick = function(next: any) next.state.more = not next.state.more end,
+    }, ctx)
+end
+
 function render(ctx: Context)
     local size = look.pillWidth(ctx)
     local glyph = look.controlGlyph * look.scale(ctx)
+    local expanded = ctx.state.more == true
     local items = { gap = 2, center = true }
+    local hidden = {}
+    local urgent: { [string]: boolean } = { wifi = wifiDown(ctx) }
 
     addConnectivityAndInput(ctx, items, size)
-    local topCount = #items
+    local topCount = sortMore(ctx, items, hidden, expanded, urgent)
 
+    local bottom = {}
     local output = util.defaultOutput(ctx)
     local volume = audio.state(ctx)
-    addBatteries(ctx, items, size, glyph)
-    addVolume(ctx, items, size, glyph, output, volume)
+    addBatteries(ctx, bottom, size, glyph, urgent)
+    addVolume(ctx, bottom, size, glyph, output, volume)
+    sortMore(ctx, bottom, hidden, expanded, urgent)
+    table.move(bottom, 1, #bottom, #items + 1, items)
 
     util.insertDivider(ctx, items, topCount, size, "controls-divider")
 
+    if #hidden > 0 then
+        table.insert(items, 1, moreTile(ctx, size, glyph, expanded))
+    end
     if #items == 0 then
         return ui.box{ w = 0, h = 0 }
     end
@@ -398,6 +502,7 @@ end
 --   bluetooth  opens or closes the Bluetooth panel
 --   batteries  opens or closes the Batteries panel
 --   volume     opens or closes the Sound panel
+--   more       shows or hides the tiles behind the More chevron
 --   extras     opens or closes the Extras panel (optional tools)
 local TRIGGER_PANELS: { [string]: boolean } = table.freeze({
     wifi = true,
@@ -444,6 +549,8 @@ function trigger(ctx: Context, event: any)
         if util.once("mic-mute", 0.5) then
             omniwm.run("microphone mute")
         end
+    elseif event.name == "more" then
+        ctx.state.more = not ctx.state.more
     elseif TRIGGER_PANELS[event.name] then
         togglePanel(ctx, event.name)
     end

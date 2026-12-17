@@ -6,7 +6,7 @@
 # mullion.menubar, within MENU_POLL seconds of a change, else every MENU_KEEP
 # seconds:
 #   {"autohide": bool, "items": {"wifi": bool, "bluetooth": bool, "omniwm": bool},
-#    "modes": {<tile>: "auto" | "always" | "never"}, "at": seconds}
+#    "modes": {<tile>: "show" | "hide"}, "at": seconds}
 #   autohide: macOS hides the menu bar on the desktop (_HIHideMenuBar, set
 #   by Automatically hide and show the menu bar: Always). items: whether Wi-Fi and Bluetooth show in the menu
 #   bar (Control Center settings) and whether OmniWM's item shows

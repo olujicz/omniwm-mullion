@@ -3,12 +3,15 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Whether a tile that repeats a macOS menu bar item shows. The helper
--- component (widgets/helper) holds a choice per tile, "auto", "always" or
--- "never", and its provider publishes them, with what the menu bar shows, as
--- the shell value "mullion.menubar" (widgets cannot read a component's
--- options or provider). "auto" shows the tile only while the menu bar does
--- not show the item: it hides itself, the item is turned off, or OmniWM's
--- Hidden Bar conceals it. With no reading (the helper not approved, or not
+-- component (widgets/helper) holds a choice per tile, "show" or "hide", and
+-- its provider publishes them, with what the menu bar shows, as the shell
+-- value "mullion.menubar" (widgets cannot read a component's options or
+-- provider). "show" shows the tile only while the menu bar does not show
+-- the item, so no icon shows twice: it hides itself, the item is turned
+-- off, or OmniWM's Hidden Bar conceals it. The clock and Control Center are
+-- the exceptions (ALWAYS): macOS always draws its own, which cannot be
+-- turned off, so "show" would never show them beside a visible menu bar.
+-- With no reading (the helper not approved, or not
 -- on the bar) every tile shows, so a hidden menu bar never takes Wi-Fi,
 -- Bluetooth or power away. Once the helper stops (taken off the bar) it
 -- publishes "off" and every tile shows too; a reading older than STALE
@@ -27,9 +30,12 @@ local menubar = {}
 -- Defaults, as in widgets/helper/component.manifest.luau (tests/power.test.luau
 -- checks that they match).
 local DEFAULTS: { [string]: string } = table.freeze({
-    clock = "always", notifications = "auto", wifi = "auto", bluetooth = "auto", controlCenter = "auto",
-    omniwm = "auto", tray = "auto", power = "auto",
+    clock = "show", notifications = "show", controlCenter = "show", omniwm = "show", tray = "show",
+    power = "show",
 }) :: any
+
+-- Tiles that show on "show" whatever the menu bar shows.
+local ALWAYS: { [string]: boolean } = table.freeze({ clock = true, controlCenter = true }) :: any
 
 -- Names a Hidden Bar item may have for a tile's menu bar item.
 local CONCEALED: { [string]: { string } } = table.freeze({
@@ -65,6 +71,20 @@ local function reading(ctx, key: string)
     return if old then { off = true } else value
 end
 
+-- Whether the macOS menu bar shows the item for `key` right now. False
+-- with no fresh reading (the helper not approved, stopped or off), while the
+-- menu bar hides itself, while the item is off, and while Hidden Bar
+-- conceals it. The System capsule's Wi-Fi and Bluetooth tiles, on "show",
+-- go behind its More chevron while this is true.
+function menubar.inMenuBar(ctx, key: string): boolean
+    local menu = reading(ctx, key)
+    if not menu or menu.off == true or menu.autohide == true then
+        return false
+    end
+    local items = if type(menu.items) == "table" then menu.items else {}
+    return items[key] ~= false and not concealed(ctx, key)
+end
+
 -- Whether the tile for `key` (a helper option name) shows on this bar.
 function menubar.shows(ctx, key: string): boolean
     local menu = reading(ctx, key)
@@ -73,17 +93,13 @@ function menubar.shows(ctx, key: string): boolean
     end
     local modes = if type(menu.modes) == "table" then menu.modes else {}
     local mode = modes[key]
-    if mode ~= "auto" and mode ~= "always" and mode ~= "never" then
-        mode = DEFAULTS[key] or "always"
+    if mode ~= "show" and mode ~= "hide" then
+        mode = DEFAULTS[key] or "show"
     end
-    if mode ~= "auto" then
-        return mode == "always"
+    if mode == "hide" then
+        return false
     end
-    if menu.autohide == true then
-        return true
-    end
-    local items = if type(menu.items) == "table" then menu.items else {}
-    return items[key] == false or concealed(ctx, key)
+    return ALWAYS[key] == true or not menubar.inMenuBar(ctx, key)
 end
 
 -- Whether the helper runs, for the Live Activity's orb: "missing" (no

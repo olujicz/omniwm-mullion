@@ -5,8 +5,9 @@
 -- Modified by olujicz: 2026-12-11 to 2026-12-17.
 -- OmniWM's Default system stats widget, with its model and its panel's
 -- sections moved to lib/mullion/stats-model.luau and system-stats.luau, which
--- Control Center's System Stats detail uses too, and its own option (settings.luau): whether its button shows on
--- the bar (lib/look.luau, systemStatsButton).
+-- Control Center's System Stats detail uses too, and its button always
+-- hidden (lib/look.luau, systemStatsButton): Control Center opens the stats
+-- in place, and the Live Activity's alerts open this panel.
 
 spanIslands = true
 interval = 1
