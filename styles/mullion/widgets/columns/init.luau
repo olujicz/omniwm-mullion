@@ -6,7 +6,8 @@
 -- glass tile. Each Niri column is a bar, left to right and wrapping every
 -- few columns; windows stacked in a column split it, a tabbed column stays
 -- whole. The focused column is accent-tinted; in a stacked one, only the
--- focused window's pane is. Click a column to focus it.
+-- focused window's pane is. Click a column to focus it; right-click for
+-- when OmniWM centers the focused column (CENTERING).
 -- Hidden on Dwindle workspaces and below the minimum number of columns.
 -- Settings (settings.luau): minColumns, perRow.
 --
@@ -19,6 +20,7 @@
 -- it does not ask, so that display keeps the ordinary icons.
 
 local look = require("../lib/look")
+local glass = require("../lib/mullion/glass")
 local util = require("../lib/mullion/util")
 
 local setting = util.setting
@@ -31,6 +33,16 @@ local BAR, SPACE, ROW_GAP = 4, 3, 4
 local HEIGHT, ROWS_HEIGHT = 0.42, 0.3
 -- Unfocused columns, and the other windows of the focused stacked column.
 local IDLE, STACKED = "foreground/0.3", "accent/0.4"
+
+-- OmniWM's global Center Focused Column setting (set-center-focused-column,
+-- OmniWM after 0.9.5). A display with its own override keeps it. Widgets
+-- cannot read the setting, so no choice is checked.
+local CENTERING = table.freeze({
+    { mode = "never", title = "Never Center Focused Column" },
+    { mode = "always", title = "Always Center Focused Column" },
+    { mode = "on-overflow", title = "Center Focused Column on Overflow" },
+})
+local HELP = "%s columns. Right-click to choose when the focused one is centered"
 
 -- A column of the focused workspace: its index and its windows.
 type Column = { index: number, items: { any } }
@@ -104,7 +116,7 @@ local function cell(column: Column, w: number, cellH: number)
     end
     local props = look.pressable({ key = "column-" .. tostring(column.index), w = w + SPACE, h = cellH,
         gap = 1.5, center = true, radius = (w + SPACE) / 2, hover = look.controlHover,
-        onClick = "window focus " .. target.id,
+        onClick = "window focus " .. target.id, onRightClick = ui.popout,
         help = string.format("Column %s: %s", tostring(column.index), table.concat(names, ", ")) })
     if tabbed and #column.items > 1 then
         -- Tabbed column: a thin tab bar over the active pane.
@@ -139,7 +151,7 @@ function render(ctx: Context)
         return ui.box{ w = 0, h = 0 }
     end
     local size = look.pillWidth(ctx)
-    local help = string.format("%s columns", tostring(#list))
+    local help = string.format(HELP, tostring(#list))
     -- The margin a lone row of columns leaves above and below it: the same
     -- around more rows, or along a horizontal bar.
     local cellH = math.round(size * HEIGHT)
@@ -149,7 +161,8 @@ function render(ctx: Context)
         for _, column in list do
             row[#row + 1] = cell(column, BAR, cellH)
         end
-        return look.bar(ctx, { w = math.max(size, #list * (BAR + SPACE) + margin), help = help, ui.row(row) })
+        return look.bar(ctx, { w = math.max(size, #list * (BAR + SPACE) + margin), help = help, onRightClick = ui.popout,
+            ui.row(row) })
     end
     -- As many columns to a row as fit in the round tile, up to perRow.
     local fit = math.max(2, math.floor((size - margin / 2) / (BAR + SPACE)))
@@ -170,5 +183,15 @@ function render(ctx: Context)
         rows[#rows + 1] = ui.row(line)
     end
     local h = math.max(size, #lines * cellH + (#lines - 1) * ROW_GAP + margin)
-    return look.bar(ctx, { h = h, help = help, ui.column(rows) })
+    return look.bar(ctx, { h = h, help = help, onRightClick = ui.popout, ui.column(rows) })
+end
+
+-- The right-click menu: when to center the focused column.
+function popout(ctx: Context)
+    local items = {}
+    for _, choice in CENTERING do
+        items[#items + 1] = { key = "center-" .. choice.mode, title = choice.title,
+            onClick = "set-center-focused-column " .. choice.mode }
+    end
+    return glass.menu(ctx, items)
 end

@@ -50,7 +50,7 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 | Power | Lock, Sleep, Log Out, Restart, Shut Down | — | — |
 | Menu bar apps | Its menu, or the app's own | — | The app's own menu |
 | Weather | Forecast | — | — |
-| Column map | Focus that column | — | — |
+| Column map | Focus that column | — | When to center the focused column |
 
 Mullion's own right-clicks are shortcuts: each is also a plain click away, mostly at a panel's end. Right-click a tile (Option + right-click on one that uses right-click itself) to remove, add or reorder widgets. They are also in **Settings > Styles & Widgets > Bar**, with each widget's [options](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md). Your `shell.luau` may set its own `leading` or `trailing` list; it replaces Mullion's, so new widgets appear only once you add them.
 

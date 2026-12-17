@@ -57,7 +57,7 @@ Approve **Mullion helper** under **Settings > Network & Permissions > Programs**
 - **Power** (`power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on.
 - **System Stats** (`system-stats`): **Show button on the bar** (`button`, off). It has no menu bar item to follow, so its panel opens from the Live Activity's alerts or `omniwmctl shell toggle system-stats`; Control Center shows the same stats in place.
 - **Workspaces** (`workspaces`): **Hide icons on inactive workspaces** (`hideInactiveIcons`, off) leaves only the name or symbol of every workspace but the active one; hover for its apps. It is OmniWM's own option and needs a canary from 2026-12-16 or later.
-- **Column map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
+- **Column map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). Right-click it to choose when OmniWM centers the focused column: never, always or on overflow (needs OmniWM after 0.9.5). While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
 - **Weather** (`weather`): set a city in its options.
 
 ## Workspace labels
@@ -130,3 +130,10 @@ While the bar is hidden:
 
 - Panels opened by a shortcut or `omniwmctl shell toggle` show at the screen's top right instead of next to the bar ([OmniWM bugs to report](upstream-bugs.md#a-panel-toggled-while-the-bar-is-auto-hidden-opens-at-the-top-right)).
 - The Live Activity zone (microphone in use, meeting countdown, alerts) is hidden with the bar. macOS still shows its own microphone and camera dots in the menu bar.
+
+## OmniWM settings that suit Mullion
+
+These need OmniWM after 0.9.5.
+
+- **Workspace slides** (`general.workspaceSlideDirection = "vertical"`) move up and down, as the workspaces stack on a side bar.
+- **Workspace pills in the menu bar** (`statusBar.pillStyle`) repeat Mullion's workspaces. Leave them off, above all with the bar across the top.
