@@ -85,7 +85,7 @@ do
 end
 
 -- Flashes: a change since the last draw shows for a moment; a feed that
--- appears or the first draw does not.
+-- appears, the first draw, or the volume does not.
 do
     host.reset()
     local pods = { id = "p", name = "AirPods Pro", kind = "headphones", connected = false, left = 80, right = 60 }
@@ -93,37 +93,37 @@ do
         bluetooth = { devices = { pods } } })
     check("flash: not on the first draw", find(live.render(ctx), "flash"), nil)
     ctx.data.volume = 50
+    check("flash: not the volume", find(live.render(ctx), "flash"), nil)
+    pods.connected = true
     local flash = find(live.render(ctx), "flash")
-    check("flash: volume", flash and flash.help, "Volume 50%")
+    check("flash: a device", flash and flash.help, "AirPods Pro connected, 60%")
+    ctx.data.power = { source = "ac" }
+    flash = find(live.render(ctx), "flash")
+    check("flash: the charger waits for a device", flash and flash.help, "AirPods Pro connected, 60%")
     host.fire()
     check("flash: gone after its timer", find(live.render(ctx), "flash"), nil)
-    pods.connected = true
-    ctx.data.volume = 30
-    flash = find(live.render(ctx), "flash")
-    check("flash: a device outranks the volume", flash and flash.help, "AirPods Pro connected, 60%")
-    ctx.data.volume = 35
-    flash = find(live.render(ctx), "flash")
-    check("flash: a later volume change waits", flash and flash.help, "AirPods Pro connected, 60%")
-    host.fire()
+    ctx.data.power = { source = "battery" }
+    live.render(ctx)
     ctx.data.power = { source = "ac" }
     flash = find(live.render(ctx), "flash")
     check("flash: the charger", flash and flash.help, "Charging, 55%")
     host.fire()
     local late = host.ctx({ vars = FRESH })
     live.render(late)
-    late.data.volume = 20
     late.data.power = { source = "ac" }
     late.data.bluetooth = { devices = { pods } }
     check("flash: feeds that just appeared", find(live.render(late), "flash"), nil)
-    ctx.state.flashes = nil
+    ctx.data.power = { source = "battery" }
     live.render(ctx)
     ctx.data.settings = { flashes = false }
-    ctx.data.volume = 70
+    ctx.data.power = { source = "ac" }
     check("flash: off", find(live.render(ctx), "flash"), nil)
     host.reset()
     host.refuse.after = "too many"
     ctx.data.settings = nil
-    ctx.data.volume = 10
+    ctx.data.power = { source = "battery" }
+    live.render(ctx)
+    ctx.data.power = { source = "ac" }
     check("flash: no timer, no flash", find(live.render(ctx), "flash"), nil)
     host.reset()
 end

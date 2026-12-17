@@ -29,7 +29,7 @@ Click the meeting tile for its card at any time: **Join** when the meeting has a
 - **Show when Keep Awake is on** (`keepAwake`, on).
 - **Show when Secure Input pauses shortcuts** (`secureInput`, on).
 - **Remind me to approve Mullion helper** (`helperPrompt`, on): the orb that opens **Extras**, with the way to Settings, until the helper is approved.
-- **Show volume, connected devices and charging for a moment** (`flashes`, on): when the volume changes, a Bluetooth device such as AirPods connects, or the charger goes in, the capsule shows it for about 1.5 seconds, with the level or the battery on a horizontal bar.
+- **Show connected devices and charging for a moment** (`flashes`, on): when a Bluetooth device such as AirPods connects or the charger goes in, the capsule shows it for about 2 seconds, with the battery on a horizontal bar.
 
 With the recipe `mullion-players`, music playing behind a video or call app gets its own orb beside Now Playing. It also gets a row in the Now Playing panel to pause or play it; see [Music behind a video or call](players.md).
 

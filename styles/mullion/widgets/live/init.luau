@@ -16,13 +16,13 @@
 -- helperPrompt, flashes.
 
 local look = require("../lib/look")
+local power = require("../lib/mullion/power")
 local media = require("../lib/media")
 local extras = require("../lib/mullion/extras")
-local flashes = require("../lib/mullion/flashes")
 local gauges = require("../lib/mullion/gauges")
 local glass = require("../lib/mullion/glass")
 local hold = require("../lib/mullion/media-hold")
-local mediaSeek = require("../lib/mullion/media-seek")
+local mediaSeek = hold.seek
 local meetings = require("../lib/mullion/meetings")
 local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
@@ -288,12 +288,12 @@ local function addLiveStatus(ctx: Context, items, size: number, glyph: number)
     end
 end
 
--- A moment of feedback (lib/mullion/flashes.luau): the volume, a device
--- connecting or the charger. A vertical bar shows the symbol alone, no
+-- A moment of feedback (power.flash in lib/mullion/power.luau): a device connecting or
+-- the charger. A vertical bar shows the symbol alone, no
 -- ring: a ring means time or charge left (tests/rings.test.zsh). Its
 -- readings are watched even when off, so turning it on doesn't flash.
 local function addFlash(ctx: Context, items, size: number, glyph: number)
-    local flash = flashes.observe(ctx)
+    local flash = power.flash(ctx)
     if not flash or not setting(ctx, "flashes", true) then
         return
     end
@@ -313,7 +313,7 @@ end
 local function stabilizedMedia(ctx: Context)
     local raw: any = media.state(ctx)
     if raw then
-        -- With a seek the player has not reported (lib/mullion/media-seek);
+        -- With a seek the player has not reported (hold.seek in lib/mullion/media-hold);
         -- os.time() is the clock gauges.mediaFraction extrapolates with.
         local data = mediaSeek.apply(ctx.state, ctx.data.media, os.time())
         raw.album = if data then data.album else ctx.select("media", "album")
@@ -550,7 +550,7 @@ function popout(ctx: Context)
 end
 
 -- "shell trigger live seek <seconds>": a seek made from a Now Playing panel
--- (lib/mullion/media-seek), so the ring follows it before the player
+-- (hold.seek in lib/mullion/media-hold), so the ring follows it before the player
 -- reports it, which some never do. "shell trigger live alert": the helper
 -- published a meeting alert, so open the card (meetings.openCard).
 -- "shell trigger live join": joins the meeting the tile shows (see

@@ -11,7 +11,7 @@ local glass = require("./glass")
 local controls = require("./controls-ui")
 local drag = require("./slider-drag")
 local hold = require("./media-hold")
-local seek = require("./media-seek")
+local seek = hold.seek
 
 local media = {}
 local ART = 104
@@ -273,7 +273,7 @@ local function scrubRow(L, ctx, m, rightW: number)
 end
 
 -- A lyric line's click: its "media seek <seconds>" command, remembered
--- (media-seek.luau) so the panel follows it.
+-- (hold.seek in media-hold.luau) so the panel follows it.
 local function lyricSeek(ctx, command: any): any
     local target = if type(command) == "string" then tonumber(string.match(command, "^media seek (%S+)$")) else nil
     if target == nil then
@@ -363,7 +363,7 @@ local function lyricsAt(lyric, position: number)
     return result
 end
 
--- The model at a seek the player has not reported (media-seek.luau): its
+-- The model at a seek the player has not reported (hold.seek in media-hold.luau): its
 -- position, times and lyrics moved there. lib/media.model is not called
 -- again: lib/media requires look, which requires this file.
 local function seekModel(ctx, m)

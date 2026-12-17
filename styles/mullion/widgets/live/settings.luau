@@ -70,10 +70,10 @@ return {
             title = "Show when Secure Input pauses shortcuts",
             default = true,
         },
-        -- lib/mullion/flashes.luau.
+        -- power.flash in lib/mullion/power.luau.
         flashes = {
             type = "boolean",
-            title = "Show volume, connected devices and charging for a moment",
+            title = "Show connected devices and charging for a moment",
             default = true,
         },
     },

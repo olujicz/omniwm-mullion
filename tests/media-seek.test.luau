@@ -1,10 +1,10 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Tests for styles/mullion/lib/mullion/media-seek.luau.
+-- Tests for hold.seek in styles/mullion/lib/mullion/media-hold.luau.
 -- Run: luau tests/media-seek.test.luau
 
-local seek = require("../styles/mullion/lib/mullion/media-seek")
+local seek = require("../styles/mullion/lib/mullion/media-hold").seek
 
 local runs = {}
 local env = setmetatable({
@@ -34,7 +34,7 @@ local function media(extra: { [string]: any }?)
 end
 
 -- Nothing remembered: the report itself.
-local state = {}
+local state: { [string]: any } = {}
 local reported = media()
 check("no seek keeps the report", seek.apply(state, reported, 2000), reported)
 
@@ -63,21 +63,21 @@ check("new report wins", seek.apply(state, newer, 2000), newer)
 check("seek forgotten", state.mediaSeek, nil)
 
 -- Another track forgets it too.
-local trackState = {}
+local trackState: { [string]: any } = {}
 seek.remember(trackState, reported, 60)
 local other = media({ title = "Sober" })
 check("other track wins", seek.apply(trackState, other, 2000), other)
 check("seek forgotten on track change", trackState.mediaSeek, nil)
 
 -- seek.run seeks, remembers and tells the Live Activity tile.
-local runState = {}
+local runState: { [string]: any } = {}
 seek.run(runState, reported, 42.25)
 check("run seeks", runs[1], "media seek 42.2")
 check("run tells live", runs[2], "shell trigger live seek 42.2")
 check("run remembers", runState.mediaSeek and runState.mediaSeek.target, 42.25)
 
 -- Junk is ignored.
-local junkState = {}
+local junkState: { [string]: any } = {}
 seek.remember(junkState, nil, 10)
 seek.remember(junkState, reported, 0 / 0)
 check("junk not remembered", junkState.mediaSeek, nil)

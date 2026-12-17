@@ -9,6 +9,7 @@
 -- report a level are listed; macOS does not report some (such as Logitech
 -- mice outside Apple's protocol).
 
+local service = require("./service")
 local vars = require("./vars")
 
 local power = {}
@@ -201,5 +202,109 @@ function power.devices(ctx): { Battery }
     end)
     return result
 end
+
+--
+-- ---- Live flashes ----
+--
+-- Live flashes: a moment of feedback in the Live Activity capsule when a
+-- Bluetooth device such as AirPods connects or the charger goes in, after
+-- Banff's status glyph. No volume flash: macOS shows its own. One shows at
+-- a time: a connection outranks the charger, which is dropped while a
+-- connection shows. Each draw compares the readings with the last draw's;
+-- a reading that is missing on either side (a feed still loading) is no
+-- change.
+
+export type Flash = {
+    kind: string,
+    symbol: string,
+    text: string,
+    help: string,
+}
+
+local PRIORITY: { [string]: number } = { bluetooth = 2, power = 1 }
+local DWELL: { [string]: number } = { bluetooth = 2, power = 1.6 }
+
+local function percent(level: number): string
+    return string.format("%d%%", math.round(level))
+end
+
+local function connected(devices: { BluetoothDevice }?): { [string]: BluetoothDevice }?
+    if devices == nil then
+        return nil
+    end
+    local set = {}
+    for _, device in devices do
+        if device.connected then
+            set[device.id] = device
+        end
+    end
+    return set
+end
+
+local function deviceFlash(device: BluetoothDevice): Flash
+    local level = device.battery
+    if device.left or device.right then
+        level = math.min(device.left or 100, device.right or 100)
+    end
+    return { kind = "bluetooth", symbol = power.deviceSymbol(device.name, device.kind),
+        text = if level then percent(level) else "On",
+        help = device.name .. " connected" .. (if level then ", " .. percent(level) else "") }
+end
+
+local function chargerFlash(battery: number?): Flash
+    return { kind = "power", symbol = "bolt.fill", text = if battery then percent(battery) else "On",
+        help = "Charging" .. (if battery then ", " .. percent(battery) else "") }
+end
+
+-- Shows `flash` for its kind's dwell, unless a higher one shows. The timer
+-- that ends it changes state, which redraws the widget; without a timer
+-- (OmniWM refused it) nothing shows, rather than a flash that stays.
+local function offer(state: { [string]: any }, s: { [string]: any }, flash: Flash)
+    local shown: Flash? = s.shown
+    if shown and PRIORITY[shown.kind] > PRIORITY[flash.kind] then
+        return
+    end
+    s.shown = flash
+    service.rearm(s, "timer", DWELL[flash.kind], function()
+        s.shown = nil
+        state.flashEnded = os.clock()
+    end)
+    if s.timer == nil then
+        s.shown = nil
+    end
+end
+
+-- The flash to draw now, if any, after comparing this draw's readings with
+-- the last.
+function power.flash(ctx: Context): Flash?
+    local state = ctx.state
+    local s = state.flashes
+    if not s then
+        s = {}
+        state.flashes = s
+    end
+    local source = ctx.select("power", "source")
+    local current = {
+        ac = if source == nil then nil else source == "ac",
+        devices = connected(ctx.select("bluetooth", "devices")),
+    }
+    local previous = s.previous
+    s.previous = current
+    if previous == nil then
+        return nil
+    end
+    if previous.ac == false and current.ac == true then
+        offer(state, s, chargerFlash(ctx.select("battery")))
+    end
+    if previous.devices and current.devices then
+        for id, device in current.devices do
+            if not previous.devices[id] then
+                offer(state, s, deviceFlash(device))
+            end
+        end
+    end
+    return s.shown
+end
+
 
 return table.freeze(power)
