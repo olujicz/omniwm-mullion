@@ -139,7 +139,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
                 border = "foreground/0.32",
                 borderWidth = 1,
                 ui.text{ text = layout.short, size = fontSize, weight = "semibold", style = "rounded",
-                    color = glass.IDLE_SYMBOL, maxWidth = pillW - 2 } },
+                    color = glass.idleSymbol(ctx), maxWidth = pillW - 2 } },
             opens({ key = "layout", w = if vertical then nil else pillW + 4, h = tileH, help = layout.name }, "layout"), ctx)
     end
 end
@@ -160,7 +160,7 @@ local function batteryGaugeTile(ctx: Context, size: number, opts: {
 })
     local ringSize = gauges.compactRingSize(size)
     local tint = power.tint(opts.level, opts.charging)
-    local ringColor = tint or look.controlTint
+    local ringColor = tint or glass.idleSymbol(ctx)
     local props = opens({ key = opts.key, h = size, help = opts.help }, "batteries", opts.settings)
     local ring = gauges.closed(ctx, {
         key = opts.key,
@@ -278,21 +278,21 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
         icon = ui.stack{ key = "volume-hud", decorative = true,
             ui.text{ text = "100", size = hudSize, weight = "semibold", style = "rounded", opacity = 0 },
             ui.text{ text = tostring(rounded), size = hudSize, weight = "semibold", style = "rounded",
-                color = if rounded == 0 then "secondaryForeground" else look.controlTint } }
+                color = if rounded == 0 then "secondaryForeground" else glass.idleSymbol(ctx) } }
     elseif volume.muted then
         volumeProps.help = if isBluetooth then volumeHelp("Muted", output.name) else volumeHelp("Muted")
         volumeProps.fill = look.statusFill("error", "muted", ctx)
         volumeProps.hover = look.statusHover("error", "muted", ctx)
         volumeProps.pressFill = look.statusPress("error", "muted", ctx)
-        icon = look.speakerIcon(0, true, volumeGlyph, look.controlTint, look.statusInk("error", ctx))
+        icon = look.speakerIcon(0, true, volumeGlyph, glass.idleSymbol(ctx), look.statusInk("error", ctx))
     elseif isBluetooth then
         volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume", output.name)
         icon = look.barGlyph(ctx, { key = "bt-volume-glyph",
             name = (audio.HEADPHONES :: any)[output.kind] or "headphones",
-            size = volumeGlyph, color = look.controlTint, pulse = look.mutePulse(false, "bt-volume") })
+            size = volumeGlyph, color = glass.idleSymbol(ctx), pulse = look.mutePulse(false, "bt-volume") })
     else
         volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume")
-        icon = look.speakerIcon(volume.volume, false, volumeGlyph, look.controlTint, "secondaryForeground")
+        icon = look.speakerIcon(volume.volume, false, volumeGlyph, glass.idleSymbol(ctx), "secondaryForeground")
     end
     items[#items + 1] = slot(size, icon, volumeProps, ctx)
 end
@@ -347,10 +347,9 @@ local function wifiDown(ctx: Context): boolean
 end
 
 -- Takes the tiles of `items` set to "hide" out, and moves those behind the
--- More chevron into `hidden` (kept in place while the capsule is
--- expanded), unless `urgent` names them: a tile that needs attention comes
--- out. Returns how many tiles are left.
-local function sortMore(ctx: Context, items: { any }, hidden: { any }, expanded: boolean, urgent: { [string]: boolean }): number
+-- More chevron into `hidden`, unless `urgent` names them: a tile that
+-- needs attention comes out. Returns how many tiles are left.
+local function sortMore(ctx: Context, items: { any }, hidden: { any }, urgent: { [string]: boolean }): number
     local kept = 0
     for _, item in table.clone(items) do
         local key = type(item) == "table" and item.key
@@ -362,7 +361,7 @@ local function sortMore(ctx: Context, items: { any }, hidden: { any }, expanded:
         if where == "more" then
             hidden[#hidden + 1] = item
         end
-        if where == "hide" or (where == "more" and not expanded) then
+        if where ~= "show" then
             table.remove(items, kept + 1)
             continue
         end
@@ -371,21 +370,50 @@ local function sortMore(ctx: Context, items: { any }, hidden: { any }, expanded:
     return kept
 end
 
--- The More chevron at the capsule's start: a short tile that shows or hides
--- the tiles behind it. The capsule sits at the bar's far end, so it grows
--- towards the start: the chevron points up (left on a horizontal bar) while
--- they are hidden, down (right) while shown.
-local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean)
+-- What the More chevron's tooltip names for each group behind it.
+local NAMES: { [string]: string } = table.freeze({
+    wifi = "Wi-Fi",
+    bluetooth = "Bluetooth",
+    layout = "keyboard layout",
+    batteries = "batteries",
+    volume = "volume",
+}) :: any
+
+-- "Wi-Fi", "Wi-Fi and volume", "Wi-Fi, Bluetooth and volume": the groups of
+-- the tiles in `hidden`, once each, in the capsule's order.
+local function hiddenNames(hidden: { any }): string
+    local names, seen = {}, {}
+    for _, item in hidden do
+        local group = groupOf(item.key)
+        if group and not seen[group] then
+            seen[group] = true
+            names[#names + 1] = NAMES[group] or group
+        end
+    end
+    if #names == 1 then
+        return names[1]
+    end
+    return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
+end
+
+-- The More chevron: a short tile that shows or hides the tiles behind it.
+-- The capsule sits at the bar's far end and grows towards its start, and
+-- the chevron never moves: the tiles open beyond it, so it stays under the
+-- pointer and parts them from the rest like a divider. It points the way
+-- they open (up, left on a horizontal bar) while hidden, and the way they
+-- fold back (down, right) while shown.
+local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean, hidden: { any })
     local vertical = look.isVertical(ctx)
     local name = if vertical
         then (if expanded then "chevron.compact.down" else "chevron.compact.up")
         else (if expanded then "chevron.compact.right" else "chevron.compact.left")
-    local short = math.round(size * 0.6)
-    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = look.controlTint }), {
+    -- At least macOS's 20 pt minimum hit target.
+    local short = math.max(20, math.round(size * 0.6))
+    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = glass.idleSymbol(ctx) }), {
         key = "more",
         w = if vertical then nil else short,
         h = if vertical then short else nil,
-        help = if expanded then "Show less" else "Show more",
+        help = (if expanded then "Hide " else "Show ") .. hiddenNames(hidden),
         onClick = function(next: any) next.state.more = not next.state.more end,
     }, ctx)
 end
@@ -399,20 +427,30 @@ function render(ctx: Context)
     local urgent: { [string]: boolean } = { wifi = wifiDown(ctx) }
 
     addConnectivityAndInput(ctx, items, size)
-    local topCount = sortMore(ctx, items, hidden, expanded, urgent)
+    local topCount = sortMore(ctx, items, hidden, urgent)
 
     local bottom = {}
     local output = util.defaultOutput(ctx)
     local volume = audio.state(ctx)
     addBatteries(ctx, bottom, size, glyph, urgent)
     addVolume(ctx, bottom, size, glyph, output, volume)
-    sortMore(ctx, bottom, hidden, expanded, urgent)
+    sortMore(ctx, bottom, hidden, urgent)
     table.move(bottom, 1, #bottom, #items + 1, items)
 
     util.insertDivider(ctx, items, topCount, size, "controls-divider")
 
+    -- Behind the chevron, the tiles open before it (above, on a vertical
+    -- bar), so it keeps its place.
     if #hidden > 0 then
-        table.insert(items, 1, moreTile(ctx, size, glyph, expanded))
+        table.insert(items, 1, moreTile(ctx, size, glyph, expanded, hidden))
+        if expanded then
+            table.move(items, 1, #items, #hidden + 1)
+            table.move(hidden, 1, #hidden, 1, items)
+        end
+    end
+    -- The chevron alone: a round orb, not a sliver.
+    if #items == 1 and items[1].key == "more" then
+        items[1].w, items[1].h, items[1].radius = size, size, size / 2
     end
     if #items == 0 then
         return ui.box{ w = 0, h = 0 }

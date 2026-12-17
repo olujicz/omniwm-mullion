@@ -122,4 +122,15 @@ do
     check("control center hidden: no room", cc and cc.w == 0 and cc.h == 0, true)
 end
 
+-- System Stats' bar button is an invisible 1x1 anchor for its panel: it
+-- takes no clicks or tooltip (Control Center opens the stats).
+do
+    local ctx = host.ctx({})
+    ctx.data.bar.style.statsButton = true
+    ctx.data.bar.island = "all"
+    local anchor = host.widget("system-stats").render(ctx)
+    check("stats anchor: no click", anchor and anchor.onClick, nil)
+    check("stats anchor: no tooltip", anchor and anchor.help, nil)
+end
+
 host.done("widgets-smoke")

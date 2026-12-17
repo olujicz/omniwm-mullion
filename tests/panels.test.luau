@@ -344,6 +344,10 @@ do
     has("wifi: joining", rows, "Joining…")
     local cafe = host.find(rows, "wifi-network-c")
     check("wifi: no second join while joining", cafe and cafe.onClick, nil)
+    check("wifi: the joining one stays lit", cafe and cafe.opacity, nil)
+    rows = listed(on, { known = {}, other = { net("c", "Cafe"), net("d", "Deli") }, scanning = false, joining = "c" })
+    local deli = host.find(rows, "wifi-network-d")
+    check("wifi: the others dim while joining", deli and deli.opacity, 0.5)
     rows = listed(on, { known = {}, other = {}, scanning = false, failure = { id = "x", message = "Wrong" } })
     has("wifi: nothing found", rows, "No Networks Found")
 end

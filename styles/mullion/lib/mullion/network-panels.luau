@@ -112,7 +112,8 @@ local LIST_HEIGHT = 300
 
 -- One network to join: a grey badge with its signal, its name, a lock when
 -- it needs a password, and a line while it joins, when joining failed, or
--- when the click opens Wi-Fi Settings instead.
+-- when the click opens Wi-Fi Settings instead. While one joins, the others
+-- dim, as their clicks wait.
 local function networkRow(L: any, ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, width: number)
     local failed = data.failure ~= nil and data.failure.id == entry.id
     local note = if data.joining == entry.id then "Joining…"
@@ -125,6 +126,7 @@ local function networkRow(L: any, ctx: Context, entry: WiFiNetwork, data: WiFiNe
         trailing = if entry.secured then { L.glyph{ name = "lock.fill", w = 11, h = 11, color = "secondaryForeground" } }
             else nil,
         reserve = if entry.secured then 19 else nil,
+        opacity = if data.joining and data.joining ~= entry.id then 0.5 else nil,
         onClick = if data.joining then nil else "wifi join " .. entry.id })
 end
 

@@ -74,6 +74,7 @@ do
     ctx.data.cpu = 92
     tile = find(live.render(ctx), "cpu")
     check("cpu: amber under the user's 95", tile and tile.fill, host.look.statusFill("warning", "alert", ctx))
+    check("cpu: says what a click opens", tile and string.find(tile.help, "Click for System Stats", 1, true) ~= nil, true)
     ctx.data.cpu = 80
     check("cpu: stays above 95 - 20", find(live.render(ctx), "cpu") ~= nil, true)
     ctx.data.cpu = 74

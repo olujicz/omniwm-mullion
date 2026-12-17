@@ -35,7 +35,7 @@ With the recipe `mullion-players`, music playing behind a video or call app gets
 
 ## System & Connectivity (`controls`)
 
-Each tile is set to **show** (in the capsule), **more** (behind the **More** chevron at the capsule's start, its top on a vertical bar) or **hide**. Click the chevron to show the tiles behind it, and again to tuck them away. With nothing behind it there is no chevron.
+Each tile is set to **show** (in the capsule), **more** (behind the **More** chevron at the capsule's start, its top on a vertical bar) or **hide**. Click the chevron to show the tiles behind it: they open beyond it (above, on a vertical bar), so the chevron stays under the pointer and parts them from the rest, pointing the way they fold back. Click again to tuck them away. With nothing behind it there is no chevron.
 
 The tiles are **Wi-Fi tile** (`wifi`), **Bluetooth tile** (`bluetooth`), **Keyboard layout tile** (`layout`), **Batteries tile** (`batteries`, with the low-device tiles) and **Volume tile** (`volume`), all show by default.
 

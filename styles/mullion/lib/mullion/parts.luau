@@ -55,6 +55,8 @@ export type ListRow = {
     help: string?,
     -- A command, or a handler (noise-control.luau runs a Flex command).
     onClick: (string | (any) -> ())?,
+    -- Below 1 dims the row (Wi-Fi's other networks while one joins).
+    opacity: number?,
 }
 
 function parts.listRow(L: any, ctx: Context?, props: ListRow)
@@ -66,7 +68,7 @@ function parts.listRow(L: any, ctx: Context?, props: ListRow)
         help = props.title
     end
     local row: { [any]: any } = { key = props.key, w = props.w, gap = 10, pad = 3, radius = L.radius(8),
-        help = help, props.badge }
+        help = help, opacity = props.opacity, props.badge }
     if props.subtitle then
         row[#row + 1] = ui.column{ gap = 1, grow = 1, center = false, name,
             L.text{ text = props.subtitle, size = 11, color = "secondaryForeground", maxWidth = room,

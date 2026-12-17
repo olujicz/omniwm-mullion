@@ -37,6 +37,10 @@ function render(ctx: Context)
     local behaviour = { onClick = ui.popout, help = "Show system stats" }
     local glyph = { name = "gauge.with.needle", size = look.px(ctx, "symbol") }
     local frame = look.systemStatsButton and look.systemStatsButton(ctx, glyph)
+    -- Mullion's frame is an invisible 1x1 anchor: no clicks or tooltip.
+    if frame then
+        return ui.stack(frame)
+    end
     local button
     if frame then
         frame[1] = look.glyph(glyph)

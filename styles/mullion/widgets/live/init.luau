@@ -137,7 +137,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
             local percent = alert.unit == "%"
             local text = if percent then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
-            statsAlert(ctx, items, size, glyph, alert.key, alert.symbol, color, text, alert.label .. " " .. text)
+            statsAlert(ctx, items, size, glyph, alert.key, alert.symbol, color, text, alert.label .. " " .. text .. ". Click for System Stats")
         end
     end
 
@@ -146,7 +146,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
     local pressure = systemAlerts and ctx.select("system", "memory", "pressure")
     if pressure == "warning" or pressure == "critical" then
         local color = if pressure == "critical" then "error" else "warning"
-        local help = string.format("Memory pressure: %s", if pressure == "critical" then "Critical" else "Warning")
+        local help = string.format("Memory pressure: %s. Click for System Stats", if pressure == "critical" then "Critical" else "Warning")
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "memorychip", size = glyph, color = look.statusInk(color, ctx) }),
             alertProps(color, { key = "memory", h = size, onClick = "toggle-system-stats", help = help }, ctx), ctx)
     end

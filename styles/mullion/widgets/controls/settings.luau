@@ -5,7 +5,7 @@
 -- Settings for the System & Connectivity capsule, shown in Settings >
 -- Styles & Widgets: where each tile sits (widgets/controls/init.luau,
 -- PLACES). "show" keeps it in the capsule, "more" puts it behind the More
--- chevron at the capsule's end, "hide" leaves it out. A Wi-Fi or Bluetooth
+-- chevron at the capsule's start, "hide" leaves it out. A Wi-Fi or Bluetooth
 -- tile on "show" waits behind More while the macOS menu bar shows the same
 -- item; a tile behind More comes out while it needs attention (Wi-Fi off or
 -- not connected, a low battery).

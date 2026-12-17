@@ -1159,6 +1159,11 @@ footer .meta a:hover {
 	.m-zoom-hint {
 		opacity: 0.78;
 	}
+
+	.m-showcase-hint {
+		opacity: 0.9;
+		transform: none;
+	}
 }
 
 /* Screenshot trigger */

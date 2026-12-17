@@ -274,9 +274,10 @@ do
     host.check("more: battery kept", host.find(tree, "battery") ~= nil, true)
     local chevron = host.find(tree, "more")
     assert(chevron, "no more tile")
-    host.check("more: says", chevron.help, "Show more")
+    host.check("more: says", chevron.help, "Show volume")
+    host.check("more: hit target", chevron.h >= 20, true)
     -- The chevron leads the capsule (its top on a vertical bar), pointing the
-    -- way the capsule grows.
+    -- way the capsule grows; expanded, the tiles open before it, so it stays.
     local order = {}
     local function walk(node: any)
         if type(node) ~= "table" then
@@ -301,7 +302,21 @@ do
     chevron.onClick(moreCtx, { button = "left", phase = "up" })
     tree = controls.render(moreCtx)
     host.check("more: volume shown", host.find(tree, "volume") ~= nil, true)
-    host.check("more: says less", host.find(tree, "more").help, "Show less")
+    host.check("more: says less", host.find(tree, "more").help, "Hide volume")
+    order = {}
+    walk(tree)
+    local tiles = {}
+    for _, key in order do
+        if key == "more" or key == "battery" or key == "volume" then
+            tiles[#tiles + 1] = key
+        end
+    end
+    host.check("more: opens before the chevron", table.concat(tiles, ","), "volume,more,battery")
+    local both = host.ctx({ volume = 40, battery = 80, settings = { volume = "more", layout = "more", batteries = "more" },
+        inputSource = { id = "us", name = "U.S.", short = "US", sources = { { id = "us", name = "U.S.", short = "US" }, { id = "de", name = "German", short = "DE" } } } })
+    host.check("more: names them", host.find(controls.render(both), "more").help, "Show keyboard layout, batteries and volume")
+    local alone = host.find(controls.render(host.ctx({ volume = 40, settings = { volume = "more" } })), "more")
+    host.check("more: alone is round", alone.w == alone.h, true)
     controls.trigger(moreCtx, { name = "more" })
     host.check("more: trigger hides", host.find(controls.render(moreCtx), "volume"), nil)
 
