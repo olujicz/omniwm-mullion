@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-15 to 2026-12-16.
+-- Modified by olujicz: 2026-12-15 to 2026-12-17.
 -- OmniWM's Default Control Center widget as one page without tabs, as on
 -- macOS: the Overview, from which Sound, Now Playing, Displays, Wi-Fi,
 -- Bluetooth, System Stats and Extras open in place with a Back button
@@ -137,6 +137,11 @@ local DETAILS = {
 }
 
 function render(ctx: Context)
+    -- OmniWM keeps networkHistory only while a widget reads it, so System
+    -- Stats' network graph would start empty each time it opens. Reading a
+    -- path that is never there keeps the history running (at the shell's
+    -- sampling rate) without redrawing the button when it changes.
+    ctx.select("networkHistory", "kept")
     local state = { symbol = "switch.2" }
     local behaviour = { onClick = ui.popout, onPress = controlCenter.reset, help = "Open Control Center" }
     local button = look.controlCenterBar(ctx, state)

@@ -764,4 +764,25 @@ do
     end
 end
 
+-- The bar button keeps OmniWM's network history running, so System Stats'
+-- graph is full when it opens, and never redraws for it: what it selects
+-- stays nil while the history fills.
+do
+    host.reset()
+    local history = { down = { 1, 2 }, up = { 3, 4 }, received = 0, sent = 0 }
+    local ctx = host.ctx({ networkHistory = history })
+    local select = ctx.select
+    local read: { any } = {}
+    ctx.select = function(key, ...)
+        local value = select(key, ...)
+        if key == "networkHistory" then
+            table.insert(read, { value })
+        end
+        return value
+    end
+    widget.render(ctx)
+    host.check("history: kept running", #read, 1)
+    host.check("history: button never redraws for it", read[1] and read[1][1], nil)
+end
+
 host.done("control-center-widget")
