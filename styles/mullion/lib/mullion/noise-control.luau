@@ -25,6 +25,7 @@
 local look = require("../look")
 local glass = require("./glass")
 local listening = require("./listening")
+local service = require("./service")
 
 local noise = {}
 
@@ -114,7 +115,7 @@ local function block(ctx: Context, band: { [any]: any }, inner: number, title: s
                 -- case no new reading arrives to do it: the widget redraws
                 -- on timed updates only once a minute.
                 local state = next.state
-                omniwm.after(listening.PENDING + 0.05, function()
+                service.rearm(state, "listeningPendingTimer", listening.PENDING + 0.05, function()
                     state.listeningPendingWoke = os.clock()
                 end)
             end,

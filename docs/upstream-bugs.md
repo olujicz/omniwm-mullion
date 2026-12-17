@@ -106,3 +106,11 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 - **Cause:** deliberate guards, not a fault. `ShellWidgetPackage.swift` enables the API only when `source.isIslandRoot`, and `ShellWidgetHost+Configuration.swift` then requires `state.name == config.island?.root` ("Island configuration is not available"). OmniWM's settings window already saves any widget's options through `ShellConfigurationCoordinator.setWidgetValues`.
 - **Workaround:** none for the options themselves. `omniwm.store` keeps a widget's own data across restarts, but those values would not show in OmniWM's settings or `shell.luau`, and each widget has its own store.
 - **Effect on Mullion:** no settings page in Control Center; options are changed in OmniWM's settings or in `shell.luau`.
+
+## A widget cannot tell that its popover is open
+
+- **Seen with:** OmniWM 0.9.5, a bar widget whose click is `ui.popout`, such as Mullion's Control Center.
+- **What happens:** OmniWM tells a widget neither that its popover opened nor that it closed. A panel that should open on its first page, not where it was closed, has no event to reset on.
+- **Expected:** the open state in `ctx` (for example `ctx.popoutOpen`), or a trigger when the popover opens and closes.
+- **Workaround:** while the panel draws, it schedules a short timer to mark itself as drawn recently (`keepAlive` in `lib/mullion/control-center.luau`). A press on the bar button resets the page only when the panel hasn't drawn for longer than that. OmniShell's docs say drawing must not start service work such as timers, so this bends that rule.
+- **Effect on Mullion:** Control Center runs one timer a second while it is open. The workaround goes once OmniWM reports the open state.

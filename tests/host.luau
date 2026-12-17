@@ -38,6 +38,9 @@ host.timers = {} :: { { callback: () -> (), cancelled: boolean } }
 -- OmniWM's does outside a mouse click and on a click's second command; nil
 -- for no limit.
 host.flexLeft = nil :: number?
+-- The error omniwm.after and omniwm.store.set refuse with, as OmniWM's do
+-- past its job limit or on a failed save; nil while they work.
+host.refuse = {} :: { after: string?, store: string? }
 
 -- Decoded values by their token; vars.read caches by text, so each token
 -- is new.
@@ -62,6 +65,7 @@ function host.reset()
     table.clear(host.requests)
     table.clear(host.timers)
     host.flexLeft = nil
+    table.clear(host.refuse)
 end
 
 -- Runs the timers waiting now, and those they start.
@@ -138,7 +142,7 @@ local look = setmetatable({
         return color .. (if kind == "privacy" then "/0.16" elseif kind == "muted" then "/0.18" else "/0.14")
     end,
     statusInk = function(color, ctx)
-        return if ctx ~= nil and ctx.data.appearance == "light" then "#FFFFFFFF" else color
+        return if ctx ~= nil and ctx.data.appearance == "light" then "accentForeground" else color
     end,
     statusHover = function(color, kind, ctx)
         if ctx ~= nil and ctx.data.appearance == "light" then
@@ -266,6 +270,9 @@ local omniwm = {
         end,
     },
     after = function(_delay, callback)
+        if host.refuse.after then
+            return nil, host.refuse.after
+        end
         local timer = { callback = callback, cancelled = false }
         table.insert(host.timers, timer)
         return { cancel = function()
@@ -295,6 +302,9 @@ local omniwm = {
             return host.store[key]
         end,
         set = function(key, value)
+            if host.refuse.store then
+                return nil, host.refuse.store
+            end
             host.store[key] = value
             return true
         end,

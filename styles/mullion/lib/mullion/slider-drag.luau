@@ -9,6 +9,8 @@
 -- catches up (or expires), preventing the thumb from snapping back to the
 -- stale system value for a frame.
 
+local service = require("./service")
+
 local drag = {}
 
 -- How long a released level is held at most. os.clock(), not os.time():
@@ -72,7 +74,7 @@ function drag.handler(key: string, apply: (number) -> (), live: boolean?)
                     -- Redraw once the hold is over, in case no new reading
                     -- comes to do it (the display refused the level).
                     local state = owner.state
-                    omniwm.after(SETTLE_SECONDS + 0.05, function()
+                    service.rearm(state, key .. ":timer", SETTLE_SECONDS + 0.05, function()
                         state[key .. ":woke"] = os.clock()
                     end)
                 else

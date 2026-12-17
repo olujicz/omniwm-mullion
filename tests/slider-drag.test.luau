@@ -9,6 +9,7 @@
 -- functions that use it get it as their environment).
 
 local drag = require("../styles/mullion/lib/mullion/slider-drag")
+local service = require("../styles/mullion/lib/mullion/service")
 
 local ran = {}
 local timers = {}
@@ -19,11 +20,13 @@ local env: any = setmetatable({
         end,
         after = function(seconds: number, callback: () -> ())
             timers[#timers + 1] = { seconds = seconds, callback = callback }
+            return { cancel = function() end }
         end,
     },
 }, { __index = _G })
 setfenv(drag.setPercent, env)
 setfenv(drag.handler, env)
+setfenv(service.after, env)
 
 local failures = 0
 local function check(name: string, got, want)

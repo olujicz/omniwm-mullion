@@ -240,7 +240,7 @@ function weather.panel(L: any, ctx: Context, m: any, width: number)
                     local dotX = math.clamp(dotPos * track - 3, 0, math.max(0, track - 6))
                     trackStack[#trackStack + 1] = ui.box{ align = "leading", dx = dotX, w = 6, h = 6, radius = 3,
                         fill = "#FFFFFFFF", border = "background/0.55", borderWidth = 1,
-                        shadow = "#00000038", shadowRadius = 2, decorative = true }
+                        shadow = "shadow/0.22", shadowRadius = 2, decorative = true }
                 end
             end
             row[#row + 1] = ui.stack(trackStack)

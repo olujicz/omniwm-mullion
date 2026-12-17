@@ -105,7 +105,7 @@ local hooks = {
         return color .. "/" .. tostring(STATUS_FILL[kind])
     end,
     statusInk = function(color: string, ctx: Context?): string
-        return if glass.isLight(ctx) then "#FFFFFFFF" else color
+        return if glass.isLight(ctx) then "accentForeground" else color
     end,
     statusHover = function(color: string, kind: string, ctx: Context?): string
         if glass.isLight(ctx) then
@@ -452,8 +452,7 @@ local hooks = {
     -- (widgets/system-stats/settings.luau): then nil lets the widget draw its
     -- glyph in a bar button (pills.barButton).
     systemStatsButton = function(ctx, _glyph)
-        local settings = ctx.data.settings or {}
-        if settings.button == true then
+        if ctx.select("settings", "button") == true then
             return nil
         end
         return { w = 1, h = 1, opacity = 0 } -- frame for the widget's own glyph

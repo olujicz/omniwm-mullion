@@ -30,6 +30,7 @@ local menubar = require("../lib/mullion/menubar")
 local power = require("../lib/mullion/power")
 local scrollHud = require("../lib/mullion/scroll-hud")
 local util = require("../lib/mullion/util")
+local service = require("../lib/mullion/service")
 local batteriesPanel = require("../lib/mullion/batteries-panel")
 local extras = require("../lib/mullion/extras")
 
@@ -427,7 +428,7 @@ local function togglePanel(ctx: Context, name: string)
             omniwm.run("shell toggle controls")
             return
         end
-        omniwm.after(0.1, function()
+        service.after(0.1, function()
             if drawn.count == current.draws then
                 omniwm.run("shell toggle controls")
             end

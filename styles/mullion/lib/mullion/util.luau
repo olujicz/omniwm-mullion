@@ -12,14 +12,19 @@
 local glass = require("./glass")
 local pills = require("./pills")
 local render = require("./workspace-render")
+local service = require("./service")
 
 local util = {}
 
--- A widget setting's value, or `default` when it is unset or of another type.
+-- A widget setting's value, or `default` when it is unset, of another type,
+-- or not a number (NaN). It reads the one option, so a change to another
+-- option doesn't redraw the widget.
 function util.setting(ctx: any, key: string, default: any): any
-    local settings: { [string]: any } = ctx.data.settings or {}
-    local value = settings[key]
-    return if type(value) == type(default) then value else default
+    local value = ctx.select("settings", key)
+    if type(value) ~= type(default) or value ~= value then
+        return default
+    end
+    return value
 end
 
 -- Whole scroll steps from a scroll event: a mouse wheel notch is one step,
@@ -86,7 +91,7 @@ function util.onFocusedBar(ctx: any, name: string, act: () -> ())
         end
         return
     end
-    omniwm.after(0.05, function()
+    service.after(0.05, function()
         if util.once(name, 0.35) then
             act()
         end

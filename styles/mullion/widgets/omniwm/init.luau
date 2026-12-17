@@ -22,8 +22,7 @@ local layoutMark = require("../lib/layout-mark")
 local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
 
-local function iconColor(settings): string
-    local color = settings.iconColor
+local function iconColor(color: any): string
     if type(color) == "string" and (#color == 7 or #color == 9) and string.match(color, "^#%x+$") then
         return color
     end
@@ -46,7 +45,7 @@ function render(ctx: Context)
         help = if locked then "Secure Input is on: Option shortcuts are paused"
             else "Window manager controls",
         ui.symbol{ name = if locked then "omniwm.lock" else "omniwm", size = size, w = size, h = size,
-            color = if locked then "warning" else iconColor(ctx.data.settings or {}) },
+            color = if locked then "warning" else iconColor(ctx.select("settings", "iconColor")) },
     }
     local symbol, name = layoutMark({ layout = ctx.select("bar", "layout") } :: any)
     if symbol and name then

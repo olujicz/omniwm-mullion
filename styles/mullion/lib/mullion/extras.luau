@@ -19,6 +19,7 @@ local look = require("../look")
 local footer = require("./footer")
 local glass = require("./glass")
 local menubar = require("./menubar")
+local service = require("./service")
 local vars = require("./vars")
 
 local extras = {}
@@ -180,7 +181,7 @@ local function copy(state, row: Row)
             omniwm.log("mullion: could not copy the command: " .. tostring(result.error))
             state.extrasCopied = nil
             state.extrasCopyFailed = row.key
-            omniwm.after(COPIED, function()
+            service.rearm(state, "extrasCopyTimer", COPIED, function()
                 if state.extrasCopyFailed == row.key then
                     state.extrasCopyFailed = nil
                 end
@@ -189,7 +190,7 @@ local function copy(state, row: Row)
         end
         state.extrasCopyFailed = nil
         state.extrasCopied = row.key
-        omniwm.after(COPIED, function()
+        service.rearm(state, "extrasCopyTimer", COPIED, function()
             if state.extrasCopied == row.key then
                 state.extrasCopied = nil
             end

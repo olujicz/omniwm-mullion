@@ -53,7 +53,7 @@ local function checkbox(item: any, done: boolean)
         return ui.stack{ w = HIT, h = HIT, dy = -1.5,
             ui.stack{ w = RING, h = RING, radius = RING / 2, fill = item.color,
                 animate = look.spring, pulse = look.bounce("done:" .. item.id),
-                look.glyph{ name = "checkmark", size = 8.5, weight = "bold", color = "#FFFFFFFF" } } }
+                look.glyph{ name = "checkmark", size = 8.5, weight = "bold", color = "accentForeground" } } }
     end
     -- Identifiers carry no spaces, so the id goes in as one word.
     local props: { [any]: any } = { w = HIT, h = HIT, dy = -1.5, radius = HIT / 2,
@@ -120,7 +120,7 @@ end
 
 function reminders.section(ctx: any, width: number): Element?
     local data = ctx.data.reminders
-    local shown = tonumber((ctx.data.settings or {}).reminders) or SHOWN
+    local shown = tonumber(ctx.select("settings", "reminders")) or SHOWN
     if not data or shown < 1 then
         return nil
     end

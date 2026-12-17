@@ -79,7 +79,7 @@ local function cover(m)
         w = ART,
         h = ART,
         radius = 12,
-        shadow = "#00000040",
+        shadow = "shadow/0.25",
         shadowRadius = 7,
         shadowOffset = { x = 0, y = 2 },
         ui.stack{ key = "panel-art-fallback", w = ART, h = ART, radius = 12, fill = "foreground/0.08",

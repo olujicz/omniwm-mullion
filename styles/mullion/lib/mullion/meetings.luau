@@ -11,6 +11,7 @@ local agenda = require("./agenda")
 local hold = require("./media-hold")
 local links = require("./links")
 local render = require("./workspace-render")
+local service = require("./service")
 local util = require("./util")
 local vars = require("./vars")
 
@@ -159,7 +160,7 @@ function meetings.ignore(m: { read title: string, read start: number, read finis
             list[#list + 1] = one
         end
     end
-    omniwm.store.set(meetings.IGNORED, list)
+    service.save(meetings.IGNORED, list)
 end
 
 -- "15:00–15:45" in the user's 12- or 24-hour clock ("jmm" follows it).
@@ -304,7 +305,7 @@ function meetings.openCard(ctx: Context, toggle: string)
         omniwm.run(toggle)
     end
     if o.at ~= opened then
-        omniwm.store.set(meetings.ALERT_OPENED, o.at)
+        service.save(meetings.ALERT_OPENED, o.at)
     end
 end
 
@@ -341,7 +342,7 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
     local function answer(open: string?)
         return function(clicked: Context)
             if at ~= nil then
-                omniwm.store.set(meetings.ALERT_ANSWERED, at)
+                service.save(meetings.ALERT_ANSWERED, at)
             end
             if open then
                 meetings.joinCall(clicked, open)

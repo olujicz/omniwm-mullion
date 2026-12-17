@@ -365,7 +365,7 @@ local function addMedia(ctx: Context, items, size: number)
         animate = look.gentle,
         decorative = true,
     }
-    local scrim = ui.box{ key = "media-scrim", w = cover, h = cover, radius = artRadius, fill = "#00000059",
+    local scrim = ui.box{ key = "media-scrim", w = cover, h = cover, radius = artRadius, fill = "scrim/0.875",
         opacity = if playing.playing then 0 else 1, animate = look.gentle, decorative = true }
     local orb: { [any]: any } = { w = size, h = size, artFrame, scrim, pausedGlyph }
     if fraction ~= nil then

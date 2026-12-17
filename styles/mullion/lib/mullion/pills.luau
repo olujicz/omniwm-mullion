@@ -45,7 +45,7 @@ function pills.modeChip(style, w: number, ctx: Context?)
         fill = if light then tint .. "/0.92" else tint .. "/0.18",
         help = help,
         ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
-            weight = "semibold", color = if light then "#FFFFFFFF" else tint } }))
+            weight = "semibold", color = if light then "accentForeground" else tint } }))
 end
 
 -- Shared capsule for the bar pills (controls, live, AirPods, mic):

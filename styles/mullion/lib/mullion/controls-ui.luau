@@ -80,7 +80,7 @@ function controls.slider(ctx, opts)
             border = if light and not dragging then "foreground/0.10" else nil,
             borderWidth = if light and not dragging then hairline else nil,
             opacity = if dragging then 0.16 else 1,
-            shadow = if light then "#00000029" else "#0000001F",
+            shadow = if light then "shadow/0.16" else "shadow/0.12",
             shadowRadius = 3,
             shadowOffset = { x = 0, y = 0.5 },
             animate = THUMB_MORPH,
@@ -96,7 +96,7 @@ function controls.slider(ctx, opts)
             radius = activeH / 2,
             material = "glass",
             fill = if light then "#FFFFFF32" else "#FFFFFF20",
-            shadow = "#00000028",
+            shadow = "shadow/0.16",
             shadowRadius = 4,
             opacity = if dragging then 1 else 0,
             scale = if dragging then 1 else 0.78,
@@ -137,7 +137,7 @@ function controls.toggle(ctx, on: boolean, opts)
             fill = "#FFFFFFFF",
             border = if light then "foreground/0.08" else nil,
             borderWidth = if light then hairline else nil,
-            shadow = if light then "#00000014" else "#0000000D", shadowRadius = 6, shadowOffset = { x = 0, y = 3 },
+            shadow = if light then "shadow/0.08" else "shadow/0.05", shadowRadius = 6, shadowOffset = { x = 0, y = 3 },
             animate = glass.SPRING, decorative = true } }
 end
 
@@ -166,7 +166,7 @@ function controls.scrubBar(ctx, opts)
             animate = animate, decorative = true,
             ui.box{ key = keyPrefix .. ":knob", w = knobW, h = knobH, radius = knobH / 2,
                 material = "glass", fill = if light then "#FFFFFF40" else "#FFFFFF28",
-                shadow = "#00000028", shadowRadius = 3,
+                shadow = "shadow/0.16", shadowRadius = 3,
                 opacity = if dragging then 1 else 0, scale = if dragging then 1 else 0.72,
                 animate = THUMB_MORPH, decorative = true } },
         ui.slider{ key = opts.key, value = level, w = width, h = hitH, opacity = 0.001,

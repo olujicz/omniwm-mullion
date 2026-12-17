@@ -70,7 +70,7 @@ function badges.notificationBadge(item, mode, m)
     end
     return countCapsule(size, { align = "topTrailing", dx = -2, dy = -1, fill = "badge",
         shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS },
-        { text = item.badge, weight = "bold", color = "#FFFFFFFF", maxWidth = inner(m) - 6 })
+        { text = item.badge, weight = "bold", color = "accentForeground", maxWidth = inner(m) - 6 })
 end
 
 -- Window-count badge as a small neutral disc/capsule: it is information, not

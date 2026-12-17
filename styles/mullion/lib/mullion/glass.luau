@@ -31,7 +31,7 @@ local COLUMN_TINT = table.freeze({ light = "#ECECEC6E", dark = "#3A3A3C7A" })
 local OVER_WINDOW_TINT = table.freeze({ light = "#F5F5F7F5", dark = "#16161AF5" })
 local OVER_WINDOW_COLUMN_TINT = table.freeze({ light = "#F5F5F7F5", dark = "#16161AF5" })
 local OVER_WINDOW_RIM = table.freeze({ light = "#00000026", dark = "#FFFFFF2B" })
-local OVER_WINDOW_SHADOW = table.freeze({ light = "#00000040", dark = "#000000A6" })
+local OVER_WINDOW_SHADOW = table.freeze({ light = "shadow/0.25", dark = "shadow/0.65" })
 local OVER_WINDOW_SHADOW_OFFSET = table.freeze({ x = 0, y = 3 })
 local POPOVER_TINT = table.freeze({ light = "background/0.10", dark = "background/0.28" })
 local SELECTION_TINT = table.freeze({ light = "accent/0.82", dark = "accent/0.58" })
@@ -446,7 +446,7 @@ function glass.selectionFill(ctx: Context?): string
 end
 
 -- A soft shadow under large text on dark glass.
-glass.TEXT_SHADOW = "#00000040"
+glass.TEXT_SHADOW = "shadow/0.25"
 -- The soft shadow that lifts a badge or dot off what it sits on (app badges,
 -- unread dots, count capsules), and its blur.
 glass.BADGE_SHADOW, glass.BADGE_SHADOW_RADIUS = glass.TEXT_SHADOW, 2

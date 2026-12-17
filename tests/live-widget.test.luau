@@ -801,7 +801,7 @@ do
     local lightMic = find(lightMicTree, "mic")
     local lightGlyph = findGlyph(lightMicTree, "mic.fill")
     check("light mode mic: solid warning fill", lightMic and lightMic.fill, "warning/0.92")
-    check("light mode mic: white glyph ink", lightGlyph and lightGlyph.color, "#FFFFFFFF")
+    check("light mode mic: white glyph ink", lightGlyph and lightGlyph.color, "accentForeground")
     local darkMicTree = mic.render(host.ctx({ appearance = "dark", privacy = { microphone = true }, microphone = { muted = false } }))
     local darkMic = find(darkMicTree, "mic")
     local darkGlyph = findGlyph(darkMicTree, "mic.fill")
