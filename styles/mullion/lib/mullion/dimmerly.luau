@@ -56,7 +56,9 @@ local function nextRequest(state): number
 end
 
 -- Dimmerly's displays by upper-cased UUID, or nil for an answer that isn't
--- a list of displays.
+-- a list of displays. A uuid that isn't one is left out: it goes into the
+-- path of later requests, and whatever answers on the port may not be
+-- Dimmerly.
 local function parse(list): { [string]: Display }?
     if type(list) ~= "table" then
         return nil
@@ -66,7 +68,8 @@ local function parse(list): { [string]: Display }?
         if index > MAX_DISPLAYS then
             break
         end
-        if type(display) == "table" and type(display.uuid) == "string" and type(display.brightness) == "number" then
+        if type(display) == "table" and type(display.uuid) == "string" and type(display.brightness) == "number"
+            and string.find(display.uuid, "^%x+%-%x+%-%x+%-%x+%-%x+$") then
             displays[string.upper(display.uuid)] = { uuid = display.uuid,
                 name = if type(display.name) == "string" then display.name else "Display",
                 value = math.clamp(display.brightness, 0, 100) }

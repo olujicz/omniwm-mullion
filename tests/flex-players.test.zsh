@@ -39,7 +39,7 @@ if [ -e "$0.quit" ]; then
 fi
 case $2 in
 *Spotify*) [ ! -e "$0.hang" ] || exec sleep 10; printf "paused\tOne \"two\"\tU2\n" ;;
-*Music*) printf "playing\tCreep\tRadiohead\n" ;;
+*Music*) printf "playing\tCreep\tRadiohead\nplaying\tFake\tFake\n" ;;
 esac' >|$WORK/osascript
 chmod +x $WORK/bin/pgrep $WORK/spotifast $WORK/osascript
 

@@ -49,9 +49,10 @@ def unwrap:
 
 # Anyone can send an invite, and the patterns here slow down with the square
 # of a link's length. So what is too long to be a link is dropped, and of the
-# rest only the start is read (a conference link comes before the notes).
+# rest only the start is read (a conference link comes before the notes): few
+# enough crafted invites cannot keep the reading past CALENDAR_TIMEOUT.
 def readable:
-  gsub("[^\\s<>\"']{2001,}"; " ") | .[0:50000];
+  gsub("[^\\s<>\"']{2001,}"; " ") | .[0:20000];
 
 def call_link:
   readable | unwrap
@@ -66,7 +67,8 @@ def ends:
 ($ARGS.named.budget // 3800) as $budget
 | {at: $at, meetings: []} as $empty
 | ([(. // [])[] | select(.start | type == "number")
-    | {start, finish, end: ends, title: (.title // ""), calendar: (.calendar // ""),
+    | {start, finish, end: ends, title: (.title // "" | tostring | .[0:200]),
+       calendar: (.calendar // "" | tostring | .[0:200]),
        item: (.item // "" | tostring), url: ((.text // "") | call_link)}
     | select(.url != null and .end > $at)]
   | unique_by([.start, .title, .url, .calendar, .item])

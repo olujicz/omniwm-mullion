@@ -44,7 +44,8 @@ local PLAYERS: { [string]: { [string]: { string } } } = {
 -- "<id> TAB <state> TAB <title> TAB <artist>", made into JSON by jq. The
 -- players are read side by side, each for at most 20 seconds, so one that
 -- hangs is left out instead of holding up the others. Sorted, as they may
--- finish in any order.
+-- finish in any order. Only a player's first line counts: a track's name may
+-- hold a line break, which must not add a player.
 local READ = { "/bin/sh", "-c", [[
 spotifast=/Applications/Spotifast.app/Contents/MacOS/Spotifast
 limit() { /usr/bin/perl -e 'alarm shift; exec @ARGV' 20 "$@"; }
@@ -58,8 +59,8 @@ runs() { pgrep -U "$(id -u)" -xq "$1"; }
     if runs Spotifast; then
         limit "$spotifast" now-playing --raw 2>/dev/null | awk -F '\t' 'NR == 1 { print "spotifast\t" $1 "\t" $2 "\t" $3 }' &
     fi
-    if runs Spotify; then osa Spotify | awk '{ print "spotify\t" $0 }' & fi
-    if runs Music; then osa Music | awk '{ print "music\t" $0 }' & fi
+    if runs Spotify; then osa Spotify | awk 'NR == 1 { print "spotify\t" $0 }' & fi
+    if runs Music; then osa Music | awk 'NR == 1 { print "music\t" $0 }' & fi
     wait
 } | /usr/bin/jq -cRn --argjson at "$(date +%s)" \
     '{at: $at, players: [inputs | split("\t") | select(length >= 4)

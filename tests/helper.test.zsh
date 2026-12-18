@@ -110,6 +110,13 @@ wide=$(/usr/bin/jq -cn '[range(0; 100) as $i | {start: (2000 + $i), finish: 9000
     text: "https://zoom.us/j/\($i)"}]')
 reading=$(/usr/bin/jq -c --argjson at 1000 --argjson endless 900 -f $HELPER_DIR/meetings.jq <<<"$wide")
 check "many: UTF-8 bytes" "$(( $(print -rn -- "$reading" | wc -c) <= 3800 ))" "1"
+# A stranger's invite with a huge title or calendar name cannot fill the
+# budget and push a real meeting out.
+long=$(/usr/bin/jq -cn '[{start: 1500, finish: 9000, title: ("x" * 3600), calendar: ("c" * 3600), text: "https://zoom.us/j/1"},
+    {start: 2000, finish: 9000, title: "Real", calendar: "Work", text: "https://zoom.us/j/2"}]')
+reading=$(/usr/bin/jq -c --argjson at 1000 --argjson endless 900 -f $HELPER_DIR/meetings.jq <<<"$long")
+check "long title: cut" "$(/usr/bin/jq -r '.meetings[0] | "\(.title | length) \(.calendar | length)"' <<<"$reading")" "200 200"
+check "long title: real meeting kept" "$(/usr/bin/jq -r '.meetings[1].title' <<<"$reading")" "Real"
 
 # Every meeting keeps its event identifier (item) and calendar, so the
 # panel matches each event by its own identifier. Meetings with the same
@@ -171,6 +178,7 @@ export HOME=$WORK/home
 mkdir -p $HOME
 OMNIWM_PROVIDER_OPTIONS='{}'
 source $HELPER_DIR/provider.zsh
+check "PATH: system folders only" "$PATH" "/usr/bin:/bin:/usr/sbin:/sbin"
 # Sourcing set its own EXIT trap; clean up both folders.
 trap 'rm -rf $JOBS $WORK' EXIT
 [[ $HERE == $HELPER_DIR ]] || { print "FAIL sourcing: HERE is $HERE"; exit 1 }

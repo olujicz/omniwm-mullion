@@ -25,7 +25,9 @@ clearOpenSSLEnvironment()
 idevices(network: options.network, deadline: options.deadline)
 
 /// Before anything loads OpenSSL: unset the variables that would point it
-/// at a config or module outside the checked libraries (OpenSSLEnvironment).
+/// at a config or module outside the checked libraries (OpenSSLEnvironment),
+/// then point its config at an empty file, so it does not read the default
+/// openssl.cnf in Homebrew's prefix, which could load a module too.
 func clearOpenSSLEnvironment() {
   var entries: [String] = []
   var cursor = unsafe environ
@@ -34,4 +36,5 @@ func clearOpenSSLEnvironment() {
     unsafe cursor += 1
   }
   for name in OpenSSLEnvironment.names(in: entries) { unsafe unsetenv(name) }
+  unsafe setenv("OPENSSL_CONF", "/dev/null", 1)
 }

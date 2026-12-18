@@ -24,9 +24,11 @@ end
 -- The scheme is matched in any case, as the helper finds links. The host may
 -- end the link (https://meet.google.com) or carry a port (zoom.us:443); a
 -- "@" after it (zoom.us@evil.com, zoom.us:x@evil.com) makes it user info, so
--- the link is not one.
+-- the link is not one. Only letters, digits, dots and hyphens make a host, so
+-- evil.com\.zoom.us or evil.com%5C.zoom.us is not Zoom's, however a browser
+-- would read it.
 function links.service(url: string): string?
-    local host, rest = string.match(url, "^[hH][tT][tT][pP][sS]://([^/?#:@]+)(.*)$")
+    local host, rest = string.match(url, "^[hH][tT][tT][pP][sS]://([%w%.%-]+)(.*)$")
     if not host or not rest then
         return nil
     end

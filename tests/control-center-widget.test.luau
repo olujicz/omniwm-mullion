@@ -109,6 +109,19 @@ do
     host.check("stale: slider gone", slider(ctx, PHILIPS), nil)
 end
 
+-- Something else answering on Dimmerly's port: a uuid that isn't one gets
+-- no slider, so it never goes into a request's path.
+do
+    host.reset()
+    host.clock = 150
+    host.store.dimmerlyKey = KEY
+    local ctx = displaysCtx(clamshell())
+    widget.popout(ctx)
+    answer(1, { { uuid = "../pairings?x", name = "Fake", brightness = 50, builtIn = false } })
+    host.check("bad uuid: no slider", slider(ctx, "../pairings?x"), nil)
+    host.check("bad uuid: monitor still unavailable", slider(ctx, PHILIPS), nil)
+end
+
 -- A display macOS can set stays with OmniWM even when Dimmerly lists it.
 do
     host.reset()

@@ -7,6 +7,12 @@
 - Control Center's **Dim Inactive Windows** shows a window icon instead of a sun, which looked like a brightness control.
 - Development tasks run with **just** instead of make: `just` lists them by group, and `just install --approve` replaces `make install APPROVE=1`. A git-ignored `local.env` replaces `local.mk`, and development backups are named `dev-mullion-<date>`.
 
+### Security
+
+- The helper runs system tools only from the system's folders, so a program dropped in `~/.local/bin` or Homebrew can't run with OmniWM's Full Disk Access in their place.
+- A stranger's invite can't push your real meetings off the bar with a huge title, or stall the calendar reading with crafted notes.
+- Call links only count with a plain host, so `evil.com\.zoom.us` isn't taken for Zoom. A program answering on Dimmerly's port can't change the address Mullion sends brightness to, and a track name with a line break can't add a player to Live.
+
 ### Added
 
 - **Keep Awake** in Control Center: a tile beside Dim Inactive Windows on desktop Macs, and a round button beside Battery on a MacBook. It shows Off, On, or "Until 22:30" for a timed run, and a click turns it on or off.

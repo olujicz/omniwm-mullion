@@ -38,6 +38,11 @@
 # it is run as a program.
 
 setopt no_unset pipe_fail
+# Only the system's own folders: OmniWM's PATH starts with folders any of
+# the user's programs can write (~/.local/bin, Homebrew, mise shims), and
+# what this runs gets OmniWM's Full Disk Access. Optional tools are looked
+# up by path (find_tool).
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 typeset -F SECONDS
 zmodload zsh/datetime
 zmodload zsh/zselect
@@ -50,7 +55,7 @@ zmodload -F zsh/stat b:zstat
 zmodload -F zsh/files b:rm b:mv b:mkdir
 
 JQ=/usr/bin/jq
-[[ -x $JQ ]] || JQ=${commands[jq]:-}
+[[ -x $JQ ]] || JQ=
 typeset -A SOURCE_SHA256=(
     status-icon.awk 7f32245f72c65cc7ade2326500cb21e4312985e69c85c9002f981b2f66a81394
     shortcuts.awk 5fa22f8999290cedb8473697d90480c4de52b7a42edd04803bf2da3986bfe3c1
@@ -59,7 +64,7 @@ typeset -A SOURCE_SHA256=(
     hyper.zsh 44b7c21d0236173035c6809044020f24ff09054516f4a0533da17d1ec9f52e90
     meetings.zsh aaf84f4bf791e6569d6558ddc2fe76df6c692f9f2efee441425cf30a847f8e8c
     menubar.zsh 32a5a1959afee2a8b2a1b858fcf0f708bcf6aa4d94d744c61e47fb30262de46d
-    meetings.jq f66501ca7365f9935990a7ef930050bcf9861d49c25350a9e26ecef46f116cee
+    meetings.jq 9f788ea66d8514b9be364563bef87a0ee675b05a51b7a42c582aa661fea7e4ff
 )
 MENU_POLL=3
 CTL_TIMEOUT=2
@@ -234,7 +239,8 @@ find_bin() {
 
 # An optional tool ($1: its name), printed, as find_bin: in each of
 # TOOL_DIRS (Homebrew on Apple silicon and Intel, ~/.local/bin), then any
-# other paths given ($2...), then PATH unless TOOL_USE_PATH is empty (the
+# other paths given ($2...), then PATH (the system's folders only, see
+# above) unless TOOL_USE_PATH is empty (the
 # tests empty it). The same places for every tool: pods-control,
 # terminal-notifier, OpenLogi and mullion-helper.
 TOOL_DIRS=(/opt/homebrew/bin /usr/local/bin $HOME/.local/bin)
@@ -578,7 +584,7 @@ read_line() {
 
 main() {
     if [[ -z $JQ ]]; then
-        report "jq is missing: Mullion helper needs macOS 15 or later, or jq installed"
+        report "/usr/bin/jq is missing: Mullion helper needs macOS 15 or later"
         exit 1
     fi
     trap stop TERM HUP INT
