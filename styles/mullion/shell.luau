@@ -47,14 +47,16 @@ return {
         -- AirPods noise control orb here while AirPods play. Otherwise draws
         -- nothing.
         "helper",
+        -- Hidden 1x1 anchor for OmniWM's own System Stats panel, opened from
+        -- the Live Activity's alerts or "shell toggle system-stats", so the
+        -- panel opens by the alert. Last in the lane: its 1 pt still takes a
+        -- lane gap on each side, which between two tiles left a 17 pt hole.
+        "system-stats",
     },
     trailing = {
-        -- Hidden 1x1 anchor for OmniWM's own System Stats panel (opened from
-        -- Live Activity alerts or "shell toggle system-stats"). Wi-Fi,
-        -- Bluetooth, Batteries and Sound open through controls' triggers
-        -- ("shell trigger controls <name>") and Now Playing through live
-        -- ("shell trigger live media"), so they need no anchor widgets here.
-        "system-stats",
+        -- Wi-Fi, Bluetooth, Batteries and Sound open through controls'
+        -- triggers ("shell trigger controls <name>") and Now Playing through
+        -- live ("shell trigger live media"), so they need no anchor widgets.
         -- Hidden menu bar items, while OmniWM's Hidden Bar is on.
         "tray",
         -- Notifications bell (hidden while in the macOS menu bar).
