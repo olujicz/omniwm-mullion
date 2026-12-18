@@ -52,6 +52,15 @@ MH_PROTOCOL=1
 # capabilities only prints a line; the handshake runs in the provider's own
 # loop, so a binary that does not answer must not hold it long.
 MH_TIMEOUT=2
+# Only a mullion-helper signed with Mullion's Developer ID (the team and
+# identifier helper-release.yml signs with) is used: it runs with OmniWM's
+# permissions, so a binary put in its place (a local build, or one from a
+# program that can write to Homebrew's folders) is refused, and said once.
+MH_REQUIREMENT='anchor apple generic and certificate leaf[subject.OU] = "MN5C3DH647" and identifier "rs.in.olujic.mullion-helper"'
+mh_signed() {
+    TOOL_TIMEOUT=$MH_TIMEOUT timed $JOBS/mh.out /usr/bin/codesign --verify --strict \
+        "-R=$MH_REQUIREMENT" $1
+}
 MH=
 mh_key=
 typeset -A mh_features
@@ -73,6 +82,12 @@ mh_find() {
     fi
     mh_key=
     mh_features=()
+    if ! mh_signed $key; then
+        report "mullion-helper at $key is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
+        mh_reported=1
+        mh_key=$key
+        return 1
+    fi
     TOOL_TIMEOUT=$MH_TIMEOUT timed $JOBS/mh.out "$MH" capabilities || return 1
     answer=$($JQ -r --argjson want $MH_PROTOCOL 'select(type == "object"
         and (.protocol | type) == "number" and (.features | type) == "array")

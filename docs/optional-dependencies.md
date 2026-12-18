@@ -64,7 +64,7 @@ You approve the exact contents of the helper's script, `provider.zsh`. The scrip
 
 The helper reads what the menu bar shows (see [Mullion helper](options.md#mullion-helper-helper)), meetings' call links from macOS Calendar, and the batteries above. It also runs AirPods noise control and watches the Hyper key.
 
-The approval doesn't cover the tools, which run because you installed them. The `mullion-helper` formula installs two programs:
+The approval doesn't cover the tools, which run because you installed them. Mullion uses `mullion-helper` only when it is signed with Mullion's Developer ID. A copy built or changed elsewhere is refused, and the bar says to run `brew reinstall olujicz/tap/mullion-helper`. The formula installs two programs:
 
 - `mullion-helper` watches the Hyper key. macOS counts it as part of OmniWM, so you allow Input Monitoring for OmniWM. It loads no outside library.
 - `mullion-helper-idevices` reads the batteries. It runs without OmniWM's permissions. Before it loads libimobiledevice, it checks every library that one brings in.

@@ -612,6 +612,10 @@ check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1; p
 # with $WORK/untrusted a device on USB doesn't trust this Mac.
 TOOL_USE_PATH=
 mkdir -p $WORK/mh
+# The stand-ins are not signed: the signature check is tested on its own
+# below, with the real one.
+real_mh_signed=$functions[mh_signed]
+mh_signed() { return 0 }
 print -r -- '#!/bin/sh
 case "$1" in
     capabilities) echo x >>'${(qq)WORK}'/mh-caps; cat '${(qq)WORK}'/mh-caps-answer ;;
@@ -744,6 +748,29 @@ check "mh: error cleared" "$? $(cat $WORK/mh-out)" '0 ["state","error",null]'
 ln -sf stub2 $WORK/mh/mullion-helper
 mh_find >|$WORK/mh-out
 check "mh: cleared once" "$(cat $WORK/mh-out)" ""
+
+# Only a binary signed by Mullion's Developer ID runs with OmniWM's
+# permissions: a stand-in (a local build, say) is refused, said once, and
+# never asked for its capabilities.
+functions[mh_signed]=$real_mh_signed
+ln -sf stub4 $WORK/mh/mullion-helper
+: >|$WORK/mh-caps
+mh_find >|$WORK/mh-out
+check "mh unsigned: refused" "$? ${#mh_features}" "1 0"
+check "mh unsigned: said" "$($JQ -r '.[2]' $WORK/mh-out)" \
+    "mullion-helper at ${WORK:A}/mh/stub4 is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
+check "mh unsigned: not run" "$(wc -l <$WORK/mh-caps | tr -d ' ')" "0"
+check "mh unsigned: said once" "$(mh_find)" ""
+# Signed by Apple, but not by Mullion's team: refused too.
+check "mh signed by another: refused" "$(mh_signed /usr/bin/true && print used || print refused)" "refused"
+# The released binary, where Homebrew installed it.
+released=/opt/homebrew/opt/mullion-helper/bin/mullion-helper
+if [[ -x $released ]]; then
+    check "mh released: accepted" "$(mh_signed ${released:A}; print $?)" "0"
+fi
+mh_signed() { return 0 }
+ln -sf stub1 $WORK/mh/mullion-helper
+mh_find >/dev/null
 # A changed file's error still holds, so it is reported again instead.
 print -r -- '{"protocol":2,"version":"9.0.0","features":["idevices"]}' >|$WORK/mh-caps-answer
 ln -sf stub3 $WORK/mh/mullion-helper

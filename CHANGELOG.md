@@ -11,6 +11,7 @@
 
 - The helper runs system tools only from the system's folders, so a program dropped in `~/.local/bin` or Homebrew can't run with OmniWM's Full Disk Access in their place.
 - A stranger's invite can't push your real meetings off the bar with a huge title, or stall the calendar reading with crafted notes.
+- The helper uses mullion-helper only when it is signed with Mullion's Developer ID, so a binary swapped into Homebrew's folder can't run with OmniWM's permissions. It says so, with the command to reinstall.
 - Call links only count with a plain host, so `evil.com\.zoom.us` isn't taken for Zoom. A program answering on Dimmerly's port can't change the address Mullion sends brightness to, and a track name with a line break can't add a player to Live.
 
 ### Added
