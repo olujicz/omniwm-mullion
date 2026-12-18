@@ -309,7 +309,11 @@ do
     } })
     has("bluetooth: device", rows, "Magic Mouse")
     has("bluetooth: its battery", rows, "15%")
-    has("bluetooth: one not connected too", rows, "Speaker")
+    -- Nothing here can connect a device, so the panel lists connected ones only.
+    has("bluetooth: not connected left out", rows, "Speaker", false)
+    rows = bluetooth({ power = true, devices = { { name = "Speaker", kind = "speaker", connected = false } } })
+    has("bluetooth: none connected, says so", rows, "No Devices Connected")
+    has("bluetooth: none connected, no row", rows, "Speaker", false)
     -- As Wi-Fi's, the header names the state only when it is not On.
     local function words(tree: any): { [string]: boolean }
         local set = {}

@@ -565,7 +565,7 @@ do
         local name: string = case.detail
         local ctx = host.ctx({ brightness = clamshell(), volume = 50, mediaState = { title = "Numb" },
             wifi = { power = true, connected = true, ssid = "oluja" },
-            bluetooth = { access = "granted", power = true, devices = { { name = "Mouse", kind = "mouse" } } } })
+            bluetooth = { access = "granted", power = true, devices = { { name = "Mouse", kind = "mouse", connected = true } } } })
         ctx.state.overviewDetail = name
         -- look.controlCenterPanel, which the fake look only records.
         local props = widget.popout(ctx)[1]

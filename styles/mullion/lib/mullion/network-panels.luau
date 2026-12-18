@@ -83,10 +83,18 @@ function panels.bluetoothRows(L: any, ctx: Context, m: any, width: number, backA
             break
         end
     end
-    if m.power and #m.devices > 0 then
+    -- Only connected devices: the panel cannot connect or disconnect one
+    -- (OmniWM has no Bluetooth command for it), so the rest is noise.
+    local connected = {}
+    for _, entry in m.devices do
+        if entry.connected then
+            connected[#connected + 1] = entry
+        end
+    end
+    if m.power and #connected > 0 then
         rows[#rows + 1] = glass.divider(ctx, width)
         local list = { w = width, gap = 2, center = false }
-        for _, entry in m.devices do
+        for _, entry in connected do
             list[#list + 1] = L.listRow(ctx, { w = width, badge = L.badge(ctx, if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
                     entry.connected),
                 title = entry.name, selected = entry.connected,
@@ -99,7 +107,7 @@ function panels.bluetoothRows(L: any, ctx: Context, m: any, width: number, backA
         rows[#rows + 1] = ui.column(list)
     elseif m.power and not hasPrompt then
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = L.text{ text = "No Devices", size = 13, color = "secondaryForeground" }
+        rows[#rows + 1] = L.text{ text = "No Devices Connected", size = 13, color = "secondaryForeground" }
     end
     addActions(L, ctx, rows, m.actions, width)
     return rows
