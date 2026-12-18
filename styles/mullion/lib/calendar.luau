@@ -245,7 +245,7 @@ local function agendaRow(event, width: number)
         row[#row + 1] = ui.box{ grow = 1 }
         row[#row + 1] = meetings.joinButton(join, true)
     end
-    return glass.bleed(look.pressable(row, 0.98), width)
+    return glass.bleed(look.pressable(row, glass.PRESS_ROW), width)
 end
 
 
@@ -284,7 +284,7 @@ local function upcomingCard(event, width: number)
         -- How far a running meeting has got.
         if event.elapsed then ui.box{ w = 1, h = 6 } else nil,
         if event.elapsed then ui.progress{ value = event.elapsed, w = inner, h = 3, radius = 1.5,
-            fill = "accent/0.18", color = "accent" } else nil }), 0.985))
+            fill = "accent/0.18", color = "accent" } else nil }), glass.PRESS_ROW))
 end
 
 function calendar.content(ctx, width: number?, m)

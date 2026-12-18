@@ -273,7 +273,7 @@ local function floatingModule(ctx, props)
     props.fill = props.fill or glass.cardFill(ctx)
     if props.onClick ~= nil then
         props.hover = props.hover or glass.HOVER
-        glass.pressable(props, 0.97)
+        glass.pressable(props, glass.PRESS_ROW)
     end
     return props
 end
@@ -544,7 +544,7 @@ local function openingTitle(L, ctx, title: string, width: number, detail: string
         L.glyph{ key = "cc-open-" .. detail, name = "chevron.right", w = 10, h = 10,
             color = if hovered then "foreground" else "secondaryForeground",
             dx = if hovered then 2 else 0, animate = glass.GENTLE },
-        ui.box{ w = inset or 0, h = 1 } }, 0.98))
+        ui.box{ w = inset or 0, h = 1 } }, glass.PRESS_ROW))
 end
 
 -- A floating pill with a title over a slider row: 12 pt padding, a 16 pt
@@ -579,7 +579,7 @@ local function displayPill(L, ctx, outerW: number)
         local row = if not status then unavailableRow(L, inner) else glass.bleed(glass.pressable({
             key = "cc-dimmerly", h = controls.SLIDER_H, pad = glass.ROW_BLEED, radius = L.radius(8),
             hover = glass.HOVER, onClick = opener("displays"), help = status.text,
-            L.text{ text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner } }, 0.98), inner)
+            L.text{ text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner } }, glass.PRESS_ROW), inner)
         return sliderPill(L, ctx, outerW, "Display", "displays", row)
     end
     local dragKey = controlCenter.brightnessDragKey(disp.id)

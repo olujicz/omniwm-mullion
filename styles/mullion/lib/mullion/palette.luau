@@ -280,7 +280,7 @@ function palette.add(hooks, theme)
         local body = { w = width, gap = 10, pad = INNER, radius = ROW_RADIUS,
             fill = if selected then theme.selected else nil,
             opacity = if item.enabled then nil else DISABLED }
-        pressable(body, if item.enabled and not selected then theme.hover else nil, if item.enabled then 0.99 else nil)
+        pressable(body, if item.enabled and not selected then theme.hover else nil, if item.enabled then glass.PRESS_ROW else nil)
         if hasIcon then
             body[#body + 1] = if item.icon.bitmap then ui.image{ image = item.icon.bitmap, w = ICON, h = ICON, radius = 6 }
                 elseif item.icon.symbol then ui.stack{ w = ICON, h = ICON,

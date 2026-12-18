@@ -207,7 +207,7 @@ local hooks = {
         props.center = false
         if props.onClick or props.onRightClick then
             props.hover = props.hover or HOVER
-            glass.pressable(props, 0.985)
+            glass.pressable(props, glass.PRESS_ROW)
         end
         return ui.column(props)
     end,
@@ -352,7 +352,7 @@ local hooks = {
                 row[1].weight = "medium"
             end
         end
-        glass.pressable(row, 0.98)
+        glass.pressable(row, glass.PRESS_ROW)
     end,
     -- Bar scale is 1.5 at the default 48 pt (48 / 32): icon 16.5 -> 24.75 pt
     -- (~59% of the 42 pt glass capsule, matching the macOS 27 Dock's ~62%

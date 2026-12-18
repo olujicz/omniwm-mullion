@@ -67,7 +67,7 @@ local function button(title: string, action, enabled: boolean?)
         look.text{ text = title, size = 13, weight = "medium",
             color = if prominent then "accentForeground" else "foreground" },
         ui.box{ w = 12, h = 1 } }
-    return ui.row(if active then look.pressable(glass.raised(props), 0.96) else props)
+    return ui.row(if active then look.pressable(glass.raised(props), glass.PRESS_BUTTON) else props)
 end
 
 -- Notification cards match look.group's 14 pt curve so they sit cleanly

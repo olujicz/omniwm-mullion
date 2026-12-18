@@ -117,7 +117,7 @@ local function overflowCue(ctx, m, horizontal: boolean, leading: boolean, count:
         },
         glass.badgeDot(4.5, dotProps, ctx),
     }
-    local button = ui.stack(glass.pressable(btnProps, 0.94))
+    local button = ui.stack(glass.pressable(btnProps))
 
     local rule = glass.insetRule(ctx, cross, horizontal,
         { fill = if hasUnread then "badge/0.35" else glass.separatorFor(ctx), animate = glass.GENTLE })

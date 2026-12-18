@@ -92,7 +92,7 @@ function parts.listRow(L: any, ctx: Context?, props: ListRow)
     row.align, row.dx = "leading", -parts.ROW_BLEED
     if props.onClick then
         row.hover, row.onClick = glass.HOVER, props.onClick
-        glass.pressable(row, 0.98)
+        glass.pressable(row, glass.PRESS_ROW)
     end
     return ui.stack{ w = props.w, help = help, ui.row(row) }
 end
@@ -106,7 +106,7 @@ function parts.promptRow(L: any, text: string, command: string, width: number, s
     return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = L.radius(8),
         hover = glass.HOVER, onClick = command,
         L.glyph{ name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
-        L.text{ text = text, size = 12, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 } }, 0.98))
+        L.text{ text = text, size = 12, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 } }, glass.PRESS_ROW))
 end
 
 return table.freeze(parts)

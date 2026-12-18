@@ -63,7 +63,7 @@ local function checkbox(item: any, done: boolean)
     if item.canComplete then
         props.hover = look.hover
         props.onClick = complete(item.id, item.due)
-        look.pressable(props, 0.88)
+        look.pressable(props)
     end
     return ui.stack(props)
 end
@@ -106,7 +106,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         props.hover = look.hover
         props.onClick = openApp
         props.help = "Open in Reminders"
-        look.pressable(props, 0.98)
+        look.pressable(props, glass.PRESS_ROW)
     end
     return glass.bleed(props, width)
 end
@@ -190,7 +190,7 @@ function reminders.section(ctx: any, width: number): Element?
                 color = "secondaryForeground", grow = 1, maxWidth = width - 26 },
             look.glyph{ name = "chevron.right", size = 10, weight = "semibold", color = "secondaryForeground/0.65",
                 w = 8 },
-            ui.box{ w = glass.ROW_BLEED, h = 1 } }, 0.98), width)
+            ui.box{ w = glass.ROW_BLEED, h = 1 } }, glass.PRESS_ROW), width)
     end
     if data.error then
         list[#list + 1] = look.text{ text = data.error, size = 11, color = "error", maxWidth = width, lines = 2 }

@@ -125,7 +125,7 @@ local function block(ctx: Context, band: { [any]: any }, inner: number, title: s
                     color = "foreground", opacity = if on then 1 else 0 },
                 look.glyph{ name = entry.symbol, w = 16, h = 14, color = "secondaryForeground" },
                 look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = inner - 56 } },
-            ui.box{ w = 6, h = 1 } }, 0.98))
+            ui.box{ w = 6, h = 1 } }, glass.PRESS_ROW))
     end
 end
 

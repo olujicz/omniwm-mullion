@@ -41,6 +41,10 @@ check("bleed: row keeps its key", wide[1].key, "k")
 check("bleed: row widens", wide[1].w, 200 + 2 * glass.ROW_BLEED)
 check("bleed: row shifts", wide[1].dx, -glass.ROW_BLEED)
 
+-- Held controls shrink by kind: rows least, small icons most.
+check("press: rows dip least", glass.PRESS_ROW > glass.PRESS_BUTTON and glass.PRESS_BUTTON > glass.PRESS, true)
+check("press: default is the small one", glass.pressable({}).pressScale, glass.PRESS)
+
 if failures > 0 then
     print(string.format("hover: %d failed", failures))
     error("hover tests failed")

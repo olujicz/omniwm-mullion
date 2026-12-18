@@ -56,7 +56,7 @@ local function backHeader(L: any, key: string, backAction: (any) -> (), title: s
         onClick = backAction :: any, help = "Back",
         ui.stack{ key = key, w = 22, h = 22, radius = 11, fill = "foreground/0.08",
             L.glyph{ name = "chevron.left", size = 11, weight = "medium" } },
-        L.panelTitle(title, width - 28, status) }, 0.98))
+        L.panelTitle(title, width - 28, status) }, glass.PRESS_ROW))
 end
 
 -- Native macOS 27 Bluetooth rows (shared by the standalone Bluetooth popover

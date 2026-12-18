@@ -37,7 +37,7 @@ function footer.row(L: any, text: string, command: any, width: number, wrap: boo
         pad = 0, radius = L.radius(8), hover = L.hover, onClick = command,
         ui.box{ w = 0, h = 1 },
         content,
-        ui.box{ w = 0, h = 1 } }, 0.98))
+        ui.box{ w = 0, h = 1 } }, glass.PRESS_ROW))
     rows[row] = width
     return row
 end

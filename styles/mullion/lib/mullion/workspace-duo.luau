@@ -72,7 +72,7 @@ local function miniIcon(item, size: number, hitW: number, hitH: number)
     else
         iconProps.onClick = "window focus " .. item.id
     end
-    glass.pressable(iconProps, 0.92)
+    glass.pressable(iconProps)
     return ui.stack(iconProps)
 end
 
@@ -238,7 +238,7 @@ function duo.group(ctx, pills, cells, m)
                 opacity = if occupied then 1 else emptyOpacity,
                 hover = glass.HOVER,
                 help = help,
-            }, 0.96)
+            }, glass.PRESS_BUTTON)
             if content ~= nil then
                 tile[#tile + 1] = content
             end

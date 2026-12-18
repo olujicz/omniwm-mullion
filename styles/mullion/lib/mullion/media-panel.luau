@@ -107,7 +107,7 @@ local function cover(m)
     end
     local openHelp = if m.app and m.app ~= "" then "Open " .. m.app else "Open media player"
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
-        onClick = media.openPlayer(m.bundle, m.open), help = openHelp, ui.stack(inner) }, 0.96))
+        onClick = media.openPlayer(m.bundle, m.open), help = openHelp, ui.stack(inner) }, glass.PRESS_BUTTON))
 end
 
 -- Mini 3-bar equalizer button in the title row: reacts to live system audio
@@ -340,7 +340,7 @@ local function lyricsSection(L, ctx, lyric, contentW: number, trackKey: string)
                     weight = if line.current then "semibold" else "regular",
                     color = if line.current then "foreground"
                         elseif sung then sungColor else comingColor,
-                    animate = glass.GENTLE } }, 0.98))
+                    animate = glass.GENTLE } }, glass.PRESS_ROW))
         end
         body = ui.stack{ w = contentW, h = LYRICS_BODY_H, ui.column(list) }
     else
@@ -419,7 +419,7 @@ local function playerRows(L, ctx, contentW: number): { any }
                     color = "secondaryForeground" },
                 L.text{ text = song, size = 13, weight = "medium", maxWidth = contentW - 84 } },
             L.glyph{ name = if p.playing then "pause.fill" else "play.fill", size = 15, w = 24, h = 24,
-                color = "foreground" } }, 0.98))
+                color = "foreground" } }, glass.PRESS_ROW))
     end
     return rows
 end

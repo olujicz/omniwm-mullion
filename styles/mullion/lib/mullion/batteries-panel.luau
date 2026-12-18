@@ -169,12 +169,12 @@ local function hero(ctx: Context, mac: any, width: number)
         lines[#lines + 1] = look.text{ text = time, size = 11, color = "secondaryForeground",
             maxWidth = textWidth }
     end
-    return ui.row(look.pressable({ w = width, gap = 12, pad = 3, radius = 12,
-        onClick = mac.settings, hover = look.controlHover,
+    return glass.bleed(look.pressable({ gap = 12, pad = glass.ROW_BLEED, radius = look.radius(8),
+        onClick = mac.settings, hover = look.hover,
         help = "Open Battery Settings",
         ring("laptopcomputer", mac.level, ringColor, HERO),
         ui.column(lines),
-        look.glyph{ name = "chevron.right", size = 11, color = "secondaryForeground" } }, 0.98))
+        look.glyph{ name = "chevron.right", size = 11, color = "secondaryForeground" } }, glass.PRESS_ROW), width)
 end
 
 function batteries.panel(ctx: Context)

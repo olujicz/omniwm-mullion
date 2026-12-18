@@ -242,7 +242,7 @@ local function button(ctx, row: Row): (Element?, number)
     content[#content + 1] = look.text{ text = label, size = 12, weight = "medium", color = ink,
         maxWidth = ACTION_W - (if glyph then 24 else 12) }
     content[#content + 1] = ui.box{ grow = 1, h = 1 }
-    return ui.row(look.pressable(glass.raised(content), 0.96)), ACTION_W
+    return ui.row(look.pressable(glass.raised(content), glass.PRESS_BUTTON)), ACTION_W
 end
 
 -- The 26 pt badge and the 10 pt gap beside it (rowView has no pad).

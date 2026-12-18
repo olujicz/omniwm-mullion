@@ -99,6 +99,10 @@ end
 -- crisp springs instead of fixed fades; buttons dip slightly while held.
 glass.SPRING = table.freeze({ response = 0.26, bounce = 0.14 }) :: Spring
 glass.GENTLE = table.freeze({ response = 0.24, bounce = 0.08 }) :: Spring
+-- How far a control shrinks while held, by kind: rows and cards dip least,
+-- buttons more, and small icons and glyphs the most (glass.pressable's default).
+glass.PRESS_ROW = 0.98
+glass.PRESS_BUTTON = 0.96
 glass.PRESS = 0.94
 
 -- Hairline width for a bar this wide. 0.5 pt is one pixel on Retina, but half
@@ -696,7 +700,7 @@ function glass.paintGroup(node: any, active: boolean, away: boolean?, ctx: Conte
     end
     node.hover = if active then nil else glass.HOVER
     -- The selection glides between workspaces; a click dips the group.
-    glass.pressable(node, 0.96)
+    glass.pressable(node, glass.PRESS_BUTTON)
 end
 
 -- The empty part of a track over glass (sliders, switches, progress bars),

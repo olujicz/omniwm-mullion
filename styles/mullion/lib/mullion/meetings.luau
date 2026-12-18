@@ -79,13 +79,13 @@ function meetings.joinButton(url: string, compact: boolean?)
     if compact then
         return ui.stack(glass.raised{ w = 24, h = 24, radius = 12, fill = "accent",
             help = if service then string.format("Join on %s", service) else "Join",
-            hoverAnimate = "smooth", pressScale = 0.94, pressAnimate = look.spring, animate = look.gentle,
+            hoverAnimate = "smooth", pressScale = glass.PRESS, pressAnimate = look.spring, animate = look.gentle,
             onClick = meetings.joiner(url),
             look.glyph{ name = "video.fill", size = 10, color = "accentForeground" } })
     end
     return ui.row(glass.raised{ h = 28, gap = 6, radius = 14, fill = "accent",
         help = if service then string.format("Join on %s", service) else "Join",
-        hoverAnimate = "smooth", pressScale = 0.94, pressAnimate = look.spring, animate = look.gentle,
+        hoverAnimate = "smooth", pressScale = glass.PRESS, pressAnimate = look.spring, animate = look.gentle,
         onClick = meetings.joiner(url),
         ui.box{ w = 10, h = 1 },
         look.glyph{ name = "video.fill", size = 11, color = "accentForeground" },
@@ -186,7 +186,7 @@ local function cardButton(key: string, label: string, symbol: string?, primary: 
         maxWidth = width - 24 }
     -- Spacers on both sides centre the label, as in a push button.
     props[#props + 1] = ui.box{ key = "trail", grow = 1, h = 1 }
-    return ui.row(look.pressable(glass.raised(props), 0.96))
+    return ui.row(look.pressable(glass.raised(props), glass.PRESS_BUTTON))
 end
 
 -- What the Live Activity's meeting tile shows: the meeting the tile counts
