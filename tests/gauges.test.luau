@@ -134,7 +134,11 @@ do
 
     local perimHalf = gauges.perimeterRing(darkCtx, { key = "media", size = 36, fraction = 0.5, color = "foreground/0.86" })
     check("half perimeterRing has track + fill", #perimHalf, 2)
-    check("perimeterRing fill color", perimHalf[2].border, "foreground/0.86")
+    -- The arc has round ends, as the closed rings do.
+    check("perimeterRing fill color", perimHalf[2].fill, "foreground/0.86")
+    check("perimeterRing arc unstroked", perimHalf[2].border, nil)
+    checkTrue("perimeterRing band on radius 11.2",
+        string.find(perimHalf[2].d, "A11.%d%d 11.%d%d") ~= nil and string.find(perimHalf[2].d, "A10.%d%d 10.%d%d") ~= nil)
 
     -- Keys stay as they were before the rings shared one builder, so a
     -- tile's ring animates across renders.

@@ -81,6 +81,23 @@ do
     check("columns: first", first and first.onClick, "window focus a")
     check("columns: stacked", second and second.onClick, "window focus c")
     check("columns: names", second and second.help, "Column 2: B, C")
+    -- Panes are small windows, not the filled round-ended bars of a pause
+    -- glyph: window corners, wider than a bar, outlined when idle.
+    local pane = first and first[1]
+    check("columns: pane corners", pane and pane.radius, 2)
+    check("columns: pane width", pane and pane.w, 6)
+    check("columns: idle pane outlined", pane and pane.fill == nil and pane.borderWidth == 1, true)
+    -- A wrapped short row starts at the left, under the first column: five
+    -- columns at two a row pad the last row with a blank. One row stays
+    -- centred, without blanks.
+    local four = {}
+    for index = 1, 5 do
+        four[index] = { id = "w" .. index, name = "W" .. index, focused = index == 4 }
+    end
+    local wrapped = host.widget("columns").render(context({ barWindowLayout = true,
+        bar = { style = {}, workspaces = { { focused = true, windows = four } } } }))
+    check("columns: short row padded", host.find(wrapped, "column-pad-2") ~= nil, true)
+    check("columns: one row unpadded", host.find(tree, "column-pad-3") == nil and host.find(tree, "column-pad-2") == nil, true)
 end
 
 -- columns: OmniWM numbers only windows that share a column; a window alone

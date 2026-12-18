@@ -77,14 +77,16 @@ end
 -- A closed ring's arc as one filled band `stroke` (viewBox units) wide with
 -- round ends, as macOS's rings have (OmniWM's paths draw flat ends, and dots
 -- over a stroke doubled a translucent ink where they overlapped). Nil when
--- the arc is empty or a whole circle, which keep the stroked path.
-function gauges.closedBand(fraction: number, stroke: number): string?
+-- the arc is empty or a whole circle, which keep the stroked path. A
+-- perimeter ring passes its own radius.
+function gauges.closedBand(fraction: number, stroke: number, radius: number?): string?
     local clamped = math.clamp(fraction, 0, 1)
     if clamped <= 0.005 or clamped >= 0.995 then
         return nil
     end
     local cap = stroke / 2
-    local outer, inner = R + cap, R - cap
+    local ring = radius or R
+    local outer, inner = ring + cap, ring - cap
     local span = clamped * 360
     local large = if span > 180 then 1 else 0
     local ox1, oy1 = ringPoint(0, outer)
@@ -211,7 +213,7 @@ end
 function gauges.perimeterRing(ctx: Context?, opts: GaugeOpts): Element
     local stroke = math.clamp(math.round(opts.size * 0.045 * 10) / 10, 1.3, 1.8)
     return ui.stack(gauges.ringStack(ctx, opts, PERIMETER_TRACK, gauges.perimeterArc(opts.fraction), stroke,
-        "-perim", "-perim"))
+        "-perim", "-perim", gauges.closedBand(opts.fraction, stroke * 24 / opts.size, PERIM_R)))
 end
 
 return table.freeze(gauges)

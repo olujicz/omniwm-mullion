@@ -23,14 +23,27 @@ local util = require("../lib/mullion/util")
 
 local setting = util.setting
 
--- Each column is a capsule BAR wide on a hit area BAR + SPACE wide; rows
+-- Each column is a pane BAR wide on a hit area BAR + SPACE wide; rows
 -- of columns sit ROW_GAP apart. A row of columns is HEIGHT of the tile's
 -- width tall, a symbol's height, so the tile is a round glass button like
 -- the bar's other one-symbol tiles; more rows make it a taller capsule.
-local BAR, SPACE, ROW_GAP = 4, 3, 4
-local HEIGHT, ROWS_HEIGHT = 0.42, 0.3
+local BAR, SPACE, ROW_GAP = 6, 2, 4
+-- Panes are small windows: wide, with window corners, and outlined when
+-- idle. Two filled round-ended bars read as a pause glyph, right below the
+-- paused Now Playing orb.
+local PANE_RADIUS = 2
+local HEIGHT, ROWS_HEIGHT = 0.36, 0.3
 -- Unfocused columns, and the other windows of the focused stacked column.
-local IDLE, STACKED = "foreground/0.3", "accent/0.4"
+local IDLE, STACKED = "foreground/0.5", "accent/0.4"
+
+-- One window pane: filled in accent, outlined when idle.
+local function pane(w: number, h: number, color: string): Element
+    local radius = math.min(PANE_RADIUS, h / 2)
+    if color == IDLE then
+        return ui.box{ w = w, h = h, radius = radius, border = IDLE, borderWidth = 1 }
+    end
+    return ui.box{ w = w, h = h, radius = radius, fill = color }
+end
 
 -- A column of the focused workspace: its index and its windows.
 type Column = { index: number, items: { any } }
@@ -109,7 +122,7 @@ local function cell(column: Column, w: number, cellH: number)
     if tabbed and #column.items > 1 then
         -- Tabbed column: a thin tab bar over the active pane.
         props[#props + 1] = ui.box{ w = w, h = 2, radius = 1, fill = if focused then STACKED else IDLE }
-        props[#props + 1] = ui.box{ w = w, h = cellH - 3.5, radius = w / 2, fill = fill }
+        props[#props + 1] = pane(w, cellH - 3.5, fill)
     else
         local h = (cellH - (segments - 1) * 1.5) / segments
         -- In the focused stacked column only the focused window's pane is
@@ -127,7 +140,7 @@ local function cell(column: Column, w: number, cellH: number)
         for segment = 1, segments do
             local segmentFill = if focusedSegment == 0 then fill
                 elseif segment == focusedSegment then "accent" else STACKED
-            props[#props + 1] = ui.box{ w = w, h = h, radius = math.min(w, h) / 2, fill = segmentFill }
+            props[#props + 1] = pane(w, h, segmentFill)
         end
     end
     return ui.column(props)
@@ -164,6 +177,13 @@ function render(ctx: Context)
         end
         local line = lines[#lines]
         line[#line + 1] = cell(column, BAR, cellH)
+    end
+    -- Pad the last row so it starts at the left like the rows above: a
+    -- centred short row put a column under one it doesn't follow.
+    local tail = lines[#lines]
+    for _ = #tail + 1, if #lines > 1 then perRow else 0 do
+        tail[#tail + 1] = ui.box{ key = "column-pad-" .. tostring(#tail + 1), w = BAR + SPACE, h = cellH,
+            decorative = true }
     end
     local rows: { [any]: any } = { gap = ROW_GAP }
     for _, line in lines do

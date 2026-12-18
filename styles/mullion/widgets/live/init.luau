@@ -373,22 +373,27 @@ local function addMedia(ctx: Context, items, size: number)
         size = math.max(10, math.round(cover * 0.38)),
         weight = "bold",
         color = "#FFFFFFFF",
-        shadow = glass.TEXT_SHADOW,
-        shadowRadius = 2,
-        opacity = if playing.playing then 0 else 0.90,
+        opacity = if playing.playing then 0 else 1,
         animate = look.gentle,
         decorative = true,
     }
+    -- A dark disc seats the glyph, so it doesn't fuse with a bright cover.
+    local discSize = math.round(cover * 0.6)
+    local pauseDisc = ui.box{ key = "media-paused-disc", w = discSize, h = discSize, radius = discSize / 2,
+        fill = "#0000008C", opacity = if playing.playing then 0 else 1, animate = look.gentle,
+        decorative = true }
     local scrim = ui.box{ key = "media-scrim", w = cover, h = cover, radius = artRadius, fill = "scrim/0.875",
         opacity = if playing.playing then 0 else 1, animate = look.gentle, decorative = true }
-    local orb: { [any]: any } = { w = size, h = size, artFrame, scrim, pausedGlyph }
+    local orb: { [any]: any } = { w = size, h = size, artFrame, scrim, pauseDisc, pausedGlyph }
     if fraction ~= nil then
-        local ringColor = if playing.playing then "foreground/0.86" else "foreground/0.55"
+        -- Paused, a fainter track keeps the ring from reading as a second rim.
+        local ringColor = if playing.playing then "foreground/0.86" else "foreground/0.65"
         orb[#orb + 1] = gauges.perimeterRing(ctx, {
             key = "media",
             size = size,
             fraction = fraction,
             color = ringColor,
+            trackColor = if playing.playing then nil else "foreground/0.10",
         })
     end
     local artOrb = ui.stack(orb)

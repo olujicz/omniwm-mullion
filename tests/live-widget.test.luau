@@ -784,7 +784,15 @@ do
     local pausedScrim = find(pausedTree, "media-scrim")
     check("media paused: scrim dims it", pausedScrim and pausedScrim.opacity, 1)
     check("media paused: pause glyph visible", pausedGlyph and pausedGlyph.opacity > 0, true)
-    check("media paused: pause glyph opacity", pausedGlyph and pausedGlyph.opacity, 0.90)
+    check("media paused: pause glyph opacity", pausedGlyph and pausedGlyph.opacity, 1)
+    -- A dark disc seats the glyph over bright covers; hidden while playing.
+    local pausedDisc = find(pausedTree, "media-paused-disc")
+    check("media paused: disc behind the glyph", pausedDisc and pausedDisc.opacity, 1)
+    check("media playing: no disc", find(playingTree, "media-paused-disc") and find(playingTree, "media-paused-disc").opacity, 0)
+    -- Paused, the ring's track fades so it doesn't read as a second rim.
+    local pausedTrack = find(pausedTree, "media-perim-track")
+    check("media paused: faint track", pausedTrack and pausedTrack.border, "foreground/0.10")
+    check("media paused: arc", find(pausedTree, "media-perim-fill") and find(pausedTree, "media-perim-fill").fill, "foreground/0.65")
 end
 
 -- Horizontal meeting tile parity: live call with a link uses success + privacy
