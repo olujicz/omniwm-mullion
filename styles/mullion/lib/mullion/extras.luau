@@ -254,7 +254,7 @@ local function badgeView(ctx, row: Row): Element
             color = look.statusInk("warning", ctx), animate = glass.GENTLE },
             look.statusFill("warning", "alert", ctx))
     end
-    return look.badge(row.symbol, row.state == "ready")
+    return look.badge(ctx, row.symbol, row.state == "ready")
 end
 
 local function rowView(ctx, row: Row, width: number): Element
@@ -262,11 +262,13 @@ local function rowView(ctx, row: Row, width: number): Element
     local room = width - BADGE_ROOM - (if action then actionW + 10 else 0)
     local state = STATES[row.state]
     local help = if glass.textWidth(ctx, row.title, 13, "medium", 7.2) > room then row.title else nil
-    local view: { [any]: any } = { key = "extras-" .. row.key, w = width, gap = 10, help = help,
+    -- Top-aligned: the badge and button stay level with the title when the
+    -- description wraps.
+    local view: { [any]: any } = { key = "extras-" .. row.key, w = width, gap = 10, help = help, center = false,
         badgeView(ctx, row),
         ui.column{ gap = 1, grow = 1, center = false,
             look.text{ text = row.title, size = 13, weight = "medium", maxWidth = room },
-            look.text{ text = state.label, size = 11, weight = "medium", color = state.color, maxWidth = room },
+            look.text{ text = state.label, size = 11, weight = "medium", color = glass.statusText(ctx, state.color), maxWidth = room },
             look.text{ text = row.text, size = 11, color = "secondaryForeground", maxWidth = room, lines = 4 } } }
     if action then
         view[#view + 1] = action

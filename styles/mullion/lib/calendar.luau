@@ -301,7 +301,7 @@ function calendar.content(ctx, width: number?, m)
         local onToday = type(m.month.today) == "number" and m.month.today >= 1 and m.month.today <= m.month.days
         rows[#rows + 1] = ui.column{ w = width, gap = 8, center = false, onScroll = m.scroll,
             ui.row{ w = width, gap = 8,
-                look.text{ text = m.month.title, size = 13, weight = "semibold", grow = 1, maxWidth = width - 112 },
+                look.text{ text = m.month.title, size = 13, weight = "bold", grow = 1, maxWidth = width - 112 },
                 -- macOS 27 toolbar button group: 24 pt capsule holding 20 pt buttons (2 pt inset).
                 ui.row{ h = 24, pad = 2, gap = 0, radius = 12, fill = "foreground/0.08",
                     look.button("chevron.left", m.previous, { w = 22, h = 20, radius = 10, size = 10,

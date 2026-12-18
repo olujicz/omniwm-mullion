@@ -6,6 +6,13 @@
 
 - A **critical** CPU, temperature, disk or memory alert carries an exclamation badge on the vertical bar, and every alert's tooltip says high or critical, so severity never rests on colour alone.
 - The site's lightbox has an **Open Original** link, and its arrows and the appearance switch are 44 pt on touch screens.
+- **Control Center**'s tiles, sliders and footer buttons are rounded rectangles that nest inside the sheet's corners, and the Now Playing chevron lines up with Display's and Sound's.
+- **Lyrics** already sung are easier to read, and only the current line wraps, so the list never cuts a line through its letters.
+- The **meeting card**'s buttons are the kit's 24 pt, with a quieter Ignore.
+- A battery device's **name** gets the room its percentage leaves, so long names no longer cut short.
+- **Light Mode**: dividers and footer lines use the firmer light rule; already-sung lyrics, grey badge symbols and the network graph's scale are darker; "Ready" and an overdue reminder's date use darker green and red; Control Center's tiles have a firmer fill; and a muted speaker shows a white glyph on its red disc rather than red on red.
+- **Light Mode** panels have a firmer backing and menus the macOS 27 light menu's, so they hold over dark or busy windows.
+- The **Bluetooth** header shows only "Off", as Wi-Fi's does. The calendar's month and System Stats' Mac name are bold like other panel titles. The keyboard layout menu is as wide as its longest name. Extras rows keep their badge and button level with the title.
 
 ## 0.7.0 (2026-12-18)
 

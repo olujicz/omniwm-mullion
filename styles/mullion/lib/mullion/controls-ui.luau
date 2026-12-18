@@ -238,7 +238,7 @@ function controls.volumeRow(L, ctx, opts)
     local muted = opts.muted == true
     local muteH = math.max(22, opts.muteH or 22)
     return ui.row{ w = opts.w, gap = 8,
-        L.muteButton(muted, opts.mute, { key = key .. "-mute", w = 22, h = muteH, radius = 11, size = 13 }),
+        L.muteButton(ctx, muted, opts.mute, { key = key .. "-mute", w = 22, h = muteH, radius = 11, size = 13 }),
         controls.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = controls.SLIDER_H,
             value = level, muted = muted,
             dragging = dragging,

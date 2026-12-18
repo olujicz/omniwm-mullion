@@ -103,12 +103,12 @@ end
 -- Sizes from the macOS 27 UI Kit's notification: 344 pt wide, 20 pt
 -- corners, a 32 pt app icon 14 pt in, the text 58 pt in, the title SF Pro
 -- Bold 13 and the body Regular 13. Its buttons are the kit's over-glass
--- push buttons a step taller (28 pt), the default one in solid accent.
+-- push buttons (24 pt, a 12 % fill), the default one in solid accent.
 local WIDTH = 344 - 2 * 14 -- the notification's width inside look.panel's padding
 local ICON = 32
 local GAP = 12
 local TEXT = WIDTH - ICON - GAP
-local BUTTON_H = 28
+local BUTTON_H = 24
 local BUTTON_GAP = 8
 local BUTTON_W = (WIDTH - BUTTON_GAP) / 2
 local BUTTON_W3 = (WIDTH - 2 * BUTTON_GAP) / 3 -- with three in the row
@@ -176,9 +176,9 @@ end
 local function cardButton(key: string, label: string, symbol: string?, primary: boolean, width: number, onClick: any, help: string?)
     local color = if primary then "accentForeground" else "foreground"
     local props = { key = key, w = width, h = BUTTON_H, gap = 6, radius = BUTTON_H / 2, help = help,
-        fill = if primary then "accent" else "foreground/0.17",
-        hover = if primary then "accent/0.86" else "foreground/0.21",
-        pressFill = if primary then "accent/0.74" else "foreground/0.25",
+        fill = if primary then "accent" else "foreground/0.12",
+        hover = if primary then "accent/0.86" else "foreground/0.16",
+        pressFill = if primary then "accent/0.74" else "foreground/0.2",
         onClick = onClick, ui.box{ key = "lead", grow = 1, h = 1 } }
     if symbol then
         props[#props + 1] = look.glyph{ name = symbol, size = 11, color = color }

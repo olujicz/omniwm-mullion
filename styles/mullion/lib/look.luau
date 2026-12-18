@@ -179,7 +179,7 @@ local hooks = {
         props.open = props.open or PANEL_OPEN
         props.close = props.close or PANEL_CLOSE
         props.enter = props.enter or glass.panelEnter(ctx)
-        footerRow.layout(props, glass.hairlineFor(ctx))
+        footerRow.layout(props, glass.hairlineFor(ctx), glass.panelSeparator(ctx))
         return ui.column(props)
     end,
     -- A control module card inside a glass popover, matching macOS 27 Golden
@@ -394,20 +394,20 @@ local hooks = {
         return parts.promptRow(L, text, command, width, symbol)
     end,
     -- A panel row's icon on a round badge, accent when on (glass.badge).
-    badge = function(symbol: string, on: boolean, pulseKey: (string | number)?)
+    badge = function(ctx: Context?, symbol: string, on: boolean, pulseKey: (string | number)?)
         return glass.badge(on, L.glyph{ name = symbol, size = 13, w = 15, h = 15,
-            color = if on then "accentForeground" else "secondaryForeground",
+            color = if on then "accentForeground" else glass.badgeInk(ctx),
             animate = glass.GENTLE }, nil, pulseKey)
     end,
     -- A speaker button that mutes and unmutes, red while muted. symbol
     -- replaces the unmuted speaker, as the app mixer's rows show a level.
-    muteButton = function(muted: boolean, command: string, props, symbol: string?)
+    muteButton = function(ctx: Context?, muted: boolean, command: string, props, symbol: string?)
         props = props or {}
         props.size = props.size or 12
-        props.fill = if muted then L.statusFill("error", "muted") else nil
-        props.hover = if muted then "error/0.26" else props.hover
+        props.fill = if muted then L.statusFill("error", "muted", ctx) else nil
+        props.hover = if muted then L.statusHover("error", "muted", ctx) else props.hover
         props.pressFill = if muted then "error/0.32" else props.pressFill
-        props.color = if muted then "error" else "secondaryForeground"
+        props.color = if muted then L.statusInk("error", ctx) else "secondaryForeground"
         props.help = if muted then "Unmute" else "Mute"
         props.pulse = props.pulse or glass.mutePulse(muted, props.key or command)
         local name = if muted then "speaker.slash.fill" else (symbol or "speaker.fill")

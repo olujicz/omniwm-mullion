@@ -204,10 +204,10 @@ local function microphoneRow(ctx, width: number)
     if mic.muted ~= nil then
         row[#row + 1] = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
             { key = "mic-mute", w = 22, h = 22, radius = 11, size = 13,
-              fill = if muted then look.statusFill("error", "muted") else nil,
-              hover = if muted then "error/0.26" else nil,
+              fill = if muted then look.statusFill("error", "muted", ctx) else nil,
+              hover = if muted then look.statusHover("error", "muted", ctx) else nil,
               pressFill = if muted then "error/0.32" else nil,
-              color = if muted then "error" else "secondaryForeground",
+              color = if muted then look.statusInk("error", ctx) else "secondaryForeground",
               pulse = look.mutePulse(muted, "mic-mute"),
               help = if muted then "Unmute" else "Mute" })
     else
@@ -263,7 +263,7 @@ function audio.content(ctx, requested: number?, m)
                 hasListening = true
             end
             outputs[#outputs + 1] = look.listRow(ctx, { key = "output:" .. output.select, w = width,
-                badge = look.badge(output.symbol, output.default, output.select),
+                badge = look.badge(ctx, output.symbol, output.default, output.select),
                 title = output.name, selected = output.default,
                 subtitle = if listening then noise.subtitle(ctx) else nil,
                 onClick = if listening then noise.toggle else output.select,
@@ -314,7 +314,7 @@ function audio.content(ctx, requested: number?, m)
                     dragging = dragging,
                     help = app.name .. " volume",
                     onChange = drag.handler(key, drag.setPercent(app.command), true) }),
-                look.muteButton(app.muted, app.mute, { key = "app-mute:" .. app.id, w = 22, h = 22 }, app.symbol) }
+                look.muteButton(ctx, app.muted, app.mute, { key = "app-mute:" .. app.id, w = 22, h = 22 }, app.symbol) }
         end
         rows[#rows + 1] = ui.column(mixer)
     end

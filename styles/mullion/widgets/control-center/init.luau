@@ -115,7 +115,7 @@ local function displays(ctx)
         radius = look.radius(8), center = false, hover = if available then look.hover else nil, help = nightShiftHelp,
         onClick = if not available then nil elseif enabled then "night-shift off" else "night-shift on",
         ui.row{ w = CONTENT - 8, gap = 8,
-            look.badge(if enabled then "sun.horizon.fill" else "sun.horizon", enabled == true),
+            look.badge(ctx, if enabled then "sun.horizon.fill" else "sun.horizon", enabled == true),
             look.text{ text = "Night Shift", size = 13, weight = "medium", grow = 1 },
             if available then look.toggle(ctx, enabled == true)
                 else look.text{ text = unavailable, size = 13, color = "secondaryForeground" } } }, 0.98))

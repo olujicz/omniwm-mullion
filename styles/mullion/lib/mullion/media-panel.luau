@@ -31,8 +31,15 @@ local EQ_BARS = table.freeze({
 local EQ_BANDS = table.freeze({ 1, 27, 48 })
 local LYRIC_APPEAR = table.freeze({ opacity = 0, animate = glass.GENTLE })
 local LYRIC_EXIT = table.freeze({ opacity = 0, animate = TEXT_FADE })
--- Lyric lines already sung, a step quieter than the ones to come.
-local SUNG_COLOR = "secondaryForeground/0.45"
+-- Lyric lines already sung, a step quieter than the ones to come. On dark
+-- glass secondary at 70 % still reads; light glass needs full secondary, and
+-- the lines to come step up to a darker ink to keep the step.
+local function lyricColors(ctx): (string, string)
+    if glass.isLight(ctx) then
+        return "secondaryForeground", "foreground/0.7"
+    end
+    return "secondaryForeground/0.7", "secondaryForeground"
+end
 -- Lyric lines shown before and after the current one, as lib/media shows.
 local LYRIC_LINES = 2
 
@@ -304,6 +311,7 @@ local function lyricsSection(L, ctx, lyric, contentW: number, trackKey: string)
         -- Lines before the current one are already sung and recede further,
         -- as in Music; with no current line yet, none are.
         local sung = false
+        local sungColor, comingColor = lyricColors(ctx)
         for _, line in lyric.visible do
             if line.current then
                 sung = true
@@ -324,10 +332,12 @@ local function lyricsSection(L, ctx, lyric, contentW: number, trackKey: string)
                 exit = LYRIC_EXIT,
                 onClick = lyricSeek(ctx, line.seek),
                 help = "Click to play from this line",
-                L.text{ text = line.text, size = 12, maxWidth = contentW - 10, lines = 2,
+                -- Only the current line wraps: five lines then always fit
+                -- LYRICS_BODY_H whole, none cut through its letters.
+                L.text{ text = line.text, size = 12, maxWidth = contentW - 10, lines = if line.current then 2 else 1,
                     weight = if line.current then "semibold" else "regular",
                     color = if line.current then "foreground"
-                        elseif sung then SUNG_COLOR else "secondaryForeground/0.75",
+                        elseif sung then sungColor else comingColor,
                     animate = glass.GENTLE } }, 0.98))
         end
         body = ui.column(list)

@@ -59,9 +59,11 @@ end
 -- Native macOS 27 Bluetooth rows (shared by the standalone Bluetooth popover
 -- and Control Center's inline Bluetooth detail view).
 function panels.bluetoothRows(L: any, ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
+    -- Like Wi-Fi's, the header names the state only when it is not On.
+    local status = if m and not m.power then m.status else nil
     local title = if backAction
-        then backHeader(L, "cc-bt-back", backAction, "Bluetooth", width, m and m.status or nil)
-        else L.panelTitle("Bluetooth", width, m and m.status or nil)
+        then backHeader(L, "cc-bt-back", backAction, "Bluetooth", width, status)
+        else L.panelTitle("Bluetooth", width, status)
     if not m then
         return { w = glass.panelOuter(width), gap = 10,
             title,
@@ -81,7 +83,7 @@ function panels.bluetoothRows(L: any, ctx: Context, m: any, width: number, backA
         rows[#rows + 1] = glass.divider(ctx, width)
         local list = { w = width, gap = 2, center = false }
         for _, entry in m.devices do
-            list[#list + 1] = L.listRow(ctx, { w = width, badge = L.badge(if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
+            list[#list + 1] = L.listRow(ctx, { w = width, badge = L.badge(ctx, if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
                     entry.connected),
                 title = entry.name, selected = entry.connected,
                 trailing = if entry.battery then {
@@ -261,7 +263,7 @@ function panels.wifiRows(L: any, ctx: Context, m: any, width: number, backAction
     if m.wired then
         rows[#rows + 1] = headerRow("Network")
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = L.listRow(ctx, { w = width, badge = L.badge("network", true),
+        rows[#rows + 1] = L.listRow(ctx, { w = width, badge = L.badge(ctx, "network", true),
             title = "Ethernet", selected = true, subtitle = "Connected" })
         if m.available then
             rows[#rows + 1] = glass.divider(ctx, width)

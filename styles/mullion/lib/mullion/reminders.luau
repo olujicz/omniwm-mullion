@@ -9,6 +9,7 @@
 -- plus in the header opens the Reminders app to add one.
 
 local agenda = require("./agenda")
+local glass = require("./glass")
 local look = require("../look")
 
 local reminders = {}
@@ -99,7 +100,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
             titleNode,
             ui.row{ gap = 0,
                 look.text{ text = when, size = 11, maxWidth = whenRoom,
-                    color = if overdue then "error" else "secondaryForeground" },
+                    color = if overdue then glass.statusText(ctx, "error") else "secondaryForeground" },
                 listNode } } }
     if not done then
         props.hover = look.hover

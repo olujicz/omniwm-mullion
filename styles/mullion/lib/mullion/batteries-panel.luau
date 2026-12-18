@@ -11,12 +11,12 @@ local look = require("../look")
 local battery = require("../battery")
 local stats = require("../stats")
 local power = require("./power")
+local glass = require("./glass")
 
 local batteries = {}
 
 local RING = 30 -- device rows
 local HERO = 48 -- the Mac
-local PERCENT = 48 -- room for "100%" and a charging bolt
 
 -- Apple Batteries widget palette: vibrant green at normal charge (and while
 -- charging), amber at <= 20%, red at <= 10%.
@@ -49,7 +49,10 @@ end
 local function row(ctx: Context, device: any, inner: number)
     local ringColor = ringTint(device.level, device.charging)
     local labelColor = power.tint(device.level, device.charging)
-    local text = inner - RING - PERCENT - 20
+    -- The name gets all the room the percentage (and bolt) leaves.
+    local label = ctx.format.percent(device.level / 100)
+    local percentW = glass.textWidth(ctx, label, 13, "semibold", 8) + (if device.charging then 13 * 0.8 + 2 else 0)
+    local text = inner - RING - percentW - 20
     local labels = { gap = 1, grow = 1, center = false,
         look.text{ text = device.name, size = 13, weight = "medium", maxWidth = text } }
     if device.detail then

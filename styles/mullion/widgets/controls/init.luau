@@ -522,7 +522,7 @@ local function layoutMenu(ctx: Context): Element?
                     color = if hovered and light then "accent" elseif hovered then "#000000E6" else keyInk } },
         }
     end
-    return glass.menu(ctx, items, 200)
+    return glass.menu(ctx, items)
 end
 
 -- Right-clicking the volume tile opens the Sound menu, as the macOS menu

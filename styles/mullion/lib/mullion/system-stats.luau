@@ -65,7 +65,7 @@ local function header(look, ctx, m, width: number)
         ui.stack{ w = 28, h = 28, radius = 14, fill = "foreground/0.12",
             look.glyph{ name = hostSymbol(m.host, ctx.data.battery ~= nil), w = 14, h = 14, color = "foreground/0.85" } },
         ui.column{ gap = 1, center = false, grow = 1,
-            look.text{ text = m.host.name, size = 13, weight = "semibold", maxWidth = width - 116 },
+            look.text{ text = m.host.name, size = 13, weight = "bold", maxWidth = width - 116 },
             look.text{ text = m.host.chip, size = 11, color = "secondaryForeground", maxWidth = width - 116 } },
         look.text{ text = m.host.uptime, size = 11, color = "secondaryForeground", maxWidth = 68 } }
 end
@@ -191,7 +191,7 @@ local function network(look, ctx, m, width: number)
         local history = ctx.data.networkHistory
         if history then
             graph[#graph + 1] = look.text{ align = "topLeading", dy = 2, text = speed(ctx, peak(history)), size = 10,
-                style = "mono", color = "secondaryForeground/0.72", decorative = true }
+                style = "mono", color = "secondaryForeground", decorative = true }
         end
     else
         graph[#graph + 1] = look.text{ text = "Collecting data…", size = 11, color = "secondaryForeground" }

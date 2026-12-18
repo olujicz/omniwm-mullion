@@ -35,7 +35,7 @@ local OVER_WINDOW_COLUMN_TINT = table.freeze({ light = "#F5F5F7F5", dark = "#161
 local OVER_WINDOW_RIM = table.freeze({ light = "#00000026", dark = "#FFFFFF2B" })
 local OVER_WINDOW_SHADOW = table.freeze({ light = "shadow/0.25", dark = "shadow/0.65" })
 local OVER_WINDOW_SHADOW_OFFSET = table.freeze({ x = 0, y = 3 })
-local POPOVER_TINT = table.freeze({ light = "background/0.10", dark = "background/0.22" })
+local POPOVER_TINT = table.freeze({ light = "background/0.32", dark = "background/0.22" })
 local SELECTION_TINT = table.freeze({ light = "accent/0.82", dark = "accent/0.58" })
 -- Active workspace lens over Liquid Glass: neutral frosted glass lens with
 -- an accent symbol in both Dark and Light Mode (unified neutral glass
@@ -123,6 +123,12 @@ local OVER_WINDOW_SEPARATOR = "foreground/0.26"
 -- Light glass needs a firmer rule to show at all.
 local LIGHT_SEPARATOR = "foreground/0.22"
 
+-- A divider's colour inside a pop-up panel, which never floats over windows.
+function glass.panelSeparator(ctx: Context?): string
+    return if glass.isLight(ctx) then LIGHT_SEPARATOR else glass.SEPARATOR
+end
+glass.LIGHT_SEPARATOR = LIGHT_SEPARATOR
+
 function glass.separatorFor(ctx: Context?): string
     return if glass.overWindow(ctx) then OVER_WINDOW_SEPARATOR
         elseif glass.isLight(ctx) then LIGHT_SEPARATOR
@@ -139,10 +145,30 @@ end
 -- Control Center's modules). Nested Liquid Glass would double
 -- the rim, so cards inside a panel are plain fills on the panel's glass.
 glass.CARD_FILL = "foreground/0.05"
+-- Light glass needs a firmer fill for a card to show at all.
+local LIGHT_CARD_FILL = "foreground/0.07"
+function glass.cardFill(ctx: Context?): string
+    return if glass.isLight(ctx) then LIGHT_CARD_FILL else glass.CARD_FILL
+end
+
+-- The glyph on an off badge's grey disc: secondary on dark glass, and the
+-- kit's darker over-glass symbol (#363636) on light, where secondary turns muddy.
+function glass.badgeInk(ctx: Context?): string
+    return if glass.isLight(ctx) then "foreground/0.78" else "secondaryForeground"
+end
+
+-- Small status text (11-13 pt) in a semantic colour. The system green, red and
+-- orange fall under 3:1 on light glass, so Light Mode takes Apple's darker
+-- accessible variants; larger shapes keep the bright ones.
+local LIGHT_STATUS_TEXT: { [string]: string } = table.freeze({
+    success = "#248A3D", error = "#D70015", warning = "#C93400" }) :: any
+function glass.statusText(ctx: Context?, color: string): string
+    return if glass.isLight(ctx) then (LIGHT_STATUS_TEXT[color] or color) else color
+end
 
 -- A divider across a panel section: one hairline, as wide as the bar allows.
 function glass.divider(ctx: Context?, width: number)
-    return ui.box{ w = width, h = glass.hairlineFor(ctx), fill = glass.SEPARATOR, decorative = true }
+    return ui.box{ w = width, h = glass.hairlineFor(ctx), fill = glass.panelSeparator(ctx), decorative = true }
 end
 
 -- The length of an inset hairline across a capsule `size` thick: 4 pt short
@@ -713,13 +739,17 @@ end
 -- Menus fade in in place, without the popovers' slide.
 local MENU_ENTER = table.freeze({ opacity = 0, curve = "fastEffects" })
 
-function glass.menuPanel(_ctx: Context, props: any)
+-- Light Mode adds the kit's Light menu backing (#E6E6E6 at 55 %) so a menu
+-- holds over bright or busy windows.
+local LIGHT_MENU_FILL = "#E6E6E68C"
+
+function glass.menuPanel(ctx: Context, props: any)
     props.pad = glass.MENU.pad
     props.gap = 0
     props.center = false
     props.radius = glass.MENU.radius
     props.material = "glass"
-    props.fill = nil
+    props.fill = if glass.isLight(ctx) then LIGHT_MENU_FILL else nil
     props.border = nil
     props.borderWidth = nil
     props.open = 0.12

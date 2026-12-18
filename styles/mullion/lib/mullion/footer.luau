@@ -11,8 +11,6 @@
 -- extracted footer rows symmetrically into the panel's margin so hover
 -- highlights have side padding without indenting the text.
 
-local glass = require("./glass")
-
 local footer = {}
 
 -- Footer rows made this render, by node, with their width, so a panel can
@@ -64,12 +62,12 @@ local separators: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 -- One hairline above each run of footer action rows (lib/actions.luau) that
 -- follows other content, as macOS sets its settings rows apart.
-local function separateActions(column: any, hairline: number)
+local function separateActions(column: any, hairline: number, color: string)
     local index = 2
     while column[index] ~= nil do
         local width = rows[column[index]]
         if width and not rows[column[index - 1]] and not separators[column[index - 1]] then
-            local line = ui.box{ w = width, h = hairline, fill = glass.SEPARATOR }
+            local line = ui.box{ w = width, h = hairline, fill = color }
             separators[line] = true
             table.insert(column, index, line)
             index += 1
@@ -78,14 +76,14 @@ local function separateActions(column: any, hairline: number)
     end
 end
 
-local function separateIn(node: any, hairline: number, depth: number)
-    separateActions(node, hairline)
+local function separateIn(node: any, hairline: number, color: string, depth: number)
+    separateActions(node, hairline, color)
     if depth <= 1 then
         return
     end
     for _, child in ipairs(node) do
         if type(child) == "table" and not rows[child] then
-            separateIn(child, hairline, depth - 1)
+            separateIn(child, hairline, color, depth - 1)
         end
     end
 end
@@ -129,8 +127,8 @@ footer.BLEED = 6
 -- it) where they are, for content that scrolls (Control Center's details):
 -- they stay with it rather than move to the panel's edge. The scrolling
 -- column clips, so it must leave footer.BLEED free on both sides of `column`.
-function footer.inline(column: any, hairline: number)
-    separateIn(column, hairline, 2)
+function footer.inline(column: any, hairline: number, color: string)
+    separateIn(column, hairline, color, 2)
     local function widenIn(node: any, depth: number)
         for index, child in ipairs(node) do
             local width = rows[child]
@@ -154,8 +152,8 @@ local FOOTER_BOTTOM, FOOTER_GAP = 6, 5
 -- Lays out a pop-up panel's props (look.panel, with its pad and gap set) in
 -- place: a `hairline` thick line above each run of footer rows that follows
 -- other content, and the footer that ends the panel set closer to its edge.
-function footer.layout(props: any, hairline: number)
-    separateIn(props, hairline, 3)
+function footer.layout(props: any, hairline: number, color: string)
+    separateIn(props, hairline, color, 3)
     -- A footer sits closer to the panel's edge than the content above
     -- it, as in macOS menus: the panel keeps FOOTER_BOTTOM padding, the
     -- content the rest of it.

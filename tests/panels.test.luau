@@ -255,6 +255,30 @@ do
     check("batteries: critical in red", color(tree, "9%"), "error")
     has("batteries: both buds", tree, "L 9%")
     has("batteries: not a disconnected one", tree, "Away", false)
+
+    -- A device's name gets the room its percentage leaves: the room for a
+    -- charging bolt only while it charges, so a long name is not cut short.
+    local function nameRoom(charging: boolean): number?
+        local found
+        local function walk(node: any)
+            if type(node) ~= "table" or found then
+                return
+            end
+            if node.text == "Long Device Name" then
+                found = node.maxWidth
+                return
+            end
+            for _, child in node do
+                walk(child)
+            end
+        end
+        walk(panel(context({ vars = { ["mullion.idevices"] = host.encode({ at = host.now, devices = {
+            { id = "d", name = "Long Device Name", kind = "iphone", level = 50, charging = charging } } }) } })))
+        return found
+    end
+    local idle, charging = nameRoom(false), nameRoom(true)
+    check("batteries: name room measured", idle ~= nil and charging ~= nil, true)
+    check("batteries: no bolt, more room", (idle or 0) > (charging or 0), true)
 end
 
 -- ---- Bluetooth and Wi-Fi ----
@@ -286,6 +310,16 @@ do
     has("bluetooth: device", rows, "Magic Mouse")
     has("bluetooth: its battery", rows, "15%")
     has("bluetooth: one not connected too", rows, "Speaker")
+    -- As Wi-Fi's, the header names the state only when it is not On.
+    local function words(tree: any): { [string]: boolean }
+        local set = {}
+        for word in string.gmatch(texts(tree), "[^|]+") do
+            set[word] = true
+        end
+        return set
+    end
+    check("bluetooth: on, no \"On\" in the header", words(bluetooth({ power = true, status = "On" })).On, nil)
+    check("bluetooth: off, says so", words(bluetooth({ power = false, status = "Off" })).Off, true)
 
     has("wifi: no model", panels.wifiRows(L, context({}), nil, 300), "Unavailable")
     local function wifi(m: { [string]: any }, data: any?, back: any?): any

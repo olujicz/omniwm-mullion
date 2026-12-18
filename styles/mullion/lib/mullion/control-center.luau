@@ -256,16 +256,21 @@ end
 -- A module badge's fill and glyph colour, the same as glass.badge in the
 -- Bluetooth and Wi-Fi rows: filled (accent, or activeTint) when on, grey
 -- when off.
-local function activeBadgeColors(active: boolean, activeTint: string?)
+local function activeBadgeColors(ctx, active: boolean, activeTint: string?)
     if not active then
-        return "foreground/0.12", "secondaryForeground"
+        return "foreground/0.12", glass.badgeInk(ctx)
     end
     return activeTint or "accent", "accentForeground"
 end
 
+-- The corners of the sheet's modules: rounded rectangles, well inside the
+-- sheet's own 20 pt corners so they nest instead of pinching them, as
+-- capsules did. The round toggles and badges stay round.
+local MODULE_RADIUS = 12
+
 -- A module card on the Control Center sheet (glass.CARD_FILL, as look.group).
-local function floatingModule(props)
-    props.fill = props.fill or glass.CARD_FILL
+local function floatingModule(ctx, props)
+    props.fill = props.fill or glass.cardFill(ctx)
     if props.onClick ~= nil then
         props.hover = props.hover or glass.HOVER
         glass.pressable(props, 0.97)
@@ -278,18 +283,18 @@ local function badgeDisc(fill: string, icon)
     return ui.stack{ w = 34, h = 34, radius = 17, fill = fill, animate = glass.GENTLE, icon }
 end
 
-local function capsuleTile(L, opts)
+local function moduleTile(L, ctx, opts)
     local w: number = opts.w
     local h: number = opts.h or 54
     local textW = math.max(40, w - 58)
-    local badgeFill, iconColor = activeBadgeColors(opts.active, opts.tint)
+    local badgeFill, iconColor = activeBadgeColors(ctx, opts.active, opts.tint)
     local icon = if opts.rune
         then ui.path{ w = 17, h = 17, viewBox = { 0, 0, 24, 24 }, d = glass.BT_RUNE,
             border = iconColor, borderWidth = 1.8 }
         else L.glyph{ name = opts.symbol, w = 16, h = 16, color = iconColor, pulse = opts.pulse }
-    return ui.row(floatingModule({
+    return ui.row(floatingModule(ctx, {
         key = opts.key,
-        w = w, h = h, radius = h / 2, pad = 8, gap = 8,
+        w = w, h = h, radius = MODULE_RADIUS, pad = 8, gap = 8,
         onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
         opacity = if opts.disabled then 0.55 else nil,
         badgeDisc(badgeFill, icon),
@@ -300,11 +305,11 @@ local function capsuleTile(L, opts)
 end
 
 -- Compact 56 pt Liquid Glass circular toggle holding a centered 36 pt badge
--- (matching capsuleTile's 10 pt ring and badge rhythm, never an opaque white disc).
-local function circleToggle(L, opts)
+-- (matching moduleTile's 10 pt ring and badge rhythm, never an opaque white disc).
+local function circleToggle(L, ctx, opts)
     local size: number = opts.size or 56
     local on = opts.active == true
-    local badgeFill, iconColor = activeBadgeColors(on, opts.tint)
+    local badgeFill, iconColor = activeBadgeColors(ctx, on, opts.tint)
     local props = {
         key = opts.key,
         w = size, h = size, radius = size / 2,
@@ -313,7 +318,7 @@ local function circleToggle(L, opts)
         badgeDisc(badgeFill, L.glyph{ name = opts.symbol, w = opts.iconSize or 17, h = opts.iconSize or 17,
             color = iconColor, pulse = opts.pulse }),
     }
-    floatingModule(props)
+    floatingModule(ctx, props)
     return ui.stack(props)
 end
 
@@ -341,7 +346,7 @@ local GAP, PILL_H = 10, 56
 local SCROLL_POINTS, BRIGHTNESS_STEP = 12, 5
 local BRIGHTNESS_HOLD: scrollHud.StepOptions = { hold = 1 }
 
--- Wi-Fi and Bluetooth capsules side by side.
+-- Wi-Fi and Bluetooth tiles side by side.
 local function heroRow(L, ctx, outerW: number)
     local halfW = (outerW - GAP) / 2
 
@@ -380,14 +385,14 @@ local function heroRow(L, ctx, outerW: number)
         else "On"
 
     return ui.row{ w = outerW, gap = GAP,
-        capsuleTile(L, {
+        moduleTile(L, ctx, {
             w = halfW, h = PILL_H, active = wifiActive, symbol = wifiSymbol,
             title = wifiTitle, subtitle = wifiSub,
             onClick = opener("wifi"),
             onRightClick = "wifi settings",
             help = "Show Wi-Fi details (right-click for Settings)",
         }),
-        capsuleTile(L, {
+        moduleTile(L, ctx, {
             w = halfW, h = PILL_H, active = btActive, rune = true,
             title = "Bluetooth", subtitle = btSub,
             onClick = if bt and not btGranted then "bluetooth authorize"
@@ -435,10 +440,10 @@ controlCenter.dimming = dimming
 controlCenter.DIM_STALE = DIM_STALE
 
 -- Quick toggles row: on Macs with a battery, Dark Mode, Night Shift and Dim
--- Inactive sit as compact glass circles beside the Battery capsule (its
--- percentage as the title, so it fits the narrower capsule). On desktop Macs
--- Dark Mode and Night Shift are half-width capsules aligned with the columns
--- above, and Dim Inactive a full-width capsule under them: three capsules in
+-- Inactive sit as compact glass circles beside the Battery tile (its
+-- percentage as the title, so it fits the narrower tile). On desktop Macs
+-- Dark Mode and Night Shift are half-width tiles aligned with the columns
+-- above, and Dim Inactive a full-width tile under them: three tiles in
 -- one row would cut their titles short.
 local function togglesRow(L, ctx, outerW: number)
     local dimOn, dimToggle = dimming(ctx)
@@ -462,23 +467,23 @@ local function togglesRow(L, ctx, outerW: number)
         local level = ctx.data.battery
         local charging = ctx.data.charging == true
         return ui.row{ w = outerW, gap = GAP,
-            circleToggle(L, {
+            circleToggle(L, ctx, {
                 key = "dark-mode",
                 size = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
                 onClick = "appearance toggle",
                 help = darkHelp, pulse = darkPulse,
             }),
-            circleToggle(L, {
+            circleToggle(L, ctx, {
                 key = "night-shift",
                 size = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
                 onClick = nightCmd, onRightClick = "brightness settings",
                 help = nightHelp, pulse = nightPulse,
             }),
-            circleToggle(L, {
+            circleToggle(L, ctx, {
                 size = PILL_H, active = dimOn == true, symbol = "sun.min.fill",
                 onClick = dimToggle, help = dimHelp, pulse = dimPulse,
             }),
-            capsuleTile(L, {
+            moduleTile(L, ctx, {
                 key = "cc-battery",
                 w = outerW - PILL_H * 3 - GAP * 3, h = PILL_H, active = true,
                 tint = power.tint(level, charging) or "success",
@@ -491,7 +496,7 @@ local function togglesRow(L, ctx, outerW: number)
     local nightSub = if not nightAvail then "Unavailable"
         elseif nightOn then "On" else "Off"
     return ui.column{ w = outerW, gap = GAP, center = false, ui.row{ w = outerW, gap = GAP,
-        capsuleTile(L, {
+        moduleTile(L, ctx, {
             key = "dark-mode", help = darkHelp,
             w = halfW, h = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
             title = "Dark Mode",
@@ -499,14 +504,14 @@ local function togglesRow(L, ctx, outerW: number)
             onClick = "appearance toggle",
             pulse = darkPulse,
         }),
-        capsuleTile(L, {
+        moduleTile(L, ctx, {
             key = "night-shift", help = nightHelp,
             w = halfW, h = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
             title = "Night Shift", subtitle = nightSub,
             onClick = nightCmd, onRightClick = "brightness settings",
             pulse = nightPulse,
         }) },
-        capsuleTile(L, {
+        moduleTile(L, ctx, {
             w = outerW, h = PILL_H, active = dimOn == true, symbol = "sun.min.fill",
             title = "Dim Inactive Windows", subtitle = dimState,
             onClick = dimToggle, help = dimHelp, pulse = dimPulse,
@@ -518,7 +523,9 @@ end
 -- pointer and touch. On hover the chevron brightens and steps 2 pt right,
 -- the way a disclosure answers on macOS.
 local TITLE_H = 22
-local function openingTitle(L, ctx, title: string, width: number, detail: string)
+-- `inset` keeps the chevron that far in from the row's end, in line with
+-- the chevrons inside the padded pills below.
+local function openingTitle(L, ctx, title: string, width: number, detail: string, inset: number?)
     local hovered = ctx.state.ccTitleHover == detail
     return ui.row(glass.pressable({ w = width, h = TITLE_H, gap = 4, radius = 6, help = "Show " .. title,
         onHover = function(owner, event)
@@ -536,7 +543,8 @@ local function openingTitle(L, ctx, title: string, width: number, detail: string
         ui.box{ grow = 1 },
         L.glyph{ key = "cc-open-" .. detail, name = "chevron.right", w = 10, h = 10,
             color = if hovered then "foreground" else "secondaryForeground",
-            dx = if hovered then 2 else 0, animate = glass.GENTLE } }, 0.98))
+            dx = if hovered then 2 else 0, animate = glass.GENTLE },
+        ui.box{ w = inset or 0, h = 1 } }, 0.98))
 end
 
 -- A floating pill with a title over a slider row: 12 pt padding, a 16 pt
@@ -544,8 +552,8 @@ end
 -- overviewHeight.
 local SLIDER_PILL_H = 12 + TITLE_H + 4 + controls.SLIDER_H + 12
 local function sliderPill(L, ctx, outerW: number, title: string, detail: string, row)
-    return ui.column(floatingModule({
-        w = outerW, h = SLIDER_PILL_H, radius = 24, pad = 12, gap = 4, center = false,
+    return ui.column(floatingModule(ctx, {
+        w = outerW, h = SLIDER_PILL_H, radius = MODULE_RADIUS, pad = 12, gap = 4, center = false,
         openingTitle(L, ctx, title, outerW - 24, detail),
         row,
     }))
@@ -626,13 +634,13 @@ end
 
 local FOOTER_PILL_H = 34
 
--- A compact glass capsule button in the Overview's footer row, aligned to
+-- A compact glass button in the Overview's footer row, aligned to
 -- the two-column grid of heroRow, opening its detail in place.
-local function footerPill(L, opts)
+local function footerPill(L, ctx, opts)
     local w: number = opts.w
-    return ui.row(floatingModule({
+    return ui.row(floatingModule(ctx, {
         key = opts.key,
-        w = w, h = FOOTER_PILL_H, radius = FOOTER_PILL_H / 2, gap = 6,
+        w = w, h = FOOTER_PILL_H, radius = MODULE_RADIUS, gap = 6,
         onClick = opts.onClick, help = opts.help,
         ui.box{ grow = 1, h = 1 },
         L.glyph{ name = opts.symbol, size = 13, w = 15, h = 15, color = "secondaryForeground" },
@@ -643,15 +651,15 @@ end
 
 -- System Stats (left) and Extras (right) side by side at the bottom of the
 -- Overview, matching the two-column rhythm of heroRow above.
-local function footerRow(L, outerW: number)
+local function footerRow(L, ctx, outerW: number)
     local halfW = (outerW - GAP) / 2
     return ui.row{ key = "cc-footer", w = outerW, h = FOOTER_PILL_H, gap = GAP,
-        footerPill(L, {
+        footerPill(L, ctx, {
             key = "cc-footer-stats",
             w = halfW, symbol = "gauge.with.needle", title = "System Stats",
             onClick = opener("stats"), help = "Show System Stats",
         }),
-        footerPill(L, {
+        footerPill(L, ctx, {
             key = "cc-footer-extras",
             w = halfW, symbol = "puzzlepiece.extension", title = "Extras",
             onClick = opener("extras"), help = "Show Extras",
@@ -661,14 +669,14 @@ end
 -- The Overview's modules, top to bottom: Now Playing is the music widget's
 -- own (media-panel.luau), without lyrics, between hairlines, under a title
 -- that opens it with lyrics; then the toggles, Display and Sound pills, and
--- System Stats and Extras side by side as compact capsule buttons at the
+-- System Stats and Extras side by side as compact buttons at the
 -- bottom (Extras is here because a Mac without a battery may show no battery
 -- tile to reach it from). System Stats opens a detail, not its widget's own
 -- popover: with another widget's popover open, a click on the bar's Control
 -- Center button would open Control Center again instead of closing it.
 local function overviewModules(L, ctx, outerW: number, nowPlaying)
     local items = { heroRow(L, ctx, outerW), glass.divider(ctx, outerW),
-        openingTitle(L, ctx, "Now Playing", outerW, "media") }
+        openingTitle(L, ctx, "Now Playing", outerW, "media", 12) }
     for _, row in ipairs(media.rows(L, ctx, nowPlaying, outerW, { lyrics = false, title = false })) do
         items[#items + 1] = row
     end
@@ -676,7 +684,7 @@ local function overviewModules(L, ctx, outerW: number, nowPlaying)
     items[#items + 1] = togglesRow(L, ctx, outerW)
     items[#items + 1] = displayPill(L, ctx, outerW)
     items[#items + 1] = soundPill(L, ctx, outerW)
-    items[#items + 1] = footerRow(L, outerW)
+    items[#items + 1] = footerRow(L, ctx, outerW)
     return items
 end
 
@@ -700,7 +708,7 @@ end
 -- Whether `node` is a glass.divider hairline box, so detail rows that emit a
 -- divider right after their title don't double the pinned header's hairline.
 local function isDivider(node: any): boolean
-    return type(node) == "table" and node.fill == glass.SEPARATOR and node.decorative == true
+    return type(node) == "table" and (node.fill == glass.SEPARATOR or node.fill == glass.LIGHT_SEPARATOR) and node.decorative == true
 end
 
 -- Splits a detail's rows into its leading Back header and the scrolling body
@@ -752,7 +760,7 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
         for _, row in ipairs(rows) do
             content[#content + 1] = row
         end
-        footer.inline(content, hairline)
+        footer.inline(content, hairline, glass.panelSeparator(ctx))
         -- The scrolling body reaches footer.BLEED into the margin on both
         -- sides, so it doesn't clip a settings row's highlight there.
         local bleed = footer.BLEED
