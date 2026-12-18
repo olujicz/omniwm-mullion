@@ -9,6 +9,7 @@
 -- plus in the header opens the Reminders app to add one.
 
 local agenda = require("./agenda")
+local demo = require("./vars").demo
 local glass = require("./glass")
 local look = require("../look")
 
@@ -120,7 +121,7 @@ local function header(width: number)
 end
 
 function reminders.section(ctx: any, width: number): Element?
-    local data = ctx.data.reminders
+    local data = demo.reminders(ctx, ctx.data.reminders)
     local shown = tonumber(ctx.select("settings", "reminders")) or SHOWN
     if not data or shown < 1 then
         return nil

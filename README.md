@@ -2,12 +2,9 @@
 
 Mullion is a style for [OmniWM](https://github.com/OmniNull/OmniWM). It puts a slim, vertical bar of Liquid Glass along the edge of your screen, in native macOS colours. It's made for a side bar, and also works [across the top or bottom](docs/options.md#bar-at-the-top-or-bottom).
 
-<p>
-<img src="styles/mullion/previews/dark.png" alt="Mullion docked in Dark Mode" height="520">
-<img src="styles/mullion/previews/light.png" alt="Mullion docked in Light Mode" height="520">
-<img src="styles/mullion/previews/autohide-dark.png" alt="Mullion in auto-hide, Dark Mode" height="520">
-<img src="styles/mullion/previews/autohide-light.png" alt="Mullion in auto-hide, Light Mode" height="520">
-</p>
+![Control Center and System Stats in Dark Mode, and the calendar in Light Mode, open beside the bar](styles/mullion/previews/panels.png)
+
+![The bar docked and in auto-hide, in Dark and Light Mode](styles/mullion/previews/appearances.png)
 
 Docked or in auto-hide, in Dark and Light Mode.
 

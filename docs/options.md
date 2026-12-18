@@ -9,6 +9,8 @@ Each Mullion widget's options, and how to set up workspace labels and the bar's 
 - **Upcoming events shown** (`agendaEvents`, 6): events listed by day in the calendar panel.
 - **Reminders shown (0: off)** (`reminders`, 2): Reminders that are overdue or due today, under the events. The first time, click **Allow Reminders access**.
 
+![The calendar panel in Light Mode: the month, the next meeting on a card, the coming events and two reminders](../styles/mullion/previews/calendar.png)
+
 Click the clock for the calendar. It shows the month, then the next event within 12 hours on a card, then the coming events by day with their start and end. The calendar button beside the month's buttons opens the Calendar app, and the **+** next to Reminders opens the Reminders app (press ⌘N there). Click a reminder's round checkbox to complete it.
 
 The card has a **Join** button from 30 minutes before a Google Meet, Zoom, Teams or Webex call, also when Outlook wrapped the link (Safe Links). A meeting without an end time keeps it for 15 minutes after it starts. The Mullion helper reads the call links from macOS Calendar, through OmniWM's Full Disk Access. When it cannot, the panel says so under the events.

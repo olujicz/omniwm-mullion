@@ -30,6 +30,7 @@ local meetings = require("./mullion/meetings")
 local agenda = require("./mullion/agenda")
 local reminders = require("./mullion/reminders")
 local util = require("./mullion/util")
+local demo = require("./mullion/vars").demo
 
 local calendar = {}
 local SOON = 12 * 3600
@@ -86,7 +87,7 @@ end
 -- ctx (ctx.data.bar) after passing it here, and the type inferred from what
 -- this function reads would not let it.
 function calendar.state(ctx: any)
-    local data = ctx.data.calendar
+    local data = demo.calendar(ctx, ctx.data.calendar)
     if not data then
         return nil
     end
@@ -107,7 +108,7 @@ function calendar.state(ctx: any)
 end
 
 function calendar.model(ctx, compact: boolean?)
-    local data = ctx.data.calendar
+    local data = demo.calendar(ctx, ctx.data.calendar)
     if not data then
         return nil
     end

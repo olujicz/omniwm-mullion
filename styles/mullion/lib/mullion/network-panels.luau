@@ -4,6 +4,7 @@
 --
 -- Native macOS 27 Bluetooth and Wi-Fi popovers.
 
+local demo = require("./vars").demo
 local glass = require("./glass")
 local footer = require("./footer")
 local power = require("./power")
@@ -151,8 +152,9 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
     if not status or not status.power or status.location ~= "authorized" then
         return
     end
+    -- Nearby network names are private too.
     local data = ctx.data.wifiNetworks
-    if not data then
+    if not data or demo.on(ctx) then
         return
     end
     local current = if status.connected then status.ssid else nil

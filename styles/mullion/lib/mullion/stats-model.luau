@@ -7,6 +7,8 @@
 -- (widgets/system-stats): moved here so the System Stats panel and Control
 -- Center's System Stats detail (control-center.luau) share it.
 
+local demo = require("./vars").demo
+
 local statsModel = {}
 
 local function rounded(bytes: number): number
@@ -104,7 +106,7 @@ function statsModel.read(look: any, ctx: Context)
         m.disk.value = fraction(disk.used, disk.total)
         m.disk.detail = ctx.format.bytes(disk.used, "file") .. " / " .. ctx.format.bytes(disk.total, "file")
             .. " · " .. ctx.format.bytes(rounded(math.max(disk.total - disk.used, 0)), "file") .. " free"
-        m.host = { name = system.host.name, chip = system.host.chip, model = system.host.model, os = system.host.os,
+        m.host = { name = demo.hostName(ctx, system.host.name), chip = system.host.chip, model = system.host.model, os = system.host.os,
             uptime = uptime(system.uptime) }
         m.displays = {}
         for _, display in ipairs(system.displays) do

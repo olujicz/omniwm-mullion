@@ -89,7 +89,7 @@ end
 -- Lightweight Wi-Fi model for Control Center's inline detail view (avoids a
 -- circular require back through default/lib/wifi -> lib/look).
 local function inlineWifiModel(ctx)
-    local data = ctx.data.wifi
+    local data = vars.demo.wifi(ctx, ctx.data.wifi)
     local connection = ctx.data.connection
     local wired = connection ~= nil and connection.kind == "ethernet"
     if not data and not wired then
@@ -346,7 +346,7 @@ local function heroRow(L, ctx, outerW: number)
     local halfW = (outerW - GAP) / 2
 
     -- Wi-Fi / Ethernet state
-    local wifiData = ctx.data.wifi
+    local wifiData = vars.demo.wifi(ctx, ctx.data.wifi)
     local conn = ctx.data.connection
     local wired = conn ~= nil and conn.kind == "ethernet"
     local wifiActive = wired or (wifiData ~= nil and wifiData.power and wifiData.connected)

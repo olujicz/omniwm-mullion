@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Demo mode** for screenshots: with `omniwmctl shell set mullion.demo '{}'`, panels show a made-up Wi-Fi name, Mac name, calendar and reminders. `make screenshots` turns it on, and the READMEs, site and Community gallery now open on Control Center, System Stats and the calendar.
+
 ## 0.8.0 (2026-12-18)
 
 ### Changed

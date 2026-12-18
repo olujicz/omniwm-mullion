@@ -6,6 +6,8 @@
 -- mullion.menubar, mullion.meetings, mullion.idevices, mullion.logitech,
 -- mullion.hyper, mullion.scratchpadHints).
 
+local agenda = require("./agenda")
+
 local vars = {}
 
 -- The last text decoded per key, and what it decoded to. Every menu bar tile
@@ -47,5 +49,109 @@ function vars.read(ctx, key: string, stale: number?): (any, boolean)
     end
     return value, false
 end
+
+-- Demo mode, for screenshots: while the shell value mullion.demo is set (any
+-- JSON object; tools/screenshots.sh sets it and unsets it after), panels show
+-- made-up personal data in place of the real Wi-Fi network name, Mac name,
+-- calendar events and reminders, through vars.demo. Everything else on screen
+-- stays real.
+--
+--   omniwmctl shell set mullion.demo '{}'
+--   omniwmctl shell unset mullion.demo
+
+local demo = {}
+
+local HOUR = 3600
+local NETWORK = "Studio"
+local HOST = "Studio Mac"
+
+function demo.on(ctx: any): boolean
+    return (vars.read(ctx, "mullion.demo")) ~= nil
+end
+
+-- ctx.data.wifi with a made-up network name.
+function demo.wifi<T>(ctx: any, given: T): T
+    local data = given :: any
+    if data == nil or data.ssid == nil or not demo.on(ctx) then
+        return data
+    end
+    local copy = table.clone(data)
+    copy.ssid = NETWORK
+    return copy :: any
+end
+
+function demo.hostName(ctx: any, name: string): string
+    return if demo.on(ctx) then HOST else name
+end
+
+-- On the half hour, `steps` half hours from now.
+local function halfHour(now: number, steps: number): number
+    return now - now % (HOUR / 2) + steps * HOUR / 2
+end
+
+local function dayName(ctx: any, at: number, now: number): string
+    local key = agenda.dayKey(at)
+    if key == agenda.dayKey(now) then
+        return "Today"
+    elseif key == agenda.dayKey(agenda.tomorrowNoon(now)) then
+        return "Tomorrow"
+    end
+    return ctx.format.date(at, "EEEE") or ""
+end
+
+-- ctx.data.calendar with made-up events around now, marked on the month.
+function demo.calendar<T>(ctx: any, given: T): T
+    local data = given :: any
+    if data == nil or data.access ~= "full" or not demo.on(ctx) then
+        return data
+    end
+    local now = os.time()
+    local tomorrow = agenda.tomorrowNoon(now)
+    local list: { { title: string, start: number, length: number, color: string, location: string? } } = {
+        { title = "Standup", start = halfHour(now, -3), length = HOUR / 2, color = "#0A84FFFF" },
+        { title = "Design review", start = halfHour(now, 2), length = HOUR, color = "#FF9F0AFF",
+            location = "Studio 2" },
+        { title = "Release planning", start = tomorrow - 2 * HOUR, length = HOUR, color = "#30D158FF" },
+    }
+    local events = {}
+    local marked = {}
+    for index, entry in list do
+        local start = entry.start
+        events[index] = { id = "demo-" .. index, title = entry.title, start = start, ["end"] = start + entry.length,
+            allDay = false, color = entry.color, location = entry.location, day = dayName(ctx, start, now),
+            time = ctx.format.date(start, "jmm") }
+        local t = os.date("*t", start) :: any
+        if data.month and t.month == data.month.month and t.year == data.month.year then
+            marked[#marked + 1] = t.day
+        end
+    end
+    local copy = table.clone(data)
+    copy.events = events
+    if data.month then
+        copy.month = table.clone(data.month)
+        copy.month.marked = marked
+    end
+    return copy :: any
+end
+
+-- ctx.data.reminders with two made-up reminders due today.
+function demo.reminders<T>(ctx: any, given: T): T
+    local data = given :: any
+    if data == nil or data.access ~= "full" or not demo.on(ctx) then
+        return data
+    end
+    local now = os.time()
+    local copy = table.clone(data)
+    copy.error = nil
+    copy.items = {
+        { id = "demo-1", title = "Send the invoices", due = halfHour(now, -2), allDay = false, list = "Work",
+            color = "#FF9F0AFF", priority = 0, canComplete = true },
+        { id = "demo-2", title = "Water the plants", due = halfHour(now, 4), allDay = false, list = "Home",
+            color = "#30D158FF", priority = 0, canComplete = true },
+    }
+    return copy :: any
+end
+
+vars.demo = table.freeze(demo)
 
 return table.freeze(vars)

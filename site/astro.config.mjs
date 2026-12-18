@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 // The latest version, from the first heading in CHANGELOG.md.
 const version = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8').match(/^## (\S+)/m)?.[1];
-const preview = 'https://raw.githubusercontent.com/olujicz/omniwm-mullion/main/styles/mullion/previews/sound.png';
+const preview = 'https://raw.githubusercontent.com/olujicz/omniwm-mullion/main/styles/mullion/previews/panels.png';
 
 export default defineConfig({
 	site: 'https://olujicz.github.io',

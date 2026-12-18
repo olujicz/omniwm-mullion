@@ -211,7 +211,7 @@ function meetings.shown(ctx: Context): Shown?
     local minutes = util.setting(ctx, "meetingMinutes", 15)
     local cardOn = util.setting(ctx, "meetingCard", true)
     local fresh = if cardOn then meetings.freshAlert(ctx) else nil
-    local data = ctx.data.calendar
+    local data = vars.demo.calendar(ctx, ctx.data.calendar)
     if minutes > 0 and data and data.access == "full" then
         local now = os.time()
         local list = meetings.list(ctx)

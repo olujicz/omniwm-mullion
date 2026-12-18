@@ -13,10 +13,14 @@
 #     inactive workspace looks; other workspaces show their app icons too
 #   - hides desktop icons and desktop widgets
 #   - publishes a made-up meeting for the meeting card
-# It takes the whole bar docked and in auto-hide, each in dark and light, for
-# the READMEs, and the Community previews: wide crops of the bar with the
-# panel beside it (see W and H below). Look through every PNG before you
-# commit it: the clock and the bar's tiles are real.
+#   - turns on demo mode (mullion.demo, vars.demo in lib/mullion/vars.luau):
+#     panels show a made-up Wi-Fi name, Mac name, calendar and reminders
+#   - with VIDEO set to a video file, plays it muted in QuickTime Player on
+#     the inactive workspace, so Now Playing shows it and not your music.
+#     Use footage free to publish, such as NASA's (public domain).
+# It takes wide 2:1 crops of the bar with a panel beside it (see W and H
+# below), for the READMEs and the Community gallery. Look through every PNG
+# before you commit it: the clock and the bar's tiles are real.
 set -eu
 # shellcheck source=tools/ctl.sh
 . "$(dirname "$0")/ctl.sh"
@@ -77,6 +81,13 @@ for app in $INACTIVE_APPS; do
 done
 [ "$count" -eq 2 ] || die "needs two of these apps not running: $INACTIVE_APPS"
 APPS="$APPS$inactive" # restore quits them: they were not running
+video=${VIDEO:-}
+if [ -n "$video" ]; then
+    [ -f "$video" ] || die "VIDEO: no such file: $video"
+    [ "$(osascript -e 'application id "com.apple.QuickTimePlayerX" is running')" = true ] &&
+        die "VIDEO: quit QuickTime Player first"
+    APPS="$APPS com.apple.QuickTimePlayerX"
+fi
 backup=$(mktemp -d) # private (0700): restore reads only from here
 cp "$config" "$backup/shell.luau"
 
@@ -97,6 +108,7 @@ restore_default() { # domain key value-or-unset
 restore() {
     set +e
     sh "$here/scenario.sh" clear >/dev/null 2>&1
+    ctl shell unset mullion.demo >/dev/null 2>&1
     # Written over, not moved: a linked shell.luau stays a link.
     cat "$backup/shell.luau" >"$config" && rm -rf "$backup"
     restore_default com.apple.finder CreateDesktop "$create_desktop"
@@ -120,9 +132,16 @@ ctl command switch-workspace "$inactive_ws" >/dev/null
 for app in $inactive; do
     open -b "$app"
 done
+if [ -n "$video" ]; then
+    open -a "QuickTime Player" "$video"
+    sleep 3
+    osascript -e 'tell application "QuickTime Player" to tell document 1 to set muted to true' \
+        -e 'tell application "QuickTime Player" to tell document 1 to play' >/dev/null
+fi
 sleep 3
 ctl command switch-workspace "$empty_ws" >/dev/null
 open -b com.apple.calculator
+ctl shell set mullion.demo '{}' >/dev/null
 sleep 3
 
 # Windows on every workspace (OmniWM's Community window, say) would show in
@@ -149,32 +168,31 @@ crop() { # name strip top [width height], in points
     s=$((px / W))
     magick "$strips/$2.png" -crop "$((${4:-$W} * s))x$((${5:-$H} * s))+0+$(($3 * s))" +repage "$out/$1.png"
 }
-bar() { # name: the whole bar, for the READMEs
-    screencapture -x -R"$bar_x,$bar_top,$bar_w,$bar_h" "$out/$1.png"
-    echo "$out/$1.png"
+# A panel open beside the bar, PW x PH points from `top` points below the
+# bar's top, in Dark (true) or Light (false): name widget dark top.
+PH=660
+PW=$((PH * 2 / 3)) # three side by side make 2:1
+panel() {
+    set_dark "$3"
+    sleep 2
+    ctl shell toggle "$2" >/dev/null
+    sleep 2
+    strip "panel-$1"
+    ctl shell toggle "$2" >/dev/null
+    crop "$1" "panel-$1" "$4" "$PW" "$PH"
+    sleep 1
 }
 
 set_dark true
 sleep 2
-bar dark
 strip docked-dark
 crop workspaces docked-dark 0 $((W * 3 / 4)) $((H * 3 / 4)) # closer: the top has little beside it
 echo "$out/workspaces.png"
 set_dark false
 sleep 2
-bar light
 strip docked-light
 set_dark true
 sleep 2
-
-# The Sound panel, not Control Center: Control Center shows the Wi-Fi name.
-ctl shell trigger controls volume >/dev/null
-sleep 2
-strip sound
-crop sound sound $((bar_h - H))
-echo "$out/sound.png"
-ctl shell trigger controls volume >/dev/null
-sleep 1
 
 TITLE="Team sync" sh "$here/scenario.sh" alert >/dev/null
 sleep 2
@@ -185,6 +203,18 @@ sh "$here/scenario.sh" clear >/dev/null
 ctl shell toggle live >/dev/null 2>&1 || true
 sleep 1
 
+# Control Center and System Stats in Dark, the calendar in Light, side by
+# side; the calendar alone for docs/options.md too.
+panel control-center control-center true $((bar_h - PH))
+panel system-stats system-stats true $((bar_h - PH - 167))
+panel calendar clock false $((bar_h - PH))
+mv "$out/control-center.png" "$out/system-stats.png" "$strips/"
+magick "$strips/control-center.png" "$strips/system-stats.png" "$out/calendar.png" +append "$out/panels.png"
+echo "$out/panels.png"
+echo "$out/calendar.png"
+set_dark true
+sleep 2
+
 # Auto-hide, the bar's other mode (tools/autohide.sh), revealed by holding the
 # pointer at the screen's edge in the bar's empty middle.
 OMNIWM_SHELL_CONFIG=$config sh "$here/autohide.sh" on >/dev/null
@@ -192,11 +222,9 @@ sleep 2
 osascript -l JavaScript -e "ObjC.import('CoreGraphics'); \$.CGEventPost(\$.kCGHIDEventTap,
     \$.CGEventCreateMouseEvent(null, \$.kCGEventMouseMoved, { x: $bar_x + 1, y: $bar_top + $bar_h / 2 }, 0))" >/dev/null
 sleep 2
-bar autohide-dark
 strip autohide-dark
 set_dark false
 sleep 2
-bar autohide-light
 strip autohide-light
 
 # The bar's bottom in all four looks, side by side: docked and auto-hide, in

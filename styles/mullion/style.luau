@@ -14,5 +14,5 @@ return {
     title = "Mullion",
     summary = "A vertical Liquid Glass workspace bar, like the bar between window panes, in native macOS colours.",
     description = "Workspaces and scratchpads share one tall glass capsule on the left (or right) edge, with Wi-Fi, Bluetooth, batteries, volume and the clock in capsules below. A Live Activity capsule appears for meetings, now playing and system alerts. Tiles that repeat the menu bar show only while it hides them, and every tile can be removed or added in Settings. Colours follow the macOS appearance and accent colour. Made for a side bar; it also works across the top or bottom.",
-    previews = { "meeting-card.png", "menu-bar.png", "appearances.png", "sound.png", "workspaces.png" },
+    previews = { "panels.png", "appearances.png", "meeting-card.png", "workspaces.png", "menu-bar.png" },
 }
