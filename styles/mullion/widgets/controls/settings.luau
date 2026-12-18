@@ -8,22 +8,39 @@
 -- chevron at the capsule's start, "hide" leaves it out. A Wi-Fi or Bluetooth
 -- tile on "show" waits behind More while the macOS menu bar shows the same
 -- item; a tile behind More comes out while it needs attention (Wi-Fi off or
--- not connected, a low battery).
-local function place(title: string, default: string)
-    return {
-        type = "choice",
-        title = title,
-        default = default,
-        choices = { "show", "more", "hide" },
-    }
-end
-
+-- not connected, a low battery). Metadata only: Community lists a settings
+-- file that is a bare return { ... }.
 return {
     options = {
-        wifi = place("Wi-Fi tile", "show"),
-        bluetooth = place("Bluetooth tile", "show"),
-        layout = place("Keyboard layout tile", "show"),
-        batteries = place("Batteries tile", "show"),
-        volume = place("Volume tile", "show"),
+        wifi = {
+            type = "choice",
+            title = "Wi-Fi tile",
+            default = "show",
+            choices = { "show", "more", "hide" },
+        },
+        bluetooth = {
+            type = "choice",
+            title = "Bluetooth tile",
+            default = "show",
+            choices = { "show", "more", "hide" },
+        },
+        layout = {
+            type = "choice",
+            title = "Keyboard layout tile",
+            default = "show",
+            choices = { "show", "more", "hide" },
+        },
+        batteries = {
+            type = "choice",
+            title = "Batteries tile",
+            default = "show",
+            choices = { "show", "more", "hide" },
+        },
+        volume = {
+            type = "choice",
+            title = "Volume tile",
+            default = "show",
+            choices = { "show", "more", "hide" },
+        },
     },
 }
