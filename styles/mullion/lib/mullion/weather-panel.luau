@@ -253,7 +253,7 @@ function weather.panel(L: any, ctx: Context, m: any, width: number)
 
     if m.attribution and m.attribution ~= "" then
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = L.text{ text = m.attribution, size = 11, color = "secondaryForeground", maxWidth = width }
+        rows[#rows + 1] = L.caption{ text = m.attribution, maxWidth = width }
     end
     return L.panel(ctx, rows)
 end

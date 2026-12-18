@@ -203,13 +203,13 @@ local function microphoneRow(ctx, width: number)
     local row = { w = width, gap = 8 }
     if mic.muted ~= nil then
         row[#row + 1] = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
-            { key = "mic-mute", w = 22, h = 22, radius = 11, size = 13,
+            look.circle(22, { key = "mic-mute", size = 13,
               fill = if muted then look.statusFill("error", "muted", ctx) else nil,
               hover = if muted then look.statusHover("error", "muted", ctx) else nil,
               pressFill = if muted then look.statusPress("error", "muted", ctx) else nil,
               color = if muted then look.statusInk("error", ctx) else "secondaryForeground",
               pulse = look.mutePulse(muted, "mic-mute"),
-              help = if muted then "Unmute" else "Mute" })
+              help = if muted then "Unmute" else "Mute" }))
     else
         row[#row + 1] = look.glyph{ name = "mic.fill", size = 13, w = 22, h = 22, color = "secondaryForeground" }
     end

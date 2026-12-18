@@ -99,6 +99,13 @@ end
 -- crisp springs instead of fixed fades; buttons dip slightly while held.
 glass.SPRING = table.freeze({ response = 0.26, bounce = 0.14 }) :: Spring
 glass.GENTLE = table.freeze({ response = 0.24, bounce = 0.08 }) :: Spring
+-- Makes props a circle `size` across (w, h and radius), for round buttons
+-- and discs.
+function glass.circle(size: number, props: any): any
+    props.w, props.h, props.radius = size, size, size / 2
+    return props
+end
+
 -- How far a control shrinks while held, by kind: rows and cards dip least,
 -- buttons more, and small icons and glyphs the most (glass.pressable's default).
 glass.PRESS_ROW = 0.98
@@ -214,11 +221,11 @@ end
 -- or onFill), grey when off. Animates fill transitions smoothly, and pulses
 -- subtly when a keyed active state changes.
 function glass.badge(on: boolean, child: Element, onFill: string?, pulseKey: (string | number)?)
-    return ui.stack{ w = 26, h = 26, radius = 13,
+    return ui.stack(glass.circle(26, {
         fill = if on then (onFill or "accent") else "foreground/0.12",
         animate = glass.GENTLE,
         pulse = if on and pulseKey ~= nil then glass.bounce(pulseKey) else nil,
-        child }
+        child }))
 end
 
 -- The Bluetooth rune, a stroked path in a 24 x 24 view box.

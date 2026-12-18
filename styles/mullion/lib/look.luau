@@ -143,10 +143,18 @@ local hooks = {
     -- primaryButton's 36x36 / radius 18 and Calendar's today circle) with a
     -- spring press dip. Active toggles (color == "accent") gain a soft tinted
     -- pill like macOS Control Center and Music.
-    primaryButton = glass.raised({ w = 36, h = 36, radius = 18, fill = "foreground/0.12" }),
+    primaryButton = glass.raised(glass.circle(36, { fill = "foreground/0.12" })),
     -- The small round buttons in popover headers (Back, New Event, New
     -- Reminder): a faint disc that deepens on hover and press. Gives a
     -- look.button's `props` that look and returns them.
+    circle = glass.circle,
+    -- Secondary text under a title: 11 pt, grey unless props.color says
+    -- otherwise (subtitles, details, times, notes).
+    caption = function(props)
+        props.size = 11
+        props.color = props.color or "secondaryForeground"
+        return L.text(props)
+    end,
     smallButton = function(props)
         props.fill = "foreground/0.08"
         return glass.raised(props)

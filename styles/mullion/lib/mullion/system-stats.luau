@@ -62,12 +62,12 @@ local function header(look, ctx, m, width: number)
         return look.panelTitle("System", width)
     end
     return ui.row{ w = width, gap = 10,
-        ui.stack{ w = 28, h = 28, radius = 14, fill = "foreground/0.12",
-            look.glyph{ name = hostSymbol(m.host, ctx.data.battery ~= nil), w = 14, h = 14, color = "foreground/0.85" } },
+        ui.stack(glass.circle(28, { fill = "foreground/0.12",
+            look.glyph{ name = hostSymbol(m.host, ctx.data.battery ~= nil), w = 14, h = 14, color = "foreground/0.85" } })),
         ui.column{ gap = 1, center = false, grow = 1,
             look.text{ text = m.host.name, size = 13, weight = "bold", maxWidth = width - 116 },
-            look.text{ text = m.host.chip, size = 11, color = "secondaryForeground", maxWidth = width - 116 } },
-        look.text{ text = m.host.uptime, size = 11, color = "secondaryForeground", maxWidth = 68 } }
+            look.caption{ text = m.host.chip, maxWidth = width - 116 } },
+        look.caption{ text = m.host.uptime, maxWidth = 68 } }
 end
 
 local function cores(ctx, values: { number }, width: number)
@@ -103,10 +103,10 @@ local function meter(look, ctx, metric, width: number)
     if metric.cores then
         rows[#rows + 1] = cores(ctx, metric.cores, width)
     end
-    rows[#rows + 1] = look.text{ text = metric.detail, size = 11, color = "secondaryForeground", maxWidth = width,
+    rows[#rows + 1] = look.caption{ text = metric.detail, maxWidth = width,
         lines = 2 }
     if metric.more then
-        rows[#rows + 1] = look.text{ text = metric.more, size = 11, color = "secondaryForeground", maxWidth = width,
+        rows[#rows + 1] = look.caption{ text = metric.more, maxWidth = width,
             lines = 2 }
     end
     return ui.column(rows)
@@ -194,17 +194,17 @@ local function network(look, ctx, m, width: number)
                 style = "mono", color = "secondaryForeground", decorative = true }
         end
     else
-        graph[#graph + 1] = look.text{ text = "Collecting data…", size = 11, color = "secondaryForeground" }
+        graph[#graph + 1] = look.caption{ text = "Collecting data…" }
     end
     return ui.column{ w = width, gap = 7, center = false,
         ui.row{ w = width, gap = 6,
             look.sectionLabel("Network", nil, 1),
             ui.row{ gap = 4, center = true,
                 ui.box{ w = 10, h = 2, radius = 1, fill = DOWN_COLOR },
-                look.text{ text = "Down", size = 11, color = "secondaryForeground" },
+                look.caption{ text = "Down" },
                 ui.box{ w = 4, h = 1 },
                 ui.box{ w = 10, h = 2, radius = 1, fill = UP_COLOR },
-                look.text{ text = "Up", size = 11, color = "secondaryForeground" } } },
+                look.caption{ text = "Up" } } },
         ui.stack(graph),
         line(look, "arrow.down", "Download", speed(ctx, rates and rates.down), width, DOWN_COLOR),
         line(look, "arrow.up", "Upload", speed(ctx, rates and rates.up), width, UP_COLOR),
@@ -228,7 +228,7 @@ local function battery(look, ctx, m, width: number)
         ui.progress{ value = level.level, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
             color = if level.charging then "success" elseif level.level <= 0.10 then "error"
                 elseif level.low then "warning" else "success" },
-        look.text{ text = status, size = 11, color = "secondaryForeground", maxWidth = width } }
+        look.caption{ text = status, maxWidth = width } }
 end
 
 local function details(look, m, width: number)
@@ -236,10 +236,10 @@ local function details(look, m, width: number)
         return look.text{ text = "Loading…", size = 13, color = "secondaryForeground" }
     end
     local rows = { w = width, gap = 2, center = false,
-        look.text{ text = m.host.model .. " · " .. m.host.os, size = 11, color = "secondaryForeground",
+        look.caption{ text = m.host.model .. " · " .. m.host.os,
             maxWidth = width, lines = 2 } }
     for _, display in m.displays do
-        rows[#rows + 1] = look.text{ text = display, size = 11, color = "secondaryForeground", maxWidth = width }
+        rows[#rows + 1] = look.caption{ text = display, maxWidth = width }
     end
     return ui.column(rows)
 end

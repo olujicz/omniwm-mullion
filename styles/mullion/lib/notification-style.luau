@@ -53,10 +53,10 @@ end
 local function button(title: string, action, enabled: boolean?)
     local active = enabled ~= false
     if title == "×" then
-        local props = { w = 22, h = 22, radius = 11, fill = "foreground/0.07",
+        local props = glass.circle(22, { fill = "foreground/0.07",
             opacity = if active then 1 else 0.35, onClick = if active then action else nil,
             help = "Close",
-            look.glyph{ name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" } }
+            look.glyph{ name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" } })
         return ui.stack(if active then look.pressable(glass.raised(props)) else props)
     end
     local prominent = title == "Send"

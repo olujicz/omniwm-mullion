@@ -269,7 +269,7 @@ local function rowView(ctx, row: Row, width: number): Element
         ui.column{ gap = 1, grow = 1, center = false,
             look.text{ text = row.title, size = 13, weight = "medium", maxWidth = room },
             look.text{ text = state.label, size = 11, weight = "medium", color = glass.statusText(ctx, state.color), maxWidth = room },
-            look.text{ text = row.text, size = 11, color = "secondaryForeground", maxWidth = room, lines = 4 } } }
+            look.caption{ text = row.text, maxWidth = room, lines = 4 } } }
     if action then
         view[#view + 1] = action
     end
@@ -285,8 +285,8 @@ local function addRows(ctx, props: { [any]: any }, width: number, displays: { an
         copies = copies or row.copy ~= nil
     end
     if copies then
-        props[#props + 1] = look.text{ text = "Paste a copied command in Terminal. Status updates within a minute.",
-            size = 11, color = "secondaryForeground", maxWidth = width, lines = 2 }
+        props[#props + 1] = look.caption{ text = "Paste a copied command in Terminal. Status updates within a minute.",
+            maxWidth = width, lines = 2 }
     end
     local guide = footer.row(look, "Setup Guide…", function()
         omniwm.open(GUIDE)

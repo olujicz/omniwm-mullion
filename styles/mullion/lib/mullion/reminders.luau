@@ -89,7 +89,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         local whenW = ctx.format.measure(when, { size = 11 })
         whenRoom = math.max(24, math.min(room - 24, math.ceil(whenW) + 2))
         local listRoom = math.max(24, room - whenRoom)
-        listNode = look.text{ text = " · " .. list, size = 11, color = "secondaryForeground", maxWidth = listRoom }
+        listNode = look.caption{ text = " · " .. list, maxWidth = listRoom }
     end
     local props: { [any]: any } = { key = "reminder:" .. item.id, w = width, gap = ROW_GAP, pad = ROW_PAD,
         radius = look.radius(8), center = false, align = "top",
@@ -115,8 +115,8 @@ end
 local function header(width: number)
     return ui.row{ w = width, gap = 8,
         look.sectionLabel("Reminders", width - 32, 1),
-        look.button("plus", openApp, look.smallButton{ w = 24, h = 24, radius = 12, size = 10,
-            help = "New Reminder" }) }
+        look.button("plus", openApp, look.smallButton(glass.circle(24, { size = 10,
+            help = "New Reminder" }))) }
 end
 
 function reminders.section(ctx: any, width: number): Element?

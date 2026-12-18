@@ -280,7 +280,7 @@ end
 
 -- The 34 pt round badge holding a module's icon, `fill` behind it.
 local function badgeDisc(fill: string, icon)
-    return ui.stack{ w = 34, h = 34, radius = 17, fill = fill, animate = glass.GENTLE, icon }
+    return ui.stack(glass.circle(34, { fill = fill, animate = glass.GENTLE, icon }))
 end
 
 local function moduleTile(L, ctx, opts)
@@ -300,7 +300,7 @@ local function moduleTile(L, ctx, opts)
         badgeDisc(badgeFill, icon),
         ui.column{ gap = 1, grow = 1, center = false,
             L.text{ text = opts.title, size = 13, weight = "semibold", maxWidth = textW },
-            L.text{ text = opts.subtitle, size = 11, color = "secondaryForeground", maxWidth = textW } },
+            L.caption{ text = opts.subtitle, maxWidth = textW } },
     }))
 end
 

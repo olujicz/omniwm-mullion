@@ -56,7 +56,7 @@ local function row(ctx: Context, device: any, inner: number)
     local labels = { gap = 1, grow = 1, center = false,
         look.text{ text = device.name, size = 13, weight = "medium", maxWidth = text } }
     if device.detail then
-        labels[#labels + 1] = look.text{ text = device.detail, size = 11, color = "secondaryForeground",
+        labels[#labels + 1] = look.caption{ text = device.detail,
             maxWidth = text }
     end
     return ui.row{ w = inner, gap = 10,
@@ -163,10 +163,10 @@ local function hero(ctx: Context, mac: any, width: number)
     local lines = { gap = 2, grow = 1, center = false,
         look.sectionLabel("This Mac", textWidth),
         percent(ctx, mac.level, charging, labelColor, 22, true),
-        look.text{ text = mac.status, size = 11, color = "secondaryForeground", maxWidth = textWidth } }
+        look.caption{ text = mac.status, maxWidth = textWidth } }
     local time = timeLine(ctx, charging)
     if time then
-        lines[#lines + 1] = look.text{ text = time, size = 11, color = "secondaryForeground",
+        lines[#lines + 1] = look.caption{ text = time,
             maxWidth = textWidth }
     end
     return glass.bleed(look.pressable({ gap = 12, pad = glass.ROW_BLEED, radius = look.radius(8),

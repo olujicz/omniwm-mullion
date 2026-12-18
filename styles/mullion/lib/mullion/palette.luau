@@ -139,9 +139,9 @@ function palette.add(hooks, theme)
                 ui.symbol{ name = "square.grid.2x2", size = 16, color = "secondaryForeground" } }, theme.hover, theme.press))
         end
         if m.query ~= "" then
-            row[#row + 1] = ui.stack(pressable({ w = 22, h = 22, radius = 11,
+            row[#row + 1] = ui.stack(pressable(glass.circle(22, {
                 onClick = "palette clear", help = "Clear",
-                ui.symbol{ name = "xmark.circle.fill", size = 15, color = "secondaryForeground" } }, theme.hover, theme.press))
+                ui.symbol{ name = "xmark.circle.fill", size = 15, color = "secondaryForeground" } }), theme.hover, theme.press))
         end
         row[#row + 1] = ui.box{ w = 14, h = 1 }
         return ui.row(row)

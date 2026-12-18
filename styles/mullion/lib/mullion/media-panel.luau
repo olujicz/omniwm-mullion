@@ -227,12 +227,12 @@ local function transportRow(L, ctx, m, rightW: number)
         pulse = if skipDir == -1 and skipSeq
             then { key = "prev:" .. tostring(skipSeq), duration = 0.22, dx = { 0, -3.5, 0.5, 0 } } else nil,
     })
-    transport[#transport + 1] = L.button(m.playSymbol, hold.toggle(m, m.toggle), {
-        key = "media-play", w = 34, h = 34, radius = 17, size = 20, color = "foreground",
+    transport[#transport + 1] = L.button(m.playSymbol, hold.toggle(m, m.toggle), glass.circle(34, {
+        key = "media-play", size = 20, color = "foreground",
         glyphDx = if m.playSymbol == "play.fill" then 1 else nil,
         pulse = glass.bounce(if m.playing then "play" else "pause"),
         help = if m.playing then "Pause" else "Play",
-    })
+    }))
     transport[#transport + 1] = L.button("forward.fill", function(next)
         next.state.skipDir = 1
         next.state.skipSeq = (next.state.skipSeq or 0) + 1

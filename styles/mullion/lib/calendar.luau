@@ -238,7 +238,7 @@ local function agendaRow(event, width: number)
         ui.column{ gap = 2, center = false,
             look.text{ text = event.title, size = 13, weight = "medium", maxWidth = textRoom },
             ui.row{ gap = 0,
-                look.text{ text = event.when, size = 11, color = "secondaryForeground", maxWidth = whenRoom },
+                look.caption{ text = event.when, maxWidth = whenRoom },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
                     weight = "semibold", color = "accent" } else nil } } }
     if join then
@@ -276,7 +276,7 @@ local function upcomingCard(event, width: number)
         ui.row{ gap = 6,
             ui.box{ w = 3, h = 14, radius = 1.5, fill = event.color },
             look.text{ text = event.title, size = 13, weight = "semibold", maxWidth = room - 9 } },
-        look.text{ text = detail, size = 11, color = "secondaryForeground", maxWidth = room } }
+        look.caption{ text = detail, maxWidth = room } }
     return ui.column(look.pressable(glass.raised({ w = width, pad = 10, radius = 14, fill = "accent/0.14",
         center = false, onClick = event.open, help = "Open in Calendar",
         ui.row{ w = inner, gap = 8, text,
@@ -311,8 +311,8 @@ function calendar.content(ctx, width: number?, m)
                     look.button("chevron.right", m.next, { w = 22, h = 20, radius = 10, size = 10,
                         help = "Next Month" }) },
                 -- Opens the Calendar app, in place of an "Open Calendar…" footer row.
-                look.button("calendar", m.open, look.smallButton{ w = 24, h = 24, radius = 12, size = 10,
-                    help = "Open Calendar" }) },
+                look.button("calendar", m.open, look.smallButton(glass.circle(24, { size = 10,
+                    help = "Open Calendar" }))) },
             grid(m.month, width) }
     end
     if m.upcoming then
@@ -345,7 +345,7 @@ function calendar.content(ctx, width: number?, m)
         if m.linksProblem then
             agenda[#agenda + 1] = ui.row{ w = width, gap = 6,
                 look.glyph{ name = "exclamationmark.triangle.fill", size = 11, color = "warning" },
-                look.text{ text = m.linksProblem, size = 11, color = "secondaryForeground",
+                look.caption{ text = m.linksProblem,
                     maxWidth = width - 20, lines = 2 } }
         end
         if #agenda > 0 then

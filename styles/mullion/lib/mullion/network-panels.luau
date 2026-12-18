@@ -54,8 +54,8 @@ local function backHeader(L: any, key: string, backAction: (any) -> (), title: s
     -- concentric with the back circle, which is no button of its own.
     return ui.row(glass.pressable({ w = width, h = 22, gap = 6, radius = 11, hover = glass.HOVER,
         onClick = backAction :: any, help = "Back",
-        ui.stack{ key = key, w = 22, h = 22, radius = 11, fill = "foreground/0.08",
-            L.glyph{ name = "chevron.left", size = 11, weight = "medium" } },
+        ui.stack(glass.circle(22, { key = key, fill = "foreground/0.08",
+            L.glyph{ name = "chevron.left", size = 11, weight = "medium" } })),
         L.panelTitle(title, width - 28, status) }, glass.PRESS_ROW))
 end
 
@@ -191,10 +191,10 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
     -- While a network joins, a scan waits like the rows do.
     local refresh
     if data.scanning then
-        refresh = L.text{ text = "Scanning…", size = 11, color = "secondaryForeground" }
+        refresh = L.caption{ text = "Scanning…" }
     else
-        local props = L.smallButton{ key = "wifi-scan", w = 22, h = 22, radius = 11, size = 11,
-            help = "Scan for Networks" }
+        local props = L.smallButton(glass.circle(22, { key = "wifi-scan", size = 11,
+            help = "Scan for Networks" }))
         if data.joining then
             props.opacity, props.hover, props.pressFill = 0.5, nil, nil
         end
@@ -212,8 +212,8 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
     end
     local fold = L.button(if opened then "chevron.down" else "chevron.right", function(next: any)
         next.state.wifiOthers = not opened
-    end, L.smallButton{ key = "wifi-others", w = 22, h = 22, radius = 11, size = 10,
-        help = if opened then "Hide Other Networks" else "Show Other Networks" })
+    end, L.smallButton(glass.circle(22, { key = "wifi-others", size = 10,
+        help = if opened then "Hide Other Networks" else "Show Other Networks" })))
     section("Other Networks", other, ui.row{ gap = 2, refresh, fold }, not opened)
     if opened and #other == 0 and not data.scanning then
         local text = if #known > 0 or current then "No Other Networks" else "No Networks Found"
