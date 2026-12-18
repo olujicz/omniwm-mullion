@@ -24,6 +24,7 @@
 --   a mouse wheel notch is one month however small macOS makes its delta.
 
 local look = require("./look")
+local glass = require("./mullion/glass")
 local actions = require("./actions")
 local meetings = require("./mullion/meetings")
 local agenda = require("./mullion/agenda")
@@ -244,7 +245,7 @@ local function agendaRow(event, width: number)
         row[#row + 1] = ui.box{ grow = 1 }
         row[#row + 1] = meetings.joinButton(join, true)
     end
-    return ui.row(look.pressable(row, 0.98))
+    return glass.bleed(look.pressable(row, 0.98), width)
 end
 
 
@@ -276,15 +277,14 @@ local function upcomingCard(event, width: number)
             ui.box{ w = 3, h = 14, radius = 1.5, fill = event.color },
             look.text{ text = event.title, size = 13, weight = "semibold", maxWidth = room - 9 } },
         look.text{ text = detail, size = 11, color = "secondaryForeground", maxWidth = room } }
-    return ui.column(look.pressable({ w = width, pad = 10, radius = 14, fill = "accent/0.14",
-        hover = "accent/0.20", pressFill = "accent/0.26",
+    return ui.column(look.pressable(glass.raised({ w = width, pad = 10, radius = 14, fill = "accent/0.14",
         center = false, onClick = event.open, help = "Open in Calendar",
         ui.row{ w = inner, gap = 8, text,
             if join then meetings.joinButton(join) else nil },
         -- How far a running meeting has got.
         if event.elapsed then ui.box{ w = 1, h = 6 } else nil,
         if event.elapsed then ui.progress{ value = event.elapsed, w = inner, h = 3, radius = 1.5,
-            fill = "accent/0.18", color = "accent" } else nil }, 0.985))
+            fill = "accent/0.18", color = "accent" } else nil }), 0.985))
 end
 
 function calendar.content(ctx, width: number?, m)

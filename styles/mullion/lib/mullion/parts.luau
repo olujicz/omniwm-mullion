@@ -64,7 +64,7 @@ export type ListRow = {
 
 -- How far a list row reaches into the panel's margin on each side, and its
 -- padding: the badge sits on the panel's text edge.
-parts.ROW_BLEED = 3
+parts.ROW_BLEED = glass.ROW_BLEED
 
 function parts.listRow(L: any, ctx: Context?, props: ListRow)
     local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))

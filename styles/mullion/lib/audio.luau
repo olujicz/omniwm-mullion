@@ -206,7 +206,7 @@ local function microphoneRow(ctx, width: number)
             { key = "mic-mute", w = 22, h = 22, radius = 11, size = 13,
               fill = if muted then look.statusFill("error", "muted", ctx) else nil,
               hover = if muted then look.statusHover("error", "muted", ctx) else nil,
-              pressFill = if muted then "error/0.32" else nil,
+              pressFill = if muted then look.statusPress("error", "muted", ctx) else nil,
               color = if muted then look.statusInk("error", ctx) else "secondaryForeground",
               pulse = look.mutePulse(muted, "mic-mute"),
               help = if muted then "Unmute" else "Mute" })

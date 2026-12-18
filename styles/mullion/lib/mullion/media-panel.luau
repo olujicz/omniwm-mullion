@@ -306,8 +306,11 @@ local function lyricsSection(L, ctx, lyric, contentW: number, trackKey: string)
     end
     local body
     if lyric.visible then
-        local list: { [any]: any } = { key = "panel-lyrics-body", w = contentW, h = LYRICS_BODY_H, gap = 3,
-            center = false, scroll = true }
+        -- The list reaches glass.ROW_BLEED into the margin, so the scroll
+        -- doesn't clip the rows' highlights, which bleed as other rows do.
+        local bleed = glass.ROW_BLEED
+        local list: { [any]: any } = { key = "panel-lyrics-body", w = contentW + 2 * bleed, h = LYRICS_BODY_H, gap = 3,
+            center = false, scroll = true, align = "leading", dx = -bleed }
         -- Lines before the current one are already sung and recede further,
         -- as in Music; with no current line yet, none are.
         local sung = false
@@ -323,10 +326,9 @@ local function lyricsSection(L, ctx, lyric, contentW: number, trackKey: string)
                 sung = false
             end
             list[#list + 1] = ui.row(glass.pressable({ key = trackKey .. ":" .. line.seek,
-                w = contentW, pad = 5, radius = 10,
-                hover = if line.current then "foreground/0.12" else glass.HOVER,
-                pressFill = if line.current then "foreground/0.18" else glass.PRESS_FILL,
-                fill = if line.current then "foreground/0.06" else nil,
+                w = contentW + 2 * bleed, pad = 5, radius = L.radius(8),
+                hover = glass.HOVER,
+                fill = if line.current then glass.cardFill(ctx) else nil,
                 animate = glass.GENTLE,
                 appear = LYRIC_APPEAR,
                 exit = LYRIC_EXIT,
@@ -340,7 +342,7 @@ local function lyricsSection(L, ctx, lyric, contentW: number, trackKey: string)
                         elseif sung then sungColor else comingColor,
                     animate = glass.GENTLE } }, 0.98))
         end
-        body = ui.column(list)
+        body = ui.stack{ w = contentW, h = LYRICS_BODY_H, ui.column(list) }
     else
         body = ui.stack{ key = "panel-lyrics-body", w = contentW, h = LYRICS_BODY_H,
             L.text{ key = "lyrics-msg", text = lyric.message or "Loading lyrics…",
@@ -408,7 +410,7 @@ local function playerRows(L, ctx, contentW: number): { any }
             song ..= " — " .. p.artist
         end
         rows[#rows + 1] = ui.row(glass.pressable({ key = "panel-player:" .. p.id, w = contentW, h = 40, gap = 10,
-            pad = 6, radius = 10, hover = glass.HOVER, pressFill = glass.PRESS_FILL,
+            pad = 6, radius = L.radius(8), hover = glass.HOVER, pressFill = glass.PRESS_FILL,
             onClick = hold.playerToggle(p),
             help = (if p.playing then "Pause " else "Play ") .. p.app,
             ui.icon{ app = p.bundle, w = 26, h = 26, placeholder = "music.note" },

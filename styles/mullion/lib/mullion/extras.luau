@@ -204,17 +204,17 @@ local ACTION_W = 80
 
 -- The row's button and its width, or nil when there is nothing to press.
 local function button(ctx, row: Row): (Element?, number)
-    local label, onClick, help, glyph, fill, hover, pressFill, ink
-    fill, hover, pressFill = "foreground/0.12", "foreground/0.18", "foreground/0.24"
+    local label, onClick, help, glyph, ink
+    local fill = "foreground/0.12"
     if row.copy then
         local copied = ctx.state.extrasCopied == row.key
         local failed = ctx.state.extrasCopyFailed == row.key
         if copied then
             label, glyph, help = "Copied", "checkmark", "Copied for Terminal"
-            fill, hover, pressFill, ink = "accent/0.18", "accent/0.24", "accent/0.30", "accent"
+            fill, ink = "accent/0.18", "accent"
         elseif failed then
             label, help = "Failed", "Could not copy command"
-            fill, hover, pressFill, ink = "error/0.18", "error/0.24", "error/0.30", "error"
+            fill, ink = "error/0.18", "error"
         else
             label, help = "Copy", "Copy for Terminal: " .. row.copy
         end
@@ -233,7 +233,7 @@ local function button(ctx, row: Row): (Element?, number)
         return nil, 0
     end
     local content: { [any]: any } = { key = "extras-action-" .. row.key, w = ACTION_W, h = 24, gap = 4, radius = 12,
-        fill = fill, hover = hover, pressFill = pressFill,
+        fill = fill,
         onClick = onClick, help = help,
         ui.box{ grow = 1, h = 1 } }
     if glyph then
@@ -242,7 +242,7 @@ local function button(ctx, row: Row): (Element?, number)
     content[#content + 1] = look.text{ text = label, size = 12, weight = "medium", color = ink,
         maxWidth = ACTION_W - (if glyph then 24 else 12) }
     content[#content + 1] = ui.box{ grow = 1, h = 1 }
-    return ui.row(look.pressable(content, 0.96)), ACTION_W
+    return ui.row(look.pressable(glass.raised(content), 0.96)), ACTION_W
 end
 
 -- The 26 pt badge and the 10 pt gap beside it (rowView has no pad).

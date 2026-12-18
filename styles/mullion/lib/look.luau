@@ -143,16 +143,13 @@ local hooks = {
     -- primaryButton's 36x36 / radius 18 and Calendar's today circle) with a
     -- spring press dip. Active toggles (color == "accent") gain a soft tinted
     -- pill like macOS Control Center and Music.
-    primaryButton = { w = 36, h = 36, radius = 18, fill = "foreground/0.12",
-        hover = "foreground/0.18", pressFill = "foreground/0.24" },
+    primaryButton = glass.raised({ w = 36, h = 36, radius = 18, fill = "foreground/0.12" }),
     -- The small round buttons in popover headers (Back, New Event, New
     -- Reminder): a faint disc that deepens on hover and press. Gives a
     -- look.button's `props` that look and returns them.
     smallButton = function(props)
         props.fill = "foreground/0.08"
-        props.hover = "foreground/0.14"
-        props.pressFill = "foreground/0.20"
-        return props
+        return glass.raised(props)
     end,
     button = function(name, action, props)
         local color = props.color
@@ -168,8 +165,9 @@ local hooks = {
         props.radius = props.radius or math.min(props.w, props.h) / 2
         if color == "accent" and props.fill == nil and action ~= nil then
             props.fill = "accent/0.16"
-            props.hover = props.hover or "accent/0.24"
-            props.pressFill = props.pressFill or "accent/0.30"
+            if props.hover == nil then
+                glass.raised(props)
+            end
         end
         if action ~= nil then
             props.hover = props.hover or HOVER
@@ -349,8 +347,7 @@ local hooks = {
         row.radius = L.radius(8)
         if window and window.focused then
             row.fill = "foreground/0.07"
-            row.hover = "foreground/0.12"
-            row.pressFill = "foreground/0.18"
+            glass.raised(row)
             if type(row[1]) == "table" then
                 row[1].weight = "medium"
             end
@@ -421,7 +418,7 @@ local hooks = {
         props.size = props.size or 12
         props.fill = if muted then L.statusFill("error", "muted", ctx) else nil
         props.hover = if muted then L.statusHover("error", "muted", ctx) else props.hover
-        props.pressFill = if muted then "error/0.32" else props.pressFill
+        props.pressFill = if muted then L.statusPress("error", "muted", ctx) else props.pressFill
         props.color = if muted then L.statusInk("error", ctx) else "secondaryForeground"
         props.help = if muted then "Unmute" else "Mute"
         props.pulse = props.pulse or glass.mutePulse(muted, props.key or command)

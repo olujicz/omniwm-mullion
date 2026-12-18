@@ -50,10 +50,13 @@ end
 -- whole row goes back, title included, not just the 22 pt button.
 local function backHeader(L: any, key: string, backAction: (any) -> (), title: string, width: number,
     status: string?)
-    return ui.row{ w = width, h = 22, gap = 6, onClick = backAction :: any, help = "Back",
-        L.button("chevron.left", backAction, L.smallButton{ key = key, w = 22, h = 22, radius = 11, size = 11,
-            help = "Back" }),
-        L.panelTitle(title, width - 28, status) }
+    -- The whole header goes back, so the whole header hovers: a capsule
+    -- concentric with the back circle, which is no button of its own.
+    return ui.row(glass.pressable({ w = width, h = 22, gap = 6, radius = 11, hover = glass.HOVER,
+        onClick = backAction :: any, help = "Back",
+        ui.stack{ key = key, w = 22, h = 22, radius = 11, fill = "foreground/0.08",
+            L.glyph{ name = "chevron.left", size = 11, weight = "medium" } },
+        L.panelTitle(title, width - 28, status) }, 0.98))
 end
 
 -- Native macOS 27 Bluetooth rows (shared by the standalone Bluetooth popover

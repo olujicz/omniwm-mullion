@@ -38,7 +38,7 @@ do
     for index, node in { first, second } do
         local line = lines[#lines - 2 + index]
         local name = "row " .. index
-        host.check(name .. ": highlight reaches into both margins", node.w, WIDTH + 12)
+        host.check(name .. ": highlight reaches into both margins", node.w, WIDTH + 6)
         host.check(name .. ": text stays flush", panel.pad + leading(line, node) + node[1].w, PAD)
     end
 end

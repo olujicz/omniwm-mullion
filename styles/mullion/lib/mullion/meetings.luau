@@ -7,6 +7,7 @@
 -- the calendar panel and its agenda rows share, and the meeting card.
 
 local look = require("../look")
+local glass = require("./glass")
 local agenda = require("./agenda")
 local hold = require("./media-hold")
 local links = require("./links")
@@ -76,20 +77,20 @@ end
 function meetings.joinButton(url: string, compact: boolean?)
     local service = links.service(url)
     if compact then
-        return ui.stack{ w = 24, h = 24, radius = 12, fill = "accent", hover = "accent/0.86", pressFill = "accent/0.74",
+        return ui.stack(glass.raised{ w = 24, h = 24, radius = 12, fill = "accent",
             help = if service then string.format("Join on %s", service) else "Join",
             hoverAnimate = "smooth", pressScale = 0.94, pressAnimate = look.spring, animate = look.gentle,
             onClick = meetings.joiner(url),
-            look.glyph{ name = "video.fill", size = 10, color = "accentForeground" } }
+            look.glyph{ name = "video.fill", size = 10, color = "accentForeground" } })
     end
-    return ui.row{ h = 28, gap = 6, radius = 14, fill = "accent", hover = "accent/0.86", pressFill = "accent/0.74",
+    return ui.row(glass.raised{ h = 28, gap = 6, radius = 14, fill = "accent",
         help = if service then string.format("Join on %s", service) else "Join",
         hoverAnimate = "smooth", pressScale = 0.94, pressAnimate = look.spring, animate = look.gentle,
         onClick = meetings.joiner(url),
         ui.box{ w = 10, h = 1 },
         look.glyph{ name = "video.fill", size = 11, color = "accentForeground" },
         look.text{ text = "Join", size = 13, weight = "medium", color = "accentForeground" },
-        ui.box{ w = 10, h = 1 } }
+        ui.box{ w = 10, h = 1 } })
 end
 
 -- The meeting card: a minute before a meeting with a call, the Live
@@ -177,8 +178,6 @@ local function cardButton(key: string, label: string, symbol: string?, primary: 
     local color = if primary then "accentForeground" else "foreground"
     local props = { key = key, w = width, h = BUTTON_H, gap = 6, radius = BUTTON_H / 2, help = help,
         fill = if primary then "accent" else "foreground/0.12",
-        hover = if primary then "accent/0.86" else "foreground/0.16",
-        pressFill = if primary then "accent/0.74" else "foreground/0.2",
         onClick = onClick, ui.box{ key = "lead", grow = 1, h = 1 } }
     if symbol then
         props[#props + 1] = look.glyph{ name = symbol, size = 11, color = color }
@@ -187,7 +186,7 @@ local function cardButton(key: string, label: string, symbol: string?, primary: 
         maxWidth = width - 24 }
     -- Spacers on both sides centre the label, as in a push button.
     props[#props + 1] = ui.box{ key = "trail", grow = 1, h = 1 }
-    return ui.row(look.pressable(props, 0.96))
+    return ui.row(look.pressable(glass.raised(props), 0.96))
 end
 
 -- What the Live Activity's meeting tile shows: the meeting the tile counts

@@ -108,7 +108,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         props.help = "Open in Reminders"
         look.pressable(props, 0.98)
     end
-    return ui.row(props)
+    return glass.bleed(props, width)
 end
 
 -- "Reminders" with a plus matching the calendar header's 24×24 add button.
@@ -183,14 +183,14 @@ function reminders.section(ctx: any, width: number): Element?
             look.text{ text = "Nothing due today", size = 13, color = "secondaryForeground", maxWidth = width } }
     elseif #due > shown then
         list[#list + 1] = ui.box{ w = 1, h = 2 }
-        list[#list + 1] = ui.row(look.pressable({ key = "reminders-more", w = width, h = 24, gap = 0, pad = 0,
+        list[#list + 1] = glass.bleed(look.pressable({ key = "reminders-more", h = 24, gap = 0, pad = 0,
             radius = look.radius(8), hover = look.hover, onClick = openApp,
-            ui.box{ w = 6, h = 1 },
+            ui.box{ w = glass.ROW_BLEED, h = 1 },
             look.text{ text = string.format("%d more in Reminders…", #due - shown), size = 13, weight = "medium",
                 color = "secondaryForeground", grow = 1, maxWidth = width - 26 },
             look.glyph{ name = "chevron.right", size = 10, weight = "semibold", color = "secondaryForeground/0.65",
                 w = 8 },
-            ui.box{ w = 8, h = 1 } }, 0.98))
+            ui.box{ w = glass.ROW_BLEED, h = 1 } }, 0.98), width)
     end
     if data.error then
         list[#list + 1] = look.text{ text = data.error, size = 11, color = "error", maxWidth = width, lines = 2 }

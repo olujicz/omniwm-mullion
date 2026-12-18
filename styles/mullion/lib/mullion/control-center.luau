@@ -576,9 +576,10 @@ local function displayPill(L, ctx, outerW: number)
     if not disp then
         local status = controlCenter.dimmerlyStatus(ctx)
         -- Dimmerly may help: say so, and open Displays, where Connect is.
-        local row = if not status then unavailableRow(L, inner) else ui.row{ key = "cc-dimmerly",
-            w = inner, h = controls.SLIDER_H, onClick = opener("displays"), help = status.text,
-            L.text{ text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner } }
+        local row = if not status then unavailableRow(L, inner) else glass.bleed(glass.pressable({
+            key = "cc-dimmerly", h = controls.SLIDER_H, pad = glass.ROW_BLEED, radius = L.radius(8),
+            hover = glass.HOVER, onClick = opener("displays"), help = status.text,
+            L.text{ text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner } }, 0.98), inner)
         return sliderPill(L, ctx, outerW, "Display", "displays", row)
     end
     local dragKey = controlCenter.brightnessDragKey(disp.id)

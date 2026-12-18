@@ -9,6 +9,7 @@
 -- shows as the helper's options say (lib/mullion/menubar.luau).
 
 local look = require("./look")
+local glass = require("./mullion/glass")
 local menubar = require("./mullion/menubar")
 
 local function bar(ctx, props)
@@ -53,24 +54,20 @@ local function button(title: string, action, enabled: boolean?)
     local active = enabled ~= false
     if title == "×" then
         local props = { w = 22, h = 22, radius = 11, fill = "foreground/0.07",
-            hover = if active then "foreground/0.14" else nil,
-            pressFill = if active then "foreground/0.20" else nil,
             opacity = if active then 1 else 0.35, onClick = if active then action else nil,
             help = "Close",
             look.glyph{ name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" } }
-        return ui.stack(if active then look.pressable(props) else props)
+        return ui.stack(if active then look.pressable(glass.raised(props)) else props)
     end
     local prominent = title == "Send"
     local props = { h = 24, radius = 12, gap = 0,
         fill = if prominent then "accent" else "foreground/0.17",
-        hover = if not active then nil elseif prominent then "accent/0.86" else "foreground/0.21",
-        pressFill = if not active then nil elseif prominent then "accent/0.72" else "foreground/0.25",
         opacity = if active then 1 else 0.4, onClick = if active then action else nil,
         ui.box{ w = 12, h = 1 },
         look.text{ text = title, size = 13, weight = "medium",
             color = if prominent then "accentForeground" else "foreground" },
         ui.box{ w = 12, h = 1 } }
-    return ui.row(if active then look.pressable(props, 0.96) else props)
+    return ui.row(if active then look.pressable(glass.raised(props), 0.96) else props)
 end
 
 -- Notification cards match look.group's 14 pt curve so they sit cleanly

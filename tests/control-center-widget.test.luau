@@ -579,7 +579,7 @@ do
                 return node.onClick == case.settings
             end)
             host.check(name .. ": settings row", row ~= nil, true)
-            host.check(name .. ": highlight reaches both margins", row and row.w, WIDTH + 12)
+            host.check(name .. ": highlight reaches both margins", row and row.w, WIDTH + 6)
             host.check(name .. ": text stays put", row and (row.dx or 0) + row[1].w, 0)
             -- OmniWM ignores dx outside a stack.
             local holder = where(tree, function(node)
@@ -682,7 +682,7 @@ do
             host.check(detail .. " (media=" .. tostring(hasMedia) .. "): pinned header outside scroll body",
                 pinned ~= nil and host.find(body, "cc-pinned-header") == nil, true)
             host.check(detail .. " (media=" .. tostring(hasMedia) .. "): pinned bleed alignment",
-                pinned and pinned[1] and pinned[1].w, 6)
+                pinned and pinned[1] and pinned[1].w, 3)
             host.check(detail .. " (media=" .. tostring(hasMedia) .. "): equal popover height",
                 panelHeight(tree), expectedH)
             if detail == "sound" then

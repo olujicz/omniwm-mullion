@@ -11,6 +11,8 @@
 -- extracted footer rows symmetrically into the panel's margin so hover
 -- highlights have side padding without indenting the text.
 
+local glass = require("./glass")
+
 local footer = {}
 
 -- Footer rows made this render, by node, with their width, so a panel can
@@ -120,8 +122,9 @@ local function footerOf(node: any, depth: number): { any }?
     return taken
 end
 
--- How far a footer row's highlight reaches into the panel's margin.
-footer.BLEED = 6
+-- How far a footer row's highlight reaches into the panel's margin: as far
+-- as every other clickable row's.
+footer.BLEED = glass.ROW_BLEED
 
 -- Sets apart and widens the footer rows of `column` (and of the columns in
 -- it) where they are, for content that scrolls (Control Center's details):

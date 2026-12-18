@@ -520,15 +520,72 @@ function glass.badgeDot(size: number, props: { [any]: any }?, ctx: Context?)
 end
 glass.TEXT_LIFT = table.freeze({ x = 0, y = 1 })
 
--- Adds press and smooth hover motion to a button's props. Neutral glass tiles
--- also deepen their highlight slightly while pressed, like macOS 27 controls.
+-- The hover and press fills of a control resting on `fill` ("role/alpha" or
+-- a bare role), or nil for a fill this can't read. OmniWM's hover replaces the
+-- fill, so a fixed hover reads strong on a clear row and vanishes on a card:
+-- a translucent fill deepens by RAISE for hover and twice that for press,
+-- and a solid one (alpha 0.5 and up) eases to SOLID_HOVER and SOLID_PRESS of
+-- its alpha, so every filled control answers the pointer alike.
+local RAISE = 0.06
+local SOLID_HOVER, SOLID_PRESS = 0.86, 0.74
+function glass.raise(fill: any): (string?, string?)
+    if type(fill) ~= "string" then
+        return nil, nil
+    end
+    local role, alpha = string.match(fill, "^(%a+)/([%d%.]+)$")
+    if role == nil and string.match(fill, "^%a+$") then
+        role, alpha = fill, "1"
+    end
+    local parsed = tonumber(alpha)
+    if role == nil or parsed == nil then
+        return nil, nil
+    end
+    local a = parsed :: number
+    local hover: number = if a >= 0.5 then a * SOLID_HOVER else a + RAISE
+    local press: number = if a >= 0.5 then a * SOLID_PRESS else a + 2 * RAISE
+    local name = tostring(role)
+    return string.format("%s/%.2f", name, hover), string.format("%s/%.2f", name, press)
+end
+
+-- Sets props.hover and props.pressFill from props.fill (glass.raise) and
+-- returns props.
+function glass.raised(props: any): any
+    props.hover, props.pressFill = glass.raise(props.fill)
+    return props
+end
+
+-- Adds press and smooth hover motion to a button's props. The standard hover
+-- on a filled control steps up from its fill (glass.raise); on a clear one it
+-- is glass.HOVER, deepening to glass.PRESS_FILL while pressed, like macOS 27
+-- controls.
+-- How far a clickable panel row reaches into the panel's margin on each
+-- side: its padding then puts its content on the panel's text edge, and every
+-- row's highlight starts at the same inset (list, agenda, reminder, lyric and
+-- footer rows).
+glass.ROW_BLEED = 3
+
+-- Widens a row (its props, `pad` included) by glass.ROW_BLEED on each side of
+-- `width` and returns it in a stack `width` wide. appear and exit move to
+-- the stack, the node that enters and leaves; the row keeps its key.
+function glass.bleed(props: any, width: number): any
+    local bleed = glass.ROW_BLEED
+    local key, appear, exit = props.key, props.appear, props.exit
+    props.appear, props.exit = nil, nil
+    props.w = width + 2 * bleed
+    -- OmniWM offsets (dx) only a stack's children.
+    props.align, props.dx = "leading", -bleed
+    return ui.stack{ key = if key then key .. ":bleed" else nil, appear = appear, exit = exit, w = width, h = props.h, ui.row(props) }
+end
+
 function glass.pressable(props: any, scale: number?): any
     props.pressScale = scale or glass.PRESS
     props.pressAnimate = glass.SPRING
     props.animate = props.animate or glass.GENTLE
     props.hoverAnimate = props.hoverAnimate or "smooth"
-    if props.pressFill == nil and props.hover == glass.HOVER then
-        props.pressFill = glass.PRESS_FILL
+    if props.hover == glass.HOVER then
+        local hover, press = glass.raise(props.fill)
+        props.hover = hover or glass.HOVER
+        props.pressFill = props.pressFill or press or glass.PRESS_FILL
     end
     return props
 end

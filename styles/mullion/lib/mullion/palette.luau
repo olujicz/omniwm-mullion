@@ -199,10 +199,15 @@ function palette.add(hooks, theme)
         end
         local accentSelected = item.selected and kind == "chip"
         local selected = if kind == "chip" then theme.selected else "foreground/0.14"
-        local hover = if item.selected then nil elseif kind == "chip" then "foreground/0.16" else theme.hover
-        local pressFill = if item.selected then nil elseif kind == "chip" then "foreground/0.22" else nil
+        local fill = if item.selected then selected elseif kind == "chip" then "secondaryForeground/0.12" else nil
+        local hover, pressFill = theme.hover, nil
+        if item.selected then
+            hover = nil
+        elseif fill ~= nil then
+            hover, pressFill = glass.raise(fill)
+        end
         return ui.row(pressable({ pad = 6, radius = 12,
-            fill = if item.selected then selected elseif kind == "chip" then "secondaryForeground/0.12" else nil,
+            fill = fill,
             ui.text{ text = item.title, size = 11, weight = "medium",
                 color = if accentSelected then theme.selectedText else nil } },
             hover, theme.press, theme.spring, pressFill))
