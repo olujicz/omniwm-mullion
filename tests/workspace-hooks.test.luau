@@ -449,6 +449,32 @@ do
     check("autoHide opaque: no shadow", opaqueGroup.shadow, nil)
 end
 
+-- ---- glass tint over a bright wallpaper (visual review 2026-12-18) ----
+do
+    -- Over a bright wallpaper the glass adds almost nothing, so a capsule's
+    -- colour is its tint composited over the wallpaper. White glyphs must keep
+    -- 4.5:1 over a white wallpaper (#F4F4F2).
+    local function channel(v: number): number
+        local c = v / 255
+        return if c <= 0.03928 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+    end
+    local function over(fill: string, wall: number): number
+        local r, a = tonumber(fill:sub(2, 3), 16) :: number, (tonumber(fill:sub(8, 9), 16) :: number) / 255
+        return r * a + wall * (1 - a)
+    end
+    local function whiteContrast(grey: number): number
+        return 1.05 / (channel(grey) + 0.05)
+    end
+    local dark = context({ workspace("1") }, "1")
+    local capsuleFill = glass.props({}, dark).fill
+    local column = duo.group(dark, {}, {}, M).fill
+    for name, fill in { capsule = capsuleFill, column = column } do
+        check("bright wallpaper: " .. name .. " keeps 4.5:1", whiteContrast(over(fill, 244)) >= 4.5, true)
+    end
+    local alpha = function(fill: string): number return tonumber(fill:sub(8, 9), 16) :: number end
+    check("column at least as dense as capsule", alpha(column) >= alpha(capsuleFill), true)
+end
+
 -- ---- top capsule spacing and marks (visual review 2026-12-18) ----
 do
     -- A hidden separator next to the lens still takes the group step, so

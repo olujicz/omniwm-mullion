@@ -422,7 +422,7 @@ do
     -- Popovers a shade lighter, capsules a shade denser over the wallpaper.
     host.check("popover tint: lighter", glass.popoverTint(host.ctx({})), "background/0.22")
     local capsule = glass.props({}, host.ctx({}))
-    host.check("capsule tint: denser", capsule.fill, "#3A3A3C80")
+    host.check("capsule tint: denser", capsule.fill, "#2C2C2EB8")
     -- The low-volume speaker sits further right, its faint waves firmer.
     local quiet = glass.speakerIcon(10, false, 20, "foreground")
     host.check("speaker: optical shift at low volume", quiet[1].dx, 20 * (0.14 - 0.10 * 0.1))

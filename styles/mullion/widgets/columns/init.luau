@@ -34,7 +34,8 @@ local BAR, SPACE, ROW_GAP = 6, 2, 4
 local PANE_RADIUS = 2
 local HEIGHT, ROWS_HEIGHT = 0.36, 0.3
 -- Unfocused columns, and the other windows of the focused stacked column.
-local IDLE, STACKED = "foreground/0.5", "accent/0.4"
+-- Idle outlines keep 3:1 on a capsule over a white wallpaper.
+local IDLE, STACKED = "foreground/0.56", "accent/0.4"
 
 -- One window pane: filled in accent, outlined when idle.
 local function pane(w: number, h: number, color: string): Element

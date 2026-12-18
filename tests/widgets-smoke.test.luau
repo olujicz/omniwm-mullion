@@ -8,7 +8,24 @@
 -- zsh tests/sources.zsh && luau tests/widgets-smoke.test.luau
 
 local host = require("./host")
+local glass = require("../styles/mullion/lib/mullion/glass")
 local check = host.check
+
+-- White ink at the given opacity on a Dark Mode capsule over a white
+-- wallpaper (#F4F4F2), where the glass adds almost nothing and the capsule
+-- is its tint composited over the wallpaper.
+local function channel(v: number): number
+    local c = v / 255
+    return if c <= 0.03928 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+end
+local function contrastOnBright(color: string?): number
+    local fill = glass.props({}, nil).fill
+    local alpha = (tonumber(fill:sub(8, 9), 16) :: number) / 255
+    local grey = (tonumber(fill:sub(2, 3), 16) :: number) * alpha + 244 * (1 - alpha)
+    local ink = tonumber(if color then color:match("^foreground/([%d.]+)$") else nil) or 1
+    local text = 255 * ink + grey * (1 - ink)
+    return (channel(text) + 0.05) / (channel(grey) + 0.05)
+end
 
 local widgets = host.widgets()
 check("widgets found", #widgets > 0, true)
@@ -87,6 +104,7 @@ do
     check("columns: pane corners", pane and pane.radius, 2)
     check("columns: pane width", pane and pane.w, 6)
     check("columns: idle pane outlined", pane and pane.fill == nil and pane.borderWidth == 1, true)
+    check("columns: idle outline 3:1 over white", pane and contrastOnBright(pane.border) >= 3, true)
     -- A wrapped short row starts at the left, under the first column: five
     -- columns at two a row pad the last row with a blank. One row stays
     -- centred, without blanks.

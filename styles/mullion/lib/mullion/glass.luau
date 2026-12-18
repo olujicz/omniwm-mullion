@@ -18,11 +18,13 @@ local glass = {}
 -- so the glass stays luminous while remaining readable even over bright white
 -- wallpapers in Dark Mode. The tall workspace column crosses the most
 -- wallpaper and takes a slightly steadier tint.
--- Over-wallpaper Liquid Glass tint modeled on the macOS 27 UI Kit's Dark Dock
--- (#3A3A3C ~45% dark, #ECECEC ~40% light) so capsules keep a luminous frosted
--- silhouette over both pitch-black wallpapers and bright streaks.
-local TINT = table.freeze({ light = "#ECECEC66", dark = "#3A3A3C80" })
-local COLUMN_TINT = table.freeze({ light = "#ECECEC6E", dark = "#3A3A3C7A" })
+-- Over-wallpaper Liquid Glass tint (#ECECEC ~40% light). Over a bright
+-- wallpaper the glass adds almost nothing, so the fill alone sets the colour:
+-- the dark tint is dense enough (~72%) to keep white glyphs at 4.5:1 over a
+-- white wallpaper, and close enough to a dark wallpaper that it barely
+-- changes there. The column takes the steadier one.
+local TINT = table.freeze({ light = "#ECECEC66", dark = "#2C2C2EB8" })
+local COLUMN_TINT = table.freeze({ light = "#ECECEC6E", dark = "#2C2C2EBD" })
 -- Over-window Liquid Glass tint when the bar auto-hides and slides directly
 -- over app windows instead of resting over wallpaper: near-opaque smoked
 -- frosted glass (~96%) modeled on macOS 27's Popovers/Sidebars so bright

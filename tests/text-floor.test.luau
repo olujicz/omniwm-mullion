@@ -131,6 +131,32 @@ for _, bar in BARS do
     check(name .. " scratchpad badge", scratchpad.h, 14)
 end
 
+-- White ink at the given opacity on a Dark Mode capsule over a white
+-- wallpaper (#F4F4F2), where the glass adds almost nothing and the capsule
+-- is its tint composited over the wallpaper.
+local function channel(v: number): number
+    local c = v / 255
+    return if c <= 0.03928 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+end
+local function contrastOnBright(color: string?): number
+    local fill = glass.props({}, nil).fill
+    local alpha = (tonumber(fill:sub(8, 9), 16) :: number) / 255
+    local grey = (tonumber(fill:sub(2, 3), 16) :: number) * alpha + 244 * (1 - alpha)
+    local ink = tonumber(if color then color:match("^foreground/([%d.]+)$") else nil) or 1
+    local text = 255 * ink + grey * (1 - ink)
+    return (channel(text) + 0.05) / (channel(grey) + 0.05)
+end
+
+-- The vertical clock's texts keep 4.5:1 on a capsule over a white wallpaper.
+do
+    table.clear(texts)
+    pills.clockBar(context(48, true), { hour = "10", minute = "42", showDate = true, date = "Wed 28", time = "10:42" })
+    for _, props in texts do
+        check("clock " .. tostring(props.text) .. ": 4.5:1 over white", contrastOnBright(props.color) >= 4.5, true)
+    end
+    table.clear(texts)
+end
+
 -- The clock reads no time while drawing, as OmniWM counts any os.time()
 -- call as reading ctx.data.seconds and would redraw it every second: the
 -- date comes from ctx.data.date, and the vertical clock's weekday and day
