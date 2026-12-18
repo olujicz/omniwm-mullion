@@ -119,6 +119,17 @@ Last checked against OmniWM `main` at f809360a and the installed canary a24175c1
 - **Workaround:** while the panel draws, it schedules a short timer to mark itself as drawn recently (`keepAlive` in `lib/mullion/control-center.luau`). A press on the bar button resets the page only when the panel hasn't drawn for longer than that. OmniShell's docs say drawing must not start service work such as timers, so this bends that rule.
 - **Effect on Mullion:** Control Center runs one timer a second while it is open. The workaround goes once OmniWM reports the open state.
 
+## A tooltip peeks out from behind a window preview
+
+- **Status:** not filed. Still on `main`: the tooltip and the hover preview are shown independently.
+- **Seen with:** OmniWM canary a24175c17, Mullion's workspace bar with `hoverPreviewsEnabled = true`, hovering an app icon (18 December 2026).
+- **What happens:** the window preview opens beside the bar, and the icon's tooltip (the app name) opens at the pointer as well. The preview covers most of it, so one or two letters ("G", "Re", "Ch") poke out from behind the card's left edge.
+- **Expected:** no tooltip while the element shows a preview, since the preview already names the window.
+- **Likely cause:** `ShellWidgetSurface.updateTooltip(at:)` (`Core/Shell/ShellWidgetSurface+Tooltip.swift`) shows the element's `help` whatever else is shown, and `WorkspaceBarManager.shellPreviewChanged` (`UI/WorkspaceBar/WorkspaceBarManager+HoverPreview.swift`) opens the preview without hiding it. The default workspaces widget puts `preview = true` and `help` on the same slot (`ShellDefault/widgets/workspaces/init.luau`, `windowIcon`).
+- **Proposed fix (not filed yet):** in `updateTooltip(at:)`, skip the tooltip when the element under the pointer has `preview` set and previews are enabled, so it never flashes up. Hiding it in `shellPreviewChanged` would also work, but only after it appears.
+- **Workaround:** none in a style. `windowIcon`'s hook gets only the inner icon, not the slot that carries `help` and `preview`. Dropping `help` from Mullion's own mini icons let the workspace tile's "Focus workspace" tooltip show through instead. `hoverPreviewsEnabled = false` removes the clash by removing the previews.
+- **Effect on Mullion:** hovering any app icon in the workspace bar shows a clipped tooltip fragment beside the preview.
+
 ## Fixed upstream
 
 - **`shell toggle` on a widget without a panel broke the widget.** It marked the widget as failed ("the widget does not define a popout function") until the profile was switched. Fixed in OmniWM a24175c1 ("Reject shell toggles before rendering a missing popout"): the toggle now fails and the widget keeps working. The fix came out of #1592 and is in the installed canary.
