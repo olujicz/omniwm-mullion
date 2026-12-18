@@ -431,12 +431,25 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
     -- Closed at a vertical capsule's rounded end, the glyph sits 2 pt lower,
     -- in from the curve (a lone round orb stays centred). Its quieter ink says
     -- chrome, not a control of its own; open, a faint plate marks it as the
-    -- boundary between the tiles it shows and the rest. Its hover and press
-    -- are the other tiles'.
-    local nudge = if expanded or alone then nil else 2
-    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = if glass.isLight(ctx) then MORE_INK.light else MORE_INK.dark,
-        dy = if vertical then nudge else nil }), {
+    -- boundary between the tiles it shows and the rest. A plate across the
+    -- capsule outweighed so small a glyph: on hover the chevron brightens and
+    -- steps 1 pt the way it points, as Control Center's disclosures do.
+    local hovered = ctx.state.moreHover == true
+    local step = if hovered then (if expanded then 1 else -1) else 0
+    local nudge = (if expanded or alone then 0 else 2) + step
+    local ink = if hovered then "foreground" elseif glass.isLight(ctx) then MORE_INK.light else MORE_INK.dark
+    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = ink, animate = glass.GENTLE,
+        dx = if not vertical and step ~= 0 then step else nil,
+        dy = if vertical and nudge ~= 0 then nudge else nil }), {
         key = "more",
+        hover = false,
+        onHover = function(next: any, event: any)
+            if event.phase == "began" then
+                next.state.moreHover = true
+            elseif event.phase == "ended" then
+                next.state.moreHover = nil
+            end
+        end,
         fill = if expanded and not alone then MORE_PLATE else nil,
         radius = if expanded and not alone then math.round(short / 2) else nil,
         w = if vertical then nil else short,

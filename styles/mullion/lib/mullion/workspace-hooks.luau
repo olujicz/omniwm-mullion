@@ -164,9 +164,6 @@ function hooks.windowIcon(icon, glyph, item, style, m)
     -- No pressScale here: on this inner node it takes the click, so the
     -- slot's "window focus" never ran. OmniWM's slot has no press motion.
     icon.radius = 7
-    -- A plate as well as the lift: OmniWM's 1.1x focus scale swallows the
-    -- lift on the focused icon.
-    icon.hover = glass.HOVER
     icon.hoverScale = 1.06
     icon.hoverAnimate = "smooth"
     local cross = inner(m)

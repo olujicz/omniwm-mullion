@@ -13,7 +13,7 @@
 - **Light Mode**: dividers and footer lines use the firmer light rule; already-sung lyrics, grey badge symbols and the network graph's scale are darker; "Ready" and an overdue reminder's date use darker green and red; Control Center's tiles have a firmer fill; and a muted speaker shows a white glyph on its red disc rather than red on red.
 - **Light Mode** panels have a firmer backing and menus the macOS 27 light menu's, so they hold over dark or busy windows.
 - **Light Mode** bar: capsules have a firmer backing over bright wallpaper; an amber alert (CPU, memory) is a soft wash with a dark amber symbol rather than white on solid orange; a paused song's ring keeps a visible track; the overflow chevron is darker; and unread dots drop their shadow.
-- Bar hover: the columns map lifts the column under the pointer, the music orb and focused app icons answer the pointer as the other tiles do, and the overflow chevron's hover matches its neighbours instead of standing out.
+- Bar hover: the columns map lifts the column under the pointer and the music orb lifts a little; app icons drop their hover plate, like the Dock; and the overflow chevron brightens and steps the way it points instead of filling the capsule's end.
 - The **Bluetooth** header shows only "Off", as Wi-Fi's does. The calendar's month and System Stats' Mac name are bold like other panel titles. The keyboard layout menu is as wide as its longest name. Extras rows keep their badge and button level with the title.
 
 ## 0.7.0 (2026-12-18)

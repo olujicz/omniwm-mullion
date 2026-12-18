@@ -55,7 +55,6 @@ local function miniIcon(item, size: number, hitW: number, hitH: number)
         w = hitW,
         h = hitH,
         radius = math.max(4, math.round(size * 0.3)),
-        hover = "foreground/0.12",
         hoverScale = 1.08,
         hoverAnimate = "smooth",
         animate = 0.14,

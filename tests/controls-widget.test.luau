@@ -355,7 +355,7 @@ do
     assert(chevron, "no more tile")
     host.check("more: says", chevron.help, "Show volume")
     host.check("more: hit target", chevron.h >= 20, true)
-    host.check("more: the tiles' hover", chevron.hover, "foreground/0.08")
+    host.check("more: no hover plate", chevron.hover, nil)
     local function dyIn(node: any): number?
         if type(node) ~= "table" then
             return nil
@@ -384,7 +384,17 @@ do
     host.check("more: a faint plate when open", open and open.fill, "foreground/0.07")
     moreCtx.state.more = nil
     host.check("more: no plate when closed", chevron.fill, nil)
-    host.check("more: the tiles' press", chevron.pressFill, "foreground/0.15")
+    host.check("more: no press plate", chevron.pressFill, nil)
+    -- Hovered, the chevron brightens and steps 1 pt up, the way it points.
+    local hoverCtx = host.ctx({ volume = 40, battery = 80, settings = { volume = "more" },
+        bar = { style = { vertical = true } } })
+    local idle = host.find(controls.render(hoverCtx), "more")
+    assert(idle and idle.onHover, "no hover handler")
+    idle.onHover(hoverCtx, { phase = "began" })
+    local lit = host.find(controls.render(hoverCtx), "more")
+    host.check("more: steps up on hover", dyIn(lit), 1)
+    idle.onHover(hoverCtx, { phase = "ended" })
+    host.check("more: settles after hover", dyIn(host.find(controls.render(hoverCtx), "more")), 2)
     local function inkIn(node: any): string?
         if type(node) ~= "table" then
             return nil

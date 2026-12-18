@@ -86,7 +86,12 @@ function pills.tile(size: number, child, props, ctx)
     end
     props.radius = math.min(props.w, props.h) / 2
     if props.onClick or props.onRightClick or props.onScroll then
-        props.hover = props.hover or HOVER
+        -- hover = false: a button that answers the pointer some other way.
+        if props.hover == false then
+            props.hover = nil
+        else
+            props.hover = props.hover or HOVER
+        end
         pressable(props)
     end
     props[1] = child
