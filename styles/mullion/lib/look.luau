@@ -95,7 +95,7 @@ local hooks = {
     volumeGlyph = 1.1,
     -- The keyboard layout chip in the controls pill, in points per 32 pt of
     -- tile width: its height and its text size.
-    layoutChip = table.freeze({ base = 32, h = 17, text = 9 }),
+    layoutChip = table.freeze({ base = 32, h = 15, text = 9 }),
     -- A status tile's fill, ink, hover and press: translucent tint + colored
     -- glyph in Dark Mode, solid semantic disc + crisp white ink in Light Mode.
     statusFill = function(color: string, kind: string, ctx: Context?): string

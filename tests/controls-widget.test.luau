@@ -233,6 +233,11 @@ do
     host.check("bluetooth connected: full vibrancy", connRune and connRune.border, "foreground/0.96")
     host.check("bluetooth connected: no slash", host.find(conn, "bt-slash"), nil)
     host.check("bluetooth connected: dot present", host.find(conn, "bt-connected-dot") ~= nil, true)
+    -- Small and tucked in, without a badge's shadow (visual review 2026-12-18).
+    local connDot = host.find(conn, "bt-connected-dot")
+    host.check("bluetooth connected: small dot", connDot and connDot.w <= 3.5, true)
+    host.check("bluetooth connected: dot tucked", connDot and connDot.dx, -2)
+    host.check("bluetooth connected: no dot shadow", connDot and connDot.shadow, nil)
 
     btLib.state = prevBtState
     host.look.bluetoothIcon = prevBtIcon
@@ -279,10 +284,63 @@ do
         end
     end
     walk(shown)
+    -- Hour and minute share one size, in rows as tall as it, so they group
+    -- tighter than the time does with the date.
+    local hourDigit = host.find(host.find(shown, "hour"), "digit:1")
+    local minuteDigit = host.find(host.find(shown, "minute"), "digit:1")
+    host.check("clock: one size", hourDigit and minuteDigit and hourDigit.h == minuteDigit.h, true)
+    host.check("clock: row as tall as the size", hourDigit and hourDigit.h, math.round(16 * glass.pillWidth(bar) / 32))
     host.check("clock: over a window", glass.overWindow(bar), true)
     host.check("clock: rule", rule and rule.fill, glass.ruleFor(bar))
     -- A capsule's hairline is firmer than a panel's, or Dark Mode loses it.
     host.check("capsule rule: firmer in Dark Mode", glass.ruleFor(host.ctx({})), "foreground/0.28")
+end
+
+-- The capsule's rows are 4 pt under the tile's width on the vertical bar,
+-- the keycap 17 pt tall with 4 pt corners, and the battery ring's symbol half
+-- the ring (visual review 2026-12-18).
+do
+    local data = { volume = 40, battery = 80,
+        inputSource = { short = "US", name = "U.S.", sources = { { id = "us" }, { id = "de" } } } }
+    local tree = controls.render(host.ctx(data))
+    local size = host.look.pillWidth()
+    local volume, battery, layout = host.find(tree, "volume"), host.find(tree, "battery"), host.find(tree, "layout")
+    host.check("rows: volume", volume and volume.h, size - 4)
+    host.check("rows: battery", battery and battery.h, size - 4)
+    host.check("rows: layout", layout and layout.h, size - 4)
+    local function first(node, test)
+        if type(node) ~= "table" then
+            return nil
+        end
+        if test(node) then
+            return node
+        end
+        for _, child in ipairs(node) do
+            local found = first(child, test)
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
+    local keycap = first(layout, function(n) return n.border == "foreground/0.28" end)
+    host.check("keycap height", keycap and keycap.h, math.round(15 * size / 32))
+    host.check("keycap radius", keycap and keycap.radius, 4)
+    -- The label is nudged to the keycap's optical centre.
+    local label = host.find(layout, "layout-label")
+    host.check("keycap label centred", label and label.dx == 0.5 and label.dy == -0.5, true)
+    -- A three-letter layout widens the keycap to fit, within the tile.
+    local wide = host.find(controls.render(host.ctx({ inputSource = { short = "ABC", name = "ABC",
+        sources = { { id = "abc" }, { id = "de" } } } })), "layout")
+    local wideCap = first(wide, function(n) return n.border == "foreground/0.28" end)
+    local wideLabel = host.find(wide, "layout-label")
+    local need = host.lib("mullion/glass").textWidth(host.ctx({}), "ABC", wideLabel.size, "semibold", wideLabel.size * 0.62) + 6
+    host.check("keycap fits three letters", wideCap and wideCap.w >= math.min(size - 2, need), true)
+    host.check("keycap stays in the tile", wideCap and wideCap.w <= size - 2, true)
+    host.check("keycap three letters wider", wideCap and keycap and wideCap.w > keycap.w, true)
+    local gauges = host.lib("mullion/gauges")
+    local glyph = first(battery, function(n) return type(n.name) == "string" and type(n.size) == "number" end)
+    host.check("battery glyph", glyph and glyph.size, math.round(gauges.compactRingSize(size) * 0.5))
 end
 
 -- Tiles set to "more" wait behind the chevron at the
@@ -372,8 +430,8 @@ do
     -- The Bluetooth rune and its dot centre as one.
     local pills = host.lib("mullion/pills")
     local bt = pills.bluetoothIcon(host.ctx({}), { power = true, connected = 1 })
-    host.check("bluetooth: rune left of the dot", bt[1].dx, -1)
-    host.check("bluetooth: dot inset", bt[2].dx, -1)
+    host.check("bluetooth: rune left of the dot", bt[1].dx, -0.5)
+    host.check("bluetooth: dot inset", bt[2].dx, -2)
     host.check("bluetooth: unconnected rune centred", pills.bluetoothIcon(host.ctx({}), { power = true, connected = 0 })[1].dx, nil)
     -- The chevron leads the capsule (its top on a vertical bar), pointing the
     -- way the capsule grows; expanded, the tiles open before it, so it stays.

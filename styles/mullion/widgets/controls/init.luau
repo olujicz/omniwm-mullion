@@ -76,6 +76,13 @@ end
 -- names the panel first, then OmniWM opens this widget's popout anchored at
 -- the tile. `settings`, when given, is the command right-click runs (the
 -- System Settings pane, as Control Center's tiles do).
+-- A row's height: on the vertical bar 4 pt under the tile's width, so the
+-- small marks sit 34 pt apart centre to centre instead of 38.
+local ROW_TRIM = 4
+local function rowHeight(ctx: Context, size: number): number
+    return if look.isVertical(ctx) then size - ROW_TRIM else size
+end
+
 local function opens(props: { [any]: any }, panel: string, settings: string?): { [any]: any }
     props.onClick = function(next) next.state.panel = panel end
     props.popout = true
@@ -103,7 +110,7 @@ end
 -- from its bottom.
 local function addConnectivityAndInput(ctx: Context, items: { any }, size: number)
     local vertical = look.isVertical(ctx)
-    local tileH = if vertical then size else nil
+    local tileH = if vertical then rowHeight(ctx, size) else nil
     local wifiState = wifi.state(ctx)
     if wifiState then
         items[#items + 1] = slot(size, look.wifiIcon(ctx, wifiState),
@@ -131,17 +138,21 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         -- the tile's width less 2 pt on the vertical bar.
         local textW = glass.textWidth(ctx, layout.short, fontSize, "semibold", fontSize * 0.62) + 6
         local pillW = if vertical
-            then math.min(size - 2, math.max(math.round(pillH * 1.32), textW))
+            then math.min(size - 2, math.max(math.round(pillH * 1.24), textW))
             else math.max(24, math.round(pillH * 1.32), textW)
         -- Softer corners and outline, so the keycap weighs no more than the
         -- round symbols beside it.
-        local radius = math.min(5, math.round(pillH * 0.28))
+        local radius = math.min(4, math.round(pillH * 0.28))
         items[#items + 1] = slot(size,
             ui.stack{ w = pillW, h = pillH, radius = radius,
                 border = "foreground/0.28",
                 borderWidth = 1,
-                ui.text{ text = layout.short, size = fontSize, weight = "semibold", style = "rounded",
-                    color = glass.idleSymbol(ctx), maxWidth = pillW - 2 } },
+                -- Optical centring: the font leaves room after the last
+                -- letter and capitals sit low in the line, so the label
+                -- read left of and below the keycap's centre.
+                ui.text{ key = "layout-label", text = layout.short, size = fontSize, weight = "semibold",
+                    style = "rounded", color = glass.idleSymbol(ctx), maxWidth = pillW - 2,
+                    dx = 0.5, dy = -0.5 } },
             opens({ key = "layout", w = if vertical then nil else pillW + 4, h = tileH, help = layout.name }, "layout"), ctx)
     end
 end
@@ -163,7 +174,7 @@ local function batteryGaugeTile(ctx: Context, size: number, opts: {
     local ringSize = gauges.compactRingSize(size)
     local tint = power.tint(opts.level, opts.charging)
     local ringColor = tint or glass.idleSymbol(ctx)
-    local props = opens({ key = opts.key, h = size, help = opts.help }, "batteries", opts.settings)
+    local props = opens({ key = opts.key, h = rowHeight(ctx, size), help = opts.help }, "batteries", opts.settings)
     local ring = gauges.closed(ctx, {
         key = opts.key,
         size = ringSize,
@@ -171,7 +182,7 @@ local function batteryGaugeTile(ctx: Context, size: number, opts: {
         color = ringColor,
         center = look.barGlyph(ctx, {
             name = if opts.charging then "bolt.fill" else opts.symbol,
-            size = math.max(10, math.round(ringSize * 0.44)),
+            size = math.max(10, math.round(ringSize * 0.50)),
             color = ringColor,
         }),
     })
@@ -264,7 +275,7 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
     local volumeProps = menuOnRightClick(
         audio.volumeControls({ key = "volume", help = volumeHelp("Volume") }, true, "volumeHud"), "outputs")
     if look.isVertical(ctx) then
-        volumeProps.h = size
+        volumeProps.h = rowHeight(ctx, size)
     end
     local volumeGlyph = glyph * look.volumeGlyph
     local isBluetooth = output ~= nil and output.transport == "bluetooth"

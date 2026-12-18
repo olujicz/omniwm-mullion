@@ -234,15 +234,16 @@ function pills.bluetoothIcon(ctx, state)
             d = if state.power then glass.BT_RUNE else glass.BT_RUNE_OFF,
             border = runeColor, borderWidth = 1.65,
             -- The dot pulls the mark right; rune and dot centre as one.
-            dx = if connected then -1 else nil } }
+            dx = if connected then -0.5 else nil } }
     if not state.power then
         stack[#stack + 1] = ui.path{ key = "bt-slash", w = rune, h = rune, viewBox = { 0, 0, 24, 24 },
             d = glass.BT_SLASH, border = runeColor, borderWidth = 1.65, decorative = true }
     elseif connected then
-        local dot = math.max(3.5, size * 0.22)
+        -- Small and tucked under the rune's lower arm, so it reads as part
+        -- of the mark rather than a stray badge.
+        local dot = math.max(3, math.round(size * 0.15 * 2) / 2)
         stack[#stack + 1] = ui.box{ key = "bt-connected-dot", align = "bottomTrailing", w = dot, h = dot,
-            dx = -1, dy = -1,
-            radius = dot / 2, fill = idle, shadow = glass.BADGE_SHADOW, shadowRadius = 1.5, decorative = true }
+            dx = -2, dy = -2, radius = dot / 2, fill = idle, decorative = true }
     end
     return ui.stack(stack)
 end
@@ -395,11 +396,12 @@ local ROLL = table.freeze({ response = 0.42, bounce = 0.08 })
 
 local function rolling(key: string, text: string, label: { [string]: any })
     local size = label.size
-    -- 0.60 gives both the 18 pt hour and 17 pt minute an equal 11 pt cell
-    -- width on the 48 pt bar, keeping stacked digits aligned and preventing
-    -- narrow digits like "1" from drifting apart.
+    -- 0.60 gives the 18 pt hour and minute an 11 pt cell width on the 48 pt
+    -- bar, keeping stacked digits aligned and preventing narrow digits like
+    -- "1" from drifting apart. A row as tall as the size keeps the hour and
+    -- minute closer together than the time is to the date.
     local width = math.ceil(size * 0.60)
-    local height = math.ceil(size * 1.12)
+    local height = math.ceil(size)
     local count = utf8.len(text) or 0
     local row = { key = key, gap = 0 }
     local index = 0
@@ -492,7 +494,9 @@ function pills.clockBar(ctx, m)
     local w = pillWidth(ctx)
     local factor = w / 32
     local hourSize = math.round(16 * factor)
-    local minuteSize = math.round(15 * factor)
+    -- One size for both rows: the hour leads by weight and tone, as a 1 pt
+    -- step read as a mistake.
+    local minuteSize = hourSize
     local smallSize = math.max(10, math.round(10 * factor))
     local iconSize = math.round(11 * factor)
     -- hover: the clock widget adds its click after this returns; barButton
@@ -518,9 +522,9 @@ function pills.clockBar(ctx, m)
     end
     if m.showDate then
         local weekday, monthDay = dayParts(ctx, m.date)
-        props[#props + 1] = ui.box{ w = 1, h = 3 }
+        props[#props + 1] = ui.box{ w = 1, h = 4 }
         props[#props + 1] = glass.insetRule(ctx, w)
-        props[#props + 1] = ui.box{ w = 1, h = 3 }
+        props[#props + 1] = ui.box{ w = 1, h = 4 }
         props[#props + 1] = ui.text{ text = weekday, size = smallSize, weight = "medium",
             color = CAPTION, maxWidth = w - 2 }
         props[#props + 1] = ui.text{ text = monthDay, size = smallSize + 1, weight = "semibold",
