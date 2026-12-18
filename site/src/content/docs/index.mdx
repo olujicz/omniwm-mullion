@@ -73,7 +73,7 @@ import workspaces from '../../../../styles/mullion/previews/workspaces.png';
 	<div class="m-section-head">
 		<span class="m-eyebrow">Gallery</span>
 		<h2>See it in action</h2>
-		<p class="m-section-sub">Click any preview to inspect Mullion at full resolution.</p>
+		<p class="m-section-sub">Click any preview to view it larger, or open the original from there.</p>
 	</div>
 
 	<div class="m-gallery">
@@ -158,6 +158,7 @@ import workspaces from '../../../../styles/mullion/previews/workspaces.png';
 			<button type="button" class="m-lightbox-nav" data-lightbox-next aria-label="Next preview">
 				<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
 			</button>
+			<a class="m-lightbox-close m-lightbox-open" href="" target="_blank" rel="noopener">Open Original</a>
 			<button type="button" class="m-lightbox-close">Close</button>
 		</div>
 	</div>
@@ -172,7 +173,8 @@ import workspaces from '../../../../styles/mullion/previews/workspaces.png';
 		const count = dialog.querySelector('.m-lightbox-count');
 		const prevBtn = dialog.querySelector('[data-lightbox-prev]');
 		const nextBtn = dialog.querySelector('[data-lightbox-next]');
-		const closeBtn = dialog.querySelector('.m-lightbox-close');
+		const closeBtn = dialog.querySelector('button.m-lightbox-close');
+		const openLink = dialog.querySelector('.m-lightbox-open');
 		const triggers = Array.from(document.querySelectorAll('[data-lightbox]'));
 		let current = 0;
 
@@ -183,6 +185,7 @@ import workspaces from '../../../../styles/mullion/previews/workspaces.png';
 			const img = btn.querySelector('img');
 			if (!img) return;
 			preview.src = img.currentSrc || img.src;
+			if (openLink) openLink.href = btn.getAttribute('data-original') || img.currentSrc || img.src;
 			preview.alt = img.alt;
 			caption.textContent = btn.getAttribute('data-caption') || img.alt;
 			if (count) count.textContent = (current + 1) + ' / ' + triggers.length;

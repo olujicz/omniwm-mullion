@@ -87,13 +87,27 @@ end
 -- A system alert that opens System Stats: the symbol in the alert colour,
 -- over `text` on a horizontal bar. A level, not a ring: how hot or full
 -- is not how much is left.
+-- A critical alert's glyph carries an exclamation badge, so its severity
+-- never rests on colour alone (HIG › Color).
+local function alertGlyph(ctx: Context, symbol: string, glyph: number, ink: string, critical: boolean): any
+    local mark = look.barGlyph(ctx, { name = symbol, size = glyph, color = ink })
+    if not critical then
+        return mark
+    end
+    local badge = math.max(7, math.round(glyph * 0.5))
+    return ui.stack{ w = glyph, h = glyph, decorative = true, mark,
+        ui.box{ key = "alert-critical", align = "bottomTrailing", w = badge, h = badge, radius = badge / 2,
+            dx = math.round(badge / 3), dy = math.round(badge / 3), fill = ink, decorative = true,
+            ui.symbol{ name = "exclamationmark", size = badge * 0.68, weight = "heavy", color = "background" } } }
+end
+
 local function statsAlert(ctx: Context, items, size: number, glyph: number, key: string, symbol: string, color: string,
     text: string, help: string)
     local ink = look.statusInk(color, ctx)
     local props = alertProps(color, { key = key, onClick = "toggle-system-stats", help = help }, ctx)
     if look.isVertical(ctx) then
         props.h = size
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = symbol, size = glyph, color = ink }), props, ctx)
+        items[#items + 1] = slot(size, alertGlyph(ctx, symbol, glyph, ink, color == "error"), props, ctx)
     else
         items[#items + 1] = captioned(ctx, size, glyph, symbol, text, ink, props)
     end
@@ -139,7 +153,9 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
             -- The tile says "96°"; its tooltip names the scale.
             local spoken = if alert.unit == "°" then text .. "C" else text
-            statsAlert(ctx, items, size, glyph, alert.key, alert.symbol, color, text, alert.label .. " " .. spoken .. ". Click for System Stats")
+            local severity = if color == "error" then "critical" else "high"
+            statsAlert(ctx, items, size, glyph, alert.key, alert.symbol, color, text,
+                alert.label .. " " .. spoken .. ", " .. severity .. ". Click for System Stats")
         end
     end
 
@@ -149,7 +165,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
     if pressure == "warning" or pressure == "critical" then
         local color = if pressure == "critical" then "error" else "warning"
         local help = string.format("Memory pressure: %s. Click for System Stats", if pressure == "critical" then "Critical" else "Warning")
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "memorychip", size = glyph, color = look.statusInk(color, ctx) }),
+        items[#items + 1] = slot(size, alertGlyph(ctx, "memorychip", glyph, look.statusInk(color, ctx), pressure == "critical"),
             alertProps(color, { key = "memory", h = size, onClick = "toggle-system-stats", help = help }, ctx), ctx)
     end
 

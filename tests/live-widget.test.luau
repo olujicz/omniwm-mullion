@@ -85,6 +85,14 @@ do
         settings = { thermalAlert = 85 } })), "thermal") ~= nil, true)
     local hot = find(live.render(host.ctx({ thermal = { cpu = 96 }, vars = FRESH })), "thermal")
     check("thermal: the tooltip names the scale", hot and string.find(hot.help, "96°C", 1, true) ~= nil, true)
+    -- Severity is never colour alone: the tooltip says it, and a critical
+    -- glyph carries an exclamation badge.
+    check("thermal: high in the tooltip", hot and string.find(hot.help, ", high.", 1, true) ~= nil, true)
+    check("thermal: no badge when high", hot and find(hot, "alert-critical"), nil)
+    local cpu = find(live.render(host.ctx({ cpu = 97, vars = FRESH })), "cpu")
+    check("cpu: critical in the tooltip", cpu and string.find(cpu.help, ", critical.", 1, true) ~= nil, true)
+    check("cpu: a critical badge", cpu and find(cpu, "alert-critical") ~= nil, true)
+    check("cpu: tooltip fits", cpu and #cpu.help <= 75, true)
 end
 
 do

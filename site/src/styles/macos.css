@@ -1496,3 +1496,21 @@ dialog.m-lightbox img {
 		}
 	}
 }
+
+/* Touch: the appearance switch and the lightbox arrows reach HIG's 44 pt
+   target on a coarse pointer; a mouse keeps them compact. */
+@media (pointer: coarse) {
+	.m-theme-seg button {
+		width: 44px;
+		height: 44px;
+	}
+
+	.m-lightbox-nav {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+}
+
+a.m-lightbox-open {
+	text-decoration: none;
+}

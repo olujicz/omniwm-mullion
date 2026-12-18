@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- A **critical** CPU, temperature, disk or memory alert carries an exclamation badge on the vertical bar, and every alert's tooltip says high or critical, so severity never rests on colour alone.
+- The site's lightbox has an **Open Original** link, and its arrows and the appearance switch are 44 pt on touch screens.
+
 ## 0.7.0 (2026-12-18)
 
 ### Added
