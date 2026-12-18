@@ -156,6 +156,10 @@ end
 -- horizontal bars) while the icon stays dead-center and at the exact same
 -- optical size as its neighbors (counteracting OmniWM's 1.1x focus scale,
 -- like the macOS Dock without magnification).
+-- How much of an app icon's canvas its squircle fills (macOS's icon grid:
+-- 824 of 1024 points).
+local ICON_ART = 0.8
+
 function hooks.windowIcon(icon, glyph, item, style, m)
     -- No pressScale here: on this inner node it takes the click, so the
     -- slot's "window focus" never ran. OmniWM's slot has no press motion.
@@ -177,8 +181,11 @@ function hooks.windowIcon(icon, glyph, item, style, m)
         -- macOS 27 Dock's 4 pt indicator) in the gutter between the selection
         -- lens border and the centered app icon, compensating for OmniWM's
         -- 1.1x scale around the slot center.
+        -- The gutter runs to the visible squircle, not the icon's canvas:
+        -- app icons fill ICON_ART of it, so measuring from the canvas put
+        -- the dot against the lens rim.
         local dotSize = 3.0
-        local gutter = math.max(2, (cross - m.icon) / 2)
+        local gutter = math.max(2, (cross - m.icon * ICON_ART) / 2)
         local unscaledCenter = cross / 2 - (cross / 2 - gutter / 2) / 1.1
         local dotInset = math.max(if style.vertical then 1.5 else 1.0, unscaledCenter - dotSize / 2)
         local dotColor = if render.displayFocused then "foreground/0.96" else "foreground/0.40"

@@ -103,10 +103,13 @@ scan() {
 # - pills.luau rolling's literal (":"), the same;
 # - workspace-badges.luau countCapsule: the badge counts, rendered by the
 #   Luau test;
-# - workspace-marks.luau hintSwap: the shortcut hint, checked below.
+# - workspace-marks.luau labelNode (props, and its layers): the shortcut
+#   hint, checked below, and the header text, sized by labelTextSize (10 pt
+#   floor).
 KNOWN=$'lib/mullion/pills.luau\t(props)
 lib/mullion/pills.luau\t(props)
-lib/mullion/workspace-marks.luau\t(hint)
+lib/mullion/workspace-marks.luau\t(props)
+lib/mullion/workspace-marks.luau\t(layer)
 lib/mullion/workspace-badges.luau\t(label)'
 
 found=$(scan)

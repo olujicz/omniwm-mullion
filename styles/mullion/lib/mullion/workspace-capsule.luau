@@ -22,12 +22,17 @@ capsule.SCROLL_POINTS = SCROLL_POINTS
 -- out on one group and in on another. cells gives each group's length along
 -- the bar; stepGap is the distance from one group's end to the next's start.
 local SLIDE = table.freeze({ response = 0.28, bounce = 0.10 })
-local DIVIDER_GAP = 3
+local DIVIDER_GAP = 2
 local DIVIDER_SLOT = 1
 -- From one group's end to the next's start: a gap, the hairline, a gap.
 capsule.GROUP_STEP = DIVIDER_GAP * 2 + DIVIDER_SLOT
 
 function capsule.slidingSelection(ctx, cells, pills, m, stepGap: number, horizontal: boolean?)
+    -- A lone workspace needs no lens: there is nothing to pick it from, and
+    -- inside the capsule it only read as a second outline.
+    if #cells <= 1 then
+        return nil
+    end
     local offset, active, activeIndex, activeAway, measured = 0, nil, nil, false, true
     for index, cell in cells do
         local length = cell.length

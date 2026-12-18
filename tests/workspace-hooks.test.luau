@@ -15,6 +15,7 @@ local overflow = require("../styles/mullion/lib/mullion/workspace-overflow")
 local duo = require("../styles/mullion/lib/mullion/workspace-duo")
 local badges = require("../styles/mullion/lib/mullion/workspace-badges")
 local hooks = require("../styles/mullion/lib/mullion/workspace-hooks")
+local marks = require("../styles/mullion/lib/mullion/workspace-marks")
 
 -- ui.<kind>(props) returns props marked with their kind. The CLI gives each
 -- module an environment of its own, so each one gets the stub.
@@ -26,7 +27,7 @@ local ui = setmetatable({}, {
         end
     end,
 })
-for _, fn in { glass.panel, capsule.slidingSelection, overflow.wrap, duo.group, badges.countBadge, hooks.windowIcon } do
+for _, fn in { glass.panel, capsule.slidingSelection, overflow.wrap, duo.group, badges.countBadge, hooks.windowIcon, marks.workspaceMarker } do
     (getfenv(fn) :: any).ui = ui
 end
 
@@ -446,6 +447,69 @@ do
     check("autoHide opaque: not overWindow", glass.overWindow(opaqueAuto), false)
     local opaqueGroup = duo.group(opaqueAuto, { pill("1"), pill("2"), pill("3") }, cells, M)
     check("autoHide opaque: no shadow", opaqueGroup.shadow, nil)
+end
+
+-- ---- top capsule spacing and marks (visual review 2026-12-18) ----
+do
+    -- A hidden separator next to the lens still takes the group step, so
+    -- the step stays small: 2 pt, the hairline, 2 pt.
+    check("group step", capsule.GROUP_STEP, 5)
+    -- A one-app inactive tile ends 3 pt under its icon, not 5.
+    local active = workspace("1", true, { window("a") })
+    local single = workspace("2", false, { window("b") })
+    local ctx = context({ active, single }, "1")
+    local function pill(id: string)
+        return { key = "ws-" .. id, onClick = "switch " .. id, target = "workspace " .. id,
+            { h = 4 }, { _kind = "stack", h = 16, help = "Workspace " .. id } }
+    end
+    local group = duo.group(ctx, { pill("1"), pill("2") }, {
+        { workspace = active, occupied = true, length = 80 },
+        { workspace = single, occupied = true, length = 80 },
+    }, M)
+    local tile = find(group, "ws-2")
+    check("single-app tile height", tile and tile.h, 5 + 16 + 2 + 20 + 3)
+
+    -- A lone workspace gets no lens, and its pill paints no fill either.
+    local lonePill: { [any]: any } = {}
+    local lone = { { workspace = workspace("1", true), length = 60 } }
+    check("lone workspace: no lens", capsule.slidingSelection(context({}, "9"), lone, { lonePill }, M, 5), nil)
+    check("lone workspace: no fill", lonePill.fill, nil)
+
+    -- The focus dot sits mid-gutter between the lens rim and the visible
+    -- squircle (80% of the icon canvas), after OmniWM's 1.1x focus scale.
+    render.begin(ctx)
+    local icon: { [any]: any } = {}
+    hooks.windowIcon(icon, {}, { id = "a", focused = true }, { vertical = true, position = "left" }, M)
+    local dot = icon[1]
+    local cross = glass.inner(M)
+    local center = cross / 2 - (cross / 2 - ((dot and dot.dx or 0) + 1.5)) * 1.1
+    check("focus dot mid-gutter", math.abs(center - (cross - M.icon * 0.8) / 4) < 0.01, true)
+    render.finish()
+
+    -- Inactive occupied headers: 60% of the icon (15 pt on a 48 pt bar).
+    local function colors(node: any, out: { string })
+        if type(node) == "table" then
+            if type(node.color) == "string" then
+                out[#out + 1] = node.color
+            end
+            for _, child in ipairs(node) do
+                colors(child, out)
+            end
+        end
+        return out
+    end
+    local style = { vertical = true, position = "left" }
+    local quietMark = marks.workspaceMarker(ctx, single, style, M, true)
+    check("quiet header size", quietMark and quietMark[1] and quietMark[1].size, 15)
+    -- The active header's accent is lightened in Dark Mode (foreground under
+    -- the accent at 72%) and drawn once in Light Mode.
+    local darkMark = table.concat(colors(marks.workspaceMarker(ctx, active, style, M, true), {}), ",")
+    check("dark active header layers", string.find(darkMark, "foreground,accent/0.72", 1, true) ~= nil, true)
+    local light = context({ active, single }, "1")
+    light.data.appearance = "light"
+    local lightMark = table.concat(colors(marks.workspaceMarker(light, active, style, M, true), {}), ",")
+    check("light active header", string.find(lightMark, "accent/", 1, true), nil)
+    check("light active header accent", string.find(lightMark, "accent", 1, true) ~= nil, true)
 end
 
 if failures > 0 then

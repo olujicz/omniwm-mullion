@@ -216,10 +216,12 @@ function duo.group(ctx, pills, cells, m)
                 local cluster, clusterH = duoMiniCluster(apps, w, m, clusterOpacity)
                 local innerGap = if #apps == 1 then 2 else 3
                 local padTop = 5
-                local padBottom = if #apps == 1 then 5 else 7
+                -- A single app's tile ends closer to its icon: the icon's own
+                -- transparent margin and the group step already space it.
+                local padBottom = if #apps == 1 then 3 else 7
                 tileH = padTop + markH + innerGap + clusterH + padBottom
                 local body: { [any]: any } = { w = w, gap = innerGap, center = true,
-                    dy = if padBottom > padTop then -((padBottom - padTop) / 2) else nil }
+                    dy = if padBottom ~= padTop then (padTop - padBottom) / 2 else nil }
                 if mark ~= nil then
                     body[#body + 1] = mark
                 end

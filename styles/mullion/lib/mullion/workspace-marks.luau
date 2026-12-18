@@ -28,7 +28,7 @@ local QUIET_SYMBOL, SOFT_SYMBOL, HINT_TONE = "foreground/0.76", "foreground/0.88
 local OVER_WINDOW_IDLE, OVER_WINDOW_QUIET = "foreground/0.92", "foreground/0.86"
 -- Label symbol sizes and frame heights, as parts of the icon size; quiet
 -- ones for inactive labels in Duo.
-local LABEL_SIZE, QUIET_LABEL_SIZE = 0.62, 0.56
+local LABEL_SIZE, QUIET_LABEL_SIZE = 0.62, 0.60
 local LABEL_H, QUIET_LABEL_H = 0.80, 0.68
 
 -- The label for a workspace: its configured symbol, or else its name as text
@@ -43,7 +43,26 @@ end
 local HINT_SWAP = table.freeze({ response = 0.20, bounce = 0.08 })
 local HINT_HIDDEN_SCALE = 0.65
 
-local function hintSwap(frame, show: boolean, symbol, hint)
+-- A label's symbol or text node. The accent tone gets lightened in Dark
+-- Mode (glass.activeSymbolLayers): a foreground copy underneath, the accent
+-- over it, so the frame's motion props go on the stack holding both.
+local function labelNode(ctx, kind: string, props)
+    local layers = if props.color == glass.sidebarActiveSymbol(ctx) then glass.activeSymbolLayers(ctx) else nil
+    if layers == nil then
+        return if kind == "text" then ui.text(props) else ui.symbol(props)
+    end
+    local holder: { [any]: any } = { key = props.key, opacity = props.opacity, scale = props.scale,
+        animate = props.animate, decorative = props.decorative }
+    props.key, props.opacity, props.scale, props.animate = nil, nil, nil, nil
+    for _, color in layers do
+        local layer = table.clone(props)
+        layer.color = color
+        holder[#holder + 1] = if kind == "text" then ui.text(layer) else ui.symbol(layer)
+    end
+    return ui.stack(holder)
+end
+
+local function hintSwap(ctx, frame, show: boolean, symbol, hint)
     local multi = (utf8.len(hint.text) or #hint.text) > 1
     hint.size = if multi then math.max(10, math.round(symbol.size * 0.78))
         else math.max(10, math.round(symbol.size * 1.04))
@@ -53,8 +72,8 @@ local function hintSwap(frame, show: boolean, symbol, hint)
     symbol.scale, hint.scale = if show then HINT_HIDDEN_SCALE else 1, if show then 1 else HINT_HIDDEN_SCALE
     symbol.animate, hint.animate = HINT_SWAP, HINT_SWAP
     symbol.decorative, hint.decorative = true, true
-    frame[#frame + 1] = ui.symbol(symbol)
-    frame[#frame + 1] = ui.text(hint)
+    frame[#frame + 1] = labelNode(ctx, "symbol", symbol)
+    frame[#frame + 1] = labelNode(ctx, "text", hint)
     return frame
 end
 
@@ -147,10 +166,10 @@ function marks.workspaceMarker(ctx, workspace, style, m, occupied)
     if info.text then
         -- Cut to fit. Numeric labels use rounded numerals to match the clock
         -- and badge counts.
-        frame[1] = ui.text{ text = info.text, weight = weight, color = color,
+        frame[1] = labelNode(ctx, "text", { text = info.text, weight = weight, color = color,
             style = if info.numeric then "rounded" else nil,
             size = labelTextSize(info, size, vertical),
-            maxWidth = frameW - 4 }
+            maxWidth = frameW - 4 })
         return ui.stack(frame)
     end
     local hint = labelHint(info.hint)
@@ -159,12 +178,12 @@ function marks.workspaceMarker(ctx, workspace, style, m, occupied)
         -- in place when Hyper is held (mullion.hyper) or OmniWM enters a
         -- keyboard mode (prefix, window, named), keeping the frame size
         -- fixed so there is zero layout shift.
-        hintSwap(frame, hintsActive(ctx, style),
+        hintSwap(ctx, frame, hintsActive(ctx, style),
             { name = info.symbol, size = size, weight = weight, color = color },
             { text = hint, weight = if focused then "bold" else "semibold",
                 style = if string.match(hint, "^%d+$") ~= nil then "rounded" else nil, color = hintColor })
     else
-        frame[1] = ui.symbol{ name = info.symbol, size = size, weight = weight, color = color }
+        frame[1] = labelNode(ctx, "symbol", { name = info.symbol, size = size, weight = weight, color = color })
     end
     return ui.stack(frame)
 end
@@ -191,13 +210,13 @@ function marks.scratchpadLabel(scratchpad, style, m, _text, _width)
     local hint = labelHint(hints and hints[tostring(scratchpad.id)])
         or labelHint(if type(info) == "table" then info.hint else nil)
     if hint then
-        return ui.stack(hintSwap({ w = w, h = h }, hintsActive(ctx, style),
+        return ui.stack(hintSwap(ctx, { w = w, h = h }, hintsActive(ctx, style),
             { name = "tray.fill", size = size, weight = weight, color = color },
             { text = hint, weight = if active then "bold" else "semibold", style = "rounded",
                 color = hintColor }))
     end
     return ui.stack{ w = w, h = h,
-        ui.symbol{ name = "tray.fill", size = size, weight = weight, color = color } }
+        labelNode(ctx, "symbol", { name = "tray.fill", size = size, weight = weight, color = color }) }
 end
 
 return table.freeze(marks)
