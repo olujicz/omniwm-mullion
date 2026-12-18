@@ -76,6 +76,9 @@ local function meetingGaugeTile(ctx: Context, size: number, fraction: number, ce
     return slot(size, ring, props, ctx)
 end
 
+-- Orbs whose artwork hides the hover fill lift under the pointer instead.
+local ORB_HOVER_SCALE = 1.05
+
 -- An alert tile's fill, hover and press in `color` (warning or error).
 local function alertProps(color: string, props: { [any]: any }, ctx: Context?): { [any]: any }
     props.fill = look.statusFill(color, "alert", ctx)
@@ -421,8 +424,10 @@ local function addMedia(ctx: Context, items, size: number)
         items[#items + 1] = ui.row(look.presence(look.pressable(row)))
         return
     end
+    -- The artwork covers the hover fill: the orb lifts a little instead,
+    -- as app icons do.
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
-        radius = size / 2, hover = look.controlHover,
+        radius = size / 2, hover = look.controlHover, hoverScale = ORB_HOVER_SCALE,
         onClick = click, popout = true, help = playing.help,
         artOrb })))
 end
@@ -455,7 +460,7 @@ local function addPlayers(ctx: Context, items, size: number)
     local about = if p.title and p.title ~= "" then p.app .. ": " .. p.title else p.app
     local icon = math.round(size * 0.62)
     items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "background-player", w = size, h = size,
-        radius = size / 2, hover = look.controlHover, popout = true,
+        radius = size / 2, hover = look.controlHover, hoverScale = ORB_HOVER_SCALE, popout = true,
         onClick = function(next: any, event: any)
             if middleClick(event) then
                 -- OmniWM runs a recipe command only on a mouse click.

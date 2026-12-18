@@ -355,7 +355,7 @@ do
     assert(chevron, "no more tile")
     host.check("more: says", chevron.help, "Show volume")
     host.check("more: hit target", chevron.h >= 20, true)
-    host.check("more: a firmer hover than a tile", chevron.hover, "foreground/0.16")
+    host.check("more: the tiles' hover", chevron.hover, "foreground/0.08")
     local function dyIn(node: any): number?
         if type(node) ~= "table" then
             return nil
@@ -384,7 +384,7 @@ do
     host.check("more: a faint plate when open", open and open.fill, "foreground/0.07")
     moreCtx.state.more = nil
     host.check("more: no plate when closed", chevron.fill, nil)
-    host.check("more: presses firmer than its hover", chevron.pressFill, "foreground/0.22")
+    host.check("more: the tiles' press", chevron.pressFill, "foreground/0.15")
     local function inkIn(node: any): string?
         if type(node) ~= "table" then
             return nil

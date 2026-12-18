@@ -416,7 +416,7 @@ end
 -- pointer and parts them from the rest like a divider. It points the way
 -- they open (up, left on a horizontal bar) while hidden, and the way they
 -- fold back (down, right) while shown.
-local MORE_HOVER, MORE_PRESS, MORE_PLATE = "foreground/0.16", "foreground/0.22", "foreground/0.07"
+local MORE_PLATE = "foreground/0.07"
 -- Light glass washes a fainter ink out next to the other glyphs.
 local MORE_INK = table.freeze({ light = "foreground/0.72", dark = "foreground/0.62" })
 
@@ -431,14 +431,12 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
     -- Closed at a vertical capsule's rounded end, the glyph sits 2 pt lower,
     -- in from the curve (a lone round orb stays centred). Its quieter ink says
     -- chrome, not a control of its own; open, a faint plate marks it as the
-    -- boundary between the tiles it shows and the rest, and a firmer hover
-    -- and press say it is a button.
+    -- boundary between the tiles it shows and the rest. Its hover and press
+    -- are the other tiles'.
     local nudge = if expanded or alone then nil else 2
     return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = if glass.isLight(ctx) then MORE_INK.light else MORE_INK.dark,
         dy = if vertical then nudge else nil }), {
         key = "more",
-        hover = MORE_HOVER,
-        pressFill = MORE_PRESS,
         fill = if expanded and not alone then MORE_PLATE else nil,
         radius = if expanded and not alone then math.round(short / 2) else nil,
         w = if vertical then nil else short,

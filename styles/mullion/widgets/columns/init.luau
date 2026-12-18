@@ -120,6 +120,9 @@ local function cell(column: Column, w: number, cellH: number)
     end
     local props = look.pressable({ key = "column-" .. tostring(column.index), w = w + SPACE, h = cellH,
         gap = 1.5, center = true, radius = (w + SPACE) / 2, hover = look.controlHover,
+        -- The pane covers nearly all of its cell, hiding the hover fill: the
+        -- pointed-at column lifts instead.
+        hoverScale = 1.15,
         onClick = "window focus " .. target.id,
         help = string.format("Column %s: %s", tostring(column.index), table.concat(names, ", ")) })
     if tabbed and #column.items > 1 then
