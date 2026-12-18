@@ -22,8 +22,8 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 
 - Workspaces and scratchpads share one tall capsule. The active workspace sits in a frosted glass lens with an accent symbol, Dock-sized app icons and a focus dot. Other workspaces with windows shrink to one mini-icon or a 2×2 cluster, and empty ones fade back.
 - Windows that share a column are outlined together; in a tabbed column the tabs behind the active one are dimmed.
-- The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, heavy CPU, a hot CPU, memory pressure, a nearly full disk, a keyboard mode, Keep Awake, Secure Input, or Wi-Fi off.
-- Tiles that repeat the macOS menu bar (clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden menu bar items, power) show while the menu bar hides them. By default the clock always shows. Hiding them needs **Mullion helper** approved under **Settings > Network & Permissions > Programs**. Until then every tile shows, and the Live Activity shows an orb that opens Extras.
+- The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, heavy CPU, a hot CPU, memory pressure, a nearly full disk, a keyboard mode, Keep Awake or Secure Input.
+- Tiles that repeat the macOS menu bar (clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden menu bar items, power) show while the menu bar hides them. The clock and Control Center show whatever the menu bar does, unless you set them to hide. Hiding them needs **Mullion helper** approved under **Settings > Network & Permissions > Programs**. Until then every tile shows, and the Live Activity shows an orb that opens Extras.
 - Buttons dip when pressed, alerts grow in with a spring, the clock's digits roll, and panels open as one Liquid Glass sheet.
 
 ## Clicks and gestures
@@ -38,11 +38,11 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 | Keyboard layout | Input Source menu | — | — |
 | AirPods orb (recipe off) | Noise control | — | — |
 | Microphone | Mute or unmute | — | Input settings |
-| Now Playing | Media panel | — | — |
+| Now Playing | Media panel (middle-click: play or pause) | — | — |
+| Music behind a video or call ([recipe](https://github.com/olujicz/omniwm-mullion/blob/main/docs/players.md)) | Media panel (middle-click: play or pause) | — | — |
 | Meeting countdown | Meeting card: Join, Ignore | — | Open the event |
 | System alert (CPU, heat, disk, memory) | System Stats panel | — | — |
 | Keep Awake | Turn Keep Awake off | — | OmniWM's menu |
-| Wi-Fi off | Wi-Fi panel | — | — |
 | Control Center | Its panel | — | — |
 | Notifications | The list | — | The list, when the click opens Notification Center |
 | Clock | Calendar and reminders | — | — |
@@ -64,7 +64,8 @@ Bind these to keys (in `init.luau` or a launcher such as Raycast), or run them f
 omniwmctl shell trigger live join        # join the current meeting
 omniwmctl shell trigger live media       # toggle Now Playing
 omniwmctl shell trigger controls mic-mute # mute/unmute microphone
-omniwmctl shell trigger controls volume  # toggle Sound (wifi, bluetooth, batteries, extras)
+omniwmctl shell trigger controls volume  # open or close Sound; also wifi, bluetooth, batteries, extras
+omniwmctl shell trigger controls more    # show or hide the tiles behind More
 ```
 
 `join` opens the same call link as the calendar's **Join** button, so it needs the Mullion helper. A style installed from GitHub or Community opens links by itself only after you allow it (**Settings > Network & Permissions > Opening Links**). Each runs once, however many displays show the bar.

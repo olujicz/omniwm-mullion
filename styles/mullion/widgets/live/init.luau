@@ -6,8 +6,7 @@
 -- model): invisible at rest so the bar keeps calm negative space between
 -- Workspaces and System/Clock. Morphs in only while a live activity or alert
 -- is active: window/keyboard mode, high CPU/temperature/disk, memory pressure,
--- upcoming meeting, Wi-Fi outage (when Wi-Fi isn't shown in the System
--- capsule), Keep Awake, Secure Input, or Now Playing. Now Playing gets its
+-- upcoming meeting, Keep Awake, Secure Input, or Now Playing. Now Playing gets its
 -- own capsule while any of the others shows. Its panel is Now Playing, or
 -- the meeting card: a minute before a call, or from a click on the meeting
 -- tile; or Extras, from a click on the helper tile.
@@ -480,7 +479,7 @@ end
 local CAPSULE_GAP = 8
 
 -- One glass capsule for `items`, a lone single-symbol tile drawn as a round
--- orb (window mode, Keep Awake, Secure Input, Wi-Fi alert).
+-- orb (window mode, Keep Awake, Secure Input).
 local function capsule(ctx: Context, items: { [any]: any }, size: number, key: string)
     util.loneOrb(items, size)
     items.capsuleKey = key

@@ -7,7 +7,7 @@ Each Mullion widget's options, and how to set up workspace labels and the bar's 
 - **Show date** (`date`, on): the weekday and day under the time.
 - **Show calendar icon** (`icon`, off).
 - **Upcoming events shown** (`agendaEvents`, 6): events listed by day in the calendar panel.
-- **Reminders shown (0: off)** (`reminders`, 2): Reminders that are overdue or due today, under the events. The first time, click **Allow Reminders Access**.
+- **Reminders shown (0: off)** (`reminders`, 2): Reminders that are overdue or due today, under the events. The first time, click **Allow Reminders access**.
 
 Click the clock for the calendar. It shows the month, then the next event within 12 hours on a card, then the coming events by day with their start and end. The calendar button beside the month's buttons opens the Calendar app, and the **+** next to Reminders opens the Reminders app (press ⌘N there). Click a reminder's round checkbox to complete it.
 

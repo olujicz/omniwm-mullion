@@ -12,7 +12,7 @@ The style lives in `styles/mullion/`; `make install` installs that folder, and t
 
 ## Tools and checks
 
-The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, actionlint, swiftlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up. The Makefile calls them by name, so run it through mise, or activate mise in your shell first:
+The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, actionlint, swiftlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up. `swift format` comes from Xcode, and without Xcode the Swift checks are skipped. The Makefile calls them by name, so run it through mise, or activate mise in your shell first:
 
 ```sh
 mise exec -- make check test

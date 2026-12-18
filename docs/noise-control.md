@@ -37,7 +37,7 @@ end, { label = "AirPods Noise Control" })
 
 ## How it works
 
-- The helper reads the AirPods mode every 10 seconds and shares it as the shell value `mullion.airpods`.
+- The helper reads the AirPods mode every 10 seconds while AirPods are connected and shares it as the shell value `mullion.airpods`.
 - The recipe announces its commands every minute as `mullion.airpodsCommands`; the panel shows the rows while that is under three minutes old.
 - A row runs `mullion-airpods-<mode>` or `mullion-airpods-ca-<on|off>`, which sets it with pods-control and shares it as `mullion.airpodsSet`, so the tick moves at once. It targets the pair the helper last read, which the helper keeps in `~/Library/Caches/mullion/airpods-device`, so with two pairs connected the right one switches. The rows show only while that reading is of the pair that is the sound output. After you switch outputs, they come back once the helper has read the new pair, which it does at once.
 - While AirPods are the output, clicking their row opens or closes the band, and a chevron shows which. While they aren't, the click switches to them, as before. The band starts closed and stays as you left it until you switch to another output or OmniWM restarts.
