@@ -24,7 +24,7 @@ local ROW_H, WRAP_PAD_Y = 24, 4
 -- L: the look table (lib/look.luau), passed in since look requires this.
 -- command: what a click runs, an OmniWM command or a function.
 function footer.row(L: any, text: string, command: any, width: number, wrap: boolean?)
-    local label = L.text{ text = text, size = 13, weight = "medium", maxWidth = width,
+    local label = L.rowTitle{ text = text, maxWidth = width,
         lines = if wrap then 2 else 1 }
     local content = if wrap
         then ui.column{ gap = 0, center = false,
@@ -34,7 +34,7 @@ function footer.row(L: any, text: string, command: any, width: number, wrap: boo
     -- footer.layout expands both into the panel's horizontal inset when extracting
     -- the footer so the text stays flush with the header while hover bleeds out.
     local row = ui.row(L.pressable({ w = width, h = if wrap then nil else ROW_H, gap = 0,
-        pad = 0, radius = L.radius(8), hover = L.hover, onClick = command,
+        pad = 0, radius = glass.RADIUS.row, hover = L.hover, onClick = command,
         ui.box{ w = 0, h = 1 },
         content,
         ui.box{ w = 0, h = 1 } }, glass.PRESS_ROW))

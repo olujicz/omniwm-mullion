@@ -152,6 +152,19 @@ function glass.emptyWorkspaceOpacity(ctx: Context?): number
     return if glass.overWindow(ctx) then 0.70 else 0.62
 end
 
+-- The corner radius scale for panel content: chip (badges, small tags,
+-- title buttons), row (list rows, menu rows), card (cards, Control Center
+-- modules, artwork), panel (pop-up panels). Cards sit well inside the panel's
+-- 20 pt corners so they nest instead of pinching them. Circles and capsules
+-- use half their height (glass.circle), and concentric radii derive from
+-- these (outer less the inset).
+glass.RADIUS = table.freeze({ chip = 6, row = 8, card = 12, panel = 20 })
+
+-- Neutral fills for controls on a panel: control for small buttons, toolbar
+-- groups and placeholders, strong for round buttons and off badges.
+-- glass.raise steps hover and press up from these.
+glass.FILL = table.freeze({ control = "foreground/0.08", strong = "foreground/0.12" })
+
 -- The subtle fill of a card or module inside a glass popover (look.group,
 -- Control Center's modules). Nested Liquid Glass would double
 -- the rim, so cards inside a panel are plain fills on the panel's glass.
@@ -222,7 +235,7 @@ end
 -- subtly when a keyed active state changes.
 function glass.badge(on: boolean, child: Element, onFill: string?, pulseKey: (string | number)?)
     return ui.stack(glass.circle(26, {
-        fill = if on then (onFill or "accent") else "foreground/0.12",
+        fill = if on then (onFill or "accent") else glass.FILL.strong,
         animate = glass.GENTLE,
         pulse = if on and pulseKey ~= nil then glass.bounce(pulseKey) else nil,
         child }))
@@ -723,7 +736,7 @@ end
 -- 8 + 5 = 13), 13 pt medium labels 11 pt inside the highlight (16 pt from
 -- the menu's edge), and 1 pt white 8% separators inset to the labels. The
 -- hovered row is solid accent with white text.
-glass.MENU = table.freeze({ rowH = 24, rowRadius = 8, pad = 5, radius = 12, separatorH = 11,
+glass.MENU = table.freeze({ rowH = 24, rowRadius = glass.RADIUS.row, pad = 5, radius = 12, separatorH = 11,
     inset = 11, separator = "foreground/0.08", symbolW = 13, symbolGap = 6 })
 
 -- A menu separator across a menu `width` wide (its rows' width): one 1 pt

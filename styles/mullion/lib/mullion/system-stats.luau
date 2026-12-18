@@ -62,7 +62,7 @@ local function header(look, ctx, m, width: number)
         return look.panelTitle("System", width)
     end
     return ui.row{ w = width, gap = 10,
-        ui.stack(glass.circle(28, { fill = "foreground/0.12",
+        ui.stack(glass.circle(28, { fill = glass.FILL.strong,
             look.glyph{ name = hostSymbol(m.host, ctx.data.battery ~= nil), w = 14, h = 14, color = "foreground/0.85" } })),
         ui.column{ gap = 1, center = false, grow = 1,
             look.text{ text = m.host.name, size = 13, weight = "bold", maxWidth = width - 116 },
@@ -92,7 +92,7 @@ local function meter(look, ctx, metric, width: number)
         title[#title + 1] = look.text{ text = metric.temperatureText, size = 12, style = "mono",
             color = if metric.hot then "error" else "secondaryForeground" }
     end
-    title[#title + 1] = look.text{ text = metric.percent, size = 13, weight = "medium", style = "mono" }
+    title[#title + 1] = look.rowTitle{ text = metric.percent, style = "mono" }
     local barColor = if metric.hot or metric.pressure == "critical" then "error"
         elseif metric.warn or metric.pressure == "warning" then "warning"
         else "accent"
@@ -224,7 +224,7 @@ local function battery(look, ctx, m, width: number)
         ui.row{ w = width, gap = 8,
             look.glyph{ name = level.symbol, w = 15, h = 15, color = "secondaryForeground" },
             look.text{ text = "Battery", size = 13, grow = 1 },
-            look.text{ text = level.percent, size = 13, weight = "medium", style = "mono" } },
+            look.rowTitle{ text = level.percent, style = "mono" } },
         ui.progress{ value = level.level, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
             color = if level.charging then "success" elseif level.level <= 0.10 then "error"
                 elseif level.low then "warning" else "success" },

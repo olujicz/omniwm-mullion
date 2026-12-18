@@ -85,28 +85,28 @@ local function cover(m)
         key = "panel-art-shadow",
         w = ART,
         h = ART,
-        radius = 12,
+        radius = glass.RADIUS.card,
         shadow = "shadow/0.25",
         shadowRadius = 7,
         shadowOffset = { x = 0, y = 2 },
-        ui.stack{ key = "panel-art-fallback", w = ART, h = ART, radius = 12, fill = "foreground/0.08",
+        ui.stack{ key = "panel-art-fallback", w = ART, h = ART, radius = glass.RADIUS.card, fill = glass.FILL.control,
             ui.icon{ app = m.bundle, w = 48, h = 48, placeholder = "music.note" } },
     }
     if artwork then
-        artStack[#artStack + 1] = ui.image{ key = "panel-art", image = artwork, w = ART, h = ART, radius = 12,
+        artStack[#artStack + 1] = ui.image{ key = "panel-art", image = artwork, w = ART, h = ART, radius = glass.RADIUS.card,
             animate = hold.ART_FADE, appear = hold.ART_PRESENCE, exit = hold.ART_PRESENCE,
             pulse = hold.breath("panel-art-breath:", artwork, 0.03) }
     end
     local inner: { [any]: any } = { w = ART, h = ART, ui.stack(artStack) }
     if artwork and m.bundle and m.bundle ~= "" then
-        -- Concentric with the 12 pt cover radius: inset 4 pt -> radius 8 pt.
+        -- Concentric with the cover's card radius, inset 4 pt.
         inner[#inner + 1] = ui.stack{ key = "panel-app-badge",
-            align = "bottomTrailing", dx = -4, dy = -4, w = 20, h = 20, radius = 8,
+            align = "bottomTrailing", dx = -4, dy = -4, w = 20, h = 20, radius = glass.RADIUS.card - 4,
             fill = "background/0.88", shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
             ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }
     end
     local openHelp = if m.app and m.app ~= "" then "Open " .. m.app else "Open media player"
-    return ui.stack(glass.pressable({ w = ART, h = ART, radius = 12,
+    return ui.stack(glass.pressable({ w = ART, h = ART, radius = glass.RADIUS.card,
         onClick = media.openPlayer(m.bundle, m.open), help = openHelp, ui.stack(inner) }, glass.PRESS_BUTTON))
 end
 
@@ -165,16 +165,13 @@ local function equalizerButton(ctx, m)
         ui.path{ key = "eq-mask", d = EQ_MASK, viewBox = { 0, 0, 1, 1 }, w = eqW, h = barH, mask = true },
         ui.row(row),
     }
-    return ui.stack(glass.pressable({
+    return ui.stack(glass.pressable(glass.circle(22, {
         key = "panel-eq-btn",
-        w = 22,
-        h = 22,
-        radius = 11,
         hover = glass.HOVER,
         onClick = media.openPlayer(m.bundle, m.open),
         help = if m.app and m.app ~= "" then "Open " .. m.app else "Open media player",
         eq,
-    }))
+    })))
 end
 
 -- Title and artist, crossfading in place on track switches, with a live
@@ -326,7 +323,7 @@ local function lyricsSection(L, ctx, lyric, contentW: number, trackKey: string)
                 sung = false
             end
             list[#list + 1] = ui.row(glass.pressable({ key = trackKey .. ":" .. line.seek,
-                w = contentW + 2 * bleed, pad = 5, radius = L.radius(8),
+                w = contentW + 2 * bleed, pad = 5, radius = glass.RADIUS.row,
                 hover = glass.HOVER,
                 fill = if line.current then glass.cardFill(ctx) else nil,
                 animate = glass.GENTLE,
@@ -410,14 +407,14 @@ local function playerRows(L, ctx, contentW: number): { any }
             song ..= " — " .. p.artist
         end
         rows[#rows + 1] = ui.row(glass.pressable({ key = "panel-player:" .. p.id, w = contentW, h = 40, gap = 10,
-            pad = 6, radius = L.radius(8), hover = glass.HOVER, pressFill = glass.PRESS_FILL,
+            pad = 6, radius = glass.RADIUS.row, hover = glass.HOVER, pressFill = glass.PRESS_FILL,
             onClick = hold.playerToggle(p),
             help = (if p.playing then "Pause " else "Play ") .. p.app,
             ui.icon{ app = p.bundle, w = 26, h = 26, placeholder = "music.note" },
             ui.column{ grow = 1, gap = 0, center = false,
                 L.text{ text = p.app .. (if p.playing then " · Playing" else " · Paused"), size = 11,
                     color = "secondaryForeground" },
-                L.text{ text = song, size = 13, weight = "medium", maxWidth = contentW - 84 } },
+                L.rowTitle{ text = song, maxWidth = contentW - 84 } },
             L.glyph{ name = if p.playing then "pause.fill" else "play.fill", size = 15, w = 24, h = 24,
                 color = "foreground" } }, glass.PRESS_ROW))
     end

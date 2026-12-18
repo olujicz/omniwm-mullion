@@ -143,7 +143,7 @@ local hooks = {
     -- primaryButton's 36x36 / radius 18 and Calendar's today circle) with a
     -- spring press dip. Active toggles (color == "accent") gain a soft tinted
     -- pill like macOS Control Center and Music.
-    primaryButton = glass.raised(glass.circle(36, { fill = "foreground/0.12" })),
+    primaryButton = glass.raised(glass.circle(36, { fill = glass.FILL.strong })),
     -- The small round buttons in popover headers (Back, New Event, New
     -- Reminder): a faint disc that deepens on hover and press. Gives a
     -- look.button's `props` that look and returns them.
@@ -155,8 +155,15 @@ local hooks = {
         props.color = props.color or "secondaryForeground"
         return L.text(props)
     end,
+    -- The title of a list row, card or button: 13 pt medium. props keeps its
+    -- color, style, maxWidth and the rest.
+    rowTitle = function(props)
+        props.size = 13
+        props.weight = "medium"
+        return L.text(props)
+    end,
     smallButton = function(props)
-        props.fill = "foreground/0.08"
+        props.fill = glass.FILL.control
         return glass.raised(props)
     end,
     button = function(name, action, props)
@@ -194,7 +201,7 @@ local hooks = {
         props.pad = props.pad or glass.PANEL_PAD
         props.gap = props.gap or 8
         props.center = false
-        props.radius = props.radius or 20
+        props.radius = props.radius or glass.RADIUS.panel
         props.material = "glass"
         props.fill = props.fill or glass.popoverTint(ctx)
         props.open = props.open or PANEL_OPEN
@@ -204,13 +211,13 @@ local hooks = {
         return ui.column(props)
     end,
     -- A control module card inside a glass popover, matching macOS 27 Golden
-    -- Gate Control Center: generous 14 pt corners, subtle inner fill, 12 pt
+    -- Gate Control Center: card corners (glass.RADIUS), subtle inner fill, 12 pt
     -- padding (matching OmniWM's default skin so stock widgets' inner = width - 24
     -- lines up flush on both sides). Clickable cards get hover & spring press.
     group = function(props)
         props.pad = props.pad or 12
         props.gap = props.gap or 6
-        props.radius = props.radius or 14
+        props.radius = props.radius or glass.RADIUS.card
         props.fill = props.fill or glass.CARD_FILL
         props.center = false
         if props.onClick or props.onRightClick then
@@ -352,9 +359,9 @@ local hooks = {
         end
     end,
     pickerRow = function(row, window, _item)
-        row.radius = L.radius(8)
+        row.radius = glass.RADIUS.row
         if window and window.focused then
-            row.fill = "foreground/0.07"
+            row.fill = glass.FILL.control
             glass.raised(row)
             if type(row[1]) == "table" then
                 row[1].weight = "medium"

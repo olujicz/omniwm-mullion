@@ -54,7 +54,7 @@ local function row(ctx: Context, device: any, inner: number)
     local percentW = glass.textWidth(ctx, label, 13, "semibold", 8) + (if device.charging then 13 * 0.8 + 2 else 0)
     local text = inner - RING - percentW - 20
     local labels = { gap = 1, grow = 1, center = false,
-        look.text{ text = device.name, size = 13, weight = "medium", maxWidth = text } }
+        look.rowTitle{ text = device.name, maxWidth = text } }
     if device.detail then
         labels[#labels + 1] = look.caption{ text = device.detail,
             maxWidth = text }
@@ -128,7 +128,7 @@ local function healthCells(ctx: Context, width: number): Element?
         local cellWidth = (width - gap * (#slice - 1)) / #slice
         local row = { w = width, gap = gap }
         for _, entry in slice do
-            row[#row + 1] = ui.column{ w = cellWidth, gap = 2, pad = 6, radius = 10, fill = "foreground/0.05",
+            row[#row + 1] = ui.column{ w = cellWidth, gap = 2, pad = 6, radius = glass.RADIUS.card, fill = glass.cardFill(ctx),
                 look.glyph{ name = entry.symbol, size = 12, color = entry.color or "secondaryForeground" },
                 look.text{ text = entry.value, size = 13, weight = "semibold", style = "rounded",
                     color = entry.color, maxWidth = cellWidth - 12 },
@@ -169,7 +169,7 @@ local function hero(ctx: Context, mac: any, width: number)
         lines[#lines + 1] = look.caption{ text = time,
             maxWidth = textWidth }
     end
-    return glass.bleed(look.pressable({ gap = 12, pad = glass.ROW_BLEED, radius = look.radius(8),
+    return glass.bleed(look.pressable({ gap = 12, pad = glass.ROW_BLEED, radius = glass.RADIUS.row,
         onClick = mac.settings, hover = look.hover,
         help = "Open Battery Settings",
         ring("laptopcomputer", mac.level, ringColor, HERO),

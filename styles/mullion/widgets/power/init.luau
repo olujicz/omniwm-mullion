@@ -61,7 +61,7 @@ function popout(ctx: Context)
                 local menu = glass.MENU
                 local inner = { gap = menu.symbolGap, grow = 1,
                     ui.stack{ w = menu.symbolW, look.glyph{ name = action.symbol, size = 12, color = "foreground" } },
-                    look.text{ text = action.title, size = 13, weight = "medium", grow = 1,
+                    look.rowTitle{ text = action.title, grow = 1,
                         color = "foreground" } }
                 if action.shortcut then
                     inner[#inner + 1] = glass.menuShortcut(action.shortcut)

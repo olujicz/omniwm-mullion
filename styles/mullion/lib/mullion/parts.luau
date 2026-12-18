@@ -77,7 +77,7 @@ function parts.listRow(L: any, ctx: Context?, props: ListRow)
     -- The row reaches PAD into the panel's margin on both sides, so its
     -- badge lines up with the section labels and its highlight still has room.
     local row: { [any]: any } = { key = props.key, w = props.w + 2 * parts.ROW_BLEED, gap = 10, pad = parts.ROW_BLEED,
-        radius = L.radius(8), opacity = props.opacity, props.badge }
+        radius = glass.RADIUS.row, opacity = props.opacity, props.badge }
     if props.subtitle then
         row[#row + 1] = ui.column{ gap = 1, grow = 1, center = false, name,
             L.text{ text = props.subtitle, size = 11, color = props.subtitleColor or "secondaryForeground", maxWidth = room,
@@ -103,7 +103,7 @@ local PROMPT_ROOM = 35
 -- A row asking for a permission OmniWM lacks, run by command when clicked:
 -- an accent lock (or symbol) and up to two lines of text.
 function parts.promptRow(L: any, text: string, command: string, width: number, symbol: string?)
-    return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = L.radius(8),
+    return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = glass.RADIUS.row,
         hover = glass.HOVER, onClick = command,
         L.glyph{ name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
         L.text{ text = text, size = 12, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 } }, glass.PRESS_ROW))

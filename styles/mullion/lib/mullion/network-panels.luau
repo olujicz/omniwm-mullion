@@ -54,7 +54,7 @@ local function backHeader(L: any, key: string, backAction: (any) -> (), title: s
     -- concentric with the back circle, which is no button of its own.
     return ui.row(glass.pressable({ w = width, h = 22, gap = 6, radius = 11, hover = glass.HOVER,
         onClick = backAction :: any, help = "Back",
-        ui.stack(glass.circle(22, { key = key, fill = "foreground/0.08",
+        ui.stack(glass.circle(22, { key = key, fill = glass.FILL.control,
             L.glyph{ name = "chevron.left", size = 11, weight = "medium" } })),
         L.panelTitle(title, width - 28, status) }, glass.PRESS_ROW))
 end

@@ -79,9 +79,9 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         local titleRoom = math.max(24, room - markW - 4)
         titleNode = ui.row{ gap = 4,
             look.text{ text = mark, size = 13, weight = "semibold", color = item.color },
-            look.text{ text = item.title, size = 13, weight = "medium", maxWidth = titleRoom, lines = 2 } }
+            look.rowTitle{ text = item.title, maxWidth = titleRoom, lines = 2 } }
     else
-        titleNode = look.text{ text = item.title, size = 13, weight = "medium", maxWidth = room, lines = 2 }
+        titleNode = look.rowTitle{ text = item.title, maxWidth = room, lines = 2 }
     end
     local whenRoom = room
     local listNode = nil
@@ -92,7 +92,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         listNode = look.caption{ text = " · " .. list, maxWidth = listRoom }
     end
     local props: { [any]: any } = { key = "reminder:" .. item.id, w = width, gap = ROW_GAP, pad = ROW_PAD,
-        radius = look.radius(8), center = false, align = "top",
+        radius = glass.RADIUS.row, center = false, align = "top",
         opacity = if done then 0.55 else nil,
         exit = { opacity = 0, animate = look.gentle },
         checkbox(item, done),
@@ -184,9 +184,9 @@ function reminders.section(ctx: any, width: number): Element?
     elseif #due > shown then
         list[#list + 1] = ui.box{ w = 1, h = 2 }
         list[#list + 1] = glass.bleed(look.pressable({ key = "reminders-more", h = 24, gap = 0, pad = 0,
-            radius = look.radius(8), hover = look.hover, onClick = openApp,
+            radius = glass.RADIUS.row, hover = look.hover, onClick = openApp,
             ui.box{ w = glass.ROW_BLEED, h = 1 },
-            look.text{ text = string.format("%d more in Reminders…", #due - shown), size = 13, weight = "medium",
+            look.rowTitle{ text = string.format("%d more in Reminders…", #due - shown),
                 color = "secondaryForeground", grow = 1, maxWidth = width - 26 },
             look.glyph{ name = "chevron.right", size = 10, weight = "semibold", color = "secondaryForeground/0.65",
                 w = 8 },

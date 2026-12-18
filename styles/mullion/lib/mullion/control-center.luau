@@ -258,15 +258,10 @@ end
 -- when off.
 local function activeBadgeColors(ctx, active: boolean, activeTint: string?)
     if not active then
-        return "foreground/0.12", glass.badgeInk(ctx)
+        return glass.FILL.strong, glass.badgeInk(ctx)
     end
     return activeTint or "accent", "accentForeground"
 end
-
--- The corners of the sheet's modules: rounded rectangles, well inside the
--- sheet's own 20 pt corners so they nest instead of pinching them, as
--- capsules did. The round toggles and badges stay round.
-local MODULE_RADIUS = 12
 
 -- A module card on the Control Center sheet (glass.CARD_FILL, as look.group).
 local function floatingModule(ctx, props)
@@ -294,7 +289,7 @@ local function moduleTile(L, ctx, opts)
         else L.glyph{ name = opts.symbol, w = 16, h = 16, color = iconColor, pulse = opts.pulse }
     return ui.row(floatingModule(ctx, {
         key = opts.key,
-        w = w, h = h, radius = MODULE_RADIUS, pad = 8, gap = 8,
+        w = w, h = h, radius = glass.RADIUS.card, pad = 8, gap = 8,
         onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
         opacity = if opts.disabled then 0.55 else nil,
         badgeDisc(badgeFill, icon),
@@ -527,7 +522,7 @@ local TITLE_H = 22
 -- the chevrons inside the padded pills below.
 local function openingTitle(L, ctx, title: string, width: number, detail: string, inset: number?)
     local hovered = ctx.state.ccTitleHover == detail
-    return ui.row(glass.pressable({ w = width, h = TITLE_H, gap = 4, radius = 6, help = "Show " .. title,
+    return ui.row(glass.pressable({ w = width, h = TITLE_H, gap = 4, radius = glass.RADIUS.chip, help = "Show " .. title,
         onHover = function(owner, event)
             if event.phase == "began" then
                 owner.state.ccTitleHover = detail
@@ -553,7 +548,7 @@ end
 local SLIDER_PILL_H = 12 + TITLE_H + 4 + controls.SLIDER_H + 12
 local function sliderPill(L, ctx, outerW: number, title: string, detail: string, row)
     return ui.column(floatingModule(ctx, {
-        w = outerW, h = SLIDER_PILL_H, radius = MODULE_RADIUS, pad = 12, gap = 4, center = false,
+        w = outerW, h = SLIDER_PILL_H, radius = glass.RADIUS.card, pad = 12, gap = 4, center = false,
         openingTitle(L, ctx, title, outerW - 24, detail),
         row,
     }))
@@ -577,7 +572,7 @@ local function displayPill(L, ctx, outerW: number)
         local status = controlCenter.dimmerlyStatus(ctx)
         -- Dimmerly may help: say so, and open Displays, where Connect is.
         local row = if not status then unavailableRow(L, inner) else glass.bleed(glass.pressable({
-            key = "cc-dimmerly", h = controls.SLIDER_H, pad = glass.ROW_BLEED, radius = L.radius(8),
+            key = "cc-dimmerly", h = controls.SLIDER_H, pad = glass.ROW_BLEED, radius = glass.RADIUS.row,
             hover = glass.HOVER, onClick = opener("displays"), help = status.text,
             L.text{ text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner } }, glass.PRESS_ROW), inner)
         return sliderPill(L, ctx, outerW, "Display", "displays", row)
@@ -641,11 +636,11 @@ local function footerPill(L, ctx, opts)
     local w: number = opts.w
     return ui.row(floatingModule(ctx, {
         key = opts.key,
-        w = w, h = FOOTER_PILL_H, radius = MODULE_RADIUS, gap = 6,
+        w = w, h = FOOTER_PILL_H, radius = glass.RADIUS.card, gap = 6,
         onClick = opts.onClick, help = opts.help,
         ui.box{ grow = 1, h = 1 },
         L.glyph{ name = opts.symbol, size = 13, w = 15, h = 15, color = "secondaryForeground" },
-        L.text{ text = opts.title, size = 13, weight = "medium", maxWidth = w - 40 },
+        L.rowTitle{ text = opts.title, maxWidth = w - 40 },
         ui.box{ grow = 1, h = 1 },
     }))
 end

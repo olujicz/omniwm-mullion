@@ -124,7 +124,7 @@ local function block(ctx: Context, band: { [any]: any }, inner: number, title: s
                 look.glyph{ name = "checkmark", size = 11, weight = "semibold", w = 12, h = 12,
                     color = "foreground", opacity = if on then 1 else 0 },
                 look.glyph{ name = entry.symbol, w = 16, h = 14, color = "secondaryForeground" },
-                look.text{ text = entry.name, size = 13, weight = "medium", grow = 1, maxWidth = inner - 56 } },
+                look.rowTitle{ text = entry.name, grow = 1, maxWidth = inner - 56 } },
             ui.box{ w = 6, h = 1 } }, glass.PRESS_ROW))
     end
 end
@@ -138,7 +138,7 @@ function noise.section(ctx, width: number): any?
     local inner = width - 2 * BAND_PAD
     -- It grows down from the AirPods row and folds back up into it.
     local band: { [any]: any } = { key = "listening-mode", w = width, gap = 0, pad = BAND_PAD, center = false,
-        radius = look.radius(12), fill = glass.CARD_FILL, animate = MOTION,
+        radius = glass.RADIUS.card, fill = glass.cardFill(ctx), animate = MOTION,
         appear = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
         exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION } }
     block(ctx, band, inner, "Listening Mode", "mode", "mullion-airpods-", reading.modes, shown(ctx, reading, "mode"))

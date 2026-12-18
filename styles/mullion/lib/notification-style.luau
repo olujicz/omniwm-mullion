@@ -53,7 +53,7 @@ end
 local function button(title: string, action, enabled: boolean?)
     local active = enabled ~= false
     if title == "×" then
-        local props = glass.circle(22, { fill = "foreground/0.07",
+        local props = glass.circle(22, { fill = glass.FILL.control,
             opacity = if active then 1 else 0.35, onClick = if active then action else nil,
             help = "Close",
             look.glyph{ name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" } })
@@ -64,15 +64,15 @@ local function button(title: string, action, enabled: boolean?)
         fill = if prominent then "accent" else "foreground/0.17",
         opacity = if active then 1 else 0.4, onClick = if active then action else nil,
         ui.box{ w = 12, h = 1 },
-        look.text{ text = title, size = 13, weight = "medium",
+        look.rowTitle{ text = title,
             color = if prominent then "accentForeground" else "foreground" },
         ui.box{ w = 12, h = 1 } }
     return ui.row(if active then look.pressable(glass.raised(props), glass.PRESS_BUTTON) else props)
 end
 
--- Notification cards match look.group's 14 pt curve so they sit cleanly
--- concentric inside the 20 pt panel without pinching the 18 pt app icon or
--- 22 pt close button; nested reply composers step down concentrically to 10 pt.
+-- Notification cards keep a 14 pt curve, a step over glass.RADIUS.card, so
+-- the 18 pt app icon and 22 pt close button in their corners don't pinch;
+-- nested reply composers step down concentrically to 10 pt.
 local function group(props, details)
     props.radius = if details then 10 else 14
     return look.group(props, details)

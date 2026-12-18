@@ -205,7 +205,7 @@ local ACTION_W = 80
 -- The row's button and its width, or nil when there is nothing to press.
 local function button(ctx, row: Row): (Element?, number)
     local label, onClick, help, glyph, ink
-    local fill = "foreground/0.12"
+    local fill = glass.FILL.strong
     if row.copy then
         local copied = ctx.state.extrasCopied == row.key
         local failed = ctx.state.extrasCopyFailed == row.key
@@ -267,7 +267,7 @@ local function rowView(ctx, row: Row, width: number): Element
     local view: { [any]: any } = { key = "extras-" .. row.key, w = width, gap = 10, help = help, center = false,
         badgeView(ctx, row),
         ui.column{ gap = 1, grow = 1, center = false,
-            look.text{ text = row.title, size = 13, weight = "medium", maxWidth = room },
+            look.rowTitle{ text = row.title, maxWidth = room },
             look.text{ text = state.label, size = 11, weight = "medium", color = glass.statusText(ctx, state.color), maxWidth = room },
             look.caption{ text = row.text, maxWidth = room, lines = 4 } } }
     if action then

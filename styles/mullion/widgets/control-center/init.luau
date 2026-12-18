@@ -21,6 +21,7 @@
 interval = 60
 
 local look = require("../lib/look")
+local glass = require("../lib/mullion/glass")
 local actions = require("../lib/actions")
 local audio = require("../lib/audio")
 local media = require("../lib/media")
@@ -59,7 +60,7 @@ local function brightnessSection(ctx, unavailable: string)
         local control = if display.available then brightnessSlider(ctx, display) else
             look.text{ text = unavailable, size = 13, color = "secondaryForeground" }
         rows[#rows + 1] = ui.column{ w = CONTENT, gap = 4, center = false,
-            look.text{ text = display.name, size = 13, weight = "medium", maxWidth = CONTENT }, control }
+            look.rowTitle{ text = display.name, maxWidth = CONTENT }, control }
     end
     if #displays == 0 then
         rows[#rows + 1] = look.text{ text = unavailable, size = 13, color = "secondaryForeground" }
@@ -83,19 +84,19 @@ local function addDimmerly(ctx, sections)
     local textW = CONTENT - 48
     sections[#sections + 1] = look.divider(ctx, CONTENT)
     sections[#sections + 1] = ui.column(look.pressable({ key = "dimmerly-status", w = CONTENT, pad = 4,
-        radius = look.radius(8), center = false, hover = if connect then look.hover else nil, onClick = connect,
+        radius = glass.RADIUS.row, center = false, hover = if connect then look.hover else nil, onClick = connect,
         ui.row{ w = CONTENT - 8, gap = 8,
             look.glyph{ name = "sun.max", w = 22, h = 16, color = "secondaryForeground" },
             ui.column{ grow = 1, gap = 2, center = false,
-                look.text{ text = status.title, size = 13, weight = "medium", maxWidth = textW },
+                look.rowTitle{ text = status.title, maxWidth = textW },
                 look.text{ text = status.text, size = 11, lines = 3, color = "secondaryForeground", maxWidth = textW } },
             if connect then look.glyph{ name = "chevron.right", w = 10, h = 10, color = "secondaryForeground" }
                 else ui.box{ w = 10, h = 10 } } }, 0.98))
     if status.permission then
         sections[#sections + 1] = ui.row(look.pressable({ key = "dimmerly-permission", w = CONTENT, pad = 4,
-            radius = look.radius(8), gap = 8, hover = look.hover, onClick = "open-settings",
+            radius = glass.RADIUS.row, gap = 8, hover = look.hover, onClick = "open-settings",
             look.glyph{ name = "gearshape", w = 22, h = 16, color = "secondaryForeground" },
-            look.text{ text = "OmniWM Settings…", size = 13, weight = "medium", grow = 1 },
+            look.rowTitle{ text = "OmniWM Settings…", grow = 1 },
             look.glyph{ name = "chevron.right", w = 10, h = 10, color = "secondaryForeground" } }, 0.98))
     end
 end
@@ -112,11 +113,11 @@ local function displays(ctx)
     addDimmerly(ctx, sections)
     sections[#sections + 1] = look.divider(ctx, CONTENT)
     sections[#sections + 1] = ui.column(look.pressable({ key = "displays-night-shift", w = CONTENT, pad = 4,
-        radius = look.radius(8), center = false, hover = if available then look.hover else nil, help = nightShiftHelp,
+        radius = glass.RADIUS.row, center = false, hover = if available then look.hover else nil, help = nightShiftHelp,
         onClick = if not available then nil elseif enabled then "night-shift off" else "night-shift on",
         ui.row{ w = CONTENT - 8, gap = 8,
             look.badge(ctx, if enabled then "sun.horizon.fill" else "sun.horizon", enabled == true),
-            look.text{ text = "Night Shift", size = 13, weight = "medium", grow = 1 },
+            look.rowTitle{ text = "Night Shift", grow = 1 },
             if available then look.toggle(ctx, enabled == true)
                 else look.text{ text = unavailable, size = 13, color = "secondaryForeground" } } }, 0.98))
     sections[#sections + 1] = actions.row("display", "Displays Settings…", "brightness settings", CONTENT)

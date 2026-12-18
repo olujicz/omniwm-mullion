@@ -89,7 +89,7 @@ function meetings.joinButton(url: string, compact: boolean?)
         onClick = meetings.joiner(url),
         ui.box{ w = 10, h = 1 },
         look.glyph{ name = "video.fill", size = 11, color = "accentForeground" },
-        look.text{ text = "Join", size = 13, weight = "medium", color = "accentForeground" },
+        look.rowTitle{ text = "Join", color = "accentForeground" },
         ui.box{ w = 10, h = 1 } })
 end
 
@@ -177,12 +177,12 @@ end
 local function cardButton(key: string, label: string, symbol: string?, primary: boolean, width: number, onClick: any, help: string?)
     local color = if primary then "accentForeground" else "foreground"
     local props = { key = key, w = width, h = BUTTON_H, gap = 6, radius = BUTTON_H / 2, help = help,
-        fill = if primary then "accent" else "foreground/0.12",
+        fill = if primary then "accent" else glass.FILL.strong,
         onClick = onClick, ui.box{ key = "lead", grow = 1, h = 1 } }
     if symbol then
         props[#props + 1] = look.glyph{ name = symbol, size = 11, color = color }
     end
-    props[#props + 1] = look.text{ text = label, size = 13, weight = "medium", color = color, lines = 1,
+    props[#props + 1] = look.rowTitle{ text = label, color = color, lines = 1,
         maxWidth = width - 24 }
     -- Spacers on both sides centre the label, as in a push button.
     props[#props + 1] = ui.box{ key = "trail", grow = 1, h = 1 }

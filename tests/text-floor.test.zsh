@@ -106,8 +106,10 @@ scan() {
 # - workspace-marks.luau labelNode (props, and its layers): the shortcut
 #   hint, checked below, and the header text, sized by labelTextSize (10 pt
 #   floor);
-# - look.luau caption: sets its size to 11 pt itself.
+# - look.luau caption: sets its size to 11 pt itself;
+# - look.luau rowTitle: sets its size to 13 pt itself.
 KNOWN=$'lib/look.luau\t(props)
+lib/look.luau\t(props)
 lib/mullion/pills.luau\t(props)
 lib/mullion/pills.luau\t(props)
 lib/mullion/workspace-marks.luau\t(props)

@@ -141,7 +141,7 @@ function weather.panel(L: any, ctx: Context, m: any, width: number)
         ui.row{ w = rightW, ui.box{ grow = 1 },
             L.glyph{ name = m.symbol, w = 24, h = 24, color = "foreground" } },
         ui.row{ w = rightW, ui.box{ grow = 1 },
-            L.text{ text = m.condition, size = 13, weight = "medium", maxWidth = rightW, lines = 2 } } }
+            L.rowTitle{ text = m.condition, maxWidth = rightW, lines = 2 } } }
     local reading = m.reading
     local hiLo = if reading and type(reading.high) == "number" and type(reading.low) == "number"
         then string.format("H:%s L:%s", string.format("%d°", math.round(reading.high)), string.format("%d°", math.round(reading.low)))

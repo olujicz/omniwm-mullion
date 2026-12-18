@@ -40,7 +40,7 @@ local PALETTE_ENTER = table.freeze({ opacity = 0, scale = 0.97, dy = -6, curve =
 local DEFAULT_DIVIDER = "foreground/0.10"
 local DEFAULT_TRACK = "foreground/0.06"
 
-local SHORTCUT = { fill = "foreground/0.08", color = "secondaryForeground", mono = true }
+local SHORTCUT = { fill = glass.FILL.control, color = "secondaryForeground", mono = true }
 
 local TONES = {
     neutral = { fill = "secondaryForeground/0.18" },
@@ -79,7 +79,7 @@ function palette.add(hooks, theme)
         local color = if selected then theme.selectedText else tone.color
         local fill = if selected then (if item.tone == "danger" then "error/0.75" else "accentForeground/0.18")
             else tone.fill
-        local row = { gap = 4, pad = 4, radius = 6, fill = fill,
+        local row = { gap = 4, pad = 4, radius = glass.RADIUS.chip, fill = fill,
             border = if selected then nil else tone.border, borderWidth = if tone.border and not selected then 1 else nil,
             opacity = tone.opacity }
         if item.symbol then
@@ -148,10 +148,11 @@ function palette.add(hooks, theme)
     end
 
     hooks.commandPaletteAction = function(_ctx, item)
-        local node = { gap = 6, pad = 6, radius = 12, fill = "foreground/0.07",
+        local node = { gap = 6, pad = 6, radius = 12, fill = glass.FILL.control,
             ui.symbol{ name = item.symbol, size = 12, weight = "medium" },
             ui.text{ text = item.title, size = 12, weight = "medium" } }
-        pressable(node, "foreground/0.14", theme.press, theme.spring, "foreground/0.20")
+        local hover, pressFill = glass.raise(node.fill)
+        pressable(node, hover, theme.press, theme.spring, pressFill)
         if item.shortcut ~= "" then
             node[#node + 1] = badge({ text = item.shortcut, tone = "shortcut" }, false)
         end

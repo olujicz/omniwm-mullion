@@ -208,9 +208,9 @@ local function grid(month, width: number)
     for day = 1, month.days do
         local today = day == month.today
         week[#week + 1] = ui.column{ w = cell, h = 30, gap = 1.5, center = true,
-            ui.stack{ w = 24, h = 24, radius = look.radius(12), fill = if today then "accent" else nil,
+            ui.stack(glass.circle(24, { fill = if today then "accent" else nil,
                 look.text{ text = tostring(day), size = 12, weight = if today then "semibold" else nil,
-                    color = if today then "accentForeground" elseif weekend[#week] then "secondaryForeground" else "foreground" } },
+                    color = if today then "accentForeground" elseif weekend[#week] then "secondaryForeground" else "foreground" } })),
             ui.box{ w = 3, h = 3, radius = 1.5,
                 fill = if not month.marked[day] then nil elseif today then "accent" else "secondaryForeground/0.72" } }
         if #week == 7 then
@@ -231,12 +231,12 @@ local function agendaRow(event, width: number)
     local join = if event.join and event.soon then event.join else nil
     local textRoom = width - 22 - (if join then 32 else 0)
     local whenRoom = if event.countdown then math.max(40, textRoom - 68) else textRoom
-    local row = { w = width, gap = 8, pad = 3, radius = look.radius(8), hover = look.hover, onClick = event.open,
+    local row = { w = width, gap = 8, pad = 3, radius = glass.RADIUS.row, hover = look.hover, onClick = event.open,
         help = "Open in Calendar",
         opacity = if event.past then 0.55 else nil,
         ui.box{ w = 3, h = 26, radius = 1.5, fill = event.color },
         ui.column{ gap = 2, center = false,
-            look.text{ text = event.title, size = 13, weight = "medium", maxWidth = textRoom },
+            look.rowTitle{ text = event.title, maxWidth = textRoom },
             ui.row{ gap = 0,
                 look.caption{ text = event.when, maxWidth = whenRoom },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
@@ -277,7 +277,7 @@ local function upcomingCard(event, width: number)
             ui.box{ w = 3, h = 14, radius = 1.5, fill = event.color },
             look.text{ text = event.title, size = 13, weight = "semibold", maxWidth = room - 9 } },
         look.caption{ text = detail, maxWidth = room } }
-    return ui.column(look.pressable(glass.raised({ w = width, pad = 10, radius = 14, fill = "accent/0.14",
+    return ui.column(look.pressable(glass.raised({ w = width, pad = 10, radius = glass.RADIUS.card, fill = "accent/0.14",
         center = false, onClick = event.open, help = "Open in Calendar",
         ui.row{ w = inner, gap = 8, text,
             if join then meetings.joinButton(join) else nil },
@@ -303,7 +303,7 @@ function calendar.content(ctx, width: number?, m)
             ui.row{ w = width, gap = 8,
                 look.text{ text = m.month.title, size = 13, weight = "bold", grow = 1, maxWidth = width - 112 },
                 -- macOS 27 toolbar button group: 24 pt capsule holding 20 pt buttons (2 pt inset).
-                ui.row{ h = 24, pad = 2, gap = 0, radius = 12, fill = "foreground/0.08",
+                ui.row{ h = 24, pad = 2, gap = 0, radius = 12, fill = glass.FILL.control,
                     look.button("chevron.left", m.previous, { w = 22, h = 20, radius = 10, size = 10,
                         help = "Previous Month" }),
                     look.button("smallcircle.filled.circle", m.today, { w = 22, h = 20, radius = 10, size = 10,
