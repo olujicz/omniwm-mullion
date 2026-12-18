@@ -402,6 +402,8 @@ end
 -- pointer and parts them from the rest like a divider. It points the way
 -- they open (up, left on a horizontal bar) while hidden, and the way they
 -- fold back (down, right) while shown.
+local MORE_HOVER = "foreground/0.16"
+
 local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean, hidden: { any })
     local vertical = look.isVertical(ctx)
     local name = if vertical
@@ -409,8 +411,13 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
         else (if expanded then "chevron.compact.right" else "chevron.compact.left")
     -- At least macOS's 20 pt minimum hit target.
     local short = math.max(20, math.round(size * 0.6))
-    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = glass.idleSymbol(ctx) }), {
+    -- Closed at a vertical capsule's rounded end, the glyph sits 2 pt lower,
+    -- in from the curve; a firmer hover says it is a button, not only a divider.
+    local nudge = if expanded then nil else 2
+    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = glass.idleSymbol(ctx),
+        dy = if vertical then nudge else nil }), {
         key = "more",
+        hover = MORE_HOVER,
         w = if vertical then nil else short,
         h = if vertical then short else nil,
         help = (if expanded then "Hide " else "Show ") .. hiddenNames(hidden),

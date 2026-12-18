@@ -62,6 +62,10 @@ export type ListRow = {
     subtitleColor: string?,
 }
 
+-- How far a list row reaches into the panel's margin on each side, and its
+-- padding: the badge sits on the panel's text edge.
+parts.ROW_BLEED = 3
+
 function parts.listRow(L: any, ctx: Context?, props: ListRow)
     local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
     local name = L.text{ text = props.title, size = 13, grow = if props.subtitle then nil else 1,
@@ -70,8 +74,10 @@ function parts.listRow(L: any, ctx: Context?, props: ListRow)
     if help == nil and glass.textWidth(ctx, props.title, 13, "medium", 7.2) > room then
         help = props.title
     end
-    local row: { [any]: any } = { key = props.key, w = props.w, gap = 10, pad = 3, radius = L.radius(8),
-        help = help, opacity = props.opacity, props.badge }
+    -- The row reaches PAD into the panel's margin on both sides, so its
+    -- badge lines up with the section labels and its highlight still has room.
+    local row: { [any]: any } = { key = props.key, w = props.w + 2 * parts.ROW_BLEED, gap = 10, pad = parts.ROW_BLEED,
+        radius = L.radius(8), opacity = props.opacity, props.badge }
     if props.subtitle then
         row[#row + 1] = ui.column{ gap = 1, grow = 1, center = false, name,
             L.text{ text = props.subtitle, size = 11, color = props.subtitleColor or "secondaryForeground", maxWidth = room,
@@ -82,11 +88,13 @@ function parts.listRow(L: any, ctx: Context?, props: ListRow)
     for _, element in props.trailing or {} do
         row[#row + 1] = element
     end
-    if not props.onClick then
-        return ui.row(row)
+    -- OmniWM offsets (dx) only a stack's children.
+    row.align, row.dx = "leading", -parts.ROW_BLEED
+    if props.onClick then
+        row.hover, row.onClick = glass.HOVER, props.onClick
+        glass.pressable(row, 0.98)
     end
-    row.hover, row.onClick = glass.HOVER, props.onClick
-    return ui.row(glass.pressable(row, 0.98))
+    return ui.stack{ w = props.w, help = help, ui.row(row) }
 end
 
 -- The lock and the gap after it, taken off the prompt's text.

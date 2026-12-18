@@ -359,6 +359,66 @@ do
     has("wifi: nothing else found", rows, "No Other Networks")
     rows = listed(on, { known = {}, other = { net("c", "Cafe") }, scanning = false, joining = "c" })
     has("wifi: a scan when idle", listed(on), "wifi scan")
+    -- A network the click hands to Wi-Fi Settings says so in its tooltip only.
+    local handed = net("s", "Shop")
+    handed.opensSettings = true
+    local r2 = listed(on, { known = {}, other = { handed }, scanning = false })
+    has("wifi: no settings line under the name", r2, "Opens Wi-Fi Settings", false)
+    local shop = host.find(r2, "wifi-network-s")
+    check("wifi: settings in the tooltip", shop and shop.help, "Shop: opens Wi-Fi Settings")
+    -- Known and Other Networks have space between them.
+    local both = listed(on, { known = { net("k", "Work") }, other = { net("o", "Cafe") }, scanning = false })
+    local function gapIn(node: any): boolean
+        if type(node) ~= "table" then
+            return false
+        end
+        if node.decorative and node.h == 6 then
+            return true
+        end
+        for _, child in node do
+            if gapIn(child) then
+                return true
+            end
+        end
+        return false
+    end
+    check("wifi: space before Other Networks", gapIn(both), true)
+    check("wifi: no space without Known Networks", gapIn(listed(on, { known = {}, other = { net("o", "Cafe") }, scanning = false })), false)
+    -- "On" says nothing the panel doesn't show; "Off" does.
+    local shown
+    local spy = setmetatable({ panelTitle = function(_, _, status)
+        shown = status
+        return {}
+    end }, { __index = L })
+    local function headed(m: { [string]: any }): string?
+        shown = nil
+        m.actions, m.details, m.level = settings, {}, 2
+        panels.wifiRows(spy, context({ wifi = { power = m.power } }), m, 300)
+        return shown
+    end
+    check("wifi: no On in the header", headed({ available = true, power = true, status = "On" }), nil)
+    check("wifi: Off in the header title", headed({ available = true, power = false, status = "Off" }), "Off")
+    -- The scrolling list ends on a whole row: a 22 pt label, then 32 pt
+    -- rows 2 pt apart, up to 300 pt.
+    local many = {}
+    for index = 1, 12 do
+        many[index] = net("n" .. index, "Net " .. index)
+    end
+    r2 = listed(on, { known = {}, other = many, scanning = false })
+    local scroller
+    local function seek(node: any)
+        if type(node) ~= "table" then
+            return
+        end
+        if node.scroll == true then
+            scroller = node
+        end
+        for _, child in node do
+            seek(child)
+        end
+    end
+    seek(r2)
+    check("wifi: list ends on a whole row", scroller and scroller.h, 22 + 8 * 34)
     has("wifi: no scan while joining", rows, "wifi scan", false)
 end
 
@@ -377,6 +437,12 @@ do
     local over = string.rep("a", 15) -- 15 * 7 = 105 > 100
     local overRow = parts.listRow(L, ctx, { w = 142, badge = {}, title = over })
     check("listRow: truncated gets full title tooltip", overRow.help, over)
+    -- The badge sits on the panel's text edge: the row reaches its padding
+    -- into the margin on each side.
+    local inner = overRow[1]
+    check("listRow: reaches into the margin", inner and inner.w, 142 + 2 * parts.ROW_BLEED)
+    check("listRow: shifted by its padding", inner and inner.dx, -parts.ROW_BLEED)
+    check("listRow: keeps its width", overRow.w, 142)
 
     -- Trailing reserve shrinks room: 142 - 42 - 30 = 70, so 11 * 7 = 77 > 70.
     local medium = string.rep("b", 11)

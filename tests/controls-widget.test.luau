@@ -261,7 +261,9 @@ do
     end
     walk(shown)
     host.check("clock: over a window", glass.overWindow(bar), true)
-    host.check("clock: rule", rule and rule.fill, glass.separatorFor(bar))
+    host.check("clock: rule", rule and rule.fill, glass.ruleFor(bar))
+    -- A capsule's hairline is firmer than a panel's, or Dark Mode loses it.
+    host.check("capsule rule: firmer in Dark Mode", glass.ruleFor(host.ctx({})), "foreground/0.28")
 end
 
 -- Tiles set to "more" wait behind the chevron at the
@@ -276,6 +278,31 @@ do
     assert(chevron, "no more tile")
     host.check("more: says", chevron.help, "Show volume")
     host.check("more: hit target", chevron.h >= 20, true)
+    host.check("more: a firmer hover than a tile", chevron.hover, "foreground/0.16")
+    local function dyIn(node: any): number?
+        if type(node) ~= "table" then
+            return nil
+        end
+        if node.dy then
+            return node.dy
+        end
+        for _, child in node do
+            local found = dyIn(child)
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
+    local upright = controls.render(host.ctx({ volume = 40, battery = 80, settings = { volume = "more" },
+        bar = { style = { vertical = true } } }))
+    host.check("more: 2 pt lower when closed on a vertical bar", dyIn(host.find(upright, "more")), 2)
+    local level = controls.render(host.ctx({ volume = 40, battery = 80, settings = { volume = "more" },
+        bar = { style = { vertical = false } } }))
+    host.check("more: not nudged on a horizontal bar", dyIn(host.find(level, "more")), nil)
+    moreCtx.state.more = true
+    host.check("more: not nudged when open", dyIn(host.find(controls.render(moreCtx), "more")), nil)
+    moreCtx.state.more = nil
     -- The chevron leads the capsule (its top on a vertical bar), pointing the
     -- way the capsule grows; expanded, the tiles open before it, so it stays.
     local order = {}

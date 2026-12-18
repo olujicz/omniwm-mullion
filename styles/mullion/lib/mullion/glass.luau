@@ -150,6 +150,16 @@ function glass.insetSpan(size: number): number
     return math.max(10, size - 8)
 end
 
+-- A hairline inside a capsule: firmer than a panel's, as a capsule's glass
+-- is darker and a fainter one vanished in Dark Mode, leaving only its gap.
+local RULE, LIGHT_RULE, OVER_WINDOW_RULE = "foreground/0.28", "foreground/0.30", "foreground/0.34"
+
+function glass.ruleFor(ctx: Context?): string
+    return if glass.overWindow(ctx) then OVER_WINDOW_RULE
+        elseif glass.isLight(ctx) then LIGHT_RULE
+        else RULE
+end
+
 -- An inset hairline across a capsule `size` thick (glass.insetSpan long):
 -- upright (one hairline wide) between the sections of a horizontal bar,
 -- else lying across a vertical one. `props` may add the box's own fill
@@ -159,7 +169,7 @@ function glass.insetRule(ctx: Context?, size: number, upright: boolean?, props: 
     local hairline, span = glass.hairlineFor(ctx), glass.insetSpan(size)
     rule.w = if upright then hairline else span
     rule.h = if upright then span else hairline
-    rule.fill = rule.fill or glass.separatorFor(ctx)
+    rule.fill = rule.fill or glass.ruleFor(ctx)
     rule.decorative = true
     return ui.box(rule)
 end

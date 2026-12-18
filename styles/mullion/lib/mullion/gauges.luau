@@ -74,6 +74,23 @@ function gauges.closedArc(fraction: number): string?
     return fillArc(fraction, 0, 360, R, CLOSED_TRACK)
 end
 
+-- Round ends for a closed ring's arc, as macOS's rings have (OmniWM's
+-- paths draw flat ends): a dot `stroke` (viewBox units) across at each end,
+-- nil when the arc is empty or a whole circle.
+function gauges.closedCaps(fraction: number, stroke: number): string?
+    local clamped = math.clamp(fraction, 0, 1)
+    if clamped <= 0.005 or clamped >= 0.995 then
+        return nil
+    end
+    local r = stroke / 2
+    local function dot(deg: number): string
+        local x, y = ringPoint(deg, R)
+        return string.format("M%.2f %.2f a%.2f %.2f 0 1 0 %.2f 0 a%.2f %.2f 0 1 0 %.2f 0 Z",
+            x - r, y, r, r, 2 * r, r, r, -2 * r)
+    end
+    return dot(0) .. " " .. dot(clamped * 360)
+end
+
 -- Foreground arc for a perimeter 360° progress ring (0..1); nil when empty.
 function gauges.perimeterArc(fraction: number): string?
     return fillArc(fraction, 0, 360, PERIM_R, PERIMETER_TRACK)
@@ -127,7 +144,7 @@ end
 -- Returns the stack's props, for the gauge to add its centre to. (Public so
 -- the tests can hand it their stand-in for ui, as they do the gauges.)
 function gauges.ringStack(ctx: Context?, opts: GaugeOpts, track: string, arc: string?, stroke: number,
-    ringKey: string, part: string): { [any]: any }
+    ringKey: string, part: string, caps: string?): { [any]: any }
     local ringSize = opts.size
     local stack: { [any]: any } = {
         key = keyed(opts.key, ringKey),
@@ -157,14 +174,27 @@ function gauges.ringStack(ctx: Context?, opts: GaugeOpts, track: string, arc: st
             animate = glass.GENTLE,
             decorative = true,
         }
+        if caps then
+            stack[#stack + 1] = ui.path{
+                key = keyed(opts.key, part .. "-caps"),
+                w = ringSize,
+                h = ringSize,
+                viewBox = { 0, 0, 24, 24 },
+                d = caps,
+                fill = opts.color,
+                animate = glass.GENTLE,
+                decorative = true,
+            }
+        end
     end
     return stack
 end
 
 -- Closed 360° circular gauge with an optional centered glyph.
 function gauges.closed(ctx: Context?, opts: GaugeOpts): Element
+    local stroke = gauges.strokeWidth(opts.size)
     local stack = gauges.ringStack(ctx, opts, CLOSED_TRACK, gauges.closedArc(opts.fraction),
-        gauges.strokeWidth(opts.size), "-ring", "")
+        stroke, "-ring", "", gauges.closedCaps(opts.fraction, stroke * 24 / opts.size))
     if opts.center then
         stack[#stack + 1] = opts.center
     end

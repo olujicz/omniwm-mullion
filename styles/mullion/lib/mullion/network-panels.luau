@@ -8,6 +8,7 @@ local glass = require("./glass")
 local footer = require("./footer")
 local power = require("./power")
 local pills = require("./pills")
+local parts = require("./parts")
 local wifiSummary = pills.wifiSummary
 
 local panels = {}
@@ -109,20 +110,26 @@ end
 -- height then (Control Center's Wi-Fi detail scrolls as a whole).
 local SCROLL_AFTER = 7
 local LIST_HEIGHT = 300
+-- A section label's height, a one-line row's (26 pt badge and its padding),
+-- and the gap between them, to end the scrolling list on a whole row.
+local LABEL_H, ROW_H, LIST_GAP = 22, 32, 2
+-- The space before Other Networks when Known Networks comes first.
+local SECTION_GAP = 6
 
 -- One network to join: a grey badge with its signal, its name, a lock when
--- it needs a password, and a line while it joins, when joining failed, or
--- when the click opens Wi-Fi Settings instead. While one joins, the others
--- dim, as their clicks wait.
+-- it needs a password, and a line while it joins or when joining failed.
+-- One the click hands to Wi-Fi Settings says so in its tooltip, not on a
+-- line of its own under every name. While one joins, the others dim, as
+-- their clicks wait.
 local function networkRow(L: any, ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, width: number)
     local failed = data.failure ~= nil and data.failure.id == entry.id
     local note = if data.joining == entry.id then "Joining…"
         elseif failed and data.failure then data.failure.message
-        elseif entry.opensSettings then "Opens Wi-Fi Settings"
         else nil
     return L.listRow(ctx, { key = "wifi-network-" .. entry.id, w = width,
         badge = glass.badge(false, glass.wifiFan(pills.wifiBars(entry.rssi), 15, "foreground", "foreground/0.25")),
         title = entry.ssid, subtitle = note, subtitleLines = 2, subtitleColor = if failed then "error" else nil,
+        help = if entry.opensSettings then entry.ssid .. ": opens Wi-Fi Settings" else nil,
         trailing = if entry.secured then { L.glyph{ name = "lock.fill", w = 11, h = 11, color = "secondaryForeground" } }
             else nil,
         reserve = if entry.secured then 19 else nil,
@@ -156,12 +163,16 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
         end
         return kept
     end
+    -- Heights of the list's items, in order, for the scrolling list's height.
+    local heights = {}
     local function section(label: string, entries: { WiFiNetwork }, trailing: any?)
-        local head: { [any]: any } = { w = width, h = 22, gap = 6, L.sectionLabel(label, nil, 1) }
+        local head: { [any]: any } = { w = width, h = LABEL_H, gap = 6, L.sectionLabel(label, nil, 1) }
         head[#head + 1] = trailing
         list[#list + 1] = ui.row(head)
+        heights[#heights + 1] = LABEL_H
         for _, entry in entries do
             list[#list + 1] = networkRow(L, ctx, entry, data, width)
+            heights[#heights + 1] = ROW_H
             count += 1
         end
     end
@@ -181,16 +192,37 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
         end
         refresh = L.button("arrow.clockwise", if data.joining then nil else "wifi scan", props)
     end
+    if #known > 0 then
+        list[#list + 1] = ui.box{ w = width, h = SECTION_GAP, decorative = true }
+        heights[#heights + 1] = SECTION_GAP
+    end
     section("Other Networks", other, refresh)
     if #other == 0 and not data.scanning then
         local text = if #known > 0 or current then "No Other Networks" else "No Networks Found"
         list[#list + 1] = L.text{ text = text, size = 13, color = "secondaryForeground" }
     end
-    if scrolls and count > SCROLL_AFTER then
-        list.h, list.scroll = LIST_HEIGHT, true
-    end
     rows[#rows + 1] = glass.divider(ctx, width)
-    rows[#rows + 1] = ui.column(list)
+    if scrolls and count > SCROLL_AFTER then
+        -- Ends on the last whole row that fits, never through one. The
+        -- scrolling column clips, so it is as wide as the rows' reach.
+        local height = 0
+        for index, h in heights do
+            local next = height + (if index > 1 then LIST_GAP else 0) + h
+            if next > LIST_HEIGHT then
+                break
+            end
+            height = next
+        end
+        local bleed = parts.ROW_BLEED
+        local wide: { [any]: any } = { w = width + 2 * bleed, h = height, scroll = true, gap = LIST_GAP,
+            center = false, align = "leading", dx = -bleed }
+        for index, item in ipairs(list) do
+            wide[index] = ui.stack{ w = width + 2 * bleed, ui.stack{ w = width, align = "center", item } }
+        end
+        rows[#rows + 1] = ui.stack{ w = width, h = height, ui.column(wide) }
+    else
+        rows[#rows + 1] = ui.column(list)
+    end
 end
 
 -- Native macOS 27 Wi-Fi rows (shared by the standalone Wi-Fi popover and
@@ -223,7 +255,9 @@ function panels.wifiRows(L: any, ctx: Context, m: any, width: number, backAction
         end
     end
     if m.available then
-        rows[#rows + 1] = headerRow("Wi-Fi", m.status)
+        -- "On" would sit where macOS puts the switch and do nothing; only
+        -- "Off" says something the panel doesn't show.
+        rows[#rows + 1] = headerRow("Wi-Fi", if m.power then nil else m.status)
         if m.power then
             rows[#rows + 1] = glass.divider(ctx, width)
             if m.connected then

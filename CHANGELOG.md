@@ -13,6 +13,10 @@
 - **Wi-Fi and Bluetooth** are set in the capsule's settings, no longer in the Mullion helper's.
 - The capsule's symbols share one **ink**, the macOS 27 toolbar's, and the More chevron is at least 20 pt tall.
 - While a Wi-Fi network **joins**, the other networks dim and Scan waits; a failed join's message is red.
+- The Wi-Fi list is calmer: networks handed to Wi-Fi Settings say so in their **tooltip**, not on a line under every name; the header shows only "Off", not a switch-like "On"; Other Networks has space after Known Networks; and the scrolling list ends on a whole row.
+- List rows in panels line up with the **section labels**, their highlight reaching into the margin.
+- The capsule's **divider** is firmer, so Dark Mode no longer shows only its gap. The closed More chevron sits 2 pt lower on a vertical bar and has a firmer hover.
+- The battery and device rings have **round ends**.
 - Wi-Fi drops the **Known Networks** heading when the only known network is the connected one, and says "No Other Networks" when it is all there is.
 - Plugging in power flashes **"Power connected"**, and "Charging" only while the battery charges; a device with no level says "Connected".
 - The More chevron keeps its **size** when it is the capsule's only tile and opens, and closes again once nothing is behind it.
