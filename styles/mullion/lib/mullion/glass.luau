@@ -23,8 +23,8 @@ local glass = {}
 -- the dark tint is dense enough (~72%) to keep white glyphs at 4.5:1 over a
 -- white wallpaper, and close enough to a dark wallpaper that it barely
 -- changes there. The column takes the steadier one.
-local TINT = table.freeze({ light = "#ECECEC66", dark = "#2C2C2EB8" })
-local COLUMN_TINT = table.freeze({ light = "#ECECEC6E", dark = "#2C2C2EBD" })
+local TINT = table.freeze({ light = "#ECECEC8C", dark = "#2C2C2EB8" })
+local COLUMN_TINT = table.freeze({ light = "#ECECEC96", dark = "#2C2C2EBD" })
 -- Over-window Liquid Glass tint when the bar auto-hides and slides directly
 -- over app windows instead of resting over wallpaper: near-opaque smoked
 -- frosted glass (~96%) modeled on macOS 27's Popovers/Sidebars so bright
@@ -506,13 +506,16 @@ glass.TEXT_SHADOW = "shadow/0.25"
 glass.BADGE_SHADOW, glass.BADGE_SHADOW_RADIUS = glass.TEXT_SHADOW, 2
 
 -- A red badge dot `size` across, lifted with the badge shadow. `props` adds
--- its placement (align, dx, dy), key and motion.
-function glass.badgeDot(size: number, props: { [any]: any }?)
+-- its placement (align, dx, dy), key and motion. Light Mode drops the
+-- shadow, which reads as a dingy halo on light glass.
+function glass.badgeDot(size: number, props: { [any]: any }?, ctx: Context?)
     local dot: { [any]: any } = props or {}
     dot.w, dot.h, dot.radius = size, size, size / 2
     dot.fill = "badge"
-    dot.shadow = glass.BADGE_SHADOW
-    dot.shadowRadius = glass.BADGE_SHADOW_RADIUS
+    if not glass.isLight(ctx) then
+        dot.shadow = glass.BADGE_SHADOW
+        dot.shadowRadius = glass.BADGE_SHADOW_RADIUS
+    end
     return ui.box(dot)
 end
 glass.TEXT_LIFT = table.freeze({ x = 0, y = 1 })

@@ -115,7 +115,7 @@ local function overflowCue(ctx, m, horizontal: boolean, leading: boolean, count:
             animate = glass.GENTLE,
             decorative = true,
         },
-        glass.badgeDot(4.5, dotProps),
+        glass.badgeDot(4.5, dotProps, ctx),
     }
     local button = ui.stack(glass.pressable(btnProps, 0.94))
 

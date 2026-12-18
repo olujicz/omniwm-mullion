@@ -417,7 +417,8 @@ end
 -- they open (up, left on a horizontal bar) while hidden, and the way they
 -- fold back (down, right) while shown.
 local MORE_HOVER, MORE_PRESS, MORE_PLATE = "foreground/0.16", "foreground/0.22", "foreground/0.07"
-local MORE_INK = "foreground/0.62"
+-- Light glass washes a fainter ink out next to the other glyphs.
+local MORE_INK = table.freeze({ light = "foreground/0.72", dark = "foreground/0.62" })
 
 local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean, hidden: { any },
     alone: boolean)
@@ -433,7 +434,7 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
     -- boundary between the tiles it shows and the rest, and a firmer hover
     -- and press say it is a button.
     local nudge = if expanded or alone then nil else 2
-    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = MORE_INK,
+    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = if glass.isLight(ctx) then MORE_INK.light else MORE_INK.dark,
         dy = if vertical then nudge else nil }), {
         key = "more",
         hover = MORE_HOVER,

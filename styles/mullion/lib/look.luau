@@ -28,6 +28,11 @@ local networkPanels = require("./mullion/network-panels")
 local controlCenter = require("./mullion/control-center")
 local pills = require("./mullion/pills")
 local workspaceHooks = require("./mullion/workspace-hooks")
+
+-- Light Mode draws a warning as a wash, not a solid disc (see statusFill).
+local function lightWash(color: string, ctx: Context?): boolean
+    return color == "warning" and glass.isLight(ctx)
+end
 -- The command palette in the same glass (lib/mullion/palette.luau).
 local palette = require("./mullion/palette")
 local weatherPanel = require("./mullion/weather-panel")
@@ -98,23 +103,33 @@ local hooks = {
     layoutChip = table.freeze({ base = 32, h = 15, text = 9 }),
     -- A status tile's fill, ink, hover and press: translucent tint + colored
     -- glyph in Dark Mode, solid semantic disc + crisp white ink in Light Mode.
+    -- Light Mode's warning keeps a wash with deep amber ink: white on orange
+    -- reads at about 2:1, and a solid orange disc out-shouts a red alert.
     statusFill = function(color: string, kind: string, ctx: Context?): string
-        if glass.isLight(ctx) then
+        if lightWash(color, ctx) then
+            return color .. "/0.20"
+        elseif glass.isLight(ctx) then
             return color .. "/0.92"
         end
         return color .. "/" .. tostring(STATUS_FILL[kind])
     end,
     statusInk = function(color: string, ctx: Context?): string
-        return if glass.isLight(ctx) then "accentForeground" else color
+        return if lightWash(color, ctx) then glass.statusText(ctx, color)
+            elseif glass.isLight(ctx) then "accentForeground"
+            else color
     end,
     statusHover = function(color: string, kind: string, ctx: Context?): string
-        if glass.isLight(ctx) then
+        if lightWash(color, ctx) then
+            return color .. "/0.28"
+        elseif glass.isLight(ctx) then
             return color .. "/0.80"
         end
         return color .. "/" .. tostring(STATUS_HOVER[kind])
     end,
     statusPress = function(color: string, kind: string, ctx: Context?): string
-        if glass.isLight(ctx) then
+        if lightWash(color, ctx) then
+            return color .. "/0.36"
+        elseif glass.isLight(ctx) then
             return color .. "/0.70"
         end
         return color .. "/" .. tostring(STATUS_PRESS[kind])

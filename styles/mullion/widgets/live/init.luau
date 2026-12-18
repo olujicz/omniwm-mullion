@@ -393,7 +393,9 @@ local function addMedia(ctx: Context, items, size: number)
             size = size,
             fraction = fraction,
             color = ringColor,
-            trackColor = if playing.playing then nil else "foreground/0.10",
+            trackColor = if playing.playing then nil
+                elseif glass.isLight(ctx) then "foreground/0.20"
+                else "foreground/0.10",
         })
     end
     local artOrb = ui.stack(orb)

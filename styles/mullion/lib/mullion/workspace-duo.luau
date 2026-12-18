@@ -29,8 +29,8 @@ local function pillTile(pill, tile: { [any]: any }, pressScale: number)
 end
 
 -- The unread dot at a workspace tile's top-right corner.
-local function unreadDot()
-    return glass.badgeDot(4.5, { align = "topTrailing", dx = -5.5, dy = 6.5, decorative = true })
+local function unreadDot(ctx)
+    return glass.badgeDot(4.5, { align = "topTrailing", dx = -5.5, dy = 6.5, decorative = true }, ctx)
 end
 
 -- Deduplicated apps on a workspace for Duo's compact inactive preview (so
@@ -245,7 +245,7 @@ function duo.group(ctx, pills, cells, m)
             end
             -- iPhone Duo priority rule: unread badges survive compression.
             if capsule.hasUnreadBadge(ctx, workspace) then
-                tile[#tile + 1] = unreadDot()
+                tile[#tile + 1] = unreadDot(ctx)
             end
 
             duoPills[#duoPills + 1] = ui.stack(tile)
