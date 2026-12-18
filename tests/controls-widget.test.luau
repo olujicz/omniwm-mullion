@@ -99,6 +99,25 @@ do
     local layout, volume = host.find(tree, "layout"), host.find(tree, "volume")
     assert(layout and volume, "no layout or volume tile")
     host.check("layout tile: as tall as volume", layout.h, volume.h)
+    -- The keycap weighs no more than the round symbols: narrower, softer.
+    local function cap(node: any): any
+        if type(node) ~= "table" then
+            return nil
+        end
+        if node.border == "foreground/0.28" and node.borderWidth == 1 then
+            return node
+        end
+        for _, child in node do
+            local found = cap(child)
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
+    local keycap = cap(layout)
+    host.check("keycap: soft outline", keycap ~= nil, true)
+    host.check("keycap: narrow", keycap and keycap.w / keycap.h <= 1.4, true)
 end
 
 -- Triggers select the panel on every bar and toggle controls once.
@@ -301,8 +320,61 @@ do
         bar = { style = { vertical = false } } }))
     host.check("more: not nudged on a horizontal bar", dyIn(host.find(level, "more")), nil)
     moreCtx.state.more = true
-    host.check("more: not nudged when open", dyIn(host.find(controls.render(moreCtx), "more")), nil)
+    local openTree = controls.render(moreCtx)
+    local open = host.find(openTree, "more")
+    host.check("more: not nudged when open", dyIn(open), nil)
+    host.check("more: a faint plate when open", open and open.fill, "foreground/0.07")
     moreCtx.state.more = nil
+    host.check("more: no plate when closed", chevron.fill, nil)
+    host.check("more: presses firmer than its hover", chevron.pressFill, "foreground/0.22")
+    local function inkIn(node: any): string?
+        if type(node) ~= "table" then
+            return nil
+        end
+        if node.name and node.color then
+            return node.color
+        end
+        for _, child in node do
+            local found = inkIn(child)
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
+    host.check("more: quieter ink than the tiles", inkIn(chevron), "foreground/0.62")
+    -- Alone, the round orb stays centred.
+    local lone = controls.render(host.ctx({ volume = 40, settings = { volume = "more", battery = "hide" },
+        bar = { style = { vertical = true } } }))
+    host.check("more: a lone orb is not nudged", dyIn(host.find(lone, "more")), nil)
+    -- The capsule's rule is a crisp 1 pt, not a hairline that reads as a gap.
+    -- The divider parts the input tiles from the battery and volume (the
+    -- list's gap and center fields were counted as tiles, so it went missing).
+    local sources = { { id = "us", name = "U.S.", short = "US" }, { id = "de", name = "German", short = "DE" } }
+    local split = controls.render(host.ctx({ volume = 40, battery = 80,
+        inputSource = { id = "us", name = "U.S.", short = "US", sources = sources }, bar = { style = { vertical = true } } }))
+    local sequence = {}
+    for _, item in ipairs(split) do
+        sequence[#sequence + 1] = type(item) == "table" and item.key or "?"
+    end
+    host.check("divider: after the input tiles", table.concat(sequence, ","), "layout,controls-divider,battery,volume")
+    local glass = host.lib("mullion/glass")
+    host.check("divider: 1 pt across", glass.insetRule(host.ctx({}), 36, false).h, 1)
+    host.check("divider: 1 pt upright", glass.insetRule(host.ctx({}), 36, true).w, 1)
+    -- Popovers a shade lighter, capsules a shade denser over the wallpaper.
+    host.check("popover tint: lighter", glass.popoverTint(host.ctx({})), "background/0.22")
+    local capsule = glass.props({}, host.ctx({}))
+    host.check("capsule tint: denser", capsule.fill, "#3A3A3C80")
+    -- The low-volume speaker sits further right, its faint waves firmer.
+    local quiet = glass.speakerIcon(10, false, 20, "foreground")
+    host.check("speaker: optical shift at low volume", quiet[1].dx, 20 * (0.14 - 0.10 * 0.1))
+    host.check("speaker: ghost waves at 0.28", quiet[4].opacity, 0.28)
+    -- The Bluetooth rune and its dot centre as one.
+    local pills = host.lib("mullion/pills")
+    local bt = pills.bluetoothIcon(host.ctx({}), { power = true, connected = 1 })
+    host.check("bluetooth: rune left of the dot", bt[1].dx, -1)
+    host.check("bluetooth: dot inset", bt[2].dx, -1)
+    host.check("bluetooth: unconnected rune centred", pills.bluetoothIcon(host.ctx({}), { power = true, connected = 0 })[1].dx, nil)
     -- The chevron leads the capsule (its top on a vertical bar), pointing the
     -- way the capsule grows; expanded, the tiles open before it, so it stays.
     local order = {}

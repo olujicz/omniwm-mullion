@@ -117,15 +117,16 @@ do
         color = "accent",
         center = env.ui.symbol({ name = "bolt.fill" }),
     })
-    check("filled closed has track + fill + caps + center", #filledClosed, 4)
+    check("filled closed has track + fill + center", #filledClosed, 3)
     check("light empty track", filledClosed[1].border, "foreground/0.24")
-    check("filled closed arc color", filledClosed[2].border, "accent")
-    check("filled closed round caps", filledClosed[3].fill, "accent")
-    check("filled closed centre glyph", filledClosed[4].name, "bolt.fill")
-    check("no caps on a full ring", gauges.closedCaps(1, 2), nil)
-    check("no caps on an empty ring", gauges.closedCaps(0, 2), nil)
-    local _, dots = string.gsub(gauges.closedCaps(0.5, 2) or "", "M", "")
-    check("a cap at each end", dots, 2)
+    -- A partial arc is one filled band with round ends, not a stroke.
+    check("filled closed arc color", filledClosed[2].fill, "accent")
+    check("filled closed arc unstroked", filledClosed[2].border, nil)
+    check("filled closed centre glyph", filledClosed[3].name, "bolt.fill")
+    check("no band on a full ring", gauges.closedBand(1, 2), nil)
+    check("no band on an empty ring", gauges.closedBand(0, 2), nil)
+    local _, arcs = string.gsub(gauges.closedBand(0.5, 2) or "", "A", "")
+    check("band: two sides and two round ends", arcs, 4)
 
     local perimEmpty = gauges.perimeterRing(darkCtx, { key = "media", size = 36, fraction = 0, color = "foreground/0.86" })
     check("empty perimeterRing has track only", #perimEmpty, 1)

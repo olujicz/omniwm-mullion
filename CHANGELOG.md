@@ -16,7 +16,11 @@
 - The Wi-Fi list is calmer: networks handed to Wi-Fi Settings say so in their **tooltip**, not on a line under every name; the header shows only "Off", not a switch-like "On"; Other Networks has space after Known Networks; and the scrolling list ends on a whole row.
 - List rows in panels line up with the **section labels**, their highlight reaching into the margin.
 - The capsule's **divider** is firmer, so Dark Mode no longer shows only its gap. The closed More chevron sits 2 pt lower on a vertical bar and has a firmer hover.
-- The battery and device rings have **round ends**.
+- The battery and device rings have **round ends**, drawn as one shape so a translucent ink never doubles at the ends.
+- The capsule's **divider** shows again between the input tiles and battery and volume: the tile count included the list's own fields, so it was left out. It is a crisp 1 pt line.
+- The More chevron uses a quieter ink, shows a faint plate while open, darkens on press, and stays centred as a lone orb.
+- **Other Networks** folds away behind a chevron while a known network is at hand, as in macOS, and shows while there is none.
+- Polish: a narrower, softer US keycap; the Bluetooth rune and dot centred as one; the low-volume speaker centred, its faint waves firmer; capsules a shade denser and popovers a shade lighter in Dark Mode.
 - Wi-Fi drops the **Known Networks** heading when the only known network is the connected one, and says "No Other Networks" when it is all there is.
 - Plugging in power flashes **"Power connected"**, and "Charging" only while the battery charges; a device with no level says "Connected".
 - The More chevron keeps its **size** when it is the capsule's only tile and opens, and closes again once nothing is behind it.

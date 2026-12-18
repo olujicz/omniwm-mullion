@@ -232,13 +232,16 @@ function pills.bluetoothIcon(ctx, state)
     local stack: { [any]: any } = { w = size, h = size,
         ui.path{ key = "bt-rune", w = rune, h = rune, viewBox = { 0, 0, 24, 24 },
             d = if state.power then glass.BT_RUNE else glass.BT_RUNE_OFF,
-            border = runeColor, borderWidth = 1.65 } }
+            border = runeColor, borderWidth = 1.65,
+            -- The dot pulls the mark right; rune and dot centre as one.
+            dx = if connected then -1 else nil } }
     if not state.power then
         stack[#stack + 1] = ui.path{ key = "bt-slash", w = rune, h = rune, viewBox = { 0, 0, 24, 24 },
             d = glass.BT_SLASH, border = runeColor, borderWidth = 1.65, decorative = true }
     elseif connected then
         local dot = math.max(3.5, size * 0.22)
         stack[#stack + 1] = ui.box{ key = "bt-connected-dot", align = "bottomTrailing", w = dot, h = dot,
+            dx = -1, dy = -1,
             radius = dot / 2, fill = idle, shadow = glass.BADGE_SHADOW, shadowRadius = 1.5, decorative = true }
     end
     return ui.stack(stack)

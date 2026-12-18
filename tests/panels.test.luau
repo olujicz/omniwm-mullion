@@ -327,7 +327,51 @@ do
     local function listed(status: any, nets: any?): any
         local m = { available = true, power = status.power, connected = status.connected, name = status.ssid,
             actions = settings, details = {}, level = 2 }
-        return panels.wifiRows(L, context({ wifi = status, wifiNetworks = nets or networks }), m, 300)
+        local c = context({ wifi = status, wifiNetworks = nets or networks })
+        -- Other Networks open, as most checks read its rows.
+        c.state.wifiOthers = true
+        return panels.wifiRows(L, c, m, 300)
+    end
+    -- Other Networks folds while a known network is at hand, as in macOS,
+    -- and shows while there is none; a click on its chevron flips it.
+    do
+        local function folded(status: any, nets: any, open: boolean?): any
+            local m = { available = true, power = status.power, connected = status.connected, name = status.ssid,
+                actions = settings, details = {}, level = 2 }
+            local c = context({ wifi = status, wifiNetworks = nets })
+            c.state.wifiOthers = open
+            return panels.wifiRows(L, c, m, 300), c
+        end
+        local nets = { known = { net("k", "Work") }, other = { net("o", "Cafe") }, scanning = false }
+        local tree, c = folded(on, nets)
+        has("wifi: others fold while connected", tree, "Cafe", false)
+        has("wifi: known still listed", tree, "Work")
+        local fold = host.find(tree, "wifi-others")
+        check("wifi: a chevron shows them", fold and fold.help, "Show Other Networks")
+        -- The fake look keeps a button's action beside its props.
+        local function action(node: any): any
+            if type(node) ~= "table" then
+                return nil
+            end
+            if node.kind == "look.button" and node[1] == "chevron.right" and type(node[2]) == "function" then
+                return node[2]
+            end
+            for _, child in node do
+                local found = action(child)
+                if found then
+                    return found
+                end
+            end
+            return nil
+        end
+        local click = action(tree)
+        if click then
+            click(c)
+        end
+        check("wifi: the click opens them", c.state.wifiOthers, true)
+        has("wifi: open, others listed", folded(on, nets, true), "Cafe")
+        local away = { power = true, connected = false, location = "authorized" }
+        has("wifi: others show with nothing known", folded(away, { known = {}, other = { net("o", "Cafe") }, scanning = false }), "Cafe")
     end
     rows = listed(on)
     has("wifi: known networks", rows, "Home")

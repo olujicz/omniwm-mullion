@@ -131,12 +131,14 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         -- the tile's width less 2 pt on the vertical bar.
         local textW = glass.textWidth(ctx, layout.short, fontSize, "semibold", fontSize * 0.62) + 6
         local pillW = if vertical
-            then math.min(size - 2, math.max(math.round(pillH * 1.48), textW))
-            else math.max(26, math.round(pillH * 1.45), textW)
-        local radius = math.min(4, math.round(pillH * 0.24))
+            then math.min(size - 2, math.max(math.round(pillH * 1.32), textW))
+            else math.max(24, math.round(pillH * 1.32), textW)
+        -- Softer corners and outline, so the keycap weighs no more than the
+        -- round symbols beside it.
+        local radius = math.min(5, math.round(pillH * 0.28))
         items[#items + 1] = slot(size,
             ui.stack{ w = pillW, h = pillH, radius = radius,
-                border = "foreground/0.32",
+                border = "foreground/0.28",
                 borderWidth = 1,
                 ui.text{ text = layout.short, size = fontSize, weight = "semibold", style = "rounded",
                     color = glass.idleSymbol(ctx), maxWidth = pillW - 2 } },
@@ -351,7 +353,8 @@ end
 -- needs attention comes out. Returns how many tiles are left.
 local function sortMore(ctx: Context, items: { any }, hidden: { any }, urgent: { [string]: boolean }): number
     local kept = 0
-    for _, item in table.clone(items) do
+    -- Only the tiles: the list's own fields (gap, center) are no tiles.
+    for _, item in ipairs(table.clone(items)) do
         local key = type(item) == "table" and item.key
         local group = groupOf(key)
         local where = if group and PLACES[group] then place(ctx, group) else "show"
@@ -402,9 +405,11 @@ end
 -- pointer and parts them from the rest like a divider. It points the way
 -- they open (up, left on a horizontal bar) while hidden, and the way they
 -- fold back (down, right) while shown.
-local MORE_HOVER = "foreground/0.16"
+local MORE_HOVER, MORE_PRESS, MORE_PLATE = "foreground/0.16", "foreground/0.22", "foreground/0.07"
+local MORE_INK = "foreground/0.62"
 
-local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean, hidden: { any })
+local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean, hidden: { any },
+    alone: boolean)
     local vertical = look.isVertical(ctx)
     local name = if vertical
         then (if expanded then "chevron.compact.down" else "chevron.compact.up")
@@ -412,12 +417,18 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
     -- At least macOS's 20 pt minimum hit target.
     local short = math.max(20, math.round(size * 0.6))
     -- Closed at a vertical capsule's rounded end, the glyph sits 2 pt lower,
-    -- in from the curve; a firmer hover says it is a button, not only a divider.
-    local nudge = if expanded then nil else 2
-    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = glass.idleSymbol(ctx),
+    -- in from the curve (a lone round orb stays centred). Its quieter ink says
+    -- chrome, not a control of its own; open, a faint plate marks it as the
+    -- boundary between the tiles it shows and the rest, and a firmer hover
+    -- and press say it is a button.
+    local nudge = if expanded or alone then nil else 2
+    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = MORE_INK,
         dy = if vertical then nudge else nil }), {
         key = "more",
         hover = MORE_HOVER,
+        pressFill = MORE_PRESS,
+        fill = if expanded and not alone then MORE_PLATE else nil,
+        radius = if expanded and not alone then math.round(short / 2) else nil,
         w = if vertical then nil else short,
         h = if vertical then short else nil,
         help = (if expanded then "Hide " else "Show ") .. hiddenNames(hidden),
@@ -456,7 +467,7 @@ function render(ctx: Context)
     -- Behind the chevron, the tiles open before it (above, on a vertical
     -- bar), so it keeps its place.
     if #hidden > 0 then
-        table.insert(items, 1, moreTile(ctx, size, glyph, expanded, hidden))
+        table.insert(items, 1, moreTile(ctx, size, glyph, expanded, hidden, alone))
         if expanded then
             table.move(items, 1, #items, #hidden + 1)
             table.move(hidden, 1, #hidden, 1, items)

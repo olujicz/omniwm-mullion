@@ -21,7 +21,7 @@ local glass = {}
 -- Over-wallpaper Liquid Glass tint modeled on the macOS 27 UI Kit's Dark Dock
 -- (#3A3A3C ~45% dark, #ECECEC ~40% light) so capsules keep a luminous frosted
 -- silhouette over both pitch-black wallpapers and bright streaks.
-local TINT = table.freeze({ light = "#ECECEC66", dark = "#3A3A3C73" })
+local TINT = table.freeze({ light = "#ECECEC66", dark = "#3A3A3C80" })
 local COLUMN_TINT = table.freeze({ light = "#ECECEC6E", dark = "#3A3A3C7A" })
 -- Over-window Liquid Glass tint when the bar auto-hides and slides directly
 -- over app windows instead of resting over wallpaper: near-opaque smoked
@@ -33,7 +33,7 @@ local OVER_WINDOW_COLUMN_TINT = table.freeze({ light = "#F5F5F7F5", dark = "#161
 local OVER_WINDOW_RIM = table.freeze({ light = "#00000026", dark = "#FFFFFF2B" })
 local OVER_WINDOW_SHADOW = table.freeze({ light = "shadow/0.25", dark = "shadow/0.65" })
 local OVER_WINDOW_SHADOW_OFFSET = table.freeze({ x = 0, y = 3 })
-local POPOVER_TINT = table.freeze({ light = "background/0.10", dark = "background/0.28" })
+local POPOVER_TINT = table.freeze({ light = "background/0.10", dark = "background/0.22" })
 local SELECTION_TINT = table.freeze({ light = "accent/0.82", dark = "accent/0.58" })
 -- Active workspace lens over Liquid Glass: neutral frosted glass lens with
 -- an accent symbol in both Dark and Light Mode (unified neutral glass
@@ -160,15 +160,19 @@ function glass.ruleFor(ctx: Context?): string
         else RULE
 end
 
--- An inset hairline across a capsule `size` thick (glass.insetSpan long):
--- upright (one hairline wide) between the sections of a horizontal bar,
+-- A capsule rule's thickness: a crisp 1 pt, the macOS 27 Dock separator's;
+-- a hairline read as a gap.
+glass.RULE_WIDTH = 1
+
+-- An inset rule across a capsule `size` thick (glass.insetSpan long):
+-- upright (RULE_WIDTH wide) between the sections of a horizontal bar,
 -- else lying across a vertical one. `props` may add the box's own fill
 -- (glass.SEPARATOR by default), opacity and animation.
 function glass.insetRule(ctx: Context?, size: number, upright: boolean?, props: { [any]: any }?)
     local rule: { [any]: any } = props or {}
-    local hairline, span = glass.hairlineFor(ctx), glass.insetSpan(size)
-    rule.w = if upright then hairline else span
-    rule.h = if upright then span else hairline
+    local span = glass.insetSpan(size)
+    rule.w = if upright then glass.RULE_WIDTH else span
+    rule.h = if upright then span else glass.RULE_WIDTH
     rule.fill = rule.fill or glass.ruleFor(ctx)
     rule.decorative = true
     return ui.box(rule)
@@ -266,7 +270,7 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
     -- the 24x24 viewBox, so when muted or at low volume (dim outer waves) shift
     -- right so the visible silhouette stays aligned with the capsule centerline.
     local shift = if silent or volume == nil then size * 0.17
-        else size * (0.09 - 0.05 * math.clamp(level / 100, 0, 1))
+        else size * (0.14 - 0.10 * math.clamp(level / 100, 0, 1))
     local stack: { [any]: any } = {
         key = "speaker-icon",
         w = size,
@@ -295,7 +299,7 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
             viewBox = { 0, 0, 24, 24 },
             d = SPEAKER_WAVE_PATHS[index],
             fill = color,
-            opacity = if visible then (0.20 + 0.80 * fill) else 0,
+            opacity = if visible then (0.28 + 0.72 * fill) else 0,
             scale = if visible then (0.90 + 0.10 * fill) else 0.65,
             dx = if visible then (shift - size * 0.04 * (1 - fill)) else -size * 0.10,
             animate = WAVE_MOTION[index],

@@ -165,11 +165,14 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
     end
     -- Heights of the list's items, in order, for the scrolling list's height.
     local heights = {}
-    local function section(label: string, entries: { WiFiNetwork }, trailing: any?)
+    local function section(label: string, entries: { WiFiNetwork }, trailing: any?, folded: boolean?)
         local head: { [any]: any } = { w = width, h = LABEL_H, gap = 6, L.sectionLabel(label, nil, 1) }
         head[#head + 1] = trailing
         list[#list + 1] = ui.row(head)
         heights[#heights + 1] = LABEL_H
+        if folded then
+            return
+        end
         for _, entry in entries do
             list[#list + 1] = networkRow(L, ctx, entry, data, width)
             heights[#heights + 1] = ROW_H
@@ -196,8 +199,18 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
         list[#list + 1] = ui.box{ w = width, h = SECTION_GAP, decorative = true }
         heights[#heights + 1] = SECTION_GAP
     end
-    section("Other Networks", other, refresh)
-    if #other == 0 and not data.scanning then
+    -- As in macOS, Other Networks folds away once a known network is at hand
+    -- (ctx.state.wifiOthers remembers a click); it shows while there is none.
+    local opened = ctx.state.wifiOthers
+    if opened == nil then
+        opened = #known == 0 and current == nil
+    end
+    local fold = L.button(if opened then "chevron.down" else "chevron.right", function(next: any)
+        next.state.wifiOthers = not opened
+    end, L.smallButton{ key = "wifi-others", w = 22, h = 22, radius = 11, size = 10,
+        help = if opened then "Hide Other Networks" else "Show Other Networks" })
+    section("Other Networks", other, ui.row{ gap = 2, refresh, fold }, not opened)
+    if opened and #other == 0 and not data.scanning then
         local text = if #known > 0 or current then "No Other Networks" else "No Networks Found"
         list[#list + 1] = L.text{ text = text, size = 13, color = "secondaryForeground" }
     end
