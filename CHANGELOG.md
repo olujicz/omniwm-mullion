@@ -1,11 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Fixed
-
-- Showing or hiding the tiles behind **More** no longer slides the rest of the capsule: only those tiles grow in or fade out. The open chevron loses its plate, and the tile that takes its place no longer lights up under a pointer still on the chevron.
-
 ## 0.8.0 (2026-12-18)
 
 ### Changed
@@ -23,6 +17,10 @@
 - **Panel hover** is one step everywhere: a filled control (Control Center tiles, cards, round and pill buttons, chips, the meeting card's buttons) deepens by the same amount over its own fill, so clickable cards no longer hover almost invisibly in Light Mode, and accent buttons share one hover and press. Every clickable row's highlight (list, agenda, reminder, lyric and footer rows) now starts 3 pt into the panel's margin with its content on the text edge, rows share one corner radius, a muted speaker no longer fades to a pale wash when pressed, and Control Center's Back header and Dimmerly row hover like the rest. A held control shrinks by one of three amounts, for rows and cards, buttons, or small icons, and the Batteries panel's Mac row matches the other rows.
 - The **Bluetooth** header shows only "Off", as Wi-Fi's does. The calendar's month and System Stats' Mac name are bold like other panel titles. The keyboard layout menu is as wide as its longest name. Extras rows keep their badge and button level with the title.
 - **Panel corners and fills** follow one scale: cards (the calendar's current event, the Sound group, the Batteries health cells, the noise control list) share Control Center's 12 pt corners, and the Batteries health cells and noise control list get the firmer Light Mode card fill.
+
+### Fixed
+
+- Showing or hiding the tiles behind **More** no longer slides the rest of the capsule: only those tiles grow in or fade out. The open chevron loses its plate, and the tile that takes its place no longer lights up under a pointer still on the chevron.
 
 ## 0.7.0 (2026-12-18)
 
