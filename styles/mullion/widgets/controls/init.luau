@@ -72,10 +72,6 @@ local function volumeHelp(state: string, device: string?): string
     return named(device, " · " .. rest)
 end
 
--- A tile that opens `panel` (see popout below) next to itself: the click
--- names the panel first, then OmniWM opens this widget's popout anchored at
--- the tile. `settings`, when given, is the command right-click runs (the
--- System Settings pane, as Control Center's tiles do).
 -- A row's height: on the vertical bar 4 pt under the tile's width, so the
 -- small marks sit 34 pt apart centre to centre instead of 38.
 local ROW_TRIM = 4
@@ -83,6 +79,10 @@ local function rowHeight(ctx: Context, size: number): number
     return if look.isVertical(ctx) then size - ROW_TRIM else size
 end
 
+-- A tile that opens `panel` (see popout below) next to itself: the click
+-- names the panel first, then OmniWM opens this widget's popout anchored at
+-- the tile. `settings`, when given, is the command right-click runs (the
+-- System Settings pane, as Control Center's tiles do).
 local function opens(props: { [any]: any }, panel: string, settings: string?): { [any]: any }
     props.onClick = function(next) next.state.panel = panel end
     props.popout = true

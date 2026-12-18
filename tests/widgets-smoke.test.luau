@@ -106,7 +106,7 @@ do
     check("columns: idle pane outlined", pane and pane.fill == nil and pane.borderWidth == 1, true)
     check("columns: idle outline 3:1 over white", pane and contrastOnBright(pane.border) >= 3, true)
     -- A wrapped short row starts at the left, under the first column: five
-    -- columns at two a row pad the last row with a blank. One row stays
+    -- columns at three a row pad the last row with a blank. One row stays
     -- centred, without blanks.
     local four = {}
     for index = 1, 5 do
@@ -114,8 +114,32 @@ do
     end
     local wrapped = host.widget("columns").render(context({ barWindowLayout = true,
         bar = { style = {}, workspaces = { { focused = true, windows = four } } } }))
-    check("columns: short row padded", host.find(wrapped, "column-pad-2") ~= nil, true)
+    check("columns: short row padded", host.find(wrapped, "column-pad-3") ~= nil, true)
+    check("columns: three a row on a 32 pt tile", host.find(wrapped, "column-pad-2"), nil)
     check("columns: one row unpadded", host.find(tree, "column-pad-3") == nil and host.find(tree, "column-pad-2") == nil, true)
+end
+
+-- columns: how many columns a row holds follows the round tile's width, not
+-- the row's height. Three columns stay on one row on the 44 and 40 pt bars'
+-- tiles (34 and 30 pt); a 24 pt tile wraps them.
+do
+    local three = {}
+    for index = 1, 3 do
+        three[index] = { id = "w" .. index, name = "W" .. index }
+    end
+    local prevWidth = host.look.pillWidth
+    local function wraps(width: number): boolean
+        host.look.pillWidth = function()
+            return width
+        end
+        local tree = host.widget("columns").render(context({ barWindowLayout = true,
+            bar = { style = {}, workspaces = { { focused = true, windows = three } } } }))
+        return host.find(tree, "column-pad-2") ~= nil
+    end
+    check("columns: three a row on a 34 pt tile", wraps(34), false)
+    check("columns: three a row on a 30 pt tile", wraps(30), false)
+    check("columns: two a row on a 24 pt tile", wraps(24), true)
+    host.look.pillWidth = prevWidth
 end
 
 -- columns: OmniWM numbers only windows that share a column; a window alone

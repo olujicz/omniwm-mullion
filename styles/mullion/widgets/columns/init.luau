@@ -33,6 +33,8 @@ local BAR, SPACE, ROW_GAP = 6, 2, 4
 -- paused Now Playing orb.
 local PANE_RADIUS = 2
 local HEIGHT, ROWS_HEIGHT = 0.36, 0.3
+-- How far a row's corners stay inside the round tile's rim.
+local RIM_CLEARANCE = 2
 -- Unfocused columns, and the other windows of the focused stacked column.
 -- Idle outlines keep 3:1 on a capsule over a white wallpaper.
 local IDLE, STACKED = "foreground/0.56", "accent/0.4"
@@ -165,8 +167,12 @@ function render(ctx: Context)
         end
         return look.bar(ctx, { w = math.max(size, #list * (BAR + SPACE) + margin), help = help, ui.row(row) })
     end
-    -- As many columns to a row as fit in the round tile, up to perRow.
-    local fit = math.max(2, math.floor((size - margin / 2) / (BAR + SPACE)))
+    -- As many columns to a row as fit in the round tile, up to perRow: the
+    -- lone row's corners stay RIM_CLEARANCE inside the circle. A wrapped
+    -- row's top sits as far from the capsule's end, so the same count fits.
+    local reach = size / 2 - RIM_CLEARANCE
+    local chord = 2 * math.sqrt(math.max(0, reach * reach - (cellH / 2) ^ 2))
+    local fit = math.max(2, math.floor((chord + SPACE) / (BAR + SPACE)))
     local perRow = math.clamp(setting(ctx, "perRow", 4), 2, math.min(6, fit))
     if #list > perRow then
         cellH = math.round(size * ROWS_HEIGHT)
