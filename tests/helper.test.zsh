@@ -646,7 +646,7 @@ print -r -- '{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices
 
 check "mh: found" "$(mh_find && print -r -- ${(ok)mh_features})" "idevices watch-hyper"
 mh_find
-check "mh: path" "$MH" "$WORK/mh/mullion-helper"
+check "mh: path" "$MH" "${WORK:A}/mh/stub1"
 mh_find
 check "mh: asked once per binary" "$(wc -l <$WORK/mh-caps | tr -d ' ')" "2"
 # brew upgrade: the link now resolves to another binary, asked again.
@@ -761,6 +761,21 @@ check "mh unsigned: said" "$($JQ -r '.[2]' $WORK/mh-out)" \
     "mullion-helper at ${WORK:A}/mh/stub4 is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
 check "mh unsigned: not run" "$(wc -l <$WORK/mh-caps | tr -d ' ')" "0"
 check "mh unsigned: said once" "$(mh_find)" ""
+# A signed binary replaced in place (same path, as a copy over Homebrew's
+# file does) is checked again at the next lookup, not trusted by its path.
+mh_signed() { [[ ! -e $WORK/unsigned ]] }
+ln -sf stub5 $WORK/mh/mullion-helper
+print -r -- '{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}' >|$WORK/mh-caps-answer
+mh_find >/dev/null
+check "mh in place: first accepted" "${#mh_features}" "2"
+: >|$WORK/unsigned
+print -r -- '# replaced' >>$WORK/mh/stub5
+mh_find >|$WORK/mh-out
+check "mh in place: replaced, refused" "$? ${#mh_features}" "1 0"
+check "mh in place: said" "$($JQ -r '.[2]' $WORK/mh-out)" \
+    "mullion-helper at ${WORK:A}/mh/stub5 is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
+rm -f $WORK/unsigned
+functions[mh_signed]=$real_mh_signed
 # Signed by Apple, but not by Mullion's team: refused too.
 check "mh signed by another: refused" "$(mh_signed /usr/bin/true && print used || print refused)" "refused"
 # The released binary, where Homebrew installed it.

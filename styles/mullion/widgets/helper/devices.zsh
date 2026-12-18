@@ -74,16 +74,21 @@ mh_find() {
         mh_unreport
         return 1
     fi
-    MH=$found
-    key=${found:A}
+    # The file itself, not Homebrew's link, is checked and run; and it is
+    # checked again once it changes in place (inode, time or size), not
+    # only when the link points elsewhere.
+    MH=${found:A}
+    local -A st
+    zstat -H st -- $MH 2>/dev/null
+    key="$MH ${st[inode]:-} ${st[mtime]:-} ${st[size]:-}"
     if [[ $key == $mh_key ]]; then
         (( ${#mh_features} ))
         return
     fi
     mh_key=
     mh_features=()
-    if ! mh_signed $key; then
-        report "mullion-helper at $key is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
+    if ! mh_signed $MH; then
+        report "mullion-helper at $MH is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
         mh_reported=1
         mh_key=$key
         return 1
