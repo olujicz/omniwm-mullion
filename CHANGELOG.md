@@ -18,6 +18,13 @@
 - **Keep Awake** in Control Center: a tile beside Dim Inactive Windows on desktop Macs, and a round button beside Battery on a MacBook. It shows Off, On, or "Until 22:30" for a timed run, and a click turns it on or off.
 - **Demo mode** for screenshots: with `omniwmctl shell set mullion.demo '{}'`, panels show a made-up Wi-Fi name, Mac name, calendar and reminders. `just screenshots` turns it on, and the READMEs, site and Community gallery now open on Control Center, System Stats and the calendar.
 
+### mullion-helper 0.1.6
+
+- Shortcut hints on Hyper hold work again while OmniWM swallows the Hyper key: the helper listens where key events enter macOS.
+- `mullion-helper-idevices` starts with none of OmniWM's open files and only a short environment, so a variable such as `USBMUXD_SOCKET_ADDRESS` can't point it at a fake device, and it reads no OpenSSL config.
+- omniwmctl, which the Hyper watcher runs on each press, no longer holds OmniWM's permissions.
+- A device can't send a huge name, an odd id or call itself a watch: names are cut to 64 characters, ids must look like device ids, and kinds are iPhone, iPad, iPod or device.
+
 ## 0.8.0 (2026-12-18)
 
 ### Changed

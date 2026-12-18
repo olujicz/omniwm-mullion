@@ -37,7 +37,8 @@ private let tapRetryInterval = 5.0
 private let stopSignal = Atomic<Int32>(0)
 
 /// Runs omniwmctl with stdin, stdout and stderr on /dev/null, SIGPIPE back
-/// to its default (this process ignores it) and no other descriptors.
+/// to its default (this process ignores it), no other descriptors, and
+/// none of OmniWM's permissions (ChildSpawn): it only talks to OmniWM.
 private final class OmniWMCtlSpawner: Spawner {
   let ctl: String
 
@@ -47,34 +48,8 @@ private final class OmniWMCtlSpawner: Spawner {
 
   func spawn(active: Bool) -> Int32? {
     let value = active ? #"{"enabled":true,"hyper":true}"# : #"{"enabled":true,"hyper":false}"#
-    var actions: posix_spawn_file_actions_t?
-    guard unsafe posix_spawn_file_actions_init(&actions) == 0 else { return nil }
-    defer { unsafe posix_spawn_file_actions_destroy(&actions) }
-    guard
-      unsafe posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
-        == 0,
-      unsafe posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0)
-        == 0,
-      unsafe posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0)
-        == 0
-    else { return nil }
-
-    var attr: posix_spawnattr_t?
-    guard unsafe posix_spawnattr_init(&attr) == 0 else { return nil }
-    defer { unsafe posix_spawnattr_destroy(&attr) }
-    var defaults = sigset_t()
-    unsafe sigemptyset(&defaults)
-    unsafe sigaddset(&defaults, SIGPIPE)
-    // CLOEXEC_DEFAULT: only the three descriptors above reach the child.
-    let flags = Int16(POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_CLOEXEC_DEFAULT)
-    guard unsafe posix_spawnattr_setsigdefault(&attr, &defaults) == 0,
-      unsafe posix_spawnattr_setflags(&attr, flags) == 0
-    else { return nil }
-
-    var pid: pid_t = 0
-    let status = unsafe withCArgv([ctl, "shell", "set", "mullion.hyper", value]) { argv in
-      unsafe posix_spawn(&pid, ctl, &actions, &attr, argv, environ)
-    }
+    let (status, pid) = ChildSpawn.spawn(
+      ctl, [ctl, "shell", "set", "mullion.hyper", value], .quiet)
     guard status == 0, pid > 0 else { return nil }
     return pid
   }

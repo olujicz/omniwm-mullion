@@ -37,12 +37,33 @@ import Testing
   #expect(DeviceLine.kind(deviceClass: "") == .device)
 }
 
-@Test func unknownKindPrintsAsItIs() {
-  let kind = DeviceLine.kind(deviceClass: "AppleTV")
-  #expect(kind.rawValue == "appletv")
-  #expect(
-    DeviceLine.json(.init(id: "t", name: nil, kind: kind, level: 1, charging: false))
-      == #"{"id":"t","name":"appletv","kind":"appletv","level":1,"charging":false}"#)
+// The class comes from the device: only the known kinds print, so a
+// device cannot call itself a watch (left out of the USB ids) or anything
+// else.
+@Test func unknownKindIsDevice() {
+  #expect(DeviceLine.kind(deviceClass: "AppleTV") == .device)
+  #expect(DeviceLine.kind(deviceClass: "Watch") == .device)
+  #expect(DeviceLine.kind(deviceClass: "iPad") == .ipad)
+  #expect(DeviceLine.kind(deviceClass: "IPOD") == .ipod)
+}
+
+// A device sets its own name: a huge one is cut, not sent to every widget.
+@Test func longNameIsCut() {
+  let line = DeviceLine.json(
+    .init(
+      id: "p", name: String(repeating: "x", count: 5000), kind: .iphone, level: 1, charging: false))
+  #expect(line.contains("\"" + String(repeating: "x", count: DeviceLine.maxName) + "\""))
+  #expect(line.count < 200)
+}
+
+@Test func idsAreUdids() {
+  #expect(DeviceLine.id("00008110-001A2B3C4D5E801E") == "00008110-001A2B3C4D5E801E")
+  #expect(DeviceLine.id("a1b2c3d4e5f60718293a4b5c6d7e8f9012345678") != nil)
+  #expect(DeviceLine.id(nil) == nil)
+  #expect(DeviceLine.id("") == nil)
+  #expect(DeviceLine.id("phone\nwatch") == nil)
+  #expect(DeviceLine.id("../x") == nil)
+  #expect(DeviceLine.id(String(repeating: "a", count: DeviceLine.maxID + 1)) == nil)
 }
 
 @Test func levelInRange() {

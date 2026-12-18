@@ -63,7 +63,9 @@ private func readWatches(_ md: MobileDevice, _ device: Handle) {
   defer { unsafe md.plistFree(registry) }
   guard unsafe md.nodeType(registry) == PlistType.array else { return }
   for index in unsafe 0..<md.arraySize(registry) {
-    guard let watch = unsafe md.string(md.arrayItem(registry, index)) else { continue }
+    guard let watch = unsafe DeviceLine.id(md.string(md.arrayItem(registry, index))) else {
+      continue
+    }
     let levelNode = unsafe watchValue(md, device, watch, "BatteryCurrentCapacity")
     defer { unsafe md.plistFree(levelNode) }
     guard let level = unsafe md.level(levelNode) else { continue }
@@ -134,7 +136,7 @@ private func udids(_ md: MobileDevice, connection: Int32) -> [String] {
   for index in 0..<Int(count) {
     guard let raw = unsafe list[index] else { continue }
     let info = unsafe IDeviceInfo(raw)
-    guard info.connType == connection, let id = info.udid else { continue }
+    guard info.connType == connection, let id = DeviceLine.id(info.udid) else { continue }
     if !out.contains(id) { out.append(id) }
   }
   return out

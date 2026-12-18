@@ -3,8 +3,8 @@
 
 /// What a device is, as the "kind" of its JSON line: lockdown's
 /// DeviceClass lowercased ("iphone", "ipad", "ipod"), "watch" for a paired
-/// Apple Watch, "device" when the class is missing. A struct rather than an
-/// enum, so a class this code does not know still prints as it is.
+/// Apple Watch, "device" for any other class or none. Only these five: the
+/// class comes from the device, and the provider treats "watch" lines apart.
 public struct DeviceKind: RawRepresentable, Hashable, Sendable {
   public let rawValue: String
   public init(rawValue: String) { self.rawValue = rawValue }
@@ -47,11 +47,18 @@ public struct DeviceReading: Equatable, Sendable {
 /// The JSON line mullion-helper idevices prints per device, as the provider
 /// publishes it in mullion.idevices.
 public enum DeviceLine {
+  /// The longest name printed, in characters: the device sets it, and the
+  /// reading goes to every widget at each poll.
+  public static let maxName = 64
+  /// The longest id kept (a udid is 25 or 40).
+  public static let maxID = 64
+
   /// {"id":…,"name":…,"kind":…,"level":…,"charging":…}, keys in this order.
-  /// A missing or empty name becomes the kind's display name.
+  /// A missing or empty name becomes the kind's display name; a long one
+  /// is cut to maxName characters.
   public static func json(_ r: DeviceReading) -> String {
     var name = r.kind.displayName
-    if let given = r.name, !given.isEmpty { name = given }
+    if let given = r.name, !given.isEmpty { name = String(given.prefix(maxName)) }
     return "{\"id\":\(JSONText.quote(r.id)),\"name\":\(JSONText.quote(name)),"
       + "\"kind\":\(JSONText.quote(r.kind.rawValue)),"
       + "\"level\":\(r.level),\"charging\":\(r.charging)}"
@@ -63,10 +70,28 @@ public enum DeviceLine {
     "{\"untrusted\":\(JSONText.quote(id))}"
   }
 
-  /// The kind from lockdown's DeviceClass ("iPhone" → "iphone").
+  /// The kind from lockdown's DeviceClass ("iPhone" → "iphone"); any
+  /// other class, "Watch" included, is "device".
   public static func kind(deviceClass: String?) -> DeviceKind {
-    guard let deviceClass, !deviceClass.isEmpty else { return .device }
-    return DeviceKind(rawValue: deviceClass.lowercased())
+    switch deviceClass?.lowercased() {
+    case "iphone": .iphone
+    case "ipad": .ipad
+    case "ipod": .ipod
+    default: .device
+    }
+  }
+
+  /// A udid as a device or the companion registry reports it, or nil
+  /// unless it is 1 to maxID letters, digits and dashes: the provider
+  /// keeps ids in files, one per line, and skips repeated ones.
+  public static func id(_ raw: String?) -> String? {
+    guard let raw, !raw.isEmpty, raw.utf8.count <= maxID,
+      raw.utf8.allSatisfy({
+        $0 == UInt8(ascii: "-") || (0x30...0x39).contains($0)
+          || (0x41...0x5A).contains($0) || (0x61...0x7A).contains($0)
+      })
+    else { return nil }
+    return raw
   }
 
   /// A battery level as the device reports it (an integer or a real),
