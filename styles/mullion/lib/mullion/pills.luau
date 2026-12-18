@@ -226,32 +226,29 @@ end
 
 -- Monochrome Bluetooth rune (HIG › Liquid Glass › Color on glass: reserve
 -- accent color for the active workspace). Connected keeps full foreground
--- vibrancy plus a subtle monochrome dot; on-but-idle dims slightly; off fades
--- to secondaryForeground and splits the rune cleanly around a diagonal slash
--- (HIG › Accessibility: never convey state by color alone).
+-- vibrancy; on-but-idle dims to 45%, like an inactive Control Center symbol,
+-- with no badge (macOS draws none); off fades to secondaryForeground and
+-- splits the rune cleanly around a diagonal slash, so off never rests on
+-- colour alone (HIG › Accessibility).
+-- Clearly below the light-mode symbol (foreground/0.80), so idle and
+-- connected stay apart in both appearances.
+local BT_IDLE = "foreground/0.45"
+
 function pills.bluetoothIcon(ctx, state)
     local size = L.controlGlyph * L.scale(ctx) * 1.12
     local rune = size * 0.85
     local idle = glass.idleSymbol(ctx)
     local connected = state.power and state.connected > 0
     local runeColor = if connected then idle
-        elseif state.power then "foreground/0.8"
+        elseif state.power then BT_IDLE
         else IDLE_HINT
     local stack: { [any]: any } = { w = size, h = size,
         ui.path{ key = "bt-rune", w = rune, h = rune, viewBox = { 0, 0, 24, 24 },
             d = if state.power then glass.BT_RUNE else glass.BT_RUNE_OFF,
-            border = runeColor, borderWidth = 1.65,
-            -- The dot pulls the mark right; rune and dot centre as one.
-            dx = if connected then -0.5 else nil } }
+            border = runeColor, borderWidth = 1.65 } }
     if not state.power then
         stack[#stack + 1] = ui.path{ key = "bt-slash", w = rune, h = rune, viewBox = { 0, 0, 24, 24 },
             d = glass.BT_SLASH, border = runeColor, borderWidth = 1.65, decorative = true }
-    elseif connected then
-        -- Small and tucked under the rune's lower arm, so it reads as part
-        -- of the mark rather than a stray badge.
-        local dot = math.max(3, math.round(size * 0.15 * 2) / 2)
-        stack[#stack + 1] = ui.box{ key = "bt-connected-dot", align = "bottomTrailing", w = dot, h = dot,
-            dx = -2, dy = -2, radius = dot / 2, fill = idle, decorative = true }
     end
     return ui.stack(stack)
 end

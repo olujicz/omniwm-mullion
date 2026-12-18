@@ -39,7 +39,7 @@ With the recipe `mullion-players`, music playing behind a video or call app gets
 
 Each tile is set to **show** (in the capsule), **more** (behind the **More** chevron at the capsule's start, its top on a vertical bar) or **hide**. Click the chevron to show the tiles behind it: they open beyond it (above, on a vertical bar), so the chevron stays under the pointer and parts them from the rest, pointing the way they fold back. Click again to tuck them away. With nothing behind it there is no chevron.
 
-The tiles are **Wi-Fi tile** (`wifi`), **Bluetooth tile** (`bluetooth`), **Keyboard layout tile** (`layout`), **Batteries tile** (`batteries`, with the low-device tiles) and **Volume tile** (`volume`), all show by default.
+The tiles are **Wi-Fi tile** (`wifi`), **Bluetooth tile** (`bluetooth`), **Keyboard layout tile** (`layout`), **Batteries tile** (`batteries`, with the low-device tiles) and **Volume tile** (`volume`). All show by default except Bluetooth, which starts behind More: its panel lists devices and their batteries but can't connect them.
 
 Wi-Fi and Bluetooth on **show** go behind More while the macOS menu bar shows them, so no icon shows twice. That follows the menu bar's auto-hide, the item's own switch and the Hidden Bar, through the Mullion helper; without the helper they stay in the capsule. A tile behind More comes out while it needs attention: Wi-Fi off or not connected, or a low battery.
 

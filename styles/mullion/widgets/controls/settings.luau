@@ -21,7 +21,7 @@ return {
         bluetooth = {
             type = "choice",
             title = "Bluetooth tile",
-            default = "show",
+            default = "more",
             choices = { "show", "more", "hide" },
         },
         layout = {

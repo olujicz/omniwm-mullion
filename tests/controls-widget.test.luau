@@ -197,7 +197,7 @@ do
 end
 
 -- Bluetooth icon in the System capsule: off splits the rune around a diagonal
--- slash; on-idle keeps the full rune dimmed; connected adds the dot.
+-- slash; on-idle keeps the full rune dimmed; connected is full strength, no dot.
 do
     local glass = host.lib("mullion/glass")
     local pills = host.lib("mullion/pills")
@@ -209,7 +209,7 @@ do
         btLib.state = function()
             return state
         end
-        local tree = controls.render(host.ctx({}))
+        local tree = controls.render(host.ctx({ settings = { bluetooth = "show" } }))
         return host.find(tree, "bluetooth")
     end
 
@@ -223,7 +223,7 @@ do
     local idle = renderBt({ power = true, connected = 0, help = "Bluetooth: On" })
     local idleRune = host.find(idle, "bt-rune")
     host.check("bluetooth on-idle: full rune", idleRune and idleRune.d, glass.BT_RUNE)
-    host.check("bluetooth on-idle: dimmed color", idleRune and idleRune.border, "foreground/0.8")
+    host.check("bluetooth on-idle: dimmed color", idleRune and idleRune.border, "foreground/0.45")
     host.check("bluetooth on-idle: no slash", host.find(idle, "bt-slash"), nil)
     host.check("bluetooth on-idle: no connected dot", host.find(idle, "bt-connected-dot"), nil)
 
@@ -232,12 +232,8 @@ do
     host.check("bluetooth connected: full rune", connRune and connRune.d, glass.BT_RUNE)
     host.check("bluetooth connected: full vibrancy", connRune and connRune.border, "foreground/0.96")
     host.check("bluetooth connected: no slash", host.find(conn, "bt-slash"), nil)
-    host.check("bluetooth connected: dot present", host.find(conn, "bt-connected-dot") ~= nil, true)
-    -- Small and tucked in, without a badge's shadow (visual review 2026-12-18).
-    local connDot = host.find(conn, "bt-connected-dot")
-    host.check("bluetooth connected: small dot", connDot and connDot.w <= 3.5, true)
-    host.check("bluetooth connected: dot tucked", connDot and connDot.dx, -2)
-    host.check("bluetooth connected: no dot shadow", connDot and connDot.shadow, nil)
+    -- No badge: connection shows through the rune's strength alone (2026-12-18).
+    host.check("bluetooth connected: no dot", host.find(conn, "bt-connected-dot"), nil)
 
     btLib.state = prevBtState
     host.look.bluetoothIcon = prevBtIcon
@@ -462,12 +458,21 @@ do
     local quiet = glass.speakerIcon(10, false, 20, "foreground")
     host.check("speaker: optical shift at low volume", quiet[1].dx, 20 * (0.14 - 0.10 * 0.1))
     host.check("speaker: ghost waves at 0.28", quiet[4].opacity, 0.28)
-    -- The Bluetooth rune and its dot centre as one.
+    -- The Bluetooth rune stays centred, connected or not, in light mode too.
     local pills = host.lib("mullion/pills")
     local bt = pills.bluetoothIcon(host.ctx({}), { power = true, connected = 1 })
-    host.check("bluetooth: rune left of the dot", bt[1].dx, -0.5)
-    host.check("bluetooth: dot inset", bt[2].dx, -2)
-    host.check("bluetooth: unconnected rune centred", pills.bluetoothIcon(host.ctx({}), { power = true, connected = 0 })[1].dx, nil)
+    host.check("bluetooth: connected rune centred", bt[1].dx, nil)
+    host.check("bluetooth: rune alone", bt[2], nil)
+    -- Light mode draws symbols at foreground/0.80, which the old idle colour
+    -- matched, so connected and idle looked the same there.
+    local light = host.ctx({})
+    light.data.appearance = "light"
+    local lightConn = pills.bluetoothIcon(light, { power = true, connected = 1 })[1].border
+    local lightIdle = pills.bluetoothIcon(light, { power = true, connected = 0 })[1].border
+    local function alpha(c: string): number
+        return tonumber(string.match(c, "/([%d.]+)$")) or 1
+    end
+    host.check("bluetooth: light idle clearly dimmer", alpha(lightConn) - alpha(lightIdle) >= 0.25, true)
     -- The chevron leads the capsule (its top on a vertical bar), pointing the
     -- way the capsule grows; expanded, the tiles open before it, so it stays.
     local order = {}
@@ -576,6 +581,23 @@ do
     host.check("off: out from under More", host.find(tree({}, { power = false }), "wifi") ~= nil, true)
     host.check("not connected: out", host.find(tree({ wifi = "more" }, { power = true, connected = false }), "wifi") ~= nil, true)
     host.check("off, hidden: stays out", host.find(tree({ wifi = "hide" }, { power = false }), "wifi"), nil)
+    host.reset()
+end
+
+-- Bluetooth waits behind More by default: its panel cannot connect devices,
+-- so the tile earns less room than Wi-Fi (2026-12-18).
+do
+    local btLib = host.lib("bluetooth")
+    local prevBtState = btLib.state
+    btLib.state = function()
+        return { power = true, connected = 0, help = "Bluetooth: On" }
+    end
+    local tucked = controls.render(host.ctx({}))
+    host.check("bluetooth default: behind More", host.find(tucked, "bluetooth"), nil)
+    host.check("bluetooth default: chevron", host.find(tucked, "more") ~= nil, true)
+    local shown = controls.render(host.ctx({ settings = { bluetooth = "show" } }))
+    host.check("bluetooth on show: in the capsule", host.find(shown, "bluetooth") ~= nil, true)
+    btLib.state = prevBtState
     host.reset()
 end
 

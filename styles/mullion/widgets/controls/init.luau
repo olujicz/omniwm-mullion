@@ -312,10 +312,11 @@ end
 
 -- Where each tile group sits (settings.luau): "show" in the capsule,
 -- "more" behind the More chevron, "hide" nowhere; each group's default.
--- Batteries are the Mac's tile and the low-device tiles.
+-- Batteries are the Mac's tile and the low-device tiles. Bluetooth waits
+-- behind More: its panel lists devices but cannot connect them.
 local PLACES: { [string]: string } = table.freeze({
     wifi = "show",
-    bluetooth = "show",
+    bluetooth = "more",
     layout = "show",
     batteries = "show",
     volume = "show",
