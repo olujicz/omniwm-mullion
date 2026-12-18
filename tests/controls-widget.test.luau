@@ -381,7 +381,32 @@ do
     local openTree = controls.render(moreCtx)
     local open = host.find(openTree, "more")
     host.check("more: not nudged when open", dyIn(open), nil)
-    host.check("more: a faint plate when open", open and open.fill, "foreground/0.07")
+    host.check("more: no plate when open", open and open.fill, nil)
+    moreCtx.state.more = nil
+    -- A click on More moves only the tiles behind it: the rest of the capsule
+    -- snaps, so it stays put, and the next render animates as before.
+    local toggle = host.find(controls.render(moreCtx), "more")
+    moreCtx.state.moreHover = true
+    toggle.onClick(moreCtx)
+    local moved = controls.render(moreCtx)
+    host.check("more click: the shown tile grows in", host.find(moved, "volume").appear ~= nil, true)
+    host.check("more click: other tiles hold still", host.find(moved, "battery").animate, "none")
+    host.check("more click: the chevron holds still", host.find(moved, "more").animate, "none")
+    host.check("more click: once", host.find(controls.render(moreCtx), "battery").animate ~= "none", true)
+    -- The pointer is still on the chevron: no other tile lights up until it
+    -- leaves.
+    local held = controls.render(moreCtx)
+    host.check("more click: no stray hover", host.find(held, "battery").hover, nil)
+    host.check("more click: shown tile no stray hover", host.find(held, "volume").hover, nil)
+    -- OmniWM ends the chevron's hover by itself after the click, from the
+    -- stale pointer: that end changes nothing.
+    host.find(held, "more").onHover(moreCtx, { phase = "ended" })
+    local stale = controls.render(moreCtx)
+    host.check("more stale end: still no stray hover", host.find(stale, "battery").hover, nil)
+    host.check("more stale end: chevron stays lit", moreCtx.state.moreHover, true)
+    host.find(stale, "more").onHover(moreCtx, { phase = "began" })
+    host.find(stale, "more").onHover(moreCtx, { phase = "ended" })
+    host.check("more left: hover back", host.find(controls.render(moreCtx), "battery").hover ~= nil, true)
     moreCtx.state.more = nil
     host.check("more: no plate when closed", chevron.fill, nil)
     host.check("more: no press plate", chevron.pressFill, nil)

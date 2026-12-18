@@ -63,11 +63,13 @@ function pills.pill(items, ctx)
         items.h = pillWidth(ctx)
     end
     items.animate = items.animate or glass.SPRING
+    -- "none" holds the glass still too (widgets/controls' More).
+    local still = items.animate == "none"
     local inner = if vertical then ui.column(items) else ui.row(items)
     local outer = glass.props({ inner }, ctx)
     outer.key = items.capsuleKey
     items.capsuleKey = nil
-    outer.animate = outer.animate or glass.SPRING
+    outer.animate = if still then "none" else outer.animate or glass.SPRING
     local wrapped = capsulePresence(outer, ctx)
     return if vertical then ui.column(wrapped) else ui.row(wrapped)
 end

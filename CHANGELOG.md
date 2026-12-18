@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Showing or hiding the tiles behind **More** no longer slides the rest of the capsule: only those tiles grow in or fade out. The open chevron loses its plate, and the tile that takes its place no longer lights up under a pointer still on the chevron.
+
 ## 0.8.0 (2026-12-18)
 
 ### Changed

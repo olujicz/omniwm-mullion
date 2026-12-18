@@ -410,13 +410,30 @@ local function hiddenNames(hidden: { any }): string
     return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
 end
 
+-- Showing or hiding the tiles behind More leaves the rest of the capsule
+-- still: its tiles and glass snap to the new layout (OmniWM moves a node
+-- from its top-left, so the capsule's far end would slide), and only the
+-- tiles that come and go animate, growing in and fading out.
+local function holdStill(items: any, hidden: { any })
+    local moving = {}
+    for _, item in hidden do
+        moving[item] = true
+        glass.presence(item)
+    end
+    for _, item in ipairs(items) do
+        if type(item) == "table" and not moving[item] then
+            item.animate = "none"
+        end
+    end
+    items.animate = "none"
+end
+
 -- The More chevron: a short tile that shows or hides the tiles behind it.
 -- The capsule sits at the bar's far end and grows towards its start, and
 -- the chevron never moves: the tiles open beyond it, so it stays under the
 -- pointer and parts them from the rest like a divider. It points the way
 -- they open (up, left on a horizontal bar) while hidden, and the way they
 -- fold back (down, right) while shown.
-local MORE_PLATE = "foreground/0.07"
 -- Light glass washes a fainter ink out next to the other glyphs.
 local MORE_INK = table.freeze({ light = "foreground/0.72", dark = "foreground/0.62" })
 
@@ -430,10 +447,9 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
     local short = math.max(20, math.round(size * 0.6))
     -- Closed at a vertical capsule's rounded end, the glyph sits 2 pt lower,
     -- in from the curve (a lone round orb stays centred). Its quieter ink says
-    -- chrome, not a control of its own; open, a faint plate marks it as the
-    -- boundary between the tiles it shows and the rest. A plate across the
-    -- capsule outweighed so small a glyph: on hover the chevron brightens and
-    -- steps 1 pt the way it points, as Control Center's disclosures do.
+    -- chrome, not a control of its own. A plate outweighed so small a glyph,
+    -- open or on hover: on hover the chevron brightens and steps 1 pt the way it points,
+    -- as Control Center's disclosures do.
     local hovered = ctx.state.moreHover == true
     local step = if hovered then (if expanded then 1 else -1) else 0
     local nudge = (if expanded or alone then 0 else 2) + step
@@ -444,18 +460,31 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
         key = "more",
         hover = false,
         onHover = function(next: any, event: any)
+            -- After a click OmniWM ends this hover once by itself (the stale
+            -- pointer below): that end is ignored. The hover that follows
+            -- comes from the mouse moving, and its end lets go.
             if event.phase == "began" then
                 next.state.moreHover = true
+                if next.state.moreHeld then
+                    next.state.moreHeld = "moved"
+                end
             elseif event.phase == "ended" then
-                next.state.moreHover = nil
+                if next.state.moreHeld == true then
+                    next.state.moreHeld = "stale"
+                else
+                    next.state.moreHover = nil
+                    next.state.moreHeld = nil
+                end
             end
         end,
-        fill = if expanded and not alone then MORE_PLATE else nil,
-        radius = if expanded and not alone then math.round(short / 2) else nil,
         w = if vertical then nil else short,
         h = if vertical then short else nil,
         help = (if expanded then "Hide " else "Show ") .. hiddenNames(hidden),
-        onClick = function(next: any) next.state.more = not next.state.more end,
+        onClick = function(next: any)
+            next.state.more = not next.state.more
+            next.state.moreMoved = true
+            next.state.moreHeld = true
+        end,
     }, ctx)
 end
 
@@ -486,6 +515,10 @@ function render(ctx: Context)
         expanded = false
     end
     local alone = #items == 0
+    local moved = ctx.state.moreMoved == true
+    if moved then
+        ctx.state.moreMoved = nil
+    end
 
     -- Behind the chevron, the tiles open before it (above, on a vertical
     -- bar), so it keeps its place.
@@ -504,6 +537,20 @@ function render(ctx: Context)
     end
     if #items == 0 then
         return ui.box{ w = 0, h = 0 }
+    end
+    if moved then
+        holdStill(items, hidden)
+    end
+    -- After a click on More, OmniWM hit-tests the pointer where it was in
+    -- the capsule's old layout until the mouse moves, so the tile that took
+    -- the chevron's place lit up under a pointer still on the chevron. The
+    -- other tiles go without hover until the pointer has moved and left it.
+    if ctx.state.moreHeld then
+        for _, item in ipairs(items) do
+            if type(item) == "table" and item.key ~= "more" then
+                item.hover = nil
+            end
+        end
     end
     util.loneOrb(items, size)
     return look.pill(items, ctx)
@@ -639,6 +686,7 @@ function trigger(ctx: Context, event: any)
         end
     elseif event.name == "more" then
         ctx.state.more = not ctx.state.more
+        ctx.state.moreMoved = true
     elseif TRIGGER_PANELS[event.name] then
         togglePanel(ctx, event.name)
     end

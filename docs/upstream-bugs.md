@@ -34,6 +34,16 @@ Last checked against OmniWM `main` at f809360a and the installed canary a24175c1
 - **Workaround:** none in a style. Show the bar first (pointer at the edge, or the reveal modifier), then press the shortcut.
 - **Effect on Mullion:** with auto-hide on and the bar hidden, panel shortcuts (`shell toggle <widget>`) open their panels at the top right. Panels opened by a click are fine.
 
+## Hover sticks to the old layout after a bar widget grows
+
+- **Status:** not filed. Still on `main`: `apply` re-runs hover from the stored `pointer`.
+- **Seen with:** OmniWM canary 20261216, a widget at the bar's far end that grows towards its start (Mullion's More chevron on a left bar).
+- **What happens:** click a control that adds tiles before it. The widget's surface moves so the control stays under the pointer, but the tile that took the control's old place in the layout lights up as hovered, and the control's `onHover` ends, until the mouse moves.
+- **Expected:** hover follows the real pointer after a render that moves or resizes the surface.
+- **Likely cause:** `ShellWidgetSurface.pointer` is in surface coordinates and only changes on mouse events. After a render, `updateHover(into:reapply:)` and `reconcileInput()` hit-test that stale point against the new layout.
+- **Proposed fix (not filed yet):** before `updateHover` and `reconcileInput` in `apply`, take the pointer again from the window (`mouseLocationOutsideOfEventStream` converted to the view) while it is inside.
+- **Effect on Mullion:** after a click on More, the other tiles in the controls capsule drop their hover until the pointer has moved and left the chevron, and the chevron ignores the stale end of its hover.
+
 ## A shown tooltip keeps its old text after the widget renders again
 
 - **Status:** not filed. Still on `main`: `updateTooltip(at:)` returns early while the pointer stays on the same element.
