@@ -432,20 +432,40 @@ local function dimming(ctx): (boolean?, (any) -> ())
 end
 -- Public for its test (tests/control-center.test.luau).
 controlCenter.dimming = dimming
+
+-- OmniWM's Keep Awake (Prevent Sleep): the tile's state, subtitle, click and
+-- tooltip. ctx.data.awake.until is the expiry of a timed run, shown as
+-- "Until 22:30"; a click turns it on until turned off, or off.
+local function keepAwake(ctx)
+    local on = ctx.select("awake", "on") == true
+    local expiry = if on then ctx.select("awake", "until") else nil
+    local subtitle = if not on then "Off"
+        elseif type(expiry) == "number" then "Until " .. (os.date("%H:%M", math.floor(expiry)) :: string)
+        else "On"
+    return {
+        on = on,
+        subtitle = subtitle,
+        command = if on then "session awake off" else "session awake on",
+        help = "Keep Awake: " .. subtitle .. (if on then ". Click to turn off" else ". Click to turn on"),
+    }
+end
+controlCenter.keepAwake = keepAwake
 controlCenter.DIM_STALE = DIM_STALE
 
--- Quick toggles row: on Macs with a battery, Dark Mode, Night Shift and Dim
--- Inactive sit as compact glass circles beside the Battery tile (its
--- percentage as the title, so it fits the narrower tile). On desktop Macs
--- Dark Mode and Night Shift are half-width tiles aligned with the columns
--- above, and Dim Inactive a full-width tile under them: three tiles in
--- one row would cut their titles short.
+-- Quick toggles row: on Macs with a battery, Dark Mode, Night Shift, Dim
+-- Inactive and Keep Awake sit as compact glass circles beside the Battery
+-- tile (its percentage as the title, so it fits the narrower tile). On
+-- desktop Macs they are half-width tiles in two rows, aligned with the
+-- columns above: Dark Mode and Night Shift, then Dim Inactive and Keep
+-- Awake. Three tiles in one row would cut their titles short.
 local function togglesRow(L, ctx, outerW: number)
     local dimOn, dimToggle = dimming(ctx)
     local dimState = if dimOn == nil then "Unknown" elseif dimOn then "On" else "Off"
     local dimHelp = "Dim Inactive Windows: " .. dimState
         .. (if dimOn == nil then " (the Mullion helper shows it)" else "")
     local dimPulse = if dimOn == nil then nil else glass.bounce(if dimOn then "cc-dim-on" else "cc-dim-off")
+    local awake = keepAwake(ctx)
+    local awakePulse = glass.bounce(if awake.on then "cc-awake-on" else "cc-awake-off")
     local isDark = not glass.isLight(ctx)
     local night = ctx.data.nightShift
     local nightAvail = night ~= nil and night.available
@@ -475,12 +495,17 @@ local function togglesRow(L, ctx, outerW: number)
                 help = nightHelp, pulse = nightPulse,
             }),
             circleToggle(L, ctx, {
-                size = PILL_H, active = dimOn == true, symbol = "sun.min.fill",
+                size = PILL_H, active = dimOn == true, symbol = "macwindow.on.rectangle",
                 onClick = dimToggle, help = dimHelp, pulse = dimPulse,
+            }),
+            circleToggle(L, ctx, {
+                key = "keep-awake",
+                size = PILL_H, active = awake.on, symbol = "cup.and.saucer.fill",
+                onClick = awake.command, help = awake.help, pulse = awakePulse,
             }),
             moduleTile(L, ctx, {
                 key = "cc-battery",
-                w = outerW - PILL_H * 3 - GAP * 3, h = PILL_H, active = true,
+                w = outerW - PILL_H * 4 - GAP * 4, h = PILL_H, active = true,
                 tint = power.tint(level, charging) or "success",
                 symbol = L.batterySymbol(level, charging), title = ctx.format.percent(level / 100),
                 subtitle = "Battery", onClick = "battery settings", help = "Open Battery Settings",
@@ -506,11 +531,18 @@ local function togglesRow(L, ctx, outerW: number)
             onClick = nightCmd, onRightClick = "brightness settings",
             pulse = nightPulse,
         }) },
-        moduleTile(L, ctx, {
-            w = outerW, h = PILL_H, active = dimOn == true, symbol = "sun.min.fill",
-            title = "Dim Inactive Windows", subtitle = dimState,
-            onClick = dimToggle, help = dimHelp, pulse = dimPulse,
-        }) }
+        ui.row{ w = outerW, gap = GAP,
+            moduleTile(L, ctx, {
+                w = halfW, h = PILL_H, active = dimOn == true, symbol = "macwindow.on.rectangle",
+                title = "Dim Inactive", subtitle = dimState,
+                onClick = dimToggle, help = dimHelp, pulse = dimPulse,
+            }),
+            moduleTile(L, ctx, {
+                key = "keep-awake", help = awake.help,
+                w = halfW, h = PILL_H, active = awake.on, symbol = "cup.and.saucer.fill",
+                title = "Keep Awake", subtitle = awake.subtitle,
+                onClick = awake.command, pulse = awakePulse,
+            }) } }
 end
 
 -- A module's title that opens its detail: the title and a chevron, 22 pt

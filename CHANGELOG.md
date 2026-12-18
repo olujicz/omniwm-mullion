@@ -4,10 +4,12 @@
 
 ### Changed
 
+- Control Center's **Dim Inactive Windows** shows a window icon instead of a sun, which looked like a brightness control.
 - Development tasks run with **just** instead of make: `just` lists them by group, and `just install --approve` replaces `make install APPROVE=1`. A git-ignored `local.env` replaces `local.mk`, and development backups are named `dev-mullion-<date>`.
 
 ### Added
 
+- **Keep Awake** in Control Center: a tile beside Dim Inactive Windows on desktop Macs, and a round button beside Battery on a MacBook. It shows Off, On, or "Until 22:30" for a timed run, and a click turns it on or off.
 - **Demo mode** for screenshots: with `omniwmctl shell set mullion.demo '{}'`, panels show a made-up Wi-Fi name, Mac name, calendar and reminders. `just screenshots` turns it on, and the READMEs, site and Community gallery now open on Control Center, System Stats and the calendar.
 
 ## 0.8.0 (2026-12-18)

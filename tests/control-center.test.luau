@@ -177,6 +177,29 @@ do
     check("helper gone: unknown", (controlCenter.dimming(context({ ["mullion.dimming"] = dimOn, ["mullion.menubar"] = dead }))), nil)
 end
 
+-- Keep Awake tile: off, on until turned off, and a timed run's expiry in
+-- local time; a click turns it on or off.
+do
+    local function awakeCtx(awake)
+        local ctx = context({})
+        ctx.data.awake = awake
+        return ctx
+    end
+    local asleep = controlCenter.keepAwake(awakeCtx(nil))
+    check("awake: none is off", asleep.on, false)
+    check("awake: off subtitle", asleep.subtitle, "Off")
+    check("awake: off click", asleep.command, "session awake on")
+    local awake = controlCenter.keepAwake(awakeCtx({ on = true }))
+    check("awake: on subtitle", awake.subtitle, "On")
+    check("awake: on click", awake.command, "session awake off")
+    check("awake: on help", awake.help, "Keep Awake: On. Click to turn off")
+    local expiry = 1797629400
+    local timed = controlCenter.keepAwake(awakeCtx({ on = true, ["until"] = expiry }))
+    check("awake: timed subtitle", timed.subtitle, "Until " .. os.date("%H:%M", expiry))
+    local stale = controlCenter.keepAwake(awakeCtx({ on = false, ["until"] = expiry }))
+    check("awake: off ignores until", stale.subtitle, "Off")
+end
+
 -- Bluetooth detail: a device's battery, AirPods by their lower bud (they
 -- report left, right and case, no battery), none while disconnected.
 do
