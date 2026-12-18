@@ -3,7 +3,7 @@
 # Copyright (C) 2026 olujicz
 #
 # Switches the installed Mullion between this repository's branches and the
-# version from OmniWM's Community gallery (make switch TO=...):
+# version from OmniWM's Community gallery (just switch ...):
 #
 #   sh tools/switch.sh main|develop|<branch>   install that local branch
 #   sh tools/switch.sh community               go back to Community's version
@@ -11,11 +11,11 @@
 #
 # main follows the latest stable OmniWM, develop the canary (CONTRIBUTING.md,
 # Branches). A branch installs its last commit (uncommitted changes stay
-# out) from a temporary git worktree with make install APPROVE=unattended,
+# out) from a temporary git worktree with just install --unattended,
 # which carries the helper's approval forward without asking (a helper
 # never approved or denied in OmniWM's Settings stays so). A copy from Community
 # first moves to .backups/community-mullion-<date>. community moves the
-# local copy away as make uninstall does, then puts the newest of those
+# local copy away as just uninstall does, then puts the newest of those
 # backups back, or opens OmniWM's Settings to install it from Community when
 # there is none. Community's own approval of the helper is never touched.
 set -eu
@@ -36,7 +36,7 @@ die() {
 # shellcheck source=tools/ctl.sh
 . "$repo/tools/ctl.sh"
 
-# Which copy is installed: community, the branch make install recorded in
+# Which copy is installed: community, the branch just install recorded in
 # .mullion-source, local (installed before it recorded one), or none.
 installed() {
     if [ ! -d "$dest" ]; then
@@ -86,9 +86,9 @@ to_branch() {
     # The tools come from the repository's mise.toml, which mise trusts; the
     # worktree's copy is new to it.
     if command -v mise >/dev/null 2>&1; then
-        (cd "$repo" && mise exec -- make -C "$tree" install APPROVE=unattended SOURCE_BRANCH="$branch")
+        (cd "$repo" && SOURCE_BRANCH=$branch mise exec -- just --justfile "$tree/justfile" install --unattended)
     else
-        make -C "$tree" install APPROVE=unattended SOURCE_BRANCH="$branch"
+        SOURCE_BRANCH=$branch just --justfile "$tree/justfile" install --unattended
     fi
 }
 
@@ -101,7 +101,7 @@ to_community() {
     none) was= ;;
     *)
         was=$(active)
-        make -C "$repo" uninstall
+        sh "$repo/tools/install.sh" uninstall
         ;;
     esac
     latest=

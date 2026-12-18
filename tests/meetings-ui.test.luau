@@ -3,7 +3,7 @@
 --
 -- Tests for joining a call and the meeting card's buttons
 -- (styles/mullion/lib/mullion/meetings.luau), and the live widget's
--- "join" trigger, with the fake host (tests/host.luau). Run: make test, or
+-- "join" trigger, with the fake host (tests/host.luau). Run: just test, or
 -- zsh tests/sources.zsh && luau tests/meetings-ui.test.luau
 
 local host = require("./host")

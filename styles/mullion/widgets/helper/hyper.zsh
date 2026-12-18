@@ -5,7 +5,7 @@
 # publishes mullion.hyper) and the scratchpad letters
 # (mullion.scratchpadHints).
 #
-# One of the parts provider.zsh loads (SOURCE_SHA256 there): run make pin
+# One of the parts provider.zsh loads (SOURCE_SHA256 there): run just pin
 # after editing it.
 
 hyper_pid=

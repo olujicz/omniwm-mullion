@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+### Changed
+
+- Development tasks run with **just** instead of make: `just` lists them by group, and `just install --approve` replaces `make install APPROVE=1`. A git-ignored `local.env` replaces `local.mk`, and development backups are named `dev-mullion-<date>`.
+
 ### Added
 
-- **Demo mode** for screenshots: with `omniwmctl shell set mullion.demo '{}'`, panels show a made-up Wi-Fi name, Mac name, calendar and reminders. `make screenshots` turns it on, and the READMEs, site and Community gallery now open on Control Center, System Stats and the calendar.
+- **Demo mode** for screenshots: with `omniwmctl shell set mullion.demo '{}'`, panels show a made-up Wi-Fi name, Mac name, calendar and reminders. `just screenshots` turns it on, and the READMEs, site and Community gallery now open on Control Center, System Stats and the calendar.
 
 ## 0.8.0 (2026-12-18)
 

@@ -4,9 +4,9 @@
 #
 # Writes the SHA-256 of each file the Mullion helper loads into
 # SOURCE_SHA256 in its provider.zsh, which uses a file only when they match.
-# Run with make pin after editing one of them. pin.sh check only tells when
-# one is out of date, which would stop the helper (make lint and make
-# install run it). HELPER_DIR overrides the folder, for the tests.
+# Run with just pin after editing one of them. pin.sh check only tells when
+# one is out of date, which would stop the helper (just check scripts and
+# just install run it). HELPER_DIR overrides the folder, for the tests.
 set -eu
 cd "${HELPER_DIR:-$(dirname "$0")/../styles/mullion/widgets/helper}"
 for name in *.zsh *.awk *.jq; do
@@ -18,7 +18,7 @@ for name in *.zsh *.awk *.jq; do
     sum=$(shasum -a 256 "$name" | cut -d' ' -f1)
     grep -qxF "    $name $sum" provider.zsh && continue
     if [ "${1:-}" = check ]; then
-        echo "pin.sh: $name changed since its SHA-256 was taken: run make pin" >&2
+        echo "pin.sh: $name changed since its SHA-256 was taken: run just pin" >&2
         exit 1
     fi
     sed -i '' -E "s/^    $name [0-9a-f]+$/    $name $sum/" provider.zsh

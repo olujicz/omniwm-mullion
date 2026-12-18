@@ -25,10 +25,10 @@ sha() { shasum -a 256 $1 | cut -d ' ' -f 1 }
 DEST=$WORK/shell/mullion
 BACKUPS=$WORK/shell/.backups
 export OMNIWM_SETTINGS=$WORK/settings.luau
-mkdir -p $DEST/widgets/helper $BACKUPS/make-mullion-1/widgets/helper
-print -r -- 'echo old' >|$BACKUPS/make-mullion-1/widgets/helper/provider.zsh
+mkdir -p $DEST/widgets/helper $BACKUPS/dev-mullion-1/widgets/helper
+print -r -- 'echo old' >|$BACKUPS/dev-mullion-1/widgets/helper/provider.zsh
 print -r -- 'echo new' >|$DEST/widgets/helper/provider.zsh
-OLD=$(sha $BACKUPS/make-mullion-1/widgets/helper/provider.zsh)
+OLD=$(sha $BACKUPS/dev-mullion-1/widgets/helper/provider.zsh)
 NEW=$(sha $DEST/widgets/helper/provider.zsh)
 OTHER=$(print -r -- other | shasum -a 256 | cut -d ' ' -f 1)
 
@@ -96,7 +96,7 @@ settings "$(entry helper $DEST/widgets/helper $OLD false)"
 before=$(contents)
 check "settings read" "$(( ${#before} > 0 ))" "1"
 out=$(approve check)
-check "check tells" "$(grep -c 'APPROVE=1' <<<$out)" "1"
+check "check tells" "$(grep -c 'just install --approve' <<<$out)" "1"
 check "check writes nothing" "$(contents)" "$before"
 
 # Never approved from this folder: nothing written.
@@ -183,7 +183,7 @@ rm -f $WORK/linked
 
 # keep names the backup holding the approved copy, while it is needed.
 settings "$(entry helper $DEST/widgets/helper $OLD false)"
-check "keep: the approved copy" "$(approve keep)" "$BACKUPS/make-mullion-1"
+check "keep: the approved copy" "$(approve keep)" "$BACKUPS/dev-mullion-1"
 settings "$(entry helper $DEST/widgets/helper $NEW false)"
 check "keep: none once approved" "$(approve keep)" ""
 
@@ -195,12 +195,12 @@ check "asked: no" "$(contents)" "$before"
 check "asked: said" "$(grep -c 'Not approved' <<<$out)" "1"
 out=$(answer y)
 check "asked: yes" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTINGS)" "1"
-# APPROVE=1 without a terminal only tells.
+# approve without a terminal only tells.
 settings "$(entry helper $DEST/widgets/helper $OLD false)"
 before=$(contents)
 out=$(approve approve 2>&1)
 check "no terminal: unchanged" "$(contents)" "$before"
-check "no terminal: points to unattended" "$(grep -c 'APPROVE=unattended' <<<$out)" "1"
+check "no terminal: points to unattended" "$(grep -c 'just install --unattended' <<<$out)" "1"
 
 # No backup holds the approved copy: unattended refuses; on a terminal it
 # shows the whole script and asks.
@@ -266,7 +266,7 @@ check "last field: approved" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTINGS)" "
 # The files provider.zsh loads are shown too: a changed one against the
 # backup's copy, a new one whole, an unchanged one not at all.
 helper=$DEST/widgets/helper
-backup=$BACKUPS/make-mullion-2/widgets/helper
+backup=$BACKUPS/dev-mullion-2/widgets/helper
 mkdir -p $backup
 pin() { print -r -- "    $2 $(sha $1/$2)" }
 for folder in $backup $helper; do

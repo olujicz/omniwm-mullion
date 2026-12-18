@@ -10,7 +10,7 @@
 # checked to exist outside comments. A new right-click action, button test,
 # Settings command passed for a right-click, or OmniWM context menu fails
 # here until it has a plain route and an entry.
-# A lint of the Luau source, not a behaviour test. Run by make lint, or:
+# A lint of the Luau source, not a behaviour test. Run by just test, or:
 # zsh tests/gestures.test.zsh
 
 setopt no_unset pipe_fail

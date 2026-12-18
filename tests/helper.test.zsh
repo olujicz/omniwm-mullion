@@ -182,7 +182,7 @@ real_meetings_notify=$functions[meetings_notify]
 # ---- The files the provider loads: checked by their SHA-256 ----
 
 # The hashes in provider.zsh are the files' own: after editing one of
-# them, run make pin.
+# them, run just pin.
 for name in ${(k)SOURCE_SHA256}; do
     check "hash of $name" "$(/usr/bin/shasum -a 256 $HELPER_DIR/$name | cut -d' ' -f1)" "$SOURCE_SHA256[$name]"
 done
@@ -202,7 +202,7 @@ check "changed file not used" "$(source_ok meetings.jq || print no)" "no"
 mkdir -p "$WORK/with space"
 check "temporary folder with a space" "$(zsh -c '/usr/bin/mktemp() { command /usr/bin/mktemp -d "$work/with space/XXXXXX" }
     work=$2; source "$1"; print -r -- $+functions[hyper_start]' zsh $HELPER_DIR/provider.zsh $WORK 2>&1)" "1"
-# make pin: a stale hash is told (make install stops on it), then updated.
+# just pin: a stale hash is told (just install stops on it), then updated.
 mkdir -p $WORK/pin
 cp $HELPER_DIR/*.(zsh|awk|jq) $WORK/pin/
 print '# changed' >>$WORK/pin/airpods.zsh

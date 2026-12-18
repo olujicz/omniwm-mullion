@@ -32,7 +32,7 @@
 # the Flex recipe flex/mullion-airpods: its commands cannot read shell
 # values, and without --device pods-control could set another pair.
 #
-# One of the parts provider.zsh loads (SOURCE_SHA256 there): run make pin
+# One of the parts provider.zsh loads (SOURCE_SHA256 there): run just pin
 # after editing it.
 
 AIRPODS_POLL=10

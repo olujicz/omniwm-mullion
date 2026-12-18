@@ -3,7 +3,7 @@
 # Copyright (C) 2026 olujicz
 #
 # Tests for tools/switch.sh: which copy it reports, and how community puts
-# Community's copy back. Installing a branch runs make install, which make
+# Community's copy back. Installing a branch runs just install, which just
 # test covers on its own. Run: zsh tests/switch.test.zsh
 
 setopt no_unset pipe_fail
@@ -56,7 +56,7 @@ print -r -- '{}' >$shelld/.backups/community-mullion-2026-12-02-000000/.omniwm-s
 switch community >/dev/null
 check "community: put back" "$(switch)" "switch: installed: community, version 0.6.0"
 check "community: older backup kept" "$(print $shelld/.backups/community-mullion-*(N:t))" "community-mullion-2026-12-01-000000"
-check "community: local copy backed up" "$(print $shelld/.backups/make-mullion-*(N/) | wc -w | tr -d ' ')" "1"
+check "community: local copy backed up" "$(print $shelld/.backups/dev-mullion-*(N/) | wc -w | tr -d ' ')" "1"
 check "community: Mullion again" "$(cat $WORK/profile)" "mullion"
 
 # Without a backup it opens OmniWM's Settings, for Community's install.

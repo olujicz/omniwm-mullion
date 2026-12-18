@@ -6,12 +6,12 @@ Last checked against OmniWM `main` at f809360a and the installed canary a24175c1
 
 ## A style's component goes missing after its folder is replaced
 
-- **Status:** not filed. Not seen since `make install` stopped replacing the folder; retest on a current build before filing.
+- **Status:** not filed. Not seen since `just install` stopped replacing the folder; retest on a current build before filing.
 - **Seen with:** OmniWM 0.9.0, a style installed in `~/.config/omniwm/shell/<style>/` with bar components (`widgets/<name>/component.luau`).
 - **What happens:** an install script may move the style folder away and put a new copy in its place. OmniShell then now and then reports `No component named mic is installed`. The bar then shows a warning sign that opens the component's source.
 - **Expected:** OmniShell rescans the folder and finds the component, as it does for ordinary widgets.
 - **Workaround:** select another profile and then the style again (`omniwmctl shell profile default`, then `omniwmctl shell profile <style>`). Touching the files or selecting the same profile again does not help.
-- **Effect on Mullion:** `make install` updates files in place instead of replacing the folder, and `tools/heal.sh` switches profiles when the error shows up anyway.
+- **Effect on Mullion:** `just install` updates files in place instead of replacing the folder, and `tools/heal.sh` switches profiles when the error shows up anyway.
 
 ## `shell toggle` from a click ignores where the click was
 
@@ -104,11 +104,11 @@ Last checked against OmniWM `main` at f809360a and the installed canary a24175c1
 ## No way to change a shell program's approval except by rewriting settings.luau
 
 - **Status:** not filed; a feature request. `main` has no approve command.
-- **Seen with:** OmniWM 0.9.5, Mullion's `make install APPROVE=1` (`tools/approve.sh`), which carries an existing approval of the helper's `provider.zsh` forward to a changed copy.
+- **Seen with:** OmniWM 0.9.5, Mullion's `just install --approve` (`tools/approve.sh`), which carries an existing approval of the helper's `provider.zsh` forward to a changed copy.
 - **What happens:** OmniWM offers no command to update an approval, so the script rewrites `settings.luau` itself: it reads the file, writes a copy with the one `sha256` replaced, and renames that over the original. It checks the file's inode and SHA-256 right before the rename and again right after it, but a decision OmniWM saves between that last check and the rename (a denial, say) is overwritten and lost. A shell script cannot close that window.
 - **Expected:** a conditional write through OmniWM's own settings writer, for example `omniwmctl shell approve <folder> <program> --sha256 <new> --if-sha256 <old>`, which refuses when the entry is denied, missing or no longer holds `<old>`, and serializes with the Settings window's own saves.
 - **Workaround:** the checks above, which leave only a window of a few milliseconds; a save just after the rename is detected and reported instead of overwritten.
-- **Effect on Mullion:** a denial saved in OmniWM's Settings at the very moment `make install APPROVE=1` approves can be lost, and the helper then runs the new script.
+- **Effect on Mullion:** a denial saved in OmniWM's Settings at the very moment `just install --approve` approves can be lost, and the helper then runs the new script.
 
 ## A bar widget cannot save its own options
 

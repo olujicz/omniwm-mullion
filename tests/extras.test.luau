@@ -3,7 +3,7 @@
 --
 -- The Extras panel (lib/mullion/extras.luau): what it says about each
 -- optional tool, its buttons, and how the controls widget opens it. Run:
--- make test, or zsh tests/sources.zsh && luau tests/extras.test.luau
+-- just test, or zsh tests/sources.zsh && luau tests/extras.test.luau
 
 local host = require("./host")
 local check, find = host.check, host.find

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Writes tests/.sources.luau: every .luau file of the style and the Flex
 # recipes as a string, by path. The luau CLI has no file reading, and tests/host.luau needs each
-# module's source to load it with the fake host. make test runs this first.
+# module's source to load it with the fake host. just test runs this first.
 emulate -L zsh
 setopt err_exit
 cd "${0:A:h}/.."

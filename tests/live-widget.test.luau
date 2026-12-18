@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Tests for the Live Activity widget (styles/mullion/widgets/live), loaded
--- whole with the fake host (tests/host.luau). Run: make test, or
+-- whole with the fake host (tests/host.luau). Run: just test, or
 -- zsh tests/sources.zsh && luau tests/live-widget.test.luau
 
 local host = require("./host")

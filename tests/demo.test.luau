@@ -3,7 +3,7 @@
 --
 -- Demo mode (vars.demo, lib/mullion/vars.luau): with mullion.demo set, the Wi-Fi name,
 -- Mac name, calendar and reminders are made up; without it, untouched. Run:
--- make test, or zsh tests/sources.zsh && luau tests/demo.test.luau
+-- just test, or zsh tests/sources.zsh && luau tests/demo.test.luau
 
 local host = require("./host")
 local check = host.check

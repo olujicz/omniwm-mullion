@@ -18,7 +18,7 @@ Install the OmniFlex recipe **Mullion Players** from **Community** and choose **
 
 macOS asks once to let OmniWM control Spotify and Music; Spotifast needs no permission.
 
-From a checkout of this repository, `make install` installs the recipe where Community would. After the first install and each change, choose **Review…** once in **Community** on `mullion-players` (your copy, not the catalog's **Mullion Players**).
+From a checkout of this repository, `just install` installs the recipe where Community would. After the first install and each change, choose **Review…** once in **Community** on `mullion-players` (your copy, not the catalog's **Mullion Players**).
 
 ## How it works
 

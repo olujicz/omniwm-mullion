@@ -10,7 +10,7 @@
 # Secure Input pauses its shortcuts. Low Power Mode stays amber as macOS shows it. The keyboard
 # layout keycap is always neutral.
 # A lint of the Luau source, not a behaviour test: the tints are read from
-# the code as written. Run by make test, or: zsh tests/amber.test.zsh
+# the code as written. Run by just test, or: zsh tests/amber.test.zsh
 
 setopt no_unset pipe_fail
 STYLE=${0:A:h:h}/styles/mullion

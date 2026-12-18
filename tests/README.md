@@ -1,12 +1,12 @@
 # Tests
 
-`mise exec -- make check test` runs everything; CI runs the same.
+`mise exec -- just ci` runs everything; CI runs the same.
 
 - `*.test.luau`: Luau tests, one file per lib or widget. Pure libs are
   required directly; widgets and libs that need OmniShell (`ui`, `omniwm`,
   `look`, `json`) load through the fake host, `host.luau`.
 - `*.test.zsh`: the helper's `provider.zsh` and the files it loads (run
-  `make pin` after editing one of those), the tools and source lints, with a
+  `just pin` after editing one of those), the tools and source lints, with a
   recording `omniwmctl` stub. They share `check` and `finish` from
   `lib.zsh`.
 - `helper/Tests/`: the Swift helper (`swift test`).
@@ -24,7 +24,7 @@ host.store, host.now, host.reset()
 host.fire()                                   -- run the omniwm.after timers waiting
 ```
 
-The luau CLI cannot read files, so `make test` first bundles the style into
+The luau CLI cannot read files, so `just test` first bundles the style into
 `.sources.luau` (`sources.zsh`, git-ignored). Run one file by hand with
 `zsh tests/sources.zsh && luau tests/<name>.test.luau`.
 

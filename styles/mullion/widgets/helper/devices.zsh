@@ -27,7 +27,7 @@
 # Both device readings run in the background (start_job), so a device that
 # drops off Wi-Fi delays neither the menu bar, meeting alerts nor actions.
 #
-# One of the parts provider.zsh loads (SOURCE_SHA256 there): run make pin
+# One of the parts provider.zsh loads (SOURCE_SHA256 there): run just pin
 # after editing it.
 
 WIFI_POLL=180

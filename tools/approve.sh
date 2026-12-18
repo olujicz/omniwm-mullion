@@ -161,16 +161,16 @@ if [ "$mode" = keep ]; then
     exit 0
 fi
 if [ "$mode" = approve ] && ! [ -t 0 ]; then
-    echo "approve: APPROVE=1 asks first, and there is no terminal to ask on; for automated updates use APPROVE=unattended" >&2
+    echo "approve: just install --approve asks first, and there is no terminal to ask on; for automated updates use just install --unattended" >&2
     mode=check
 fi
 if [ "$mode" = check ]; then
     echo "The helper's provider.zsh changed, so OmniWM stops running it until it is approved:"
-    echo "approve it in OmniWM's Settings, or run: make install APPROVE=1"
+    echo "approve it in OmniWM's Settings, or run: just install --approve"
     exit 0
 fi
 if [ -z "$approved" ] && [ "$mode" = unattended ]; then
-    fail "no install backup holds the approved provider.zsh, so there is no diff to show; approve it in OmniWM's Settings, or with make install APPROVE=1"
+    fail "no install backup holds the approved provider.zsh, so there is no diff to show; approve it in OmniWM's Settings, or with just install --approve"
 fi
 
 echo "Approving the helper's provider.zsh: $old -> $new"
@@ -200,7 +200,7 @@ while IFS= read -r name; do
     # OmniWM reads the component's own .luau files; the script does not.
     case $name in *.luau) grep -qF "$want" "$snap/provider.zsh" || continue ;; esac
     grep -qF "$want" "$snap/provider.zsh" \
-        || fail "$folder/$name is not the file provider.zsh names; left as it is (run make pin, then make install)"
+        || fail "$folder/$name is not the file provider.zsh names; left as it is (run just pin, then just install)"
     from=/dev/null
     label=/dev/null
     if [ -n "$approved" ]; then

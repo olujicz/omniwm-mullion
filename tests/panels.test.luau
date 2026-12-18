@@ -3,7 +3,7 @@
 --
 -- The panels no other test draws with data: Reminders in the calendar
 -- panel, Batteries, Bluetooth and Wi-Fi. What each shows when, and what its
--- rows do. Run: make test, or
+-- rows do. Run: just test, or
 -- zsh tests/sources.zsh && luau tests/panels.test.luau
 
 local host = require("./host")

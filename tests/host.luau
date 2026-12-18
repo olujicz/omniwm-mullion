@@ -344,7 +344,7 @@ local loaded: { [string]: any } = {}
 -- them: the luau CLI cannot read files).
 local ok, sources = pcall(require, "./.sources")
 if not ok then
-    error("tests/.sources.luau is missing: run zsh tests/sources.zsh (make test does)")
+    error("tests/.sources.luau is missing: run zsh tests/sources.zsh (just test does)")
 end
 
 local function read(path: string): string?

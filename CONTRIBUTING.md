@@ -4,7 +4,7 @@ How to build, test and install Mullion from a checkout, and how releases reach O
 
 ## Layout
 
-The style lives in `styles/mullion/`; `make install` installs that folder, and the OmniFlex recipes in `flex/` where Community would. The optional helper programs, `mullion-helper` and `mullion-helper-idevices`, live in `helper/` (Swift; see [helper/README.md](helper/README.md)) and are installed together with Homebrew.
+The style lives in `styles/mullion/`; `just install` installs that folder, and the OmniFlex recipes in `flex/` where Community would. The optional helper programs, `mullion-helper` and `mullion-helper-idevices`, live in `helper/` (Swift; see [helper/README.md](helper/README.md)) and are installed together with Homebrew.
 
 `flex/mullion-airpods/` is an OmniFlex recipe with a Community entry of its own, once accepted there. It puts AirPods noise control in the sound panel (see [docs/noise-control.md](docs/noise-control.md)). Raise its `version` in `package.luau` to publish a change.
 
@@ -12,19 +12,26 @@ The style lives in `styles/mullion/`; `make install` installs that folder, and t
 
 ## Tools and checks
 
-The tools `make check` and `make test` use (luau, luau-lsp, shellcheck, actionlint, swiftlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up. `swift format` comes from Xcode, and without Xcode the Swift checks are skipped. The Makefile calls them by name, so run it through mise, or activate mise in your shell first:
+The tools `just check` and `just test` use (just itself, luau, luau-lsp, shellcheck, actionlint, swiftlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up. `swift format` comes from Xcode, and without Xcode the Swift checks are skipped. The tasks in the `justfile` call the tools by name, so run them through mise, or activate mise in your shell first:
 
 ```sh
-mise exec -- make check test
+mise exec -- just ci
 ```
 
+`just` on its own lists every command by group. `just help <command>` shows a command's options, for example `just help install`. The main ones:
+
 ```sh
-make check      # type-check the style, OmniWM's widgets against the libs it replaces, and the Luau tests; the Flex recipe, Swift helper build, lint
-make test       # unit tests: all of tests/ (zsh and Luau, needs luau) plus swift test for the helper
-make community-check  # before a push: would OmniWM Community accept the last commit? Publishes nothing
-make install    # check, back up the installed copy, then update ~/.config/omniwm/shell/mullion in place, and flex/ recipes in ~/.config/omniwm/flex
-make uninstall  # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/make-mullion-<date>, and the recipes to ~/.config/omniwm/flex/.backups
+just ci               # every check, then every test, as CI runs them
+just check            # lint, type-check the style and OmniWM's widgets against the libs it replaces, build the helper
+just check style      # one part: scripts, style, swift, or community
+just test             # unit tests: all of tests/ (zsh and Luau, needs luau) plus swift test for the helper
+just test scripts     # one part: scripts or swift
+just check community  # before a push: would OmniWM Community accept the last commit? Publishes nothing
+just install          # check, back up the installed copy, then update ~/.config/omniwm/shell/mullion in place, and flex/ recipes in ~/.config/omniwm/flex
+just uninstall        # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/dev-mullion-<date>, and the recipes to ~/.config/omniwm/flex/.backups
 ```
+
+`check` and `test` are groups: their parts follow after a space, and a group's own name runs every part. The group files live in `just/`.
 
 How the tests work, the fake OmniShell they load widgets with, and the rules for new tests: [tests/README.md](tests/README.md).
 
@@ -39,7 +46,7 @@ To check the meeting card on screen without a real meeting, `tools/scenario.sh a
 
 ## Screenshots
 
-`make screenshots` retakes the bar and panel shots from the installed style. For about 30 seconds it takes over the screen. It switches to an empty workspace with Calculator, and puts two Apple apps on another empty workspace to show how an inactive one looks. It hides desktop icons and desktop widgets, shows a made-up meeting, and turns on demo mode, so panels show a made-up Wi-Fi name, Mac name, calendar and reminders. Your other workspaces show their app icons. Then it puts everything back. Set `VIDEO` to a video you may publish (NASA footage is public domain) and it plays muted in Now Playing instead of your music. It takes wide 2:1 crops, because the Community gallery shows each preview in a strip 160 points high. It stops first if a window would show beside the bar. The PNGs go to `$TMPDIR/mullion-screenshots`, or `make screenshots OUT=<dir>`. Look through each one before you commit it: the clock and the bar's tiles are real.
+`just screenshots` retakes the bar and panel shots from the installed style. For about 30 seconds it takes over the screen, so it asks first (`just --yes screenshots` skips the question). It switches to an empty workspace with Calculator, and puts two Apple apps on another empty workspace to show how an inactive one looks. It hides desktop icons and desktop widgets, shows a made-up meeting, and turns on demo mode, so panels show a made-up Wi-Fi name, Mac name, calendar and reminders. Your other workspaces show their app icons. Then it puts everything back. Set `VIDEO` to a video you may publish (NASA footage is public domain) and it plays muted in Now Playing instead of your music. It takes wide 2:1 crops, because the Community gallery shows each preview in a strip 160 points high. It stops first if a window would show beside the bar. The PNGs go to `$TMPDIR/mullion-screenshots`, or `just screenshots --out <dir>`. Look through each one before you commit it: the clock and the bar's tiles are real.
 
 ## Documentation site
 
@@ -51,41 +58,41 @@ CI runs the same checks against OmniWM's own sources at the commits listed under
 
 ## Helper approval after an install
 
-OmniWM runs the helper's `provider.zsh` only while it approves the script's exact contents (by its SHA-256, under `shellPermissions` in `~/.config/omniwm/settings.luau`). When an install changes the script, the helper stops until you approve it again in **Settings**, and `make install` says so. To carry your approval forward instead, run:
+OmniWM runs the helper's `provider.zsh` only while it approves the script's exact contents (by its SHA-256, under `shellPermissions` in `~/.config/omniwm/settings.luau`). When an install changes the script, the helper stops until you approve it again in **Settings**, and `just install` says so. To carry your approval forward instead, run:
 
 ```sh
-make install APPROVE=1
+just install --approve
 ```
 
-It shows how `provider.zsh` and every file it loads differ from the approved copy, and asks before it writes the new SHA-256. The approved copy comes from the install backups; when none holds it, you see the whole script. It needs a terminal to ask; without one it only tells you, as a plain `make install` does.
+It shows how `provider.zsh` and every file it loads differ from the approved copy, and asks before it writes the new SHA-256. The approved copy comes from the install backups; when none holds it, you see the whole script. It needs a terminal to ask; without one it only tells you, as a plain `just install` does.
 
 For automated updates, such as a script or a scheduled job, say so explicitly:
 
 ```sh
-mise exec -- make install APPROVE=unattended
+mise exec -- just install --unattended
 ```
 
 It approves without asking and prints the diff for the log. It refuses when no install backup holds the approved copy, so it never approves a script it cannot show the change for. Pruning keeps that backup for this reason.
 
-To make that your default, put it in a `local.mk` next to the `Makefile` (git-ignored); an `APPROVE` on the command line still wins:
+To make that your default, put it in a `local.env` next to the `justfile` (git-ignored). `APPROVE` in your environment wins over the file, and a mode on the command line wins over both:
 
-```make
-APPROVE ?= unattended
+```sh
+APPROVE=unattended
 ```
 
-Both only carry forward an approval you already gave from this install folder. The first approval, a denied helper, and a style installed from OmniWM's gallery are left to OmniWM. Only use `APPROVE=unattended` on a checkout you trust, since whatever `provider.zsh` it installs then runs with OmniWM's permissions.
+Both only carry forward an approval you already gave from this install folder. The first approval, a denied helper, and a style installed from OmniWM's gallery are left to OmniWM. Only use `unattended` on a checkout you trust, since whatever `provider.zsh` it installs then runs with OmniWM's permissions.
 
 ## Recipes from a checkout
 
-`make install` puts each recipe in `flex/` into `~/.config/omniwm/flex/<name>/<version>/`, with an install receipt, and lists it in `flex/recipes.json`, on unless you turned it off. OmniWM runs it only once this Mac has reviewed that exact version. After a change, `make install` says so, and you choose **Review…** in **Community** on your copy, the entry named after the folder (`mullion-airpods` or `mullion-players`). Don't use the catalog's **Mullion AirPods** or **Mullion Players**: their **Replace…** would swap your copy for Community's. When nothing changed, `make install` writes nothing. It never touches a recipe installed from Community.
+`just install` puts each recipe in `flex/` into `~/.config/omniwm/flex/<name>/<version>/`, with an install receipt, and lists it in `flex/recipes.json`, on unless you turned it off. OmniWM runs it only once this Mac has reviewed that exact version. After a change, `just install` says so, and you choose **Review…** in **Community** on your copy, the entry named after the folder (`mullion-airpods` or `mullion-players`). Don't use the catalog's **Mullion AirPods** or **Mullion Players**: their **Replace…** would swap your copy for Community's. When nothing changed, `just install` writes nothing. It never touches a recipe installed from Community.
 
-`make install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`.
+`just install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`.
 
 ## Branches
 
 - **`main`** holds only what works with the latest stable OmniWM. Community publishes from it.
 - **`develop`** holds work that needs an OmniWM canary: a new command, setting or shell API that no stable release has yet. Branch from `develop` for such work. Whenever `main` changes, rebase `develop` onto it (`git rebase main`, then `git push --force-with-lease`), so `develop` stays `main` plus its canary commits.
-- `make switch TO=main`, `TO=develop` or `TO=community` installs that branch, or puts back the version from OmniWM's Community gallery; `make switch` says which one is installed (`tools/switch.sh`).
+- `just switch main`, `just switch develop` or `just switch community` installs that branch, or puts back the version from OmniWM's Community gallery; `just status` says which one is installed (`tools/switch.sh`).
 - When OmniWM releases a stable version, fast-forward `main` to `develop` (`git merge --ff-only develop`), then raise `minOmniWM` in `styles/mullion/style.luau` and the oldest commit in CI's `matrix.omniwm` to that release.
 
 ## Versions and releases
@@ -101,7 +108,7 @@ Raising `version` on `main` is the release. Community publishes whatever `main` 
 1. Collect changes on `main` under the old version.
 2. Wait for CI to pass, and check the changes on screen.
 3. In one last commit, raise `version` and add the dated notes to [CHANGELOG.md](CHANGELOG.md).
-4. Run `make community-check`. It runs Community's own checker on that commit and gives the reason for any rejection. Push only when it says `ok`.
+4. Run `just check community`. It runs Community's own checker on that commit and gives the reason for any rejection. Push only when it says `ok`.
 5. Tag that commit `v<version>`.
 6. Check that [Community's catalog](https://github.com/OmniNull/OmniWM-Community/tree/index) lists it; `skipped` in `index.json` gives the reason when it doesn't.
 

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Sourced by tools/heal.sh and make uninstall: ctl, omniwmctl stopped after
+# Sourced by tools/heal.sh, tools/install.sh and tools/switch.sh: ctl, omniwmctl stopped after
 # 5 seconds (SIGTERM, then SIGKILL a second later if it ignores that), so a
-# wedged OmniWM cannot hang make. Waits by polling, so no stray sleep is
+# wedged OmniWM cannot hang an install. Waits by polling, so no stray sleep is
 # left behind when omniwmctl ends first.
 ctl() {
     omniwmctl "$@" &

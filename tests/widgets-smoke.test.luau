@@ -4,7 +4,7 @@
 -- Every widget of the style, components included, loads with the fake host
 -- (tests/host.luau), and its render and popout run on an empty context (no
 -- data yet, as right after OmniWM starts) without an error. Those without a
--- test of their own (mic, columns, tray) also draw some data. Run: make test, or
+-- test of their own (mic, columns, tray) also draw some data. Run: just test, or
 -- zsh tests/sources.zsh && luau tests/widgets-smoke.test.luau
 
 local host = require("./host")

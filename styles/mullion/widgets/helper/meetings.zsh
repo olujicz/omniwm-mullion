@@ -42,7 +42,7 @@
 #   file is read and written under a lock, so two helper instances (two bars
 #   or profiles) alert each meeting once.
 #
-# One of the parts provider.zsh loads (SOURCE_SHA256 there): run make pin
+# One of the parts provider.zsh loads (SOURCE_SHA256 there): run just pin
 # after editing it.
 
 MEETING_POLL=60 # how often Calendar's database is checked for a change

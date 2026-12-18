@@ -3,12 +3,12 @@
 --
 -- When the recipe flex/mullion-players reads the players: one read at a
 -- time, slower while nothing plays, and again after a command. The script it
--- runs is tested in tests/flex-players.test.zsh. Run: make test, or
+-- runs is tested in tests/flex-players.test.zsh. Run: just test, or
 -- zsh tests/sources.zsh && luau tests/flex-players.test.luau
 
 local host = require("./host")
 local check = host.check
--- pcall, as in host.luau: the file is made by make test, so the type check
+-- pcall, as in host.luau: the file is made by just test, so the type check
 -- may run before it is there.
 local _, sources = pcall(require, "./.sources")
 

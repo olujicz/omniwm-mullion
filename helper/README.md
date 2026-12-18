@@ -62,7 +62,7 @@ swift build
 swift test          # the core logic in Sources/MullionHelperCore
 ```
 
-At the repository root, `make check test` builds it with warnings as errors, checks its format with the toolchain's swift-format (`.swift-format`) and lints it with SwiftLint (`.swiftlint.yml`, `make lint-swift`), then runs its tests. `make format` formats it in place.
+At the repository root, `just ci` builds it with warnings as errors, checks its format with the toolchain's swift-format (`.swift-format`) and lints it with SwiftLint (`.swiftlint.yml`, `just check swift`), then runs its tests. `just format` formats it in place.
 
 `Sources/MullionHelperCore` holds the logic, free of system frameworks and tested. `Sources/mullion-helper` holds the glue for `capabilities`, `watch-hyper` (event taps, `posix_spawn`) and the `idevices` launcher. `Sources/mullion-helper-idevices` holds the `dlopen` glue for libimobiledevice. Nothing that loads a third-party library belongs in `mullion-helper`.
 
@@ -73,7 +73,7 @@ To try `idevices` from a build, run `.build/debug/mullion-helper idevices --rout
 1. Put its logic in `Sources/MullionHelperCore`, with tests in `Tests/MullionHelperCoreTests`.
 2. Put its glue in a new file in `Sources/mullion-helper`, and a `case` in `main.swift` (plus a usage line). A command that loads a third-party library gets its own executable instead, as `idevices` does.
 3. Append its feature name to `Capabilities.features`.
-4. In the helper script (`devices.zsh` or a file of its own, then `make pin`), run it only when its feature is listed: `[[ -n ${mh_features[<name>]:-} ]]`.
+4. In the helper script (`devices.zsh` or a file of its own, then `just pin`), run it only when its feature is listed: `[[ -n ${mh_features[<name>]:-} ]]`.
 5. Document it here and in `docs/optional-dependencies.md`.
 
 ## Release

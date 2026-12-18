@@ -11,8 +11,8 @@ Icon
 *.swp
 *~
 
-# Local make defaults (Makefile, LOCAL_MK)
-/local.mk
+# Local defaults for just (justfile: APPROVE)
+/local.env
 
 # Swift helper (SwiftPM build output and Xcode state)
 helper/.build/

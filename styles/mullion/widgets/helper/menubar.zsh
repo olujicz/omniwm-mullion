@@ -29,7 +29,7 @@
 #   is tried again after DIMMING_RETRY seconds, or at once when
 #   settings.luau changes again.
 #
-# One of the parts provider.zsh loads (SOURCE_SHA256 there): run make pin
+# One of the parts provider.zsh loads (SOURCE_SHA256 there): run just pin
 # after editing it.
 
 MENU_FILES=($HOME/Library/Preferences/com.apple.controlcenter.plist

@@ -3,7 +3,7 @@
 # Copyright (C) 2026 olujicz
 #
 # Installs the OmniFlex recipes in this repository's flex/ where OmniWM's
-# Community would, or takes them out again (make install, make uninstall):
+# Community would, or takes them out again (just install, just uninstall):
 #
 #   sh tools/install-flex.sh install|uninstall <flex-folder> <omniwm-config-folder>
 #

@@ -1,0 +1,50 @@
+#!/bin/zsh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 olujicz
+#
+# Tests for tools/install.sh in a scratch home: it refuses a copy from
+# OmniWM's gallery and an unknown mode, records the source branch, keeps the
+# newest five backups and moves the style away on uninstall.
+# Run by just test, or: zsh tests/install.test.zsh
+
+setopt no_unset pipe_fail
+ROOT=${0:A:h:h}
+source ${0:A:h}/lib.zsh
+
+WORK=$(mktemp -d -t mullion-test) || exit 1
+trap 'rm -rf $WORK' EXIT
+# No omniwmctl on PATH, so heal.sh and uninstall leave OmniWM alone.
+export HOME=$WORK/home PATH=/usr/bin:/bin:/usr/sbin:/sbin
+dest=$HOME/.config/omniwm/shell/mullion
+backups=$HOME/.config/omniwm/shell/.backups
+
+install() { sh $ROOT/tools/install.sh "$@" 2>&1 }
+
+check "unknown mode refused" "$(install install yes; print $?)" $'usage: install.sh install [check|approve|unattended] | uninstall\n2'
+check "unknown task refused" "$(install nope >/dev/null; print $?)" "2"
+
+SOURCE_BRANCH=feature/x install install >/dev/null
+check "installed" "$([[ -f $dest/style.luau ]] && echo yes)" "yes"
+check "source branch" "$(sed -n 's/^branch=//p' $dest/.mullion-source)" "feature/x"
+check "previews left out" "$([[ -e $dest/previews ]] || echo no)" "no"
+
+# Seven older backups: the newest five are kept, gallery ones never pruned.
+for d in 01 02 03 04 05 06 07; do mkdir -p $backups/dev-mullion-2026-01-$d-000000; done
+mkdir -p $backups/mullion-2026-01-01-000000
+install install >/dev/null
+check "five backups kept" "$(print $backups/dev-mullion-*(N/) | wc -w | tr -d ' ')" "5"
+check "oldest pruned" "$([[ -e $backups/dev-mullion-2026-01-03-000000 ]] || echo gone)" "gone"
+check "gallery backup kept" "$([[ -d $backups/mullion-2026-01-01-000000 ]] && echo yes)" "yes"
+
+print -r -- '{}' >$dest/.omniwm-style.json
+check "gallery copy refused" "$(install install | grep -c "installed from OmniWM's gallery")" "1"
+rm $dest/.omniwm-style.json
+
+# Backups made within the same second never land inside each other.
+install install >/dev/null
+install uninstall >/dev/null
+check "same second: no nesting" "$(print $backups/dev-mullion-*/mullion(N/) | wc -w | tr -d ' ')" "0"
+check "uninstalled" "$([[ -e $dest ]] || echo gone)" "gone"
+check "moved to backups" "$(print $backups/dev-mullion-*(N/) | wc -w | tr -d ' ')" "6"
+
+finish install

@@ -28,7 +28,7 @@
 # SHA-256 matches SOURCE_SHA256 below; a changed file is reported as the
 # "error" state. Without one of the .zsh files the helper does not run;
 # without a .awk or .jq file only its reading is missing. After editing one,
-# run make pin, which updates its hash here (tests/helper.test.zsh checks
+# run just pin, which updates its hash here (tests/helper.test.zsh checks
 # they match): so a change to any of them asks for approval again.
 #
 # -f on the first line: without it zsh reads the user's ~/.zshenv, and what
@@ -54,11 +54,11 @@ JQ=/usr/bin/jq
 typeset -A SOURCE_SHA256=(
     status-icon.awk 7f32245f72c65cc7ade2326500cb21e4312985e69c85c9002f981b2f66a81394
     shortcuts.awk 5fa22f8999290cedb8473697d90480c4de52b7a42edd04803bf2da3986bfe3c1
-    airpods.zsh f76b3873fb7df7efa5f64ebb77bba5312054ef2c9d7e88dc69df75ffa1d0297e
-    devices.zsh 68184cf3d8da55897c7c4d01470eac265f63ef700528320e28886f0caff7786b
-    hyper.zsh cdc1eefd65ff614f73dcdfcb7ce0b1873edeb6ad332fa213017325ec5960cde4
-    meetings.zsh 2db001f0cc115b869ef2b1fc762355bd2345de33c88dbdd76083912b37308b5d
-    menubar.zsh ef62d498a87d173fe7af27feb58cff5914013e19d9ea08011553490af87deeb6
+    airpods.zsh 54d562bf5a7698cf2d137afc3d6e72ae7f8ae6755e26174d73a95ec7762586d2
+    devices.zsh 299c2dd26a4103d9c49a4b875491b5210ef7a72820ed785ea7c854b939254199
+    hyper.zsh 44b7c21d0236173035c6809044020f24ff09054516f4a0533da17d1ec9f52e90
+    meetings.zsh aaf84f4bf791e6569d6558ddc2fe76df6c692f9f2efee441425cf30a847f8e8c
+    menubar.zsh 32a5a1959afee2a8b2a1b858fcf0f708bcf6aa4d94d744c61e47fb30262de46d
     meetings.jq f66501ca7365f9935990a7ef930050bcf9861d49c25350a9e26ecef46f116cee
 )
 MENU_POLL=3
