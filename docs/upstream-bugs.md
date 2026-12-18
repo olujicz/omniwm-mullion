@@ -2,8 +2,11 @@
 
 Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues for [OmniNull/OmniWM](https://github.com/OmniNull/OmniWM/issues). Once one is filed, link it here and in [Known issues](known-issues.md).
 
+Last checked against OmniWM `main` at f809360a and the installed canary a24175c17 (18 December 2026). Each entry's **Status** says whether it is filed or fixed.
+
 ## A style's component goes missing after its folder is replaced
 
+- **Status:** not filed. Not seen since `make install` stopped replacing the folder; retest on a current build before filing.
 - **Seen with:** OmniWM 0.9.0, a style installed in `~/.config/omniwm/shell/<style>/` with bar components (`widgets/<name>/component.luau`).
 - **What happens:** an install script may move the style folder away and put a new copy in its place. OmniShell then now and then reports `No component named mic is installed`. The bar then shows a warning sign that opens the component's source.
 - **Expected:** OmniShell rescans the folder and finds the component, as it does for ordinary widgets.
@@ -12,6 +15,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 
 ## `shell toggle` from a click ignores where the click was
 
+- **Status:** fix proposed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592), open and waiting for review.
 - **Seen with:** OmniWM 0.9.0 (build 1e6894dba), a bar widget whose button runs `onClick = "shell toggle <other widget>"`.
 - **What happens:** the other widget's panel opens at that widget's own place in the bar, not next to the button clicked. With the other widget hidden (a 1 pt slot, as Mullion's controls pill uses), the panel appears away from the button.
 - **Expected:** a toggle started by a click opens the panel next to the element clicked, as `onClick = ui.popout` does.
@@ -22,6 +26,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 ## A panel toggled while the bar is auto-hidden opens at the top right
 
 - **Severity:** minor. Clicks aren't affected, since the bar has to show before a widget can be clicked. It takes a shortcut, a script or the command line to open a panel while the bar is hidden.
+- **Status:** not filed. Still on `main`: `togglePopout` falls back to `edgeAnchor(on:)` when the bar is hidden. #1592 does not cover it, since it only changes clicked toggles.
 - **Seen with:** OmniWM 0.9.5 and canaries 20261214-0416 (6809f789b) and 20261216-0412 (6dcadf1ec), a bar on the left with `autoHide = true`, and `omniwmctl shell toggle clock` while the bar is hidden.
 - **What happens:** the clock's panel opens in the top-right corner of the screen, away from the bar. Shown by the pointer first, the bar opens the same panel next to the clock, as it should.
 - **Expected:** the panel opens next to the widget, where the bar shows. Either the bar shows for as long as the panel is open (it already stays up while a panel opened from it is open), or the panel opens at the bar's edge.
@@ -31,6 +36,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 
 ## A shown tooltip keeps its old text after the widget renders again
 
+- **Status:** not filed. Still on `main`: `updateTooltip(at:)` returns early while the pointer stays on the same element.
 - **Seen with:** OmniWM canary 20261211-0448 (e264a7037), a bar element whose `help` reports a live value, such as Mullion's volume.
 - **What happens:** hover the volume until its tooltip shows "Volume 40%", then scroll to change the volume. The icon updates, but the tooltip keeps saying 40% until the pointer leaves the element.
 - **Expected:** the tooltip follows the element's `help`, as the icon does.
@@ -38,17 +44,9 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 - **Proposed fix (not filed yet):** read the text when the tooltip appears and, after each render, show the new text if the element's help changed.
 - **Effect on Mullion:** the volume tooltip shows a stale percentage while scrolling.
 
-## `shell toggle` on a widget without a panel breaks the widget
-
-- **Seen with:** OmniWM canary 20261211-0448 (e264a7037, protocol 24), Mullion's mic, omniwm and tray widgets and OmniWM's own scratchpads widget.
-- **What happens:** `omniwmctl shell toggle <widget>` on a widget that has no `popout` function marks the widget as failed, with the error "the widget does not define a popout function". Its bar item turns into a yellow warning sign. In a capsule group the sign sits outside the bar and is cut off at the screen's left edge, and the bar's other items shift to make room. The widget stays failed until another profile is selected and then the style again.
-- **Expected:** the command fails and the widget keeps working, or the toggle does nothing.
-- **Likely cause:** the host renders the popout view and records the missing-entry error from `ShellRender.cpp` (`missingEntries`) as the widget's own failure, not as the command's. `ShellWidgetHost.togglePopout(of:on:anchor:drawer:)` never checks `declaration.hasPopout`, which OmniWM already knows for each widget; returning false there when it is false should make the command fail and leave the widget alone.
-- **Workaround:** select another profile and then the style again (`omniwmctl shell profile default`, then `omniwmctl shell profile mullion`).
-- **Effect on Mullion:** a script or agent that toggles every widget, for example to take screenshots of each panel, leaves warning signs in the bar.
-
 ## Notification cards stack their buttons and repeat the sender
 
+- **Status:** not filed. Still on `main` (`widgets/notifications/init.luau`).
 - **Seen with:** OmniWM canary 20261211-0448 (e264a7037), the default style's notifications widget (`widgets/notifications/init.luau`), WhatsApp notifications.
 - **What happens:** a card whose text is long enough to collapse shows "Show More" on one line and "Reply" on the next, each left-aligned. WhatsApp cards also show the sender twice: once in small grey text and again as the bold title.
 - **Expected:** the buttons share one row, as in macOS Notification Center, and the sender shows once.
@@ -58,6 +56,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 
 ## A style cannot tell that Increase Contrast is on
 
+- **Status:** not filed. Still on `main`: only the tab rail, hover cards and the settings preview read the setting.
 - **Seen with:** OmniWM 0.9.5 (build ecc0cf6de), macOS Accessibility > Display > Increase Contrast.
 - **What happens:** OmniWM's own tab rail and hover cards draw stronger borders and fills when Increase Contrast is on (`TabRailGeometry.swift`, `TabRailHoverCard.swift`). A style has no way to read the setting: neither `ctx.data` nor `ctx.select` carries it, so a style's hairlines and translucent fills stay as faint as ever.
 - **Expected:** the setting in `ctx.data` (for example `ctx.data.accessibility.increaseContrast`), redrawing widgets when it changes, as OmniWM already does for Reduce Motion and Reduce Transparency on its own side.
@@ -66,6 +65,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 
 ## A paused app still counts as playing in the volume mixer
 
+- **Status:** not filed. Still on `main` (`AppVolumeMixer.swift` reads `kAudioProcessPropertyIsRunningOutput`).
 - **Seen with:** OmniWM 0.9.5 (build ecc0cf6de), Spotifast paused from its own controls, in Mullion's Sound panel (`ctx.data.audioApps`).
 - **What happens:** the paused app stays `playing = true`. At 100% volume it should drop out of the mixer, and Mullion would dim its icon and name; it stays listed at full strength instead.
 - **Expected:** `playing` turns false while the app is paused.
@@ -75,6 +75,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 
 ## Now Playing shows only one player, with no way to switch
 
+- **Status:** not filed; a feature request. Still on `main`: the adapter reads only the player macOS picked.
 - **Seen with:** OmniWM 0.9.5, macOS 27, Spotify and Spotifast open at the same time.
 - **What happens:** `ctx.data.media` carries only the player macOS picked (the one that last played). With two or more players open, the Now Playing panel and the Live Activity tile cannot show or control the others.
 - **Expected:** a list of open players in `ctx.data.media` and a command to pick the one the shell shows and controls, as Control Center shows one card per player.
@@ -92,6 +93,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 
 ## No way to change a shell program's approval except by rewriting settings.luau
 
+- **Status:** not filed; a feature request. `main` has no approve command.
 - **Seen with:** OmniWM 0.9.5, Mullion's `make install APPROVE=1` (`tools/approve.sh`), which carries an existing approval of the helper's `provider.zsh` forward to a changed copy.
 - **What happens:** OmniWM offers no command to update an approval, so the script rewrites `settings.luau` itself: it reads the file, writes a copy with the one `sha256` replaced, and renames that over the original. It checks the file's inode and SHA-256 right before the rename and again right after it, but a decision OmniWM saves between that last check and the rename (a denial, say) is overwritten and lost. A shell script cannot close that window.
 - **Expected:** a conditional write through OmniWM's own settings writer, for example `omniwmctl shell approve <folder> <program> --sha256 <new> --if-sha256 <old>`, which refuses when the entry is denied, missing or no longer holds `<old>`, and serializes with the Settings window's own saves.
@@ -100,6 +102,7 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 
 ## A bar widget cannot save its own options
 
+- **Status:** not filed; a feature request, since the guards are deliberate. Unchanged on `main`.
 - **Seen with:** OmniWM 0.9.5, canary 20261216 (6dcadf1ec) and `main` at a2ed53fe, read in the source.
 - **What happens:** `omniwm.config.set` works only for the island's root widget, and only on its own options. A bar widget's call fails, so a style cannot offer its own settings page in place of OmniWM's.
 - **Expected:** a widget can save the options it declares in its own `settings.luau` or `component.manifest.luau`, checked against that schema.
@@ -109,8 +112,13 @@ Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues 
 
 ## A widget cannot tell that its popover is open
 
+- **Status:** not filed; a feature request. `main` has no open state in `ctx` and no trigger.
 - **Seen with:** OmniWM 0.9.5, a bar widget whose click is `ui.popout`, such as Mullion's Control Center.
 - **What happens:** OmniWM tells a widget neither that its popover opened nor that it closed. A panel that should open on its first page, not where it was closed, has no event to reset on.
 - **Expected:** the open state in `ctx` (for example `ctx.popoutOpen`), or a trigger when the popover opens and closes.
 - **Workaround:** while the panel draws, it schedules a short timer to mark itself as drawn recently (`keepAlive` in `lib/mullion/control-center.luau`). A press on the bar button resets the page only when the panel hasn't drawn for longer than that. OmniShell's docs say drawing must not start service work such as timers, so this bends that rule.
 - **Effect on Mullion:** Control Center runs one timer a second while it is open. The workaround goes once OmniWM reports the open state.
+
+## Fixed upstream
+
+- **`shell toggle` on a widget without a panel broke the widget.** It marked the widget as failed ("the widget does not define a popout function") until the profile was switched. Fixed in OmniWM a24175c1 ("Reject shell toggles before rendering a missing popout"): the toggle now fails and the widget keeps working. The fix came out of #1592 and is in the installed canary.
