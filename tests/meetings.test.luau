@@ -8,29 +8,16 @@
 -- OmniShell's json global is stood in for, as in tests/power.test.luau:
 -- json.decode looks the text up in DECODED.
 
+local test = require("./check")
 local vars = require("../styles/mullion/lib/mullion/vars")
 local links = require("../styles/mullion/lib/mullion/links")
 
 local DECODED = {}
 setfenv(vars.read, setmetatable({
-    json = {
-        decode = function(text)
-            local decoded = DECODED[text]
-            if decoded == nil then
-                error("malformed JSON: " .. text)
-            end
-            return decoded
-        end,
-    },
+    json = test.json(DECODED),
 }, { __index = _G }) :: any)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- Readings are aged against the clock (os.time), so they are stamped from it.
 local NOW = os.time()
@@ -133,7 +120,4 @@ check("stale reading", current({ meeting("stale", NOW, NOW + 3600) }, NOW, NOW -
 check("stale list", links.list(context({ meeting("stale", NOW, NOW + 3600) }, NOW - 11 * MINUTE)), nil)
 check("no reading", links.current({ select = function() return nil end }, NOW), nil)
 
-if failures > 0 then
-    error(string.format("%d meeting test(s) failed", failures))
-end
-print("meetings: ok")
+test.done("meetings")

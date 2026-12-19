@@ -7,12 +7,7 @@
 # it, --approve or --unattended wins over both, and without any install only
 # checks. Run by just test, or: zsh tests/local-env.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
 source ${0:A:h}/lib.zsh
-
-WORK=$(mktemp -d)
-trap 'rm -rf $WORK' EXIT
 
 if ! command -v just >/dev/null 2>&1; then
     print -r -- "local-env: skipped (just not installed)"

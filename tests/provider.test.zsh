@@ -8,22 +8,16 @@
 # reading errors, the quietCalendars option and background jobs.
 # Run: zsh tests/provider.test.zsh. Needs /usr/bin/jq (macOS 15 and later).
 
-setopt no_unset pipe_fail
-zmodload zsh/datetime zsh/zselect
-ROOT=${0:A:h:h}
-PROVIDER=$ROOT/styles/mullion/widgets/helper/provider.zsh
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
+zmodload zsh/datetime zsh/zselect
+PROVIDER=$ROOT/styles/mullion/widgets/helper/provider.zsh
 
 export HOME=$WORK/home
 mkdir -p $HOME
 
 # omniwmctl stand-in: records what it is asked.
 CALLS=$WORK/calls
-print -r -- '#!/bin/sh
-printf "%s\n" "$*" >> '${(qq)CALLS} > $WORK/omniwmctl
-chmod +x $WORK/omniwmctl
+fake_ctl $CALLS
 
 # The provider as OmniShell runs it, with every outside tool stood in for,
 # so nothing reaches the real OmniWM, devices or Calendar. Its stdout goes

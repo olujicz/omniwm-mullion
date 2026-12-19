@@ -9,6 +9,7 @@
 -- a horizontal one.
 -- Run: luau tests/status-item.test.luau
 
+local test = require("./check")
 local glass = require("../styles/mullion/lib/mullion/glass")
 local pills = require("../styles/mullion/lib/mullion/pills")
 
@@ -32,13 +33,7 @@ pills.bind({
     end,
 })
 
-local failures = 0
-local function check(name: string, ok: boolean, detail: string)
-    if not ok then
-        failures += 1
-        print(string.format("FAIL %s: %s", name, detail))
-    end
-end
+local check = test.ok
 
 local function context(height: number, vertical: boolean)
     return {
@@ -130,8 +125,4 @@ do
     check("symbol untouched", glyph.w == 30 and glyph.h == 30, string.format("%s x %s", glyph.w, glyph.h))
 end
 
-if failures > 0 then
-    print(string.format("status-item: %d failed", failures))
-    error("status-item tests failed")
-end
-print("status-item: ok")
+test.done("status-item")

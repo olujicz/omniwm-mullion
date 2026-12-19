@@ -9,18 +9,11 @@
 # nor one from OmniWM's gallery, and asks first unless told it is unattended.
 # Run: zsh tests/approve.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
+source ${0:A:h}/lib.zsh
 # Resolved, as approve.sh resolves the folder (/var is a symlink), and HOME
 # moved here, so nothing can reach the real settings.luau.
-WORK=${WORK:A}
 export HOME=$WORK/home
 mkdir -p $HOME
-source ${0:A:h}/lib.zsh
-
-sha() { shasum -a 256 $1 | cut -d ' ' -f 1 }
 
 DEST=$WORK/shell/mullion
 BACKUPS=$WORK/shell/.backups

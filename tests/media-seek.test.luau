@@ -4,6 +4,7 @@
 -- Tests for hold.seek in styles/mullion/lib/mullion/media-hold.luau.
 -- Run: luau tests/media-seek.test.luau
 
+local test = require("./check")
 local seek = require("../styles/mullion/lib/mullion/media-hold").seek
 
 local runs = {}
@@ -14,13 +15,7 @@ local env = setmetatable({
 }, { __index = _G })
 setfenv(seek.run, env)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local function media(extra: { [string]: any }?)
     local data = { title = "The Pot", artist = "Tool", playing = false, elapsed = 0.71, sampledAt = 1000,
@@ -82,7 +77,4 @@ seek.remember(junkState, nil, 10)
 seek.remember(junkState, reported, 0 / 0)
 check("junk not remembered", junkState.mediaSeek, nil)
 
-if failures > 0 then
-    error(string.format("%d media-seek test(s) failed", failures))
-end
-print("media-seek: ok")
+test.done("media-seek")

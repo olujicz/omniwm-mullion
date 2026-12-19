@@ -14,6 +14,7 @@
 -- tests/power.test.luau: the CLI's globals are read-only, so the functions
 -- under test get them as their environment.
 
+local test = require("./check")
 local vars = require("../styles/mullion/lib/mullion/vars")
 local controlCenter = require("../styles/mullion/lib/mullion/control-center")
 
@@ -26,15 +27,7 @@ local function value(text: string, decoded)
 end
 
 local env = setmetatable({
-    json = {
-        decode = function(text)
-            local decoded = DECODED[text]
-            if decoded == nil then
-                error("malformed JSON: " .. text)
-            end
-            return decoded
-        end,
-    },
+    json = test.json(DECODED),
     omniwm = {
         run = function(command: string)
             ran[#ran + 1] = command
@@ -44,13 +37,7 @@ local env = setmetatable({
 setfenv(vars.read, env)
 setfenv(controlCenter.dimming, env)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local function context(values)
     local data = { vars = values }
@@ -278,7 +265,4 @@ do
     end
 end
 
-if failures > 0 then
-    error(string.format("%d control-center check(s) failed", failures))
-end
-print("control-center: ok")
+test.done("control-center")

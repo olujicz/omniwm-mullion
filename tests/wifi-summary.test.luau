@@ -4,16 +4,11 @@
 -- Tests for pills.wifiSummary in styles/mullion/lib/mullion/pills.luau.
 -- Run: luau tests/wifi-summary.test.luau
 
+local test = require("./check")
 local pills = require("../styles/mullion/lib/mullion/pills")
 local wifiSummary = pills.wifiSummary
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- Quality, band and security; no dBm reading or channel number.
 check("full", wifiSummary({ rssi = -52, band = "5 GHz", channel = 100, security = "WPA3 Personal" }),
@@ -35,7 +30,4 @@ check("words on -70", wifiSummary({ rssi = -70 }), "Good")
 check("words on -80", wifiSummary({ rssi = -80 }), "Fair")
 check("words under -80", wifiSummary({ rssi = -81 }), "Weak")
 
-if failures > 0 then
-    error(string.format("%d wifi-summary check(s) failed", failures))
-end
-print("wifi-summary: ok")
+test.done("wifi-summary")

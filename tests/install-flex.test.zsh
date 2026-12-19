@@ -9,18 +9,12 @@
 # malformed registry, and uninstalls into flex/.backups.
 # Run: zsh tests/install-flex.test.zsh
 
-setopt no_unset pipe_fail
+source ${0:A:h}/lib.zsh
 zmodload zsh/stat
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
-WORK=${WORK:A}
 export HOME=$WORK/home
 mkdir -p $HOME
 JQ=${JQ:-$(command -v jq)}
-source ${0:A:h}/lib.zsh
 
-sha() { shasum -a 256 $1 | cut -d ' ' -f 1 }
 mtime() { zstat +mtime $1 }
 
 NAME=mullion-airpods

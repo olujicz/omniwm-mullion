@@ -6,22 +6,12 @@
 -- OmniWM's model through the fake host.
 -- Run: zsh tests/sources.zsh && luau tests/weather-panel.test.luau
 
+local test = require("./check")
 local weather = require("../styles/mullion/lib/mullion/weather-panel")
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
-local function checkNear(name: string, got: number?, want: number)
-    if type(got) ~= "number" or math.abs(got - want) > 1e-6 then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %.6f", name, tostring(got), want))
-    end
-end
+local checkNear = test.near
 
 -- ---- toCelsius ----
 
@@ -98,7 +88,4 @@ do
     check("panel: stale", has(drawn, "Last update failed"), true)
 end
 
-if failures > 0 then
-    error(string.format("%d weather-panel test(s) failed", failures))
-end
-print("weather-panel: ok")
+test.done("weather-panel")

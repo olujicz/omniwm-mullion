@@ -7,9 +7,8 @@
 # centre lane, where nothing follows it.
 # Run: zsh tests/lanes.test.zsh
 
-setopt no_unset pipe_fail
-SHELL_LUAU=${0:A:h:h}/styles/mullion/shell.luau
 source ${0:A:h}/lib.zsh
+SHELL_LUAU=${0:A:h:h}/styles/mullion/shell.luau
 
 lane() {
     awk -v lane=$1 '

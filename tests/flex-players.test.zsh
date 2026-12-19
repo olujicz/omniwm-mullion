@@ -7,10 +7,6 @@
 # others are still read. When it runs: tests/flex-players.test.luau.
 # Run: zsh tests/flex-players.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
 
 # The script between [[ and ]] after READ, with the stand-ins' paths and a

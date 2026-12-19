@@ -8,6 +8,7 @@
 -- viewport (workspace-overflow), and the render state the hooks without a
 -- ctx rely on. Run: luau tests/workspace-hooks.test.luau
 
+local test = require("./check")
 local glass = require("../styles/mullion/lib/mullion/glass")
 local render = require("../styles/mullion/lib/mullion/workspace-render")
 local capsule = require("../styles/mullion/lib/mullion/workspace-capsule")
@@ -31,13 +32,7 @@ for _, fn in { glass.panel, capsule.slidingSelection, overflow.wrap, duo.group, 
     (getfenv(fn) :: any).ui = ui
 end
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- A workspace on this bar; `windows` its windows.
 local function workspace(id: string, focused: boolean?, windows: { any }?)
@@ -538,7 +533,4 @@ do
     check("light active header accent", string.find(lightMark, "accent", 1, true) ~= nil, true)
 end
 
-if failures > 0 then
-    error(string.format("%d workspace hook check(s) failed", failures))
-end
-print("workspace-hooks: ok")
+test.done("workspace-hooks")

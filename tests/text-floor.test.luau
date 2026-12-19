@@ -8,6 +8,7 @@
 -- window count goes; the scratchpad count stands alone and always fits.
 -- Run: zsh tests/sources.zsh && luau tests/text-floor.test.luau
 
+local test = require("./check")
 local glass = require("../styles/mullion/lib/mullion/glass")
 local pills = require("../styles/mullion/lib/mullion/pills")
 local hooks = require("../styles/mullion/lib/mullion/workspace-hooks")
@@ -30,13 +31,7 @@ for _, fn in { glass.divider, pills.clockBar, hooks.countBadge } do
     (getfenv(fn) :: any).ui = ui
 end
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- Every text drawn since the last call, at or over the floor; returns their
 -- texts, joined by spaces.
@@ -45,8 +40,7 @@ local function floorHolds(name: string): string
     for _, props in texts do
         drawn[#drawn + 1] = tostring(props.text)
         if type(props.size) ~= "number" or props.size < FLOOR then
-            failures += 1
-            print(string.format("FAIL %s: %q at %s pt", name, tostring(props.text), tostring(props.size)))
+            test.fail(name, string.format("%q at %s pt", tostring(props.text), tostring(props.size)))
         end
     end
     table.clear(texts)
@@ -184,8 +178,4 @@ do
     env.os = nil
 end
 
-if failures > 0 then
-    print(string.format("text-floor: %d failed", failures))
-    error("text-floor tests failed")
-end
-print("text-floor (luau): ok")
+test.done("text-floor (luau)")

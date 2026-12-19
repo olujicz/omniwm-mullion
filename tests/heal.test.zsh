@@ -6,10 +6,6 @@
 # missing, and says so when OmniWM is left on another profile.
 # Run: zsh tests/heal.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
 
 # A fake OmniWM: profile holds the active one, broken makes mullion lose a

@@ -5,15 +5,10 @@
 -- styles/mullion/lib/mullion/pills.luau.
 -- Run: luau tests/wifi-level.test.luau
 
+local test = require("./check")
 local pills = require("../styles/mullion/lib/mullion/pills")
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- OmniWM's bars: 3 from -60 dBm, 2 from -70, 1 from -80, else 0.
 check("strong", pills.wifiBars(-40), 3)
@@ -49,7 +44,4 @@ do
     check("fresh after reconnect", level(ctx, -65), 2)
 end
 
-if failures > 0 then
-    error(string.format("%d wifi-level test(s) failed", failures))
-end
-print("wifi-level: ok")
+test.done("wifi-level")

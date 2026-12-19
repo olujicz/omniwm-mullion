@@ -7,12 +7,8 @@
 # newest five backups and moves the style away on uninstall.
 # Run by just test, or: zsh tests/install.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
 source ${0:A:h}/lib.zsh
 
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 # No omniwmctl on PATH, so heal.sh and uninstall leave OmniWM alone.
 export HOME=$WORK/home PATH=/usr/bin:/bin:/usr/sbin:/sbin
 dest=$HOME/.config/omniwm/shell/mullion

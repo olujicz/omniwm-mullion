@@ -8,10 +8,6 @@
 # exactly as written, and nothing more without the file.
 # Run: zsh tests/flex-airpods.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
 
 # The script between [[ and ]] in the recipe's PODS.

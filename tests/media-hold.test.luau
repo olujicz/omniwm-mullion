@@ -13,6 +13,7 @@
 -- environment (the CLI's globals are read-only); the clock is moved by
 -- hand, and the wake timer never fires.
 
+local test = require("./check")
 local hold = require("../styles/mullion/lib/mullion/media-hold")
 
 local now = 1000
@@ -26,13 +27,7 @@ moduleEnv.omniwm = {
     end,
 }
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local function media(extra: { [string]: any }?)
     local data: { [string]: any } = { title = "The Pot", artist = "Tool", album = "10,000 Days",
@@ -224,7 +219,4 @@ end
 check("track key artist", hold.trackKey(media()), "The Pot\0Tool")
 check("track key album", hold.trackKey(media({ artist = "" })), "The Pot\00010,000 Days")
 
-if failures > 0 then
-    error(string.format("%d media-hold test(s) failed", failures))
-end
-print("media-hold: ok")
+test.done("media-hold")

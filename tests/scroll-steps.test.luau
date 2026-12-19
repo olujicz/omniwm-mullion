@@ -4,15 +4,10 @@
 -- Tests for util.scrollSteps in styles/mullion/lib/mullion/util.luau.
 -- Run: luau tests/scroll-steps.test.luau
 
+local test = require("./check")
 local util = require("../styles/mullion/lib/mullion/util")
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local function steps(ctx, dy: number, precise: boolean): number
     return util.scrollSteps(ctx, "scroll", { dy = dy, precise = precise }, 30)
@@ -38,7 +33,4 @@ do
     check("trackpad two", steps(ctx, -50, true), -2)
 end
 
-if failures > 0 then
-    error(string.format("%d scroll-steps test(s) failed", failures))
-end
-print("scroll-steps: ok")
+test.done("scroll-steps")

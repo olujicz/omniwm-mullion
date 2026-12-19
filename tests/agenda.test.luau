@@ -5,15 +5,10 @@
 --
 -- Times are whole days and hours from a made-up day 10; day keys are
 -- "d<day>" padded to sort as text, as yyyyMMdd keys do.
+local test = require("./check")
 local agenda = require("../styles/mullion/lib/mullion/agenda")
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local DAY, HOUR = 86400, 3600
 local function at(day: number, hour: number): number
@@ -169,7 +164,4 @@ do
     check("next long running", agenda.isNext(event("Day", at(10, 6), at(10, 17)), now, soon, join), false)
 end
 
-if failures > 0 then
-    error(string.format("%d agenda test(s) failed", failures))
-end
-print("agenda: ok")
+test.done("agenda")

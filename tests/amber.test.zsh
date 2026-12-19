@@ -12,8 +12,6 @@
 # A lint of the Luau source, not a behaviour test: the tints are read from
 # the code as written. Run by just test, or: zsh tests/amber.test.zsh
 
-setopt no_unset pipe_fail
-STYLE=${0:A:h:h}/styles/mullion
 source ${0:A:h}/lib.zsh
 
 # Every file read below. Checked here, in this shell: code() runs in

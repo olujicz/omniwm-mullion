@@ -7,10 +7,6 @@
 # the reason when one is skipped.
 # Run: zsh tests/community-check.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
 
 export WORK COMMUNITY_RAW=file://$WORK/community MULLION_CACHE=$WORK/cache

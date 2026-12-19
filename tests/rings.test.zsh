@@ -9,8 +9,6 @@
 # fails when a ring can hold text again, or is drawn some other way.
 # Run: zsh tests/rings.test.zsh
 
-setopt no_unset pipe_fail
-STYLE=${0:A:h:h}/styles/mullion
 source ${0:A:h}/lib.zsh
 
 # Every call of a ring builder outside gauges.luau, with the function it

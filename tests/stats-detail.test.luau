@@ -7,6 +7,7 @@
 -- ctx.format is stood in for: bytes gives whole gigabytes, kilobytes or
 -- megabytes in the decimal file style, number rounds with no grouping.
 
+local test = require("./check")
 local detail = require("../styles/mullion/lib/mullion/stats-detail")
 
 local GB = 1024 * 1024 * 1024
@@ -26,13 +27,7 @@ local format = {
     end,
 }
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- CPU
 check("cpu without a reading", detail.cpu(nil), nil)
@@ -73,7 +68,4 @@ check("no power", detail.power({ fans = {} }, format), nil)
 check("low power keeps a decimal", detail.power({ fans = {}, system = 6.42 }, format), "6.4 W")
 check("high power is whole", detail.power({ fans = {}, system = 23.6 }, format), "24 W")
 
-if failures > 0 then
-    error(string.format("%d stats-detail test(s) failed", failures))
-end
-print("stats-detail: ok")
+test.done("stats-detail")

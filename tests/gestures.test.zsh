@@ -13,8 +13,6 @@
 # A lint of the Luau source, not a behaviour test. Run by just test, or:
 # zsh tests/gestures.test.zsh
 
-setopt no_unset pipe_fail
-STYLE=${0:A:h:h}/styles/mullion
 source ${0:A:h}/lib.zsh
 
 # Lines that set or read a right- or middle-click action, as
@@ -67,8 +65,7 @@ KEPT=(
 want=$(print -rl -- $KEPT | sort)
 
 if [[ $found != $want ]]; then
-    (( failures++ ))
-    print -r -- "FAIL right- and middle-click actions, unexpected:"
+    fail "right- and middle-click actions, unexpected:"
     comm -23 <(print -r -- $found) <(print -r -- $want)
     print -r -- "missing:"
     comm -13 <(print -r -- $found) <(print -r -- $want)
@@ -76,8 +73,7 @@ fi
 
 has() { # name file pattern, matched outside comments
     grep -v -E '^[[:space:]]*--' $STYLE/$2 | grep -E -- $3 >/dev/null && return
-    (( failures++ ))
-    print -r -- "FAIL plain route for $1: no /$3/ in $2"
+    fail "plain route for $1: no /$3/ in $2"
 }
 
 # mac.settings is "battery settings", from OmniWM's Default lib/battery.luau.

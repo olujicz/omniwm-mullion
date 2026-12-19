@@ -519,20 +519,9 @@ function host.find(tree: any, key: string): any
     return nil
 end
 
--- A minimal test reporter, as the other test files use.
-host.failures = 0
-function host.check(name: string, got: any, want: any)
-    if got ~= want then
-        host.failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
-
-function host.done(file: string)
-    if host.failures > 0 then
-        error(string.format("%s: %d test(s) failed", file, host.failures))
-    end
-    print(file .. ": ok")
-end
+-- The test reporter every test file shares (check.luau).
+local test = require("./check")
+host.check = test.check
+host.done = test.done
 
 return host

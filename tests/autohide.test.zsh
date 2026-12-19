@@ -8,10 +8,6 @@
 # comment and profile section in shell.luau.
 # Run: zsh tests/autohide.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-autohide-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
 
 export OMNIWM_SHELL_CONFIG=$WORK/shell.luau

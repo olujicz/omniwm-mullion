@@ -2,15 +2,10 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Tests for styles/mullion/lib/mullion/links.luau. Run: luau tests/links.test.luau
+local test = require("./check")
 local links = require("../styles/mullion/lib/mullion/links")
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- service: by host, whole
 check("meet", links.service("https://meet.google.com/abc-defg-hij"), "Google Meet")
@@ -106,7 +101,4 @@ check("ends: at its end", links.ends({ start = 1000, finish = 4600 }), 4600)
 check("ends: no end", links.ends({ start = 1000, finish = 1000 }), 1900)
 check("ends: end before start", links.ends({ start = 1000, finish = 500 }), 1900)
 
-if failures > 0 then
-    error(string.format("%d link test(s) failed", failures))
-end
-print("links: ok")
+test.done("links")

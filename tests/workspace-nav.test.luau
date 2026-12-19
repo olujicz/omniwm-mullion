@@ -5,16 +5,11 @@
 -- the workspace a scroll flick steps to, and the overflow cues.
 -- Run: luau tests/workspace-nav.test.luau
 
+local test = require("./check")
 local glass = require("../styles/mullion/lib/mullion/glass")
 local nav = require("../styles/mullion/lib/mullion/workspace-nav")
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- Labels: a configured symbol (or text) wins; otherwise the name as text,
 -- numeric for a number and long past three characters; nil for no name.
@@ -141,7 +136,4 @@ do
     end
 end
 
-if failures > 0 then
-    error(string.format("%d workspace-nav test(s) failed", failures))
-end
-print("workspace-nav: ok")
+test.done("workspace-nav")

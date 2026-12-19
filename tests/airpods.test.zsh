@@ -7,10 +7,6 @@
 # timeouts, with a pods-control stand-in.
 # Run: zsh tests/airpods.test.zsh. Needs /usr/bin/jq (macOS 15 and later).
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
 
 export HOME=$WORK/home
@@ -26,9 +22,7 @@ check "on by default" "$airpods_enabled" "1"
 
 # omniwmctl stand-in: records published shell values.
 PUBLISHED=$WORK/published
-print -r -- '#!/bin/sh
-printf "%s\n" "$*" >> '${(qq)PUBLISHED} >|$WORK/omniwmctl
-chmod +x $WORK/omniwmctl
+fake_ctl $PUBLISHED
 CTL=$WORK/omniwmctl
 : >|$PUBLISHED
 

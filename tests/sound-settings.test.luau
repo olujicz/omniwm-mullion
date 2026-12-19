@@ -6,16 +6,11 @@
 -- click's context and event, so neither may read them as a tab name.
 -- Run: zsh tests/sources.zsh && luau tests/sound-settings.test.luau
 
+local test = require("./check")
 local host = require("./host")
 local audio = host.lib("audio")
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local SOUND = "x-apple.systempreferences:com.apple.Sound-Settings.extension?"
 local ctx, event = { state = {} }, { button = "left", phase = "up" }
@@ -34,7 +29,4 @@ ok, err = pcall(audio.openInputSettings, ctx, event)
 check("Input settings as a click handler", ok, true)
 check("opens Input", opened(), SOUND .. "input")
 
-if failures > 0 then
-    error(string.format("%d sound settings test(s) failed", failures))
-end
-print("sound settings: ok")
+test.done("sound settings")

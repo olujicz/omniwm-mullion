@@ -5,15 +5,10 @@
 -- styles/mullion/lib/mullion/media-panel.luau.
 -- Run: luau tests/media-panel.test.luau
 
+local test = require("./check")
 local media = require("../styles/mullion/lib/mullion/media-panel")
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- M:SS under an hour, H:MM:SS from an hour; fractions drop, negatives are 0.
 check("zero", media.formatClock(0), "0:00")
@@ -104,7 +99,4 @@ do
     check("idle with playing app: shows player row", host.find(behindRows, "panel-player:spotify") ~= nil, true)
 end
 
-if failures > 0 then
-    error(string.format("%d media-panel test(s) failed", failures))
-end
-print("media-panel: ok")
+test.done("media-panel")

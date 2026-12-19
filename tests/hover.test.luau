@@ -7,16 +7,11 @@
 -- filled control now steps up from its own fill by the same amount.
 -- Run: zsh tests/sources.zsh && luau tests/hover.test.luau
 
+local test = require("./check")
 local host = require("./host")
 local glass = host.lib("mullion/glass")
 
-local failures = 0
-local function check(name: string, got: any, want: any)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local hover, press = glass.raise("foreground/0.07")
 check("translucent: hover", hover, "foreground/0.13")
@@ -45,8 +40,4 @@ check("bleed: row shifts", wide[1].dx, -glass.ROW_BLEED)
 check("press: rows dip least", glass.PRESS_ROW > glass.PRESS_BUTTON and glass.PRESS_BUTTON > glass.PRESS, true)
 check("press: default is the small one", glass.pressable({}).pressScale, glass.PRESS)
 
-if failures > 0 then
-    print(string.format("hover: %d failed", failures))
-    error("hover tests failed")
-end
-print("hover: ok")
+test.done("hover")

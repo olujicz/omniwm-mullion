@@ -10,13 +10,10 @@
 # link into this repository points at a file that exists.
 # Run: zsh tests/readme.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-STYLE=$ROOT/styles/mullion
+source ${0:A:h}/lib.zsh
 README=$STYLE/README.md
 OPTIONS=$ROOT/docs/options.md
 WORDS=1000
-source ${0:A:h}/lib.zsh
 
 words=$(wc -w < $README | tr -d ' ')
 check "README at most $WORDS words" $(( words <= WORDS )) 1
@@ -28,12 +25,12 @@ titles=$(
       awk '/^    options = \{/ { on = 1 } on' $STYLE/widgets/helper/component.manifest.luau
     } | sed -n -E 's/^[[:space:]]*title = "(.*)",$/\1/p' | sort -u)
 check "option titles found" $(( $(print -r -- $titles | wc -l) >= 30 )) 1
-[[ -f $OPTIONS ]] || { (( failures++ )); print -r -- "FAIL docs/options.md missing"; }
+[[ -f $OPTIONS ]] || fail "docs/options.md missing"
 for title in ${(f)titles}; do
     [[ -f $OPTIONS ]] && ! grep -qF -- "**$title**" $OPTIONS &&
-        { (( failures++ )); print -r -- "FAIL docs/options.md lacks **$title**"; }
+        fail "docs/options.md lacks **$title**"
     grep -qF -- "$title" $README &&
-        { (( failures++ )); print -r -- "FAIL README still names the option \"$title\""; }
+        fail "README still names the option \"$title\""
 done
 
 # One table: the gesture table.
@@ -49,9 +46,9 @@ check "tiles with a right-click" $with "Battery,Keep Awake,Meeting countdown,Men
 # Links into this repository resolve to a file.
 for link in ${(f)"$(grep -oE 'https://github.com/olujicz/omniwm-mullion/(blob|tree)/main/[^)#]+' $README | sort -u)"}; do
     target=${link#https://github.com/olujicz/omniwm-mullion/*/main/}
-    [[ -e $ROOT/$target ]] || { (( failures++ )); print -r -- "FAIL README links to missing $target"; }
+    [[ -e $ROOT/$target ]] || fail "README links to missing $target"
 done
 grep -qF 'blob/main/docs/options.md' $README ||
-    { (( failures++ )); print -r -- "FAIL README does not link docs/options.md"; }
+    fail "README does not link docs/options.md"
 
 finish readme

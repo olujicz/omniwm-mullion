@@ -4,6 +4,7 @@
 -- Tests for styles/mullion/lib/mullion/gauges.luau.
 -- Run: luau tests/gauges.test.luau
 
+local test = require("./check")
 local gauges = require("../styles/mullion/lib/mullion/gauges")
 
 local function node(kind: string)
@@ -26,20 +27,7 @@ setfenv(gauges.closed, env)
 setfenv(gauges.perimeterRing, env)
 setfenv(gauges.ringStack, env)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
-
-local function checkTrue(name: string, cond: boolean)
-    if not cond then
-        failures += 1
-        print(string.format("FAIL %s: expected true", name))
-    end
-end
+local check = test.check
 
 -- ---- compactRingSize & strokeWidth ----
 
@@ -115,7 +103,7 @@ do
     -- The arc has round ends, as the closed rings do.
     check("perimeterRing fill color", perimHalf[2].fill, "foreground/0.86")
     check("perimeterRing arc unstroked", perimHalf[2].border, nil)
-    checkTrue("perimeterRing band on radius 11.2",
+    test.ok("perimeterRing band on radius 11.2",
         string.find(perimHalf[2].d, "A11.%d%d 11.%d%d") ~= nil and string.find(perimHalf[2].d, "A10.%d%d 10.%d%d") ~= nil)
 
     -- Keys stay as they were before the rings shared one builder, so a
@@ -138,7 +126,4 @@ for _, name in { "valueRing", "valueLabel", "badgeSymbol", "open", "openArc", "r
 end
 check("no open track", (gauges :: any).OPEN_TRACK, nil)
 
-if failures > 0 then
-    error(string.format("%d gauges test(s) failed", failures))
-end
-print("gauges: ok")
+test.done("gauges")

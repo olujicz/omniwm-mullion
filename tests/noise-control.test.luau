@@ -10,6 +10,7 @@
 -- OmniShell's json global is stood in for as in tests/power.test.luau: the
 -- CLI's globals are read-only, so vars.read gets it as its environment.
 
+local test = require("./check")
 local vars = require("../styles/mullion/lib/mullion/vars")
 local listening = require("../styles/mullion/lib/mullion/listening")
 
@@ -21,25 +22,11 @@ local function value(text: string, decoded)
 end
 
 local env = setmetatable({
-    json = {
-        decode = function(text)
-            local decoded = DECODED[text]
-            if decoded == nil then
-                error("malformed JSON: " .. text)
-            end
-            return decoded
-        end,
-    },
+    json = test.json(DECODED),
 }, { __index = _G })
 setfenv(vars.read, env)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local NOW = os.time()
 local AIRPODS = { name = "AirPods Pro", default = true, transport = "bluetooth", kind = "airpodspro" }
@@ -125,7 +112,4 @@ do
     check("confirmed click", listening.shown(ctx, reading, "mode"), "noise-cancellation")
 end
 
-if failures > 0 then
-    error(string.format("%d noise-control check(s) failed", failures))
-end
-print("noise-control: ok")
+test.done("noise-control")

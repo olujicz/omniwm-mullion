@@ -39,4 +39,4 @@ local due = demo.reminders(on, reminders)
 check("on: reminders made up", #due.items, 2)
 check("on: no real reminder", due.items[1].title ~= "Call mum" and due.items[2].title ~= "Call mum", true)
 
-host.done("demo.test.luau")
+host.done("demo")

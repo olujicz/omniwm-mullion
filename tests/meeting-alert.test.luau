@@ -8,29 +8,16 @@
 -- OmniShell's json global is stood in for, as in tests/meetings.test.luau:
 -- json.decode looks the text up in DECODED.
 
+local test = require("./check")
 local vars = require("../styles/mullion/lib/mullion/vars")
 local links = require("../styles/mullion/lib/mullion/links")
 
 local DECODED = {}
 setfenv(vars.read, setmetatable({
-    json = {
-        decode = function(text)
-            local decoded = DECODED[text]
-            if decoded == nil then
-                error("malformed JSON: " .. text)
-            end
-            return decoded
-        end,
-    },
+    json = test.json(DECODED),
 }, { __index = _G }) :: any)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 local NOW = 1796652000
 local MINUTE = 60
@@ -175,7 +162,4 @@ check("open: card in place", links.panelAlert(o, a, NOW, nil), a)
 -- A new alert after one dismissed still shows.
 check("next alert shows", links.panelAlert(o, b, NOW + 2, nil), b)
 
-if failures > 0 then
-    error(string.format("%d meeting alert test(s) failed", failures))
-end
-print("meeting-alert: ok")
+test.done("meeting-alert")

@@ -9,6 +9,7 @@
 -- json.decode looks the text up in DECODED (anything else is malformed and
 -- throws, as a bad value would).
 
+local test = require("./check")
 local vars = require("../styles/mullion/lib/mullion/vars")
 local power = require("../styles/mullion/lib/mullion/power")
 local menubar = require("../styles/mullion/lib/mullion/menubar")
@@ -21,26 +22,12 @@ local function value(text: string, decoded)
 end
 
 local env = setmetatable({
-    json = {
-        decode = function(text)
-            local decoded = DECODED[text]
-            if decoded == nil then
-                error("malformed JSON: " .. text)
-            end
-            return decoded
-        end,
-    },
+    json = test.json(DECODED),
 }, { __index = _G })
 setfenv(vars.read, env)
 setfenv(power.devices, env)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- Readings are aged against the clock (os.time), so they are stamped from it.
 local NOW = os.time()
@@ -280,7 +267,4 @@ do
     check("no name", power.deviceSymbol(nil, nil), "dot.radiowaves.left.and.right")
 end
 
-if failures > 0 then
-    error(string.format("%d power test(s) failed", failures))
-end
-print("power: ok")
+test.done("power")

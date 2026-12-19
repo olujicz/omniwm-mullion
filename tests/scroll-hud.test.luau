@@ -7,6 +7,7 @@
 -- hud.shown).
 -- Run: luau tests/scroll-hud.test.luau
 
+local test = require("./check")
 local hud = require("../styles/mullion/lib/mullion/scroll-hud")
 
 local cancelled = 0
@@ -32,13 +33,7 @@ local env = setmetatable({
 }, { __index = _G })
 setfenv(hud.touch, env)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 do
     local state: { [string]: any } = {}
@@ -114,7 +109,4 @@ do
     check("no hold: step from the report", hud.step(plain, "v", 45, 5, 20.4), 50)
 end
 
-if failures > 0 then
-    error(string.format("%d scroll-hud test(s) failed", failures))
-end
-print("scroll-hud: ok")
+test.done("scroll-hud")

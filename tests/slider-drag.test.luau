@@ -8,6 +8,7 @@
 -- and omniwm.after each timer (the CLI's globals are read-only, so the two
 -- functions that use it get it as their environment).
 
+local test = require("./check")
 local drag = require("../styles/mullion/lib/mullion/slider-drag")
 local service = require("../styles/mullion/lib/mullion/service")
 
@@ -28,13 +29,7 @@ setfenv(drag.setPercent, env)
 setfenv(drag.handler, env)
 setfenv(service.after, env)
 
-local failures = 0
-local function check(name: string, got, want)
-    if got ~= want then
-        failures += 1
-        print(string.format("FAIL %s: got %s, want %s", name, tostring(got), tostring(want)))
-    end
-end
+local check = test.check
 
 -- A widget as the handler sees it: its state, and what it applied.
 local function slider(live: boolean?)
@@ -173,7 +168,4 @@ do
     check("setPercent: brightness", ran[2], "brightness display 2 set 100")
 end
 
-if failures > 0 then
-    error(string.format("%d slider-drag test(s) failed", failures))
-end
-print("slider-drag: ok")
+test.done("slider-drag")

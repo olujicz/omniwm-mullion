@@ -6,10 +6,6 @@
 # Community's copy back. Installing a branch runs just install, which just
 # test covers on its own. Run: zsh tests/switch.test.zsh
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
 
 # A fake OmniWM whose active style is in $WORK/profile; it logs each call.

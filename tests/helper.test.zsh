@@ -9,11 +9,6 @@
 # jobs and timeouts. Run: zsh tests/helper.test.zsh
 # Needs /usr/bin/jq and /usr/bin/sqlite3 (macOS 15 and later).
 
-setopt no_unset pipe_fail
-ROOT=${0:A:h:h}
-HELPER_DIR=$ROOT/styles/mullion/widgets/helper
-WORK=$(mktemp -d -t mullion-test) || exit 1
-trap 'rm -rf $WORK' EXIT
 source ${0:A:h}/lib.zsh
 
 # ---- meetings.jq: call links ----
@@ -237,9 +232,7 @@ verify_sources
 
 # omniwmctl stand-in: records what it is asked.
 CALLS=$WORK/calls
-print -r -- '#!/bin/sh
-printf "%s\n" "$*" >> '${(qq)CALLS} > $WORK/omniwmctl
-chmod +x $WORK/omniwmctl
+fake_ctl $CALLS
 CTL=$WORK/omniwmctl
 
 # Calendar database, as macOS lays it out (the tables and columns used).

@@ -9,9 +9,8 @@
 # bar. Keep lib/ at or under LIMIT: fold a new module into an existing one.
 # Run: zsh tests/lib-budget.test.zsh
 
-setopt no_unset pipe_fail extended_glob
-STYLE=${0:A:h:h}/styles/mullion
 source ${0:A:h}/lib.zsh
+setopt extended_glob
 
 LIMIT=46
 count=$(print -l $STYLE/lib/**/*.luau(.N) | wc -l | tr -d ' ')

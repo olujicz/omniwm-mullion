@@ -20,8 +20,6 @@
 # or over the floor.
 # Run: zsh tests/text-floor.test.zsh
 
-setopt no_unset pipe_fail
-STYLE=${0:A:h:h}/styles/mullion
 source ${0:A:h}/lib.zsh
 
 # Prints "file<TAB>expression" for each text size under the floor, and
