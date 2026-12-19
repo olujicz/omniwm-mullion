@@ -36,7 +36,7 @@
 - The hidden **batteries** widget: `omniwmctl shell trigger controls batteries` opens the Batteries panel.
 - `mullion-helper idevices` no longer takes `--deadline`; it always waits up to 8 seconds.
 
-### mullion-helper, next release
+### mullion-helper 0.1.7
 
 - The Hyper hints no longer stay on screen when the watcher is stopped while Hyper is held.
 - `mullion-helper` refuses bad `idevices` arguments before looking for `mullion-helper-idevices`, and exits 72 when that is missing, so the style can say to reinstall.

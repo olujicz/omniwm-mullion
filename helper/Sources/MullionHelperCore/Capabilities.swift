@@ -8,7 +8,7 @@
 /// output change incompatibly. A new command adds a feature name and keeps
 /// the protocol.
 public enum Capabilities {
-  public static let version = "0.1.6"
+  public static let version = "0.1.7"
   static let protocolVersion = 1
   /// One name per subcommand the provider may use.
   static let features: [String] = ["watch-hyper", "idevices"]
