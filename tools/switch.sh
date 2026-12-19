@@ -37,14 +37,16 @@ die() {
 . "$repo/tools/ctl.sh"
 
 # Which copy is installed: community, the branch just install recorded in
-# .mullion-source, or none.
+# .mullion-source, unknown (a copy made by hand), or none.
 installed() {
     if [ ! -d "$dest" ]; then
         echo none
     elif [ -e "$dest/.omniwm-style.json" ]; then
         echo community
-    else
+    elif [ -f "$dest/.mullion-source" ]; then
         sed -n 's/^branch=//p' "$dest/.mullion-source"
+    else
+        echo unknown
     fi
 }
 
@@ -56,7 +58,7 @@ status() {
     fi
     version=$(sed -n 's/^[[:space:]]*version = "\([^"]*\)".*/\1/p' "$dest/style.luau" | head -n 1)
     commit=
-    if [ "$what" != community ]; then
+    if [ -f "$dest/.mullion-source" ] && [ "$what" != community ]; then
         commit=$(sed -n 's/^commit=//p' "$dest/.mullion-source")
     fi
     say "installed: $what, version ${version:-unknown}${commit:+, commit $commit}"

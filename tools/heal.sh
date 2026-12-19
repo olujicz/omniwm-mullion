@@ -9,8 +9,6 @@
 # or when the style is not the active profile.
 profile=${1:?usage: heal.sh <profile>}
 command -v omniwmctl >/dev/null 2>&1 || exit 0
-jq=/usr/bin/jq
-[ -x "$jq" ] || jq=$(command -v jq) || exit 0
 
 # ctl: omniwmctl within a timeout; active_profile: OmniWM's active style.
 # shellcheck source=tools/ctl.sh
@@ -19,7 +17,7 @@ jq=/usr/bin/jq
 # Read as JSON, so the check does not depend on how omniwmctl spaces it.
 # Any "error" anywhere in the answer that names a missing component counts.
 failed() {
-    ctl query shell-widgets 2>/dev/null | "$jq" -e \
+    ctl query shell-widgets 2>/dev/null | /usr/bin/jq -e \
         'any(.. | objects | .error? | strings; startswith("No component named"))' >/dev/null 2>&1
 }
 

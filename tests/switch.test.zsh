@@ -44,6 +44,10 @@ check "community already" "$(switch community | head -n 1)" "switch: Community's
 rm $dest/.omniwm-style.json
 print -r -- $'branch=develop\ncommit=854c953' >$dest/.mullion-source
 check "a branch" "$(switch)" "switch: installed: develop, version 0.6.1, commit 854c953"
+# A copy made by hand, without .mullion-source: said so, not a sed error.
+mv $dest/.mullion-source $WORK/source
+check "a hand-made copy" "$(switch; print $?)" $'switch: installed: unknown, version 0.6.1\n0'
+mv $WORK/source $dest/.mullion-source
 check "an unknown branch" "$(switch nosuch; print $?)" $'switch: no branch nosuch in '$ROOT$'\n1'
 
 # community: the local copy goes, the newest Community backup comes back,
