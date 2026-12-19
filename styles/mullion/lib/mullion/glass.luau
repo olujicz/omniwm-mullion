@@ -29,9 +29,8 @@ local COLUMN_TINT = table.freeze({ light = "#ECECEC96", dark = "#2C2C2EBD" })
 -- over app windows instead of resting over wallpaper: near-opaque smoked
 -- frosted glass (~96%) modeled on macOS 27's Popovers/Sidebars so bright
 -- icons and text underneath (vertical browser tabs, editors) never bleed
--- through the capsule rim or Live orb gutter.
+-- through the capsule rim or Live orb gutter. The column takes it too.
 local OVER_WINDOW_TINT = table.freeze({ light = "#F5F5F7F5", dark = "#16161AF5" })
-local OVER_WINDOW_COLUMN_TINT = table.freeze({ light = "#F5F5F7F5", dark = "#16161AF5" })
 local OVER_WINDOW_RIM = table.freeze({ light = "#00000026", dark = "#FFFFFF2B" })
 local OVER_WINDOW_SHADOW = table.freeze({ light = "shadow/0.25", dark = "shadow/0.65" })
 local OVER_WINDOW_SHADOW_OFFSET = table.freeze({ x = 0, y = 3 })
@@ -124,7 +123,13 @@ end
 
 -- glass.hairline for the bar a widget is drawn on; without a context, Retina.
 function glass.hairlineFor(ctx: Context?): number
-    return glass.hairline(ctx and { height = ctx.select("bar", "style", "height") :: number? })
+    return glass.hairline({ height = glass.barHeight(ctx) })
+end
+
+-- The bar's thickness in points; `default` (48, Mullion's vertical bar)
+-- without a context or a reading.
+function glass.barHeight(ctx: Context?, default: number?): number
+    return ctx and ctx.select("bar", "style", "height") :: number? or default or 48
 end
 
 -- Hairline dividers between sections of a panel, and in the bottom pills.
@@ -402,7 +407,7 @@ local function barEdge(ctx: Context?): string
 end
 
 function glass.capsulePad(ctx: Context?): number
-    local height = ctx and ctx.select("bar", "style", "height") or 48
+    local height = glass.barHeight(ctx)
     return if height < SLIM_THRESHOLD then SLIM_PAD else CAPSULE_PAD
 end
 
@@ -413,7 +418,7 @@ end
 -- Inner cross-axis size of the bar pills, matching workspace metrics
 -- (item = bar thickness - 4), so every capsule shares one height/width.
 function glass.pillWidth(ctx: Context?): number
-    local height = ctx and ctx.select("bar", "style", "height") or 48
+    local height = glass.barHeight(ctx)
     return math.max(16, math.max(16, height - 4) - barInset(height))
 end
 
@@ -424,7 +429,8 @@ end
 -- Label font size for horizontal bar capsules (clock, weather, battery,
 -- alerts), matching macOS 27 menu bar & toolbar SF Pro 13 pt at 32 pt height.
 function glass.barTextSize(ctx: Context?): number
-    local height = ctx and ctx.select("bar", "style", "height") or 32
+    -- 32 pt: OmniWM's horizontal bar.
+    local height = glass.barHeight(ctx, 32)
     return math.clamp(math.round(13 * height / 32), 12, 15)
 end
 
@@ -686,7 +692,7 @@ function glass.panel(items: any, ctx: Context?, horizontal: boolean?)
     items.pad = 0
     glass.props(items, ctx)
     if ctx == nil or ctx.select("bar", "style", "transparent") ~= false then
-        items.fill = tint(ctx, if glass.overWindow(ctx) then OVER_WINDOW_COLUMN_TINT else COLUMN_TINT)
+        items.fill = tint(ctx, if glass.overWindow(ctx) then OVER_WINDOW_TINT else COLUMN_TINT)
     end
     local wrapped = glass.capsulePresence(items, ctx)
     return if horizontal then ui.row(wrapped) else ui.column(wrapped)

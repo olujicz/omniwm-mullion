@@ -461,88 +461,72 @@ controlCenter.DIM_STALE = DIM_STALE
 local function togglesRow(L, ctx, outerW: number)
     local dimOn, dimToggle = dimming(ctx)
     local dimState = if dimOn == nil then "Unknown" elseif dimOn then "On" else "Off"
-    local dimHelp = "Dim Inactive Windows: " .. dimState
-        .. (if dimOn == nil then " (the Mullion helper shows it)" else "")
-    local dimPulse = if dimOn == nil then nil else glass.bounce(if dimOn then "cc-dim-on" else "cc-dim-off")
     local awake = keepAwake(ctx)
-    local awakePulse = glass.bounce(if awake.on then "cc-awake-on" else "cc-awake-off")
     local isDark = not glass.isLight(ctx)
     local night = ctx.data.nightShift
     local nightAvail = night ~= nil and night.available
     local nightOn = nightAvail and night.enabled
-    local nightCmd = if not nightAvail then nil elseif nightOn then "night-shift off" else "night-shift on"
+    -- One spec per toggle, drawn as a circle or a half-width tile below.
     -- Tooltips: the state, then what a click does.
-    local darkHelp = "Dark Mode: " .. (if isDark then "On. Click to turn off" else "Off. Click to turn on")
-    local nightHelp = if not nightAvail then "Night Shift: Unavailable"
-        elseif nightOn then "Night Shift: On. Click to turn off" else "Night Shift: Off. Click to turn on"
-    local darkPulse = glass.bounce(if isDark then "cc-dark" else "cc-light")
-    local nightPulse = if nightAvail then glass.bounce(if nightOn then "cc-night-on" else "cc-night-off") else nil
+    local toggles = {
+        {
+            key = "dark-mode", active = isDark, symbol = "circle.lefthalf.filled",
+            title = "Dark Mode", subtitle = if isDark then "On" else "Off",
+            onClick = "appearance toggle",
+            help = "Dark Mode: " .. (if isDark then "On. Click to turn off" else "Off. Click to turn on"),
+            pulse = glass.bounce(if isDark then "cc-dark" else "cc-light"),
+        },
+        {
+            key = "night-shift", active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
+            title = "Night Shift",
+            subtitle = if not nightAvail then "Unavailable" elseif nightOn then "On" else "Off",
+            onClick = if not nightAvail then nil elseif nightOn then "night-shift off" else "night-shift on",
+            onRightClick = "brightness settings",
+            help = if not nightAvail then "Night Shift: Unavailable"
+                elseif nightOn then "Night Shift: On. Click to turn off" else "Night Shift: Off. Click to turn on",
+            pulse = if nightAvail then glass.bounce(if nightOn then "cc-night-on" else "cc-night-off") else nil,
+        },
+        {
+            active = dimOn == true, symbol = "macwindow.on.rectangle",
+            title = "Dim Inactive", subtitle = dimState,
+            onClick = dimToggle,
+            help = "Dim Inactive Windows: " .. dimState .. (if dimOn == nil then " (the Mullion helper shows it)" else ""),
+            pulse = if dimOn == nil then nil else glass.bounce(if dimOn then "cc-dim-on" else "cc-dim-off"),
+        },
+        {
+            key = "keep-awake", active = awake.on, symbol = "cup.and.saucer.fill",
+            title = "Keep Awake", subtitle = awake.subtitle,
+            onClick = awake.command, help = awake.help,
+            pulse = glass.bounce(if awake.on then "cc-awake-on" else "cc-awake-off"),
+        },
+    }
 
     if ctx.data.battery ~= nil then
         local level = ctx.data.battery
         local charging = ctx.data.charging == true
-        return ui.row{ w = outerW, gap = GAP,
-            circleToggle(L, ctx, {
-                key = "dark-mode",
-                size = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
-                onClick = "appearance toggle",
-                help = darkHelp, pulse = darkPulse,
-            }),
-            circleToggle(L, ctx, {
-                key = "night-shift",
-                size = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
-                onClick = nightCmd, onRightClick = "brightness settings",
-                help = nightHelp, pulse = nightPulse,
-            }),
-            circleToggle(L, ctx, {
-                size = PILL_H, active = dimOn == true, symbol = "macwindow.on.rectangle",
-                onClick = dimToggle, help = dimHelp, pulse = dimPulse,
-            }),
-            circleToggle(L, ctx, {
-                key = "keep-awake",
-                size = PILL_H, active = awake.on, symbol = "cup.and.saucer.fill",
-                onClick = awake.command, help = awake.help, pulse = awakePulse,
-            }),
-            moduleTile(L, ctx, {
-                key = "cc-battery",
-                w = outerW - PILL_H * 4 - GAP * 4, h = PILL_H, active = true,
-                tint = power.tint(level, charging) or "success",
-                symbol = L.batterySymbol(level, charging), title = ctx.format.percent(level / 100),
-                subtitle = "Battery", onClick = "battery settings", help = "Open Battery Settings",
-            }) }
+        local row = { w = outerW, gap = GAP }
+        for _, spec in toggles do
+            spec.size = PILL_H
+            table.insert(row, circleToggle(L, ctx, spec))
+        end
+        table.insert(row, moduleTile(L, ctx, {
+            key = "cc-battery",
+            w = outerW - PILL_H * 4 - GAP * 4, h = PILL_H, active = true,
+            tint = power.tint(level, charging) or "success",
+            symbol = L.batterySymbol(level, charging), title = ctx.format.percent(level / 100),
+            subtitle = "Battery", onClick = "battery settings", help = "Open Battery Settings",
+        }))
+        return ui.row(row)
     end
 
     local halfW = (outerW - GAP) / 2
-    local nightSub = if not nightAvail then "Unavailable"
-        elseif nightOn then "On" else "Off"
-    return ui.column{ w = outerW, gap = GAP, center = false, ui.row{ w = outerW, gap = GAP,
-        moduleTile(L, ctx, {
-            key = "dark-mode", help = darkHelp,
-            w = halfW, h = PILL_H, active = isDark, symbol = "circle.lefthalf.filled",
-            title = "Dark Mode",
-            subtitle = if isDark then "On" else "Off",
-            onClick = "appearance toggle",
-            pulse = darkPulse,
-        }),
-        moduleTile(L, ctx, {
-            key = "night-shift", help = nightHelp,
-            w = halfW, h = PILL_H, active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
-            title = "Night Shift", subtitle = nightSub,
-            onClick = nightCmd, onRightClick = "brightness settings",
-            pulse = nightPulse,
-        }) },
-        ui.row{ w = outerW, gap = GAP,
-            moduleTile(L, ctx, {
-                w = halfW, h = PILL_H, active = dimOn == true, symbol = "macwindow.on.rectangle",
-                title = "Dim Inactive", subtitle = dimState,
-                onClick = dimToggle, help = dimHelp, pulse = dimPulse,
-            }),
-            moduleTile(L, ctx, {
-                key = "keep-awake", help = awake.help,
-                w = halfW, h = PILL_H, active = awake.on, symbol = "cup.and.saucer.fill",
-                title = "Keep Awake", subtitle = awake.subtitle,
-                onClick = awake.command, pulse = awakePulse,
-            }) } }
+    local function tile(spec)
+        spec.w, spec.h = halfW, PILL_H
+        return moduleTile(L, ctx, spec)
+    end
+    return ui.column{ w = outerW, gap = GAP, center = false,
+        ui.row{ w = outerW, gap = GAP, tile(toggles[1]), tile(toggles[2]) },
+        ui.row{ w = outerW, gap = GAP, tile(toggles[3]), tile(toggles[4]) } }
 end
 
 -- A module's title that opens its detail: the title and a chevron, 22 pt

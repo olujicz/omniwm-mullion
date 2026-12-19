@@ -77,9 +77,20 @@ local PANEL_WIDTHS = table.freeze({
 -- the symbol (orange-on-pale-orange), so status tiles step up to a solid
 -- semantic disc with crisp white ink (matching macOS's menu bar privacy
 -- indicators and Control Center badges).
-local STATUS_FILL = table.freeze({ alert = 0.14, privacy = 0.16, muted = 0.18 })
-local STATUS_HOVER = table.freeze({ alert = 0.22, privacy = 0.24, muted = 0.26 })
-local STATUS_PRESS = table.freeze({ alert = 0.28, privacy = 0.30, muted = 0.32 })
+-- Each shade's opacity: Light Mode's warning wash, Light Mode's solid disc,
+-- then Dark Mode's by kind.
+local STATUS_SHADES = table.freeze({
+    fill = table.freeze({ wash = 0.20, solid = 0.92, alert = 0.14, privacy = 0.16, muted = 0.18 }),
+    hover = table.freeze({ wash = 0.28, solid = 0.80, alert = 0.22, privacy = 0.24, muted = 0.26 }),
+    press = table.freeze({ wash = 0.36, solid = 0.70, alert = 0.28, privacy = 0.30, muted = 0.32 }),
+})
+
+-- A status tile's fill, hover or press (STATUS_SHADES) for `color`.
+local function statusShade(shade: string, color: string, kind: string, ctx: Context?): string
+    local alphas = STATUS_SHADES[shade]
+    local alpha = if lightWash(color, ctx) then alphas.wash elseif glass.isLight(ctx) then alphas.solid else alphas[kind]
+    return color .. "/" .. string.format("%.2f", alpha)
+end
 
 -- Filled in below; hooks reach the finished look helpers through it.
 local L
@@ -106,12 +117,7 @@ local hooks = {
     -- Light Mode's warning keeps a wash with deep amber ink: white on orange
     -- reads at about 2:1, and a solid orange disc out-shouts a red alert.
     statusFill = function(color: string, kind: string, ctx: Context?): string
-        if lightWash(color, ctx) then
-            return color .. "/0.20"
-        elseif glass.isLight(ctx) then
-            return color .. "/0.92"
-        end
-        return color .. "/" .. tostring(STATUS_FILL[kind])
+        return statusShade("fill", color, kind, ctx)
     end,
     statusInk = function(color: string, ctx: Context?): string
         return if lightWash(color, ctx) then glass.statusText(ctx, color)
@@ -119,20 +125,10 @@ local hooks = {
             else color
     end,
     statusHover = function(color: string, kind: string, ctx: Context?): string
-        if lightWash(color, ctx) then
-            return color .. "/0.28"
-        elseif glass.isLight(ctx) then
-            return color .. "/0.80"
-        end
-        return color .. "/" .. tostring(STATUS_HOVER[kind])
+        return statusShade("hover", color, kind, ctx)
     end,
     statusPress = function(color: string, kind: string, ctx: Context?): string
-        if lightWash(color, ctx) then
-            return color .. "/0.36"
-        elseif glass.isLight(ctx) then
-            return color .. "/0.70"
-        end
-        return color .. "/" .. tostring(STATUS_PRESS[kind])
+        return statusShade("press", color, kind, ctx)
     end,
     -- Sets the three above on a status tile's `props`, and returns them.
     statusProps = function(props: { [any]: any }, color: string, kind: string, ctx: Context?): { [any]: any }

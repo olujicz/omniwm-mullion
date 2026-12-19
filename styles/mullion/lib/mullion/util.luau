@@ -125,6 +125,18 @@ function util.captioned(ctx: any, size: number, glyph: number, symbol: string, t
     return pills.captionedTile(ctx, size, glyph, symbol, text, color, glass.presence(props))
 end
 
+-- A status tile (alerts, the meeting, flashes): on a vertical bar `child`
+-- (the symbol, or a ring) in a tile as tall as it is wide; on a horizontal
+-- bar the symbol beside `text` (util.captioned).
+function util.statusTile(ctx: any, size: number, glyph: number, symbol: string, text: string?, color: string?,
+    props: any, child: any)
+    if glass.isVertical(ctx) then
+        props.h = size
+        return util.slot(size, child, props, ctx)
+    end
+    return util.captioned(ctx, size, glyph, symbol, text, color, props)
+end
+
 -- An inset hairline between a pill's sections: put after the first `count`
 -- items when both sections have any. Horizontal on a vertical bar, vertical
 -- on a horizontal bar.

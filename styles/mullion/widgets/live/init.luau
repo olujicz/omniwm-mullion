@@ -48,7 +48,7 @@ local ALERTS: { { [string]: any } } = {
 local SOON = 15
 local SOON_HOT = 5
 
-local setting, slot, captioned = util.setting, util.slot, util.captioned
+local setting, slot, statusTile = util.setting, util.slot, util.statusTile
 
 local function alertValue(ctx: Context, key: string): number?
     if key == "thermal" then
@@ -81,12 +81,8 @@ local function statsAlert(ctx: Context, items, size: number, glyph: number, key:
     text: string, help: string)
     local ink = look.statusInk(color, ctx)
     local props = look.statusProps({ key = key, onClick = "toggle-system-stats", help = help }, color, "alert", ctx)
-    if look.isVertical(ctx) then
-        props.h = size
-        items[#items + 1] = slot(size, alertGlyph(ctx, symbol, glyph, ink, color == "error"), props, ctx)
-    else
-        items[#items + 1] = captioned(ctx, size, glyph, symbol, text, ink, props)
-    end
+    items[#items + 1] = statusTile(ctx, size, glyph, symbol, text, ink, props,
+        alertGlyph(ctx, symbol, glyph, ink, color == "error"))
 end
 
 -- The meeting tile's tooltip: "In 12 min · Standup · 14:00–14:30. Click for
@@ -171,14 +167,11 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
         if tileColor and statusKind then
             look.statusProps(props, tileColor, statusKind, ctx)
         end
-        if not vertical then
-            items[#items + 1] = captioned(ctx, size, glyph, symbol, text, glyphColor, props)
-        else
-            props.h = size
+        local child = nil
+        if vertical then
             local ringColor = glyphColor or look.controlTint
             if minutes <= 0 then
-                items[#items + 1] = slot(size, look.barGlyph(ctx, { name = symbol, size = glyph, color = ringColor }),
-                    props, ctx)
+                child = look.barGlyph(ctx, { name = symbol, size = glyph, color = ringColor })
             else
                 -- A closed ring draining to the start around the minutes
                 -- left, or the event's symbol.
@@ -189,7 +182,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
                         color = ringColor }
                     else look.barGlyph(ctx, { name = symbol, size = math.max(10, math.round(ringSize * 0.44)),
                         color = ringColor })
-                local ring = gauges.closed(ctx, {
+                child = gauges.closed(ctx, {
                     key = "meeting",
                     size = ringSize,
                     fraction = gauges.meetingFraction(remaining, if soon > 0 then soon else SOON),
@@ -197,9 +190,9 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
                     trackColor = if props.fill and glass.isLight(ctx) then "#FFFFFF40" else nil,
                     center = center,
                 })
-                items[#items + 1] = slot(size, ring, props, ctx)
             end
         end
+        items[#items + 1] = statusTile(ctx, size, glyph, symbol, text, glyphColor, props, child)
     end
 
     if setting(ctx, "meetingMinutes", SOON) > 0 and ctx.select("calendar", "access") == "notDetermined" then
@@ -249,13 +242,8 @@ local function addFlash(ctx: Context, items, size: number, glyph: number)
     if not flash or not setting(ctx, "flashes", true) then
         return
     end
-    local props = { key = "flash", help = flash.help }
-    if look.isVertical(ctx) then
-        props.h = size
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = flash.symbol, size = glyph }), props, ctx)
-    else
-        items[#items + 1] = captioned(ctx, size, glyph, flash.symbol, flash.text, nil, props)
-    end
+    items[#items + 1] = statusTile(ctx, size, glyph, flash.symbol, flash.text, nil, { key = "flash", help = flash.help },
+        look.barGlyph(ctx, { name = flash.symbol, size = glyph }))
 end
 
 -- The media to draw, steadied across song switches (lib/mullion/media-hold).

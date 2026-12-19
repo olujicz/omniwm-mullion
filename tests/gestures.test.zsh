@@ -55,8 +55,7 @@ KEPT=(
     'lib/mullion/control-center.luau: onRightClick = "wifi settings",'
     'lib/mullion/control-center.luau: onRightClick = "bluetooth settings",'
     # Displays Settings: the Displays detail's last card.
-    'lib/mullion/control-center.luau: onClick = nightCmd, onRightClick = "brightness settings",'
-    'lib/mullion/control-center.luau: onClick = nightCmd, onRightClick = "brightness settings",'
+    'lib/mullion/control-center.luau: onRightClick = "brightness settings",'
     # Upstream exceptions, OmniWM's own: its context menus on workspace and
     # window tiles (Rename, Close Window).
     'lib/mullion/workspace-duo.luau: local PILL_KEYS = { "key", "onClick", "target", "menu", "drop", "border", "borderWidth" }'

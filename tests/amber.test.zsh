@@ -33,7 +33,7 @@ code() { # file: its lines with comments cut off
 # orange). Night Shift sets no tint, so it takes the accent.
 cc=$(code lib/mullion/control-center.luau)
 check "control-center battery tint" "$(print -r -- $cc | grep -c 'tint = power\.tint(level, charging)')" "1"
-check "control-center night shift present" "$(print -r -- $cc | grep -c 'nightCmd')" "3"
+check "control-center night shift present" "$(print -r -- $cc | grep -c 'key = "night-shift"')" "1"
 check "control-center amber outside low battery" "$(print -r -- $cc | grep -n -i -E 'warning|amber|orange')" ""
 check "night shift tinted" "$(print -r -- $cc | grep -i -E 'night' | grep -c -E 'tint|error|success|#[0-9A-Fa-f]')" "0"
 
