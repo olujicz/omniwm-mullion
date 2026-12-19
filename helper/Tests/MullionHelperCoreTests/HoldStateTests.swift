@@ -74,3 +74,12 @@ import Testing
   #expect(s.poll(held: true, now: 1) == .none)
   #expect(s.poll(held: true, now: 1.2) == .show)
 }
+
+@Test func stopsWatchingWhenAskedOrOrphaned() {
+  #expect(!watcherShouldStop(parent: 500, current: 500, stopRequested: false))
+  #expect(watcherShouldStop(parent: 500, current: 500, stopRequested: true))
+  #expect(watcherShouldStop(parent: 500, current: 1, stopRequested: false))
+  #expect(watcherShouldStop(parent: 500, current: 600, stopRequested: false))
+  // Started with launchd as its parent: the same pid, but nothing to watch.
+  #expect(watcherShouldStop(parent: 1, current: 1, stopRequested: false))
+}

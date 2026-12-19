@@ -49,15 +49,6 @@ import Testing
   }
 }
 
-@Test func stopsWatchingWhenAskedOrOrphaned() {
-  #expect(!watcherShouldStop(parent: 500, current: 500, stopRequested: false))
-  #expect(watcherShouldStop(parent: 500, current: 500, stopRequested: true))
-  #expect(watcherShouldStop(parent: 500, current: 1, stopRequested: false))
-  #expect(watcherShouldStop(parent: 500, current: 600, stopRequested: false))
-  // Started with launchd as its parent: the same pid, but nothing to watch.
-  #expect(watcherShouldStop(parent: 1, current: 1, stopRequested: false))
-}
-
 @Test func findsEveryOpenSSLVariable() {
   let entries = [
     "PATH=/usr/bin", "OPENSSL_CONF=/tmp/evil.cnf", "OPENSSL_MODULES=/tmp/mods",

@@ -19,3 +19,10 @@ import Testing
   #expect(!Exit.succeeded(waitStatus: 15 | 0x80))  // SIGTERM, core dumped
   #expect(!Exit.succeeded(waitStatus: 0x7F | (17 << 8)))  // stopped by SIGSTOP
 }
+
+@Test func readsTheExitCodeOnlyAfterAnExit() {
+  #expect(Exit.code(waitStatus: 0) == 0)
+  #expect(Exit.code(waitStatus: 69 << 8) == 69)
+  #expect(Exit.code(waitStatus: 9) == nil)  // killed by SIGKILL
+  #expect(Exit.code(waitStatus: 0x7F | (17 << 8)) == nil)  // stopped
+}

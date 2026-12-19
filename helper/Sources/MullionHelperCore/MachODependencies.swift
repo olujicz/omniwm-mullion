@@ -4,16 +4,6 @@
 /// The libraries a Mach-O file loads, read from its load commands, so they
 /// can be checked before dlopen runs any of their code.
 public enum MachODependencies {
-  /// One library a file loads: its install name, as written (absolute, or
-  /// starting with @).
-  public struct Dependency: Equatable, Sendable {
-    public var name: String
-
-    public init(_ name: String) {
-      self.name = name
-    }
-  }
-
   private static let magic64: UInt32 = 0xFEED_FACF  // MH_MAGIC_64
   private static let fatMagic: UInt32 = 0xCAFE_BABE  // FAT_MAGIC (big-endian)
   private static let fatMagic64: UInt32 = 0xCAFE_BABF  // FAT_MAGIC_64 (big-endian)
@@ -27,12 +17,17 @@ public enum MachODependencies {
     0xC, 0x8000_0018, 0x8000_001F, 0x20, 0x8000_0023,
   ]
   private static let headerSize = 32  // mach_header_64
+  private static let loadCommandSize = 8  // load_command: cmd, cmdsize
+  private static let dylibCommandSize = 24  // dylib_command, before its name
+  /// More slices than any real fat file has: a larger count is malformed.
+  private static let maxFatSlices = 64
   private static let maxCommandsSize: UInt32 = 1 << 20
 
-  /// The libraries the file loads, for the slice of `cpu`; nil when it is
+  /// The libraries the file loads (their install names, as written:
+  /// absolute, or starting with @), for the slice of `cpu`; nil when it is
   /// not a 64-bit Mach-O with that slice, or is malformed. `read(offset,
   /// count)` returns exactly `count` bytes from the file, or nil.
-  static func dependencies(cpu: UInt32, read: (Int, Int) -> [UInt8]?) -> [Dependency]? {
+  static func dependencies(cpu: UInt32, read: (Int, Int) -> [UInt8]?) -> [String]? {
     guard let base = sliceOffset(cpu: cpu, read: read) else { return nil }
     // The load commands start right after the header; an offset so
     // large that this overflows is malformed.
@@ -59,7 +54,9 @@ public enum MachODependencies {
     guard big == fatMagic || big == fatMagic64 else { return 0 }
     let entrySize = big == fatMagic ? 20 : 32
     let count = Int(be32(head, 4))
-    guard count > 0, count < 64, let table = read(8, count * entrySize) else { return nil }
+    guard count > 0, count < maxFatSlices, let table = read(8, count * entrySize) else {
+      return nil
+    }
     for i in 0..<count {
       let entry = i * entrySize
       guard be32(table, entry) == cpu else { continue }
@@ -71,23 +68,23 @@ public enum MachODependencies {
 
   /// The libraries in `count` load commands, or nil when one is
   /// malformed.
-  private static func dylibCommands(_ commands: [UInt8], count commandCount: Int) -> [Dependency]? {
-    var names: [Dependency] = []
+  private static func dylibCommands(_ commands: [UInt8], count commandCount: Int) -> [String]? {
+    var names: [String] = []
     var at = 0
     for _ in 0..<commandCount {
-      guard at + 8 <= commands.count else { return nil }
+      guard at + loadCommandSize <= commands.count else { return nil }
       let cmd = le32(commands, at)
       let size = Int(le32(commands, at + 4))
-      guard size >= 8, at + size <= commands.count else { return nil }
+      guard size >= loadCommandSize, at + size <= commands.count else { return nil }
       if dylibCommands.contains(cmd) {
-        guard size >= 24 else { return nil }
+        guard size >= dylibCommandSize else { return nil }
         let nameStart = at + Int(le32(commands, at + 8))
-        guard nameStart >= at + 24, nameStart < at + size else { return nil }
+        guard nameStart >= at + dylibCommandSize, nameStart < at + size else { return nil }
         let bytes = commands[nameStart..<(at + size)].prefix { $0 != 0 }
         guard let name = String(validating: Array(bytes), as: UTF8.self), !name.isEmpty else {
           return nil
         }
-        names.append(Dependency(name))
+        names.append(name)
       }
       at += size
     }
@@ -119,19 +116,19 @@ public enum MachODependencies {
     resolve: (String) -> String?,
     links: (String) -> String?,
     problem: (String) -> String?,
-    dependencies: (String) -> [Dependency]?
+    dependencies: (String) -> [String]?
   ) -> String? {
     var named: Set<String> = []
     var seen: Set<String> = []
-    var queue = roots.map { Dependency($0) }
+    var queue = roots
     while let next = queue.popLast() {
-      if named.contains(next.name) { continue }
-      if let reason = links(next.name) { return reason }
+      if named.contains(next) { continue }
+      if let reason = links(next) { return reason }
       // A weak library that is missing is refused too: dyld would then
       // search its fallback folders, which this walk does not check, and
       // another account could create it between this check and dlopen.
-      guard let path = resolve(next.name) else { return "\(next.name) cannot be resolved" }
-      named.insert(next.name)
+      guard let path = resolve(next) else { return "\(next) cannot be resolved" }
+      named.insert(next)
       guard seen.insert(path).inserted else { continue }
       if let reason = problem(path) { return reason }
       do {
@@ -143,6 +140,23 @@ public enum MachODependencies {
     return nil
   }
 
+  /// Why one of `images`, the images dyld has loaded (as it names them),
+  /// must not stay loaded, or nil: problem(roots:…) for each one outside
+  /// the system (LibraryPaths.isSystemImage), without following what it
+  /// loads, since dyld has loaded that too and it is among `images`.
+  public static func loadedProblem(
+    images: [String],
+    resolve: (String) -> String?,
+    links: (String) -> String?,
+    problem: (String) -> String?
+  ) -> String? {
+    // problem(roots:) takes the last root first: reversed, so the images
+    // are checked in dyld's order.
+    Self.problem(
+      roots: images.filter { !LibraryPaths.isSystemImage($0) }.reversed(),
+      resolve: resolve, links: links, problem: problem, dependencies: { _ in [] })
+  }
+
   /// Why a library's dependencies cannot be followed.
   private struct Refusal: Error {
     var reason: String
@@ -150,20 +164,19 @@ public enum MachODependencies {
 
   /// The libraries outside the system that the library at `path` loads,
   /// as paths to check, or why they cannot be found before loading.
-  private static func targets(of path: String, dependencies: (String) -> [Dependency]?)
-    throws(Refusal) -> [Dependency]
+  private static func targets(of path: String, dependencies: (String) -> [String]?)
+    throws(Refusal) -> [String]
   {
     guard let names = dependencies(path) else {
       throw Refusal(reason: "\(path) is not a readable Mach-O library")
     }
-    var out: [Dependency] = []
-    for dependency in names {
-      if LibraryPaths.isSystemImage(dependency.name) { continue }
-      guard let target = Self.path(of: dependency.name, loader: path) else {
-        throw Refusal(
-          reason: "\(path) loads \(dependency.name), which cannot be checked before loading")
+    var out: [String] = []
+    for name in names {
+      if LibraryPaths.isSystemImage(name) { continue }
+      guard let target = Self.path(of: name, loader: path) else {
+        throw Refusal(reason: "\(path) loads \(name), which cannot be checked before loading")
       }
-      out.append(Dependency(target))
+      out.append(target)
     }
     return out
   }

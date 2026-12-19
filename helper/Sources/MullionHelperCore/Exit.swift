@@ -12,10 +12,16 @@ public enum Exit {
   /// mullion-helper-idevices, which belongs next to it: reinstall.
   public static let incomplete: Int32 = 72
 
-  /// Whether a waitpid status says the child exited with 0: WIFEXITED
-  /// and WEXITSTATUS, which Swift does not import. A signal or a stop is
-  /// not success.
+  /// The code a child exited with, from a waitpid status: WIFEXITED and
+  /// WEXITSTATUS, which Swift does not import. Nil after a signal or a
+  /// stop.
+  public static func code(waitStatus status: Int32) -> Int32? {
+    status & 0x7F == 0 ? (status >> 8) & 0xFF : nil
+  }
+
+  /// Whether a waitpid status says the child exited with 0. A signal or a
+  /// stop is not success.
   public static func succeeded(waitStatus status: Int32) -> Bool {
-    status & 0x7F == 0 && (status >> 8) & 0xFF == 0
+    code(waitStatus: status) == 0
   }
 }

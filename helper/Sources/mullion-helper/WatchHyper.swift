@@ -28,6 +28,10 @@ private let pollInterval = 0.025
 private let pumpInterval = 0.02
 private let watchdogInterval = 0.5
 private let tapRetryInterval = 5.0
+/// At exit, how often the last publish is pumped, and how long past its
+/// worst case it may take.
+private let finishPollInterval = 0.01
+private let finishSlack = 0.1
 
 /// The signal that asked to stop, 0 for none. Set from the signal handler;
 /// read by the run loop's watchdog, the poll and finish. watchHyper sets
@@ -47,7 +51,7 @@ private final class OmniWMCtlSpawner: Spawner {
   }
 
   func spawn(active: Bool) -> Int32? {
-    let value = active ? #"{"enabled":true,"hyper":true}"# : #"{"enabled":true,"hyper":false}"#
+    let value = #"{"enabled":true,"hyper":\#(active)}"#
     let (status, pid) = ChildSpawn.spawn(
       ctl, [ctl, "shell", "set", "mullion.hyper", value], .quiet)
     guard status == 0, pid > 0 else { return nil }
@@ -71,10 +75,29 @@ private final class OmniWMCtlSpawner: Spawner {
 /// Times for HoldState and Publisher: the steady clock.
 private func now() -> Double { monotonicSeconds() }
 
-/// A run loop timer's fire date (wall-clock CFAbsoluteTime) for `delay`
-/// seconds from now.
-private func fireDate(in delay: Double) -> CFAbsoluteTime {
-  CFAbsoluteTimeGetCurrent() + max(0, delay)
+/// Adds a timer to the main run loop that runs `body` `delay` seconds
+/// from now (on the steady clock's scale; the run loop wants a wall-clock
+/// date), then every `interval` seconds, or once when that is 0. Nil
+/// when no timer can be made.
+private func addTimer(
+  in delay: Double, every interval: Double = 0, _ body: @escaping @MainActor () -> Void
+) -> CFRunLoopTimer? {
+  let first = CFAbsoluteTimeGetCurrent() + max(0, delay)
+  guard
+    let timer = CFRunLoopTimerCreateWithHandler(
+      nil, first, interval, 0, 0,
+      { _ in
+        MainActor.assumeIsolated { body() }
+      })
+  else { return nil }
+  CFRunLoopAddTimer(CFRunLoopGetMain(), timer, .commonModes)
+  return timer
+}
+
+/// Invalidates `timer`, if any, and clears it.
+private func invalidate(_ timer: inout CFRunLoopTimer?) {
+  if let current = timer { CFRunLoopTimerInvalidate(current) }
+  timer = nil
 }
 
 @MainActor
@@ -113,25 +136,14 @@ private final class HyperWatcher {
   /// In run loop mode, a timer pumps the publisher while it has work.
   func startPumping() {
     guard useRunLoop, pumpTimer == nil, publisher.pump(now: now()) else { return }
-    let first = fireDate(in: pumpInterval)
-    let timer = CFRunLoopTimerCreateWithHandler(nil, first, pumpInterval, 0, 0) { [weak self] _ in
-      MainActor.assumeIsolated {
-        guard let self else { return }
-        if !self.publisher.pump(now: now()), let timer = self.pumpTimer {
-          CFRunLoopTimerInvalidate(timer)
-          self.pumpTimer = nil
-        }
-      }
+    pumpTimer = addTimer(in: pumpInterval, every: pumpInterval) { [weak self] in
+      guard let self, !self.publisher.pump(now: now()) else { return }
+      invalidate(&self.pumpTimer)
     }
-    pumpTimer = timer
-    CFRunLoopAddTimer(CFRunLoopGetMain(), timer, .commonModes)
   }
 
   func cancelHold() {
-    if let timer = holdTimer {
-      CFRunLoopTimerInvalidate(timer)
-      holdTimer = nil
-    }
+    invalidate(&holdTimer)
   }
 
   func apply(_ action: HoldState.Action) {
@@ -144,18 +156,12 @@ private final class HyperWatcher {
       publish(false)
     case .armTimer(let at):
       cancelHold()
-      // `at` is on the steady clock; the run loop wants a wall-clock date.
-      let timer = CFRunLoopTimerCreateWithHandler(nil, fireDate(in: at - now()), 0, 0, 0) {
-        [weak self] _ in
-        MainActor.assumeIsolated {
-          guard let self else { return }
-          self.holdTimer = nil
-          // Fired early while still held: tick arms the timer again.
-          self.apply(self.state.tick(now: now()))
-        }
+      holdTimer = addTimer(in: at - now()) { [weak self] in
+        guard let self else { return }
+        self.holdTimer = nil
+        // Fired early while still held: tick arms the timer again.
+        self.apply(self.state.tick(now: now()))
       }
-      holdTimer = timer
-      CFRunLoopAddTimer(CFRunLoopGetMain(), timer, .commonModes)
     }
   }
 
@@ -229,15 +235,10 @@ private final class HyperWatcher {
     useRunLoop = true
     CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
     CGEvent.tapEnable(tap: tap, enable: true)
-    let first = fireDate(in: watchdogInterval)
-    let watchdog = CFRunLoopTimerCreateWithHandler(nil, first, watchdogInterval, 0, 0) {
-      [weak self] _ in
-      MainActor.assumeIsolated {
-        guard let self else { return }
-        if self.shouldStop { CFRunLoopStop(CFRunLoopGetMain()) }
-      }
+    var watchdog = addTimer(in: watchdogInterval, every: watchdogInterval) { [weak self] in
+      guard let self, self.shouldStop else { return }
+      CFRunLoopStop(CFRunLoopGetMain())
     }
-    CFRunLoopAddTimer(CFRunLoopGetMain(), watchdog, .commonModes)
     // The tap reports only changes from now on: Hyper already held (at
     // start, or since the last poll) would stay hidden until the next key
     // event, so read the keyboard once the tap is on.
@@ -250,12 +251,9 @@ private final class HyperWatcher {
 
     CFRunLoopRun()
 
-    CFRunLoopTimerInvalidate(watchdog)
+    invalidate(&watchdog)
     cancelHold()
-    if let timer = pumpTimer {
-      CFRunLoopTimerInvalidate(timer)
-      pumpTimer = nil
-    }
+    invalidate(&pumpTimer)
     useRunLoop = false
     CFMachPortInvalidate(tap)
     CFRunLoopSourceInvalidate(source)
@@ -292,9 +290,9 @@ private final class HyperWatcher {
   func finish() {
     if stopSignal.load(ordering: .relaxed) == SIGTERM { return }
     if state.shown { publish(false) }
-    let until = now() + publisher.worstCaseDuration + 0.1
+    let until = now() + publisher.worstCaseDuration + finishSlack
     while publisher.pump(now: now()), now() < until {
-      sleep(seconds: 0.01)
+      sleep(seconds: finishPollInterval)
     }
   }
 }

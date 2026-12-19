@@ -8,7 +8,6 @@
 // usbmuxd.h and plist/plist.h.
 
 import Darwin
-import MachO
 import MullionHelperCore
 
 /// idevice_t, lockdownd_client_t, companion_proxy_client_t, plist_t.
@@ -224,75 +223,5 @@ struct MobileDevice: Sendable {
     guard let text = unsafe text else { return nil }
     defer { unsafe memFree(text) }
     return unsafe String(cString: text)
-  }
-}
-
-/// The checks around loading the libraries. Kept out of MobileDevice: each
-/// takes and returns plain values, so callers need no `unsafe`.
-private enum LibraryCheck {
-  #if arch(arm64)
-    static let cpu = MachODependencies.arm64
-  #else
-    static let cpu = MachODependencies.x86_64
-  #endif
-
-  /// Why one of `roots` or a library they load, at any depth, must not be
-  /// loaded (MachODependencies.problem), or nil.
-  static func problem(roots: [String]) -> String? {
-    let user = getuid()
-    return MachODependencies.problem(
-      roots: roots,
-      resolve: resolvedPath,
-      links: linkProblem,
-      problem: { LibraryPaths.problem(path: $0, user: user, lookup: FileChecks.fileStat) },
-      dependencies: { FileChecks.dependencies($0, cpu: cpu) }
-    )
-  }
-
-  /// Why a folder holding a symlink on the way from `name` to its file
-  /// must not be trusted (LibraryPaths.linkProblem), or nil.
-  static func linkProblem(_ name: String) -> String? {
-    LibraryPaths.linkProblem(
-      path: name, user: getuid(), lookup: FileChecks.fileStat, link: FileChecks.linkTarget)
-  }
-
-  /// Every image now loaded outside /usr/lib and /System (this
-  /// executable, the two libraries and all they depend on: libusbmuxd,
-  /// libimobiledevice-glue, OpenSSL…) must pass LibraryPaths.problem
-  /// too. False, with a message on stderr, when one does not. An image
-  /// loaded later (an OpenSSL provider module its config names) is not
-  /// checked: main clears the OPENSSL_* variables that could point
-  /// OpenSSL elsewhere (clearOpenSSLEnvironment).
-  static func loadedImages() -> Bool {
-    for index in 0..<_dyld_image_count() {
-      guard let raw = unsafe _dyld_get_image_name(index) else { continue }
-      let name = unsafe String(cString: raw)
-      if LibraryPaths.isSystemImage(name) { continue }
-      if let problem = linkProblem(name) {
-        refuse(problem)
-        return false
-      }
-      guard let path = resolvedPath(name) else {
-        refuse("\(name) cannot be resolved")
-        return false
-      }
-      if let problem = LibraryPaths.problem(path: path, user: getuid(), lookup: FileChecks.fileStat)
-      {
-        refuse(problem)
-        return false
-      }
-    }
-    return true
-  }
-
-  static func refuse(_ problem: String) {
-    unsafe fputs("mullion-helper: not using libimobiledevice: \(problem)\n", stderr)
-  }
-
-  /// dlopen failed: say why (dlerror), so exit 69 is not silent. The
-  /// search goes on with the next folder.
-  static func reportLoadError(_ path: String) {
-    let reason = unsafe dlerror().map { unsafe String(cString: $0) } ?? "unknown error"
-    unsafe fputs("mullion-helper: cannot load \(path): \(reason)\n", stderr)
   }
 }

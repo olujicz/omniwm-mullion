@@ -17,6 +17,11 @@ public struct FileStat: Equatable, Sendable {
     self.mode = mode
     self.aclWriters = aclWriters
   }
+
+  private static let typeMask: UInt16 = 0o170000  // S_IFMT
+  public var isRegularFile: Bool { mode & Self.typeMask == 0o100000 }  // S_IFREG
+  public var isDirectory: Bool { mode & Self.typeMask == 0o040000 }  // S_IFDIR
+  public var isSymlink: Bool { mode & Self.typeMask == 0o120000 }  // S_IFLNK
 }
 
 /// Whom an ACL entry grants a change to.
@@ -37,9 +42,6 @@ public enum LibraryPaths {
   /// Homebrew's folders, Apple Silicon first.
   public static let candidates = ["/opt/homebrew/lib", "/usr/local/lib"]
 
-  private static let typeMask: UInt16 = 0o170000  // S_IFMT
-  private static let regularFile: UInt16 = 0o100000  // S_IFREG
-  private static let directory: UInt16 = 0o040000  // S_IFDIR
   private static let groupWrite: UInt16 = 0o020  // S_IWGRP
   private static let otherWrite: UInt16 = 0o002  // S_IWOTH
   /// Groups whose members can already become root: wheel and admin.
@@ -51,7 +53,7 @@ public enum LibraryPaths {
   /// regular file that root or the user owns, that neither the group nor
   /// others can write, and whose ACL lets no one else change it.
   static func isTrusted(_ file: FileStat, user: UInt32) -> Bool {
-    file.mode & typeMask == regularFile
+    file.isRegularFile
       && file.mode & (groupWrite | otherWrite) == 0
       && (file.owner == 0 || file.owner == user)
       && file.aclWriters.allSatisfy { isTrustedWriter($0, user: user, groups: []) }
@@ -74,7 +76,7 @@ public enum LibraryPaths {
   /// group only when that group is wheel or admin, and whose ACL lets no
   /// one else change it.
   static func isTrustedDirectory(_ folder: FileStat, user: UInt32) -> Bool {
-    folder.mode & typeMask == directory
+    folder.isDirectory
       && folder.mode & otherWrite == 0
       && (folder.mode & groupWrite == 0 || rootEquivalentGroups.contains(folder.group))
       && (folder.owner == 0 || folder.owner == user)
@@ -168,6 +170,7 @@ public enum LibraryPaths {
     var resolved = ""
     var rest = path.split(separator: "/").reversed().map(String.init)
     var hops = 0
+    let maxSymlinks = 32  // MAXSYMLINKS
     while let part = rest.popLast() {
       if part == "." { continue }
       if part == ".." {
@@ -181,7 +184,7 @@ public enum LibraryPaths {
         continue
       }
       hops += 1
-      guard hops <= 32 else { return nil }
+      guard hops <= maxSymlinks else { return nil }
       add(resolved.isEmpty ? "/" : resolved)
       rest += target.split(separator: "/").reversed().map(String.init)
       if target.hasPrefix("/") { resolved = "" }

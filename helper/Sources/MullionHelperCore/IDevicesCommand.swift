@@ -19,14 +19,17 @@ public enum IDevicesCommand {
     return String(executable[...slash]) + executableName
   }
 
-  /// The arguments after `idevices`: whether --route is network (true) or
-  /// usb (false); nil on a usage error.
-  public static func network(_ args: [String]) -> Bool? {
+  /// How libimobiledevice reaches the devices: over USB (usbmuxd) or
+  /// Wi-Fi.
+  public enum Route: String, Sendable {
+    case usb
+    case network
+  }
+
+  /// The route the arguments after `idevices` name, or nil on a usage
+  /// error.
+  public static func route(_ args: [String]) -> Route? {
     guard args.count == 2, args[0] == "--route" else { return nil }
-    switch args[1] {
-    case "usb": return false
-    case "network": return true
-    default: return nil
-    }
+    return Route(rawValue: args[1])
   }
 }

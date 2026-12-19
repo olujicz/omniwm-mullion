@@ -1,4 +1,4 @@
-# SwiftLint for mullion-helper (make lint-swift). Default rules, minus the ones
+# SwiftLint for mullion-helper (just check swift). Default rules, minus the ones
 # that fight this code's style: short names for bytes, indexes and C
 # handles, and trailing commas (which swift-format adds). Layout is
 # swift-format's job (helper/.swift-format), so no layout rules are added.

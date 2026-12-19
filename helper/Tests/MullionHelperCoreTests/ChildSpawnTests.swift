@@ -26,11 +26,12 @@ import Testing
 // open files (a file opened with OmniWM's permissions must not get past
 // the disclaim).
 @Test func childGetsNoOpenFilesOrOtherVariables() throws {
-  let dir = FileManager.default.temporaryDirectory.appending(path: "childspawn-\(getpid())")
-  try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-  defer { try? FileManager.default.removeItem(at: dir) }
-  let envOut = dir.appending(path: "env").path
-  let fdOut = dir.appending(path: "fds").path
+  try withTemporaryFolder { dir in
+    try checkChildEnvironmentAndFiles(envOut: dir + "/env", fdOut: dir + "/fds")
+  }
+}
+
+private func checkChildEnvironmentAndFiles(envOut: String, fdOut: String) throws {
   setenv("MULLION_SPAWN_TEST_LEAK", "1", 1)
   defer { unsetenv("MULLION_SPAWN_TEST_LEAK") }
   let open = Darwin.open("/dev/null", O_RDONLY)  // no O_CLOEXEC
@@ -39,11 +40,7 @@ import Testing
   close(open)
   defer { close(leaked) }
 
-  let (status, pid) = ChildSpawn.spawn(
-    "/bin/sh", ["/bin/sh", "-c", "env > \"$0\"; ls /dev/fd > \"$1\"", envOut, fdOut], .quiet)
-  #expect(status == 0)
-  var wait: Int32 = 0
-  #expect(waitpid(pid, &wait, 0) == pid)
+  #expect(exitCode("/bin/sh", ["-c", "env > \"$0\"; ls /dev/fd > \"$1\"", envOut, fdOut]) == 0)
 
   let env = try String(contentsOfFile: envOut, encoding: .utf8)
   #expect(!env.contains("MULLION_SPAWN_TEST_LEAK"))

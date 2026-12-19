@@ -3,12 +3,6 @@
 
 import Darwin
 
-/// Writes `message` to stderr and exits with `code`.
-public func fail(_ message: String, _ code: Int32) -> Never {
-  unsafe fputs(message, stderr)
-  exit(code)
-}
-
 /// The file a path names, through any symlinks (Homebrew links into its
 /// Cellar), or nil when there is none.
 public func resolvedPath(_ path: String) -> String? {
@@ -46,28 +40,9 @@ func sleepTime(_ seconds: Double) -> timespec? {
   return timespec(tv_sec: Int(capped), tv_nsec: whole > capped ? 0 : Int((seconds - whole) * 1e9))
 }
 
-/// Whether watch-hyper stops: a signal asked it to (`stopRequested`), or
-/// the parent it started under (`parent`) went away, as getppid
-/// (`current`) tells: reparented, to launchd (pid 1) or otherwise. Under
-/// launchd from the start it stops too: then there is no parent left to
-/// watch.
-public func watcherShouldStop(parent: Int32, current: Int32, stopRequested: Bool) -> Bool {
-  stopRequested || current != parent || current == 1
-}
-
 /// The names of the OPENSSL_* variables among `entries` (NAME=value, as
 /// in environ), which mullion-helper-idevices unsets before OpenSSL loads:
 /// every one, so one a later OpenSSL adds goes too.
 public func openSSLVariables(in entries: [String]) -> [String] {
   entries.filter { $0.hasPrefix("OPENSSL_") }.map { String($0.prefix { $0 != "=" }) }
-}
-
-/// `--version` handling shared by both executables: alone, prints the
-/// version and exits 0; with anything after it, a usage error. Returns
-/// when the first argument is not `--version`.
-public func handleVersion(_ args: [String], usage: String) {
-  guard args.first == "--version" else { return }
-  guard args.count == 1 else { fail(usage, Exit.usage) }
-  print(Capabilities.version)
-  exit(Exit.ok)
 }

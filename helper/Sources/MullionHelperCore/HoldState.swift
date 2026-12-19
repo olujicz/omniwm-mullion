@@ -58,3 +58,12 @@ public struct HoldState: Sendable {
     return tick(now: now) == .show ? .show : .none
   }
 }
+
+/// Whether watch-hyper stops: a signal asked it to (`stopRequested`), or
+/// the parent it started under (`parent`) went away, as getppid
+/// (`current`) tells: reparented, to launchd (pid 1) or otherwise. Under
+/// launchd from the start it stops too: then there is no parent left to
+/// watch.
+public func watcherShouldStop(parent: Int32, current: Int32, stopRequested: Bool) -> Bool {
+  stopRequested || current != parent || current == 1
+}

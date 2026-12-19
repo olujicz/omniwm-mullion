@@ -89,7 +89,7 @@ public enum FileChecks {
 
   /// The libraries the file at `path` loads, for the slice of `cpu`
   /// (MachODependencies.dependencies), or nil.
-  public static func dependencies(_ path: String, cpu: UInt32) -> [MachODependencies.Dependency]? {
+  public static func dependencies(_ path: String, cpu: UInt32) -> [String]? {
     let fd = unsafe open(path, O_RDONLY | O_CLOEXEC)  // variadic C
     guard fd >= 0 else { return nil }
     defer { close(fd) }

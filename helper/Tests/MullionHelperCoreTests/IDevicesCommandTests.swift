@@ -14,15 +14,16 @@ import Testing
 }
 
 @Test func parsesRoutes() {
-  #expect(IDevicesCommand.network(["--route", "usb"]) == false)
-  #expect(IDevicesCommand.network(["--route", "network"]) == true)
+  #expect(IDevicesCommand.route(["--route", "usb"]) == .usb)
+  #expect(IDevicesCommand.route(["--route", "network"]) == .network)
 }
 
 @Test func refusesBadIDevicesArguments() {
-  #expect(IDevicesCommand.network([]) == nil)
-  #expect(IDevicesCommand.network(["--route"]) == nil)
-  #expect(IDevicesCommand.network(["--route", "bluetooth"]) == nil)
-  #expect(IDevicesCommand.network(["--route", "usb", "--deadline", "3"]) == nil)
-  #expect(IDevicesCommand.network(["--route", "usb", "extra"]) == nil)
-  #expect(IDevicesCommand.network(["--other", "usb"]) == nil)
+  #expect(IDevicesCommand.route([]) == nil)
+  #expect(IDevicesCommand.route(["--route"]) == nil)
+  #expect(IDevicesCommand.route(["--route", "bluetooth"]) == nil)
+  #expect(IDevicesCommand.route(["--route", "USB"]) == nil)
+  #expect(IDevicesCommand.route(["--route", "usb", "--deadline", "3"]) == nil)
+  #expect(IDevicesCommand.route(["--route", "usb", "extra"]) == nil)
+  #expect(IDevicesCommand.route(["--other", "usb"]) == nil)
 }

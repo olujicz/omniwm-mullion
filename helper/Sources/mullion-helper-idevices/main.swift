@@ -20,9 +20,9 @@ let usage = """
 
 let args = Array(CommandLine.arguments.dropFirst())
 handleVersion(args, usage: usage)
-guard let network = IDevicesCommand.network(args) else { fail(usage, Exit.usage) }
+guard let route = IDevicesCommand.route(args) else { fail(usage, Exit.usage) }
 clearOpenSSLEnvironment()
-idevices(network: network)
+idevices(route: route)
 
 /// Before anything loads OpenSSL: unset every OPENSSL_* variable
 /// (OPENSSL_CONF, OPENSSL_MODULES, OPENSSL_ENGINES…, and any a later

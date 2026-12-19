@@ -34,33 +34,47 @@ private func emit(_ reading: DeviceReading) {
   emit(DeviceLine.json(reading))
 }
 
+/// The handle a libimobiledevice call makes through its out parameter, or
+/// nil when it fails (non-zero) or makes none.
+private func handle(_ make: (UnsafeMutablePointer<Handle?>) -> Int32) -> Handle? {
+  var out: Handle?
+  guard unsafe make(&out) == 0 else { return nil }
+  return unsafe out
+}
+
+/// `body` with a new companion proxy client on `device`, freed after it;
+/// nil when the service cannot be started.
+private func withCompanion(
+  _ md: MobileDevice, _ device: Handle, _ body: (Handle) -> Handle?
+) -> Handle? {
+  guard let client = unsafe handle({ unsafe md.companionStart(device, $0, label) }) else {
+    return nil
+  }
+  defer { _ = unsafe md.companionFree(client) }
+  return unsafe body(client)
+}
+
 /// One value from a paired watch's registry, copied; the caller frees it.
 /// The iPhone closes the service after each reply: one connection each.
 private func watchValue(_ md: MobileDevice, _ device: Handle, _ watch: String, _ key: String)
   -> Handle?
 {
-  var client: Handle?
-  guard unsafe md.companionStart(device, &client, label) == 0, let client = unsafe client else {
-    return nil
+  unsafe withCompanion(md, device) { client in
+    guard let reply = unsafe handle({ unsafe md.companionValue(client, watch, key, $0) }) else {
+      return nil
+    }
+    defer { unsafe md.plistFree(reply) }
+    let item = unsafe md.nodeType(reply) == PlistType.dict ? md.dictItem(reply, key) : reply
+    return unsafe item.flatMap(md.copy)
   }
-  defer { _ = unsafe md.companionFree(client) }
-  var reply: Handle?
-  guard unsafe md.companionValue(client, watch, key, &reply) == 0, let reply = unsafe reply else {
-    return nil
-  }
-  defer { unsafe md.plistFree(reply) }
-  let item = unsafe md.nodeType(reply) == PlistType.dict ? md.dictItem(reply, key) : reply
-  return unsafe item.flatMap(md.copy)
 }
 
 private func readWatches(_ md: MobileDevice, _ device: Handle) {
-  var client: Handle?
-  guard unsafe md.companionStart(device, &client, label) == 0, let client = unsafe client else {
-    return
+  let registry = unsafe withCompanion(md, device) { client in
+    var registry: Handle?
+    _ = unsafe md.companionRegistry(client, &registry)
+    return unsafe registry
   }
-  var registry: Handle?
-  _ = unsafe md.companionRegistry(client, &registry)
-  _ = unsafe md.companionFree(client)
   guard let registry = unsafe registry else { return }
   defer { unsafe md.plistFree(registry) }
   guard unsafe md.nodeType(registry) == PlistType.array else { return }
@@ -94,14 +108,12 @@ private func readDevice(_ md: MobileDevice, udid: String, lookup: Int32) {
     if lookup == Lookup.usbmux { emit(DeviceLine.untrusted(udid)) }
     return
   }
-  var device: Handle?
-  guard unsafe md.deviceNew(&device, udid, lookup) == 0, let device = unsafe device else {
+  guard let device = unsafe handle({ unsafe md.deviceNew($0, udid, lookup) }) else {
     unreachable.store(true, ordering: .relaxed)
     return
   }
   defer { _ = unsafe md.deviceFree(device) }
-  var lockdown: Handle?
-  guard unsafe md.lockdownNew(device, &lockdown, label) == 0, let lockdown = unsafe lockdown else {
+  guard let lockdown = unsafe handle({ unsafe md.lockdownNew(device, $0, label) }) else {
     unreachable.store(true, ordering: .relaxed)
     return
   }
@@ -144,10 +156,11 @@ private func udids(_ md: MobileDevice, connection: Int32) -> [String] {
   return out
 }
 
-func idevices(network: Bool) -> Never {
+func idevices(route: IDevicesCommand.Route) -> Never {
   let end = monotonicSeconds() + deadline
   unsafe setvbuf(stdout, nil, _IOLBF, 0)
   guard let md = unsafe MobileDevice.load() else { exit(Exit.unavailable) }
+  let network = route == .network
   let lookup = network ? Lookup.network : Lookup.usbmux
   let connection = network ? Connection.network : Connection.usbmuxd
   let group = DispatchGroup()

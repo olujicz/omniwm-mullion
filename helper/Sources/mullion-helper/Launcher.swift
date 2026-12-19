@@ -31,15 +31,18 @@ private func ownExecutable() -> String? {
 
 func launchIDevices(_ args: [String]) -> Never {
   guard let own = ownExecutable() else {
-    fail("mullion-helper: cannot find its own executable\n", Exit.incomplete)
+    printProblem("cannot find its own executable")
+    exit(Exit.incomplete)
   }
   let sibling = IDevicesCommand.siblingPath(of: own)
   guard unsafe access(sibling, X_OK) == 0 else {
-    fail("mullion-helper: \(sibling) is missing: reinstall mullion-helper\n", Exit.incomplete)
+    printProblem("\(sibling) is missing: reinstall mullion-helper")
+    exit(Exit.incomplete)
   }
   // SETEXEC: replace this process, as execv does, keeping the pid; it
   // returns only when it failed.
   let status = ChildSpawn.spawn(sibling, [sibling] + args, .replace).status
   let reason = unsafe String(cString: strerror(status))
-  fail("mullion-helper: cannot run \(sibling): \(reason)\n", Exit.incomplete)
+  printProblem("cannot run \(sibling): \(reason)")
+  exit(Exit.incomplete)
 }

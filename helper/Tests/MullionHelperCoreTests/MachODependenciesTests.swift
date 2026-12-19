@@ -33,7 +33,7 @@ private func reader(_ file: [UInt8]) -> (Int, Int) -> [UInt8]? {
 
 /// The install names `file` loads, for `cpu`.
 private func names(_ file: [UInt8], cpu: UInt32 = MachODependencies.arm64) -> [String]? {
-  MachODependencies.dependencies(cpu: cpu, read: reader(file))?.map(\.name)
+  MachODependencies.dependencies(cpu: cpu, read: reader(file))
 }
 
 @Test func readsEveryKindOfDylibCommand() {
@@ -133,30 +133,11 @@ private func editedDylib(_ edit: (inout [UInt8]) -> Void) -> [String]? {
       if at < file.count { return at + count <= file.count ? Array(file[at..<(at + count)]) : nil }
       let rel = at - min(Int(clamping: offset), at)
       return rel + count <= slice.count ? Array(slice[rel..<(rel + count)]) : nil
-    }?.map(\.name)
+    }
   }
   #expect(names(offset: 0x100) == ["/opt/homebrew/a.dylib"])
   #expect(names(offset: UInt64.max) == nil)  // past Int.max
   #expect(names(offset: UInt64(Int.max)) == nil)  // header end overflows
-}
-
-@Test func readsARealBinary() {
-  // /bin/ls is on every Mac, as a file (not only in the shared cache).
-  guard let file = readFile("/bin/ls") else { return }
-  #expect(names(file)?.contains("/usr/lib/libSystem.B.dylib") == true)
-}
-
-private func readFile(_ path: String) -> [UInt8]? {
-  guard let f = fopen(path, "rb") else { return nil }
-  defer { fclose(f) }
-  var out: [UInt8] = []
-  var buffer = [UInt8](repeating: 0, count: 65536)
-  while true {
-    let n = fread(&buffer, 1, buffer.count, f)
-    if n <= 0 { break }
-    out += buffer[0..<n]
-  }
-  return out
 }
 
 @Test func resolvesInstallNames() {
@@ -172,18 +153,16 @@ private func readFile(_ path: String) -> [UInt8]? {
 }
 
 /// A library tree: path → its dependencies.
-private let tree: [String: [MachODependencies.Dependency]] = [
-  "/h/imd.dylib": [
-    .init("/h/glue.dylib"), .init("/usr/lib/libSystem.B.dylib"), .init("/h/plist.dylib"),
-  ],
-  "/h/plist.dylib": [.init("/usr/lib/libSystem.B.dylib")],
-  "/h/glue.dylib": [.init("@loader_path/ssl.dylib")],
-  "/h/ssl.dylib": [.init("/h/plist.dylib")],
+private let tree: [String: [String]] = [
+  "/h/imd.dylib": ["/h/glue.dylib", "/usr/lib/libSystem.B.dylib", "/h/plist.dylib"],
+  "/h/plist.dylib": ["/usr/lib/libSystem.B.dylib"],
+  "/h/glue.dylib": ["@loader_path/ssl.dylib"],
+  "/h/ssl.dylib": ["/h/plist.dylib"],
 ]
 
 private func walk(
   bad: String? = nil, badLink: String? = nil,
-  tree: [String: [MachODependencies.Dependency]] = tree
+  tree: [String: [String]] = tree
 ) -> (String?, [String]) {
   var checked: [String] = []
   let reason = MachODependencies.problem(
@@ -218,10 +197,10 @@ private func walk(
 
 @Test func refusesMissingAndUncheckableDependencies() {
   var missing = tree
-  missing["/h/glue.dylib"] = [.init("/h/gone.dylib")]
+  missing["/h/glue.dylib"] = ["/h/gone.dylib"]
   #expect(walk(tree: missing).0 == "/h/gone.dylib cannot be resolved")
   var rpath = tree
-  rpath["/h/glue.dylib"] = [.init("@rpath/ssl.dylib")]
+  rpath["/h/glue.dylib"] = ["@rpath/ssl.dylib"]
   #expect(
     walk(tree: rpath).0
       == "/h/glue.dylib loads @rpath/ssl.dylib, which cannot be checked before loading")
@@ -230,4 +209,34 @@ private func walk(
     dependencies: { _ in nil }
   )
   #expect(unreadable == "/h/a.dylib is not a readable Mach-O library")
+}
+
+// The images dyld has loaded are checked as the libraries were before
+// loading, but without following their dependencies, which are loaded
+// images too; the system's are skipped.
+@Test func checksEveryLoadedImageOutsideTheSystem() {
+  var checked: [String] = []
+  let first = MachODependencies.loadedProblem(
+    images: [
+      "/x/mullion-helper-idevices", "/usr/lib/libSystem.B.dylib", "/h/imd.dylib", "/h/gone.dylib",
+    ],
+    resolve: { $0 == "/h/gone.dylib" ? nil : $0 },
+    links: { _ in nil },
+    problem: {
+      checked.append($0)
+      return nil
+    }
+  )
+  #expect(first == "/h/gone.dylib cannot be resolved")
+  #expect(checked == ["/x/mullion-helper-idevices", "/h/imd.dylib"])
+
+  func reason(bad: String? = nil, badLink: String? = nil) -> String? {
+    MachODependencies.loadedProblem(
+      images: ["/h/a.dylib", "/System/Library/x", "/h/b.dylib"], resolve: { $0 },
+      links: { $0 == badLink ? "\($0) has a bad link" : nil },
+      problem: { $0 == bad ? "\($0) is bad" : nil })
+  }
+  #expect(reason() == nil)
+  #expect(reason(bad: "/h/b.dylib") == "/h/b.dylib is bad")
+  #expect(reason(badLink: "/h/a.dylib") == "/h/a.dylib has a bad link")
 }

@@ -34,17 +34,15 @@ case "watch-hyper":
   // itself, checked now rather than failing silently on every publish.
   let ctl = args[1]
   guard ctl.hasPrefix("/"), unsafe access(ctl, X_OK) == 0 else {
-    fail(
-      "mullion-helper: watch-hyper needs the absolute path of an executable omniwmctl, "
-        + "not \(ctl)\n",
-      Exit.usage)
+    printProblem("watch-hyper needs the absolute path of an executable omniwmctl, not \(ctl)")
+    exit(Exit.usage)
   }
   watchHyper(ctl: ctl, modifiers: args.count == 3 ? args[2] : nil)
 case "idevices":
   // Checked here too, so a usage error reads the same (64) with or without
   // the idevices executable, and `idevices --version` is refused.
   let rest = Array(args.dropFirst())
-  guard IDevicesCommand.network(rest) != nil else { fail(usage, Exit.usage) }
+  guard IDevicesCommand.route(rest) != nil else { fail(usage, Exit.usage) }
   launchIDevices(rest)
 default:
   fail(usage, Exit.usage)

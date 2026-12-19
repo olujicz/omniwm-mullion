@@ -7,16 +7,6 @@ import Testing
 
 @testable import MullionHelperCore
 
-/// A new empty folder under the temporary folder, removed after `body`.
-private func withTemporaryFolder(_ body: (String) throws -> Void) throws {
-  let base = FileManager.default.temporaryDirectory.path + "/mullion-filechecks.XXXXXX"
-  var template = Array(base.utf8CString)
-  guard let made = mkdtemp(&template) else { throw CocoaError(.fileWriteUnknown) }
-  let folder = String(cString: made)
-  defer { try? FileManager.default.removeItem(atPath: folder) }
-  try body(folder)
-}
-
 /// A file at `path` holding a few bytes, with `mode`.
 private func makeFile(_ path: String, mode: mode_t = 0o644) throws {
   guard FileManager.default.createFile(atPath: path, contents: Data("x".utf8)) else {
@@ -37,8 +27,6 @@ private func chmodTool(_ arguments: [String]) throws -> Bool {
   return process.terminationStatus == 0
 }
 
-private let typeMask: UInt16 = 0o170000
-
 private var nobody: UInt32 { getpwnam("nobody")?.pointee.pw_uid ?? UInt32(bitPattern: -2) }
 
 @Test func statsAFileWithItsOwnerAndMode() throws {
@@ -47,7 +35,7 @@ private var nobody: UInt32 { getpwnam("nobody")?.pointee.pw_uid ?? UInt32(bitPat
     try makeFile(path, mode: 0o640)
     let info = try #require(FileChecks.fileStat(path))
     #expect(info.owner == getuid())
-    #expect(info.mode & typeMask == 0o100000)
+    #expect(info.isRegularFile)
     #expect(info.mode & 0o7777 == 0o640)
     #expect(info.aclWriters.isEmpty)
     #expect(LibraryPaths.isTrusted(info, user: getuid()))
@@ -66,11 +54,11 @@ private var nobody: UInt32 { getpwnam("nobody")?.pointee.pw_uid ?? UInt32(bitPat
     try makeFile(target)
     try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: target)
     let info = try #require(FileChecks.fileStat(link))
-    #expect(info.mode & typeMask == 0o120000)
+    #expect(info.isSymlink)
     #expect(!LibraryPaths.isTrusted(info, user: getuid()))
     #expect(FileChecks.fileStat(folder + "/missing") == nil)
     let dir = try #require(FileChecks.fileStat(folder))
-    #expect(dir.mode & typeMask == 0o040000)
+    #expect(dir.isDirectory)
   }
 }
 
@@ -144,7 +132,7 @@ private var nobody: UInt32 { getpwnam("nobody")?.pointee.pw_uid ?? UInt32(bitPat
 @Test func readsTheDependenciesOfAFile() throws {
   // /bin/ls is on every Mac, as a file (not only in the shared cache).
   let ls = FileChecks.dependencies("/bin/ls", cpu: MachODependencies.arm64)
-  #expect(ls?.contains(.init("/usr/lib/libSystem.B.dylib")) == true)
+  #expect(ls?.contains("/usr/lib/libSystem.B.dylib") == true)
   #expect(FileChecks.dependencies("/no/such/file", cpu: MachODependencies.arm64) == nil)
   try withTemporaryFolder { folder in
     let text = folder + "/script"
