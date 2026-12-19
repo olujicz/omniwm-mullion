@@ -29,7 +29,7 @@ import Testing
     return monotonicSeconds() - start
   }
   #expect(elapsed(0.02) >= 0.02)
-  for bad: Double in [0, -1, .nan, -.infinity] {
+  for bad: Double in [0, -1, .nan, -.infinity, .infinity] {
     // Well under the 1 s that -1 taken as its size would sleep, yet loose
     // enough for a loaded runner.
     #expect(elapsed(bad) < 0.5)

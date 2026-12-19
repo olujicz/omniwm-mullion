@@ -29,12 +29,14 @@ public func withCArgv<R>(_ words: [String], _ body: ([UnsafeMutablePointer<CChar
   return try unsafe body(argv)
 }
 
-/// Sleeps for `seconds` (none when not positive), with nanosleep. A
-/// signal ends it early.
+/// Sleeps for `seconds` (none when not positive or not finite), with
+/// nanosleep. A signal ends it early.
 public func sleep(seconds: Double) {
-  guard seconds > 0 else { return }
+  guard seconds.isFinite, seconds > 0 else { return }
   let whole = seconds.rounded(.down)
-  var ts = timespec(tv_sec: Int(whole), tv_nsec: Int((seconds - whole) * 1e9))
+  // Past what Int holds: a day is plenty for any caller here.
+  let capped = min(whole, 86_400)
+  var ts = timespec(tv_sec: Int(capped), tv_nsec: whole > capped ? 0 : Int((seconds - whole) * 1e9))
   _ = unsafe nanosleep(&ts, nil)
 }
 

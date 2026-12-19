@@ -14,7 +14,11 @@ mode=${1:?$usage}
 dest=${2:?$usage}
 backups=${3:?$usage}
 case $mode in check | approve | unattended | keep) ;; *) echo "$usage" >&2; exit 2 ;; esac
-settings=${OMNIWM_SETTINGS:-$HOME/.config/omniwm/settings.luau}
+settings=${OMNIWM_SETTINGS-$HOME/.config/omniwm/settings.luau}
+if [ -z "$settings" ]; then
+    echo "approve: OMNIWM_SETTINGS is set but empty" >&2
+    exit 2
+fi
 
 [ -f "$dest/widgets/helper/provider.zsh" ] && [ -f "$settings" ] || exit 0
 # OmniWM records the folder with symlinks resolved.
