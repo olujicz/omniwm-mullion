@@ -203,16 +203,9 @@ airpods_save_device() {
     local saved=
     [[ -r $AIRPODS_DEVICE_FILE ]] && { saved=$(<$AIRPODS_DEVICE_FILE) } 2>/dev/null
     [[ $saved == "$1" ]] && return 0
-    cache_dir || return 0
-    local tmp
-    local -a inode
-    tmp=$(/usr/bin/mktemp $AIRPODS_DEVICE_FILE.XXXXXX 2>/dev/null) || return 0
-    if print -rn -- "$1" >|$tmp 2>/dev/null && zstat -A inode +inode -- $tmp 2>/dev/null \
-        && mv -f $tmp $AIRPODS_DEVICE_FILE 2>/dev/null; then
-        airpods_device_saved=$1 airpods_device_inode=$inode[1]
-    else
-        rm -f $tmp
-    fi
+    local REPLY
+    cache_write $AIRPODS_DEVICE_FILE "$1" && airpods_device_saved=$1 airpods_device_inode=$REPLY
+    return 0
 }
 
 # Remove AIRPODS_DEVICE_FILE only while it is the file this run wrote: the

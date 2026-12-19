@@ -11,7 +11,7 @@
 #   by Automatically hide and show the menu bar: Always). items: whether Wi-Fi and Bluetooth show in the menu
 #   bar (Control Center settings) and whether OmniWM's item shows
 #   (statusBar in ~/.config/omniwm/settings.luau: enabled, and an icon,
-#   workspace name, pills or layout to draw; status-icon.awk). modes: the
+#   workspace name, pills or layout to draw; settings.awk). modes: the
 #   component's options, from OMNIWM_PROVIDER_OPTIONS (OmniWM restarts the
 #   provider when they change); widgets cannot read a component's options
 #   either. at: when it was read (Unix seconds); widgets treat a reading over
@@ -55,29 +55,6 @@ cc_flag() {
     fi
 }
 
-# Whether OmniWM's menu bar item shows (status-icon.awk), true unless the
-# statusBar table turns it off. Reads the table by brace depth, so a
-# one-line table and nested tables both count; comments are ignored. Sets icon_value; cached until settings.luau
-# changes (see file_key). Runs in the provider itself (not in $( )), so the
-# cache lasts.
-icon_key=
-icon_value=true
-omniwm_icon() {
-    local REPLY
-    file_key $SETTINGS
-    if [[ -z $REPLY ]]; then
-        icon_key=
-        icon_value=true
-        return
-    fi
-    if [[ $REPLY != $icon_key ]]; then
-        icon_value=
-        source_ok status-icon.awk && icon_value=$(awk -f "$(source_path status-icon.awk)" $SETTINGS 2>/dev/null)
-        [[ $icon_value == (true|false) ]] || icon_value=true
-        icon_key=$REPLY
-    fi
-}
-
 # The modification times of the files the menu bar reading comes from (the
 # Control Center and global preferences, settings.luau), 0 for a missing
 # one, in REPLY, without starting a process.
@@ -107,7 +84,8 @@ menubar_refresh() {
         menubar_read || menubar_files=
     fi
     [[ -n $menubar_reading ]] || return 0
-    publish_kept mullion.menubar "${menubar_reading%\}},\"at\":$EPOCHSECONDS}" $MENU_KEEP "$menubar_reading"
+    stamped $menubar_reading
+    publish_kept mullion.menubar "$REPLY" $MENU_KEEP "$menubar_reading"
 }
 
 # Read the menu bar settings into menubar_reading (without "at"); 1, with
@@ -115,16 +93,16 @@ menubar_refresh() {
 # over). Exit 1 is a missing key or domain, which reads as the default.
 menubar_read() {
     local cc autohide wifi bluetooth REPLY
-    # Within CTL_TIMEOUT seconds each, like omniwmctl: this runs in the loop,
+    # Within LOOP_TIMEOUT seconds each, like omniwmctl: this runs in the loop,
     # so a stuck defaults would hold up actions and meeting alerts.
-    TOOL_TIMEOUT=$CTL_TIMEOUT timed $JOBS/defaults.out defaults read com.apple.controlcenter
+    TOOL_TIMEOUT=$LOOP_TIMEOUT timed $JOBS/defaults.out defaults read com.apple.controlcenter
     (( $? < 128 )) || return 1
     cc=$(<$JOBS/defaults.out)
-    TOOL_TIMEOUT=$CTL_TIMEOUT timed $JOBS/defaults.out defaults read -g _HIHideMenuBar
+    TOOL_TIMEOUT=$LOOP_TIMEOUT timed $JOBS/defaults.out defaults read -g _HIHideMenuBar
     (( $? < 128 )) || return 1
     autohide=$(<$JOBS/defaults.out)
     [[ $autohide == (1|true) ]] && autohide=true || autohide=false
-    omniwm_icon
+    settings_read
     cc_flag "$cc" WiFi true
     wifi=$REPLY
     cc_flag "$cc" Bluetooth false
@@ -136,7 +114,7 @@ menubar_read() {
 
 # Publish Dim Inactive Windows' state (see mullion.dimming at the top) when
 # settings.luau changed since the last reading that was published. The
-# query runs in the loop, within CTL_TIMEOUT seconds, so one that failed
+# query runs in the loop, within LOOP_TIMEOUT seconds, so one that failed
 # (OmniWM busy or too old to answer) is tried again only after
 # DIMMING_RETRY seconds, unless settings.luau changes again meanwhile.
 DIMMING_RETRY=60
@@ -149,7 +127,7 @@ dimming_refresh() {
     key=$REPLY
     [[ $key == "$dimming_key" ]] && return 0
     [[ $key == "$dimming_failed_key" ]] && (( SECONDS < dimming_retry_at )) && return 0
-    if TOOL_TIMEOUT=$CTL_TIMEOUT timed $JOBS/dimming.out "$CTL" query inactive-dimming --format json; then
+    if ctl_run $JOBS/dimming.out query inactive-dimming --format json; then
         reading=$($JQ -c '.result.payload | objects | {enabled: (.enabled == true)}' $JOBS/dimming.out 2>/dev/null)
         if [[ $reading == '{'* ]] && publish mullion.dimming "$reading"; then
             dimming_key=$key

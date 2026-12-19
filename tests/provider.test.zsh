@@ -161,11 +161,11 @@ defaults() { print -r -- "defaults $*" >>$CALLS }
 # same second: the size counts as well as the modification time.
 print -r -- 'statusBar = { showIcon = true }' >|$SETTINGS
 touch -t 202601010000.00 $SETTINGS
-omniwm_icon
+settings_read
 check "icon: read" "$icon_value" "true"
 print -r -- 'statusBar = { showIcon = false }' >|$SETTINGS
 touch -t 202601010000.00 $SETTINGS
-omniwm_icon
+settings_read
 check "icon: same second, read again" "$icon_value" "false"
 
 # ---- Shortcut hints: mullion.hyper and mullion.scratchpadHints ----
@@ -348,7 +348,7 @@ print -r -- 'hotkeys = {
 : >|$CALLS
 scratchpad_hints_refresh
 check "hints: parsed" "$(grep 'mullion.scratchpadHints' $CALLS | sed 's/.*scratchpadHints //')" '{"1":"A","3":"B"}'
-shortcuts_key=-
+settings_key=-
 scratchpad_hints_refresh
 check "hints: unchanged, not published" "$(grep -c 'mullion.scratchpadHints' $CALLS)" "1"
 print -r -- 'hotkeys = { { id = "toggleScratchpad.1", binding = "Hyper+Shift+C" } }' >|$SETTINGS

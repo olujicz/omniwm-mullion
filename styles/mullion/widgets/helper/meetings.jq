@@ -24,8 +24,8 @@
 # after it starts; one with an end is over at that end.
 #
 # OmniWM refuses a shell value over 4,096 bytes (UTF-8) and keeps the old
-# one, so the reading is kept within $ARGS.named.budget bytes (3,800 when
-# not given, leaving headroom): whole meetings are added, those running
+# one, so the reading is kept within $ARGS.named.budget bytes (the provider
+# passes VALUE_BUDGET; 3,800 when not given, leaving headroom): whole meetings are added, those running
 # first and then the soonest, and any that would not fit is left out. Those
 # sharing a start and title go in together or not at all, so a lone one
 # left is never another event's. At most 50 meetings either way.

@@ -57,17 +57,21 @@ zmodload -F zsh/files b:rm b:mv b:mkdir
 JQ=/usr/bin/jq
 [[ -x $JQ ]] || JQ=
 typeset -A SOURCE_SHA256=(
-    status-icon.awk 7f32245f72c65cc7ade2326500cb21e4312985e69c85c9002f981b2f66a81394
-    shortcuts.awk 5fa22f8999290cedb8473697d90480c4de52b7a42edd04803bf2da3986bfe3c1
-    airpods.zsh c23f6dfe0ade0ebb0dc2d05ebe74dfa5f3199ca49b8871cf3e99c31b1a5571dc
-    devices.zsh 8da943177ec505c905a7f8201bf882893a1c2afeb7bbd02592c473b7c28b3523
-    hyper.zsh 27e7a8b5cd54f6e46087e79f2d51d0df64ffbaad9d53841e3e0103591642f8ac
-    meetings.zsh c597b58d42adef95f498935d47b06139e2ed182cf3196670bdfb2ef63a9b2779
-    menubar.zsh 3f843b95b7d5955b76d0d8297ff82e095b0d902753240c7ff48e56a425437829
-    meetings.jq 9f788ea66d8514b9be364563bef87a0ee675b05a51b7a42c582aa661fea7e4ff
+    settings.awk 6b6c2889d3159df04eca76f46ac63e768fa3a1917477a4e9db1cd6208ab42c5c
+    airpods.zsh 347bf6e82442dc118fc4b35ee23a9a02107d834b8e672440bd07f46d46140bd6
+    devices.zsh c06b89b2961aac3ef219d84f268746ffef4d3ea6157ade0e53017d62742e51d4
+    hyper.zsh f07ead939e9c6c8a1ef4c9c3cb15d798d4344df105a1f030fe0dbb0176b38bd5
+    meetings.zsh afd083f037caeeaefc6845579997c07a2498cb1470c82af1efa2c30dd611791a
+    menubar.zsh c1f7cbdf69a3a0e549b00d4ef2976621c40fc917a66fbb0e9aead040de629584
+    meetings.jq eae936f42df3cb3193e073952304c7bad87344754a38394cdda65c7f7c9b6d8a
 )
 MENU_POLL=3
-CTL_TIMEOUT=2
+# How long one command run in the loop may take (omniwmctl, defaults,
+# osascript): the loop waits for it, and with it actions and meeting alerts.
+LOOP_TIMEOUT=2
+# OmniWM refuses a shell value over 4,096 bytes (UTF-8); readings that can
+# grow (the meetings, the meeting card) stay under this, with room to spare.
+VALUE_BUDGET=3800
 TOOL_TIMEOUT=8
 # The private temporary folder, $TMPDIR/mullion-helper.XXXXXXXX. Its pid
 # file names the provider that owns it, so a later start can tell a folder
@@ -111,10 +115,21 @@ next_airpods=0
 # Background readings by name: the pid, and the run file (start_job).
 typeset -A job_pid job_run
 
-# Publish a reading ($1: shell value name) for the widgets. omniwmctl gets
-# CTL_TIMEOUT seconds, so a busy OmniWM cannot stall the loop.
+# Run omniwmctl ($2...) within LOOP_TIMEOUT seconds, its output into file
+# $1, so a busy OmniWM cannot stall the loop.
+ctl_run() {
+    TOOL_TIMEOUT=$LOOP_TIMEOUT timed $1 "$CTL" "${@:2}"
+}
+
+# Publish a reading ($1: shell value name) for the widgets.
 publish() {
-    TOOL_TIMEOUT=$CTL_TIMEOUT timed /dev/null "$CTL" shell set $1 "$2"
+    ctl_run /dev/null shell set $1 "$2"
+}
+
+# A reading ($1, one compact JSON object) with "at", now, added, in REPLY,
+# without starting jq.
+stamped() {
+    REPLY="${1%\}},\"at\":$EPOCHSECONDS}"
 }
 
 # Publish a timed reading ($1: name, $2: the reading, "at" included) only
@@ -213,6 +228,61 @@ file_key() {
     local -A st
     REPLY=
     zstat -H st -- $1 2>/dev/null && REPLY="$st[mtime] $st[size]"
+}
+
+# What the helper reads from settings.luau (settings.awk): icon_value,
+# whether OmniWM's menu bar item shows (true unless the statusBar table
+# turns it off); shortcuts_hyper, the hyperKeyModifiers; and
+# shortcuts_hints, the scratchpad letters as JSON ({"<id>": "<key>"}).
+# Cached until settings.luau changes (see file_key). A missing settings.luau,
+# or a settings.awk that failed verify_sources, gives the defaults. Runs in
+# the provider itself (not in $( )), so the cache lasts.
+settings_key=-
+icon_value=true
+shortcuts_hyper=
+shortcuts_hints='{}'
+settings_read() {
+    local REPLY
+    file_key $SETTINGS
+    [[ $REPLY == "$settings_key" ]] && return
+    settings_key=$REPLY
+    icon_value=true
+    shortcuts_hyper=
+    shortcuts_hints='{}'
+    [[ -n $REPLY ]] && source_ok settings.awk || return 0
+    local line parsed
+    local -a fields hints
+    parsed=$(awk -f "$(source_path settings.awk)" $SETTINGS 2>/dev/null)
+    for line in ${(f)parsed}; do
+        fields=("${(@ps:\t:)line}")
+        case $fields[1] in
+            statusbar) [[ ${fields[2]:-} == false ]] && icon_value=false ;;
+            hyper) shortcuts_hyper=${fields[2]:-} ;;
+            hint) (( ${#fields} == 3 )) && hints+=($line) ;;
+        esac
+    done
+    (( ${#hints} )) || return 0
+    shortcuts_hints=$(print -rl -- $hints | $JQ -Rnc 'reduce (inputs | split("\t")) as $p ({};
+        if ($p | length) == 3 then .[$p[1]] = $p[2] else . end)' 2>/dev/null)
+    [[ $shortcuts_hints == '{'* ]] || shortcuts_hints='{}'
+}
+
+# Write $2 to file $1 in the cache folder, privately: to a new file
+# (mktemp) renamed over $1, so a reader never sees half of it. Its inode in
+# REPLY; 1 when it could not be written.
+cache_write() {
+    local tmp
+    local -a inode
+    REPLY=
+    cache_dir || return
+    tmp=$(/usr/bin/mktemp $1.XXXXXX 2>/dev/null) || return
+    if print -rn -- "$2" >|$tmp 2>/dev/null && zstat -A inode +inode -- $tmp 2>/dev/null \
+        && mv -f $tmp $1 2>/dev/null; then
+        REPLY=$inode[1]
+        return 0
+    fi
+    rm -f $tmp
+    return 1
 }
 
 # The helper's cache folder, private to the user (0700): made so, or made
@@ -380,8 +450,9 @@ collect_jobs() {
         reading=$(<$REPLY)
         rm -f $REPLY
         unset "job_pid[$name]" "job_run[$name]"
-        [[ $reading == '{'*'}' ]] &&
-            publish_kept mullion.$name "${reading%\}},\"at\":$EPOCHSECONDS}" $DEVICE_KEEP "$reading"
+        [[ $reading == '{'*'}' ]] || continue
+        stamped $reading
+        publish_kept mullion.$name "$REPLY" $DEVICE_KEEP "$reading"
     done
 }
 
@@ -489,7 +560,7 @@ jobs_prune() {
 # Leaving: this run's temporary folder goes. When the provider ends any
 # other way than through stop (an error, or exit at start), the Hyper
 # watcher is ended and mullion.hyper set off, best effort within
-# CTL_TIMEOUT seconds, so no hint letters stay up.
+# LOOP_TIMEOUT seconds, so no hint letters stay up.
 stopped=
 on_exit() {
     if [[ -z $stopped && -n $hyper_announced ]]; then
@@ -508,9 +579,8 @@ stop() {
     # being handled, and a second run would send every value twice.
     trap '' TERM HUP INT
     stopped=1
-    local name hints_on=false
+    local name REPLY
     local -a sets
-    [[ -n $hyper_enabled ]] && hints_on=true
     [[ -n $timed_pid ]] && kill $timed_pid 2>/dev/null
     hyper_running && kill $hyper_pid 2>/dev/null
     for name in ${(k)job_pid}; do
@@ -520,9 +590,10 @@ stop() {
     # to pods-control.
     airpods_drop_device
     # Device batteries the helper no longer renews go too.
+    hyper_off_value
     local -A off=(
         mullion.menubar '{"off":true}'
-        mullion.hyper "{\"enabled\":$hints_on,\"hyper\":false}"
+        mullion.hyper "$REPLY"
         mullion.idevices '{"devices":[]}'
         mullion.logitech '{"devices":[]}'
         mullion.airpods '{"off":true}'

@@ -25,8 +25,8 @@
 #   OmniWM cannot show it, a macOS notification (click to join with
 #   terminal-notifier). Others starting at the same time go out with it: the
 #   card names them, and shows the next one once the first is ignored. url: see
-#   meetings.jq (the running and soonest meetings that fit in 3,800 bytes,
-#   under OmniWM's 4,096-byte limit for a shell value; at most 50). item:
+#   meetings.jq (the running and soonest meetings that fit in VALUE_BUDGET
+#   bytes, under OmniWM's 4,096-byte limit for a shell value; at most 50). item:
 #   the event's identifier, so Join goes with that event alone (see
 #   links.luau); each event is its own entry, the same invite in two
 #   calendars included. Cancelled and all-day events, and
@@ -216,7 +216,7 @@ meetings_refresh() {
     [[ -s $JOBS/calendar.out ]] || print -r -- '[]' >|$JOBS/calendar.out
     local reading=
     TOOL_TIMEOUT=$CALENDAR_TIMEOUT TIMED_ERR=/dev/null timed $JOBS/meetings.out \
-        $JQ -c --argjson at $EPOCHSECONDS --argjson endless $ENDLESS \
+        $JQ -c --argjson at $EPOCHSECONDS --argjson endless $ENDLESS --argjson budget $VALUE_BUDGET \
         -f "$(source_path meetings.jq)" $JOBS/calendar.out && reading=$(<$JOBS/meetings.out)
     rm -f $JOBS/meetings.out
     calendar_read out
@@ -259,7 +259,7 @@ meetings_alert() {
     # alone, as the card may well show.
     if (( card_recheck && EPOCHSECONDS >= card_recheck )); then
         card_recheck=0
-        TOOL_TIMEOUT=$CTL_TIMEOUT TIMED_ERR=/dev/null timed /dev/null "$CTL" shell trigger live alert
+        TIMED_ERR=/dev/null ctl_run /dev/null shell trigger live alert
     fi
     for key in $meeting_starts; do
         start=${key%% *} rest=${key#* }
@@ -361,10 +361,9 @@ alerts_prune() {
 
 # Meetings over a day old leave the file and this run's memory alike
 # (alerted, alert_tries, card_at and alert_keys), so none grows for as long as the
-# provider runs. The file is written to a new private file (mktemp) and
-# renamed over the old one.
+# provider runs. The file is written privately (cache_write).
 alerted_save() {
-    local key tmp
+    local key REPLY
     local -a keep
     alerts_prune alerted
     alerts_prune alert_tries
@@ -373,13 +372,8 @@ alerted_save() {
     for key in ${(k)alerted}; do
         [[ ${alerted[$key]} == 1 ]] && keep+=$key
     done
-    cache_dir || return 0
-    tmp=$(/usr/bin/mktemp $CACHE/alerted.XXXXXX 2>/dev/null) || return 0
-    if print -rl -- $keep >|$tmp 2>/dev/null; then
-        mv -f $tmp $ALERTED 2>/dev/null || rm -f $tmp
-    else
-        rm -f $tmp
-    fi
+    cache_write $ALERTED "${(F)keep}"$'\n'
+    return 0
 }
 
 # The video service of a call link, by its host (as links.luau does), in
@@ -413,17 +407,16 @@ meeting_card() {
     local card key=$5
     local at=${card_at[$key]:-$EPOCHSECONDS}
     card_at[$key]=$at
-    card=$(print -rl -- "$@" | $JQ -Rnc --argjson at $at '
+    card=$(print -rl -- "$@" | $JQ -Rnc --argjson at $at --argjson budget $VALUE_BUDGET '
         def size: tojson | utf8bytelength;
         [inputs] as $in
         | [range(0; $in | length; 5) | {start: ($in[.] | tonumber), finish: ($in[. + 1] | tonumber),
             url: $in[. + 2], title: $in[. + 3][0:300]}] as $all
         | reduce $all[1:][] as $one ({at: $at} + $all[0];
             (.others += [$one]) as $whole | (.others += [$one | del(.url)]) as $bare
-            | if ($whole | size) <= 3800 then $whole elif ($bare | size) <= 3800 then $bare else . end)') || return
+            | if ($whole | size) <= $budget then $whole elif ($bare | size) <= $budget then $bare else . end)') || return
     publish mullion.alert "$card" || return
-    TOOL_TIMEOUT=$CTL_TIMEOUT TIMED_ERR=$JOBS/trigger.err timed $JOBS/trigger.out \
-        "$CTL" shell trigger live alert || return
+    TIMED_ERR=$JOBS/trigger.err ctl_run $JOBS/trigger.out shell trigger live alert || return
     card_recheck=$(( EPOCHSECONDS + CARD_CHECK ))
 }
 
@@ -433,7 +426,7 @@ meeting_card() {
 clock_range() {
     local from to
     REPLY=
-    TOOL_TIMEOUT=$CTL_TIMEOUT TIMED_ERR=/dev/null timed $JOBS/clock.out osascript -l JavaScript -e '
+    TOOL_TIMEOUT=$LOOP_TIMEOUT TIMED_ERR=/dev/null timed $JOBS/clock.out osascript -l JavaScript -e '
         function run(times) {
             ObjC.import("Foundation")
             return times.map(t => $.NSDateFormatter.localizedStringFromDateDateStyleTimeStyle(

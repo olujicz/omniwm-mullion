@@ -1,19 +1,30 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Prints whether OmniWM's item shows in the menu bar, from the first
-# statusBar = { } table in settings.luau: "false" when enabled = false
-# (OmniWM removes the item), or when the item has nothing to draw (showIcon
-# = false with no workspace name, pills or layout), else "true". The last
-# value of a key counts; unset keys take OmniWM's defaults (enabled and
-# showIcon on, the rest off). Follows the braces from statusBar's own, so
-# the table may sit on one line or hold nested tables; only keys directly
-# inside it count. Strings and comments are read as Luau reads them, so a
-# brace or -- inside a string, or anything in a comment, counts for
-# nothing (as in shortcuts.awk).
-# Used by menubar.zsh (omniwm_icon); tested in tests/helper.test.zsh.
+# Reads what the helper needs from OmniWM's settings.luau, one line each,
+# tab-separated:
+#   statusbar <true|false>  whether OmniWM's menu bar item shows (one line)
+#   hyper <modifiers>       the first hyperKeyModifiers = "..." (at most one)
+#   hint <id> <key>         the key of toggleScratchpad.<id>: its binding's
+#                           last part after a +, unless it is Unassigned
+#
+# statusbar comes from the first statusBar = { } table: "false" when
+# enabled = false (OmniWM removes the item), or when the item has nothing to
+# draw (showIcon = false with no workspace name, pills or layout), else
+# "true". The last value of a key counts; unset keys take OmniWM's defaults
+# (enabled and showIcon on, the rest off). Only keys directly inside the
+# table count, which may sit on one line or hold nested tables.
+#
+# A hotkey is one { } table, on one line or several, with its id and binding
+# in either order.
+#
+# Strings and comments are read as Luau reads them: either quote, with \
+# escapes, or [[ ]]; a brace or -- inside a string, or anything in a
+# comment, counts for nothing.
+# Used by provider.zsh (settings_read); tested in tests/helper.test.zsh
+# (statusbar) and tests/provider.test.zsh (hyper and hints).
 
-# ---- Luau tokens (the same in status-icon.awk and shortcuts.awk) ----
+# ---- Luau tokens ----
 # Each line is split into tokens: tt[n] is "name" (a word or number),
 # "string" (tv[n] its text, from "", '' or `` quotes with \ escapes, or
 # [[ ]] long brackets) or "punct" (one character). Comments (-- to the end
@@ -114,9 +125,16 @@ function key(k, s) {
     return tt[k] == "name" && tv[k] == s && !(k > 1 && (is(k - 1, ".") || is(k - 1, ":")))
 }
 
+
 { lex($0) }
 
-END {
+# Text that fits in a tab-separated line.
+function plain(s) {
+    return s !~ /[\t\n\r]/
+}
+
+# The statusbar line.
+function statusbar(    k, depth, on, shown) {
     on["enabled"] = 1
     on["showIcon"] = 1
     for (k = 1; k <= ntok; k++) {
@@ -134,5 +152,43 @@ END {
         }
     }
     shown = on["enabled"] && (on["showIcon"] || on["showWorkspaceName"] || on["pillStyle"] || on["showLayout"])
-    print (shown ? "true" : "false")
+    print "statusbar\t" (shown ? "true" : "false")
+}
+
+# The hyper and hint lines.
+function shortcuts(    k, depth, hyper, id, b, s) {
+    depth = 0
+    hyper = 0
+    for (k = 1; k <= ntok; k++) {
+        if (is(k, "{")) {
+            depth++
+            id[depth] = ""
+            b[depth] = ""
+        } else if (is(k, "}")) {
+            if (depth > 0) {
+                s = b[depth]
+                if (id[depth] != "" && s != "" && s != "Unassigned") {
+                    sub(/.*\+/, "", s)
+                    if (s != "") print "hint\t" id[depth] "\t" s
+                }
+                depth--
+            }
+        } else if (tt[k + 2] == "string" && is(k + 1, "=") && plain(tv[k + 2])) {
+            if (!hyper && key(k, "hyperKeyModifiers")) {
+                print "hyper\t" tv[k + 2]
+                hyper = 1
+            } else if (depth > 0 && key(k, "binding")) {
+                b[depth] = tv[k + 2]
+            } else if (depth > 0 && key(k, "id") && tv[k + 2] ~ /^toggleScratchpad\.[0-9]+$/) {
+                s = tv[k + 2]
+                sub(/^toggleScratchpad\./, "", s)
+                id[depth] = s
+            }
+        }
+    }
+}
+
+END {
+    statusbar()
+    shortcuts()
 }

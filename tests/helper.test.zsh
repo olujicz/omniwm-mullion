@@ -3,7 +3,7 @@
 # Copyright (C) 2026 olujicz
 #
 # Tests for the helper provider (styles/mullion/widgets/helper): call links
-# (meetings.jq), the statusBar.showIcon parser (status-icon.awk), the
+# (meetings.jq), the statusBar.showIcon parser (settings.awk), the
 # Calendar query against a small database laid out like macOS Calendar's,
 # when meeting alerts go out, call services, the device readings, background
 # jobs and timeouts. Run: zsh tests/helper.test.zsh
@@ -131,11 +131,11 @@ twice='[{"start": 2000, "finish": 3000, "title": "Sync", "calendar": "Holidays",
 check "item: an invite in two calendars" "$(/usr/bin/jq -c --argjson at 1000 --argjson endless 900 -f $HELPER_DIR/meetings.jq <<<"$twice" \
     | /usr/bin/jq -c '[.meetings[] | "\(.calendar):\(.item // "-")"] | sort')" '["Holidays:A","Work:-","Work:B"]'
 
-# ---- status-icon.awk: whether OmniWM's menu bar item shows ----
+# ---- settings.awk: whether OmniWM's menu bar item shows ----
 
 icon_of() {
     print -r -- "$1" >|$WORK/settings.luau
-    awk -f $HELPER_DIR/status-icon.awk $WORK/settings.luau
+    awk -f $HELPER_DIR/settings.awk $WORK/settings.luau | sed -n 's/^statusbar	//p'
 }
 
 check "icon default" "$(icon_of 'return { gaps = 4 }')" "true"
@@ -227,7 +227,7 @@ check "changed part not run" "$([[ -e $HOME/ran ]] && print ran || print no)" "n
 print -r -- 'print from zshenv' >|$HOME/.zshenv
 check "the user's .zshenv not read" "$(env -u ZDOTDIR $WORK/part/provider.zsh </dev/null 2>/dev/null)" "$out"
 rm $HOME/.zshenv
-check "unchanged file used" "$(source_ok status-icon.awk && print yes)" "yes"
+check "unchanged file used" "$(source_ok settings.awk && print yes)" "yes"
 verify_sources
 
 # omniwmctl stand-in: records what it is asked.
@@ -317,19 +317,19 @@ check "refused: error published" "$(grep 'shell set mullion.meetings' $CALLS | t
     '{"error":"query-failed","meetings":[]}'
 check "refused: logged" "$(grep -c 'did not take the meetings reading' <<<"$logged")" "1"
 check "refused: alerts still read it" "$($JQ '.meetings | length' <<<"$meeting_reading")" "3"
-# An omniwmctl that was stopped (OmniWM busy, past CTL_TIMEOUT) is no
+# An omniwmctl that was stopped (OmniWM busy, past LOOP_TIMEOUT) is no
 # refusal: no error reading, nothing logged, and the next pass sends it.
 print -r -- '#!/bin/sh
 printf "%s\n" "$*" >> '${(qq)CALLS}'
 case "$4" in *Standup*) exec sleep 10 ;; esac' >|$WORK/omniwmctl-busy
 chmod +x $WORK/omniwmctl-busy
-CTL=$WORK/omniwmctl-busy CTL_TIMEOUT=1
+CTL=$WORK/omniwmctl-busy LOOP_TIMEOUT=1
 : >|$CALLS
 meetings_key= sent_at=()
 meetings_refresh 2>|$WORK/busy-log >/dev/null
 check "busy: no error published" "$(grep -c 'query-failed' $CALLS)" "0"
 check "busy: not logged" "$(grep -c 'did not take' $WORK/busy-log)" "0"
-CTL=$WORK/omniwmctl CTL_TIMEOUT=2
+CTL=$WORK/omniwmctl LOOP_TIMEOUT=2
 : >|$CALLS
 meetings_refresh >/dev/null
 check "busy: sent at the next pass" "$(grep -c 'shell set mullion.meetings .*Standup' $CALLS)" "1"

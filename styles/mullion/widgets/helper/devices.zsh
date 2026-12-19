@@ -173,19 +173,24 @@ devices_on() {
     done
 }
 
+# A device reading with no devices, for error $1.
+no_devices() {
+    print -r -- "{\"error\":\"$1\",\"devices\":[]}"
+}
+
 # The idevices reading (runs in the background, see start_job). Devices on
 # Wi-Fi are read every WIFI_POLL seconds; in between, their last lines (in
 # $JOBS/wifi.lines) stand in, unless one of them is now on USB. The ids
 # read over USB are kept in $JOBS/usb.ids for the next reading.
 idevices_read() {
     if [[ -z $MH ]]; then
-        print -r -- '{"error":"not-installed","devices":[]}'
+        no_devices not-installed
         return
     elif [[ -n $mh_unsigned ]]; then
-        print -r -- '{"error":"unsigned","devices":[]}'
+        no_devices unsigned
         return
     elif [[ -z ${mh_features[idevices]:-} ]]; then
-        print -r -- '{"error":"outdated","devices":[]}'
+        no_devices outdated
         return
     fi
     local -A seen
@@ -195,10 +200,10 @@ idevices_read() {
     # USB first: it answers faster and also works without Wi-Fi sync.
     found=(${(f)"$(devices_on usb)"})
     if [[ -e $JOBS/idevices.broken ]]; then
-        print -r -- '{"error":"broken","devices":[]}'
+        no_devices broken
         return
     elif [[ -e $JOBS/idevices.nolib ]]; then
-        print -r -- '{"error":"no-library","devices":[]}'
+        no_devices no-library
         return
     fi
     for line in $found; do
@@ -244,7 +249,7 @@ logitech_read() {
     local openlogi
     openlogi=$(find_tool openlogi /Applications/OpenLogi.app/Contents/MacOS/openlogi) || openlogi=
     if [[ -z $openlogi ]]; then
-        print -r -- '{"error":"not-installed","devices":[]}'
+        no_devices not-installed
         return
     fi
     timed $LG_OUTPUT "$openlogi" api devices
@@ -258,6 +263,6 @@ logitech_read() {
                charging: (.battery.status == "charging")}
             | select(.level != null)]}
         else {error: "not-running", devices: []} end' <$LG_OUTPUT 2>/dev/null)
-    [[ -n $reading ]] || reading='{"error":"not-running","devices":[]}'
+    [[ -n $reading ]] || { no_devices not-running; return }
     print -r -- $reading
 }
