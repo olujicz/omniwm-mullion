@@ -43,8 +43,8 @@ installed() {
         echo none
     elif [ -e "$dest/.omniwm-style.json" ]; then
         echo community
-    elif [ -f "$dest/.mullion-source" ]; then
-        sed -n 's/^branch=//p' "$dest/.mullion-source"
+    elif from=$(sed -n 's/^branch=//p' "$dest/.mullion-source" 2>/dev/null) && [ -n "$from" ]; then
+        echo "$from"
     else
         echo unknown
     fi
@@ -67,23 +67,34 @@ status() {
 to_branch() {
     branch=$1
     git -C "$repo" rev-parse -q --verify "refs/heads/$branch" >/dev/null || die "no branch $branch in $repo"
-    if [ "$(installed)" = community ]; then
-        mkdir -p "$backups"
-        mv "$dest" "$backups/community-mullion-$stamp"
-        say "moved Community's copy to $backups/community-mullion-$stamp (switch.sh community puts it back)"
-    fi
     work=$(mktemp -d "${TMPDIR:-/tmp}/mullion-switch.XXXXXX")
     tree=$work/mullion
     trap 'git -C "$repo" worktree remove --force "$tree" 2>/dev/null; rm -rf "$work"; git -C "$repo" worktree prune' EXIT
     git -C "$repo" worktree add -q --detach "$tree" "$branch"
+    # Community's copy moves only once the branch is ready to install, and
+    # comes back when the install left nothing in its place.
+    aside=
+    if [ "$(installed)" = community ]; then
+        mkdir -p "$backups"
+        aside=$backups/community-mullion-$stamp
+        mv "$dest" "$aside"
+        say "moved Community's copy to $aside (switch.sh community puts it back)"
+    fi
     say "installing $branch ($(git -C "$tree" rev-parse --short HEAD))"
     # The tools come from the repository's mise.toml, which mise trusts; the
     # worktree's copy is new to it.
+    failed=0
     if command -v mise >/dev/null 2>&1; then
-        (cd "$repo" && SOURCE_BRANCH=$branch mise exec -- just --justfile "$tree/justfile" install --unattended)
+        (cd "$repo" && SOURCE_BRANCH=$branch mise exec -- just --justfile "$tree/justfile" install --unattended) || failed=$?
     else
-        SOURCE_BRANCH=$branch just --justfile "$tree/justfile" install --unattended
+        SOURCE_BRANCH=$branch just --justfile "$tree/justfile" install --unattended || failed=$?
     fi
+    [ "$failed" -ne 0 ] || return 0
+    if [ -n "$aside" ] && [ ! -e "$dest" ]; then
+        mv "$aside" "$dest"
+        say "the install failed; put Community's copy back"
+    fi
+    exit "$failed"
 }
 
 to_community() {

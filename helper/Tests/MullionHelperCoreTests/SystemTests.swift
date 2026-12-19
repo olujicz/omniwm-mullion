@@ -35,3 +35,38 @@ import Testing
     #expect(elapsed(bad) < 0.5)
   }
 }
+
+@Test func asksNanosleepForADayAtMost() {
+  let half = sleepTime(1.5)
+  #expect(half?.tv_sec == 1 && half?.tv_nsec == 500_000_000)
+  // Past what Int holds: capped, not a trap.
+  for huge: Double in [1e300, .greatestFiniteMagnitude, 86_401] {
+    let ts = sleepTime(huge)
+    #expect(ts?.tv_sec == 86_400 && ts?.tv_nsec == 0, "\(huge)")
+  }
+  for bad: Double in [0, -1, -1e300, .nan, .infinity] {
+    #expect(sleepTime(bad) == nil)
+  }
+}
+
+@Test func stopsWatchingWhenAskedOrOrphaned() {
+  #expect(!watcherShouldStop(parent: 500, current: 500, stopRequested: false))
+  #expect(watcherShouldStop(parent: 500, current: 500, stopRequested: true))
+  #expect(watcherShouldStop(parent: 500, current: 1, stopRequested: false))
+  #expect(watcherShouldStop(parent: 500, current: 600, stopRequested: false))
+  // Started with launchd as its parent: the same pid, but nothing to watch.
+  #expect(watcherShouldStop(parent: 1, current: 1, stopRequested: false))
+}
+
+@Test func findsEveryOpenSSLVariable() {
+  let entries = [
+    "PATH=/usr/bin", "OPENSSL_CONF=/tmp/evil.cnf", "OPENSSL_MODULES=/tmp/mods",
+    "OPENSSL_ENGINES=", "OPENSSL_CONF_INCLUDE=/tmp/inc", "SSL_CERT_FILE=/x",
+    "XOPENSSL_CONF=/y", "OPENSSL_NOVALUE",
+  ]
+  #expect(
+    openSSLVariables(in: entries) == [
+      "OPENSSL_CONF", "OPENSSL_MODULES", "OPENSSL_ENGINES", "OPENSSL_CONF_INCLUDE",
+      "OPENSSL_NOVALUE",
+    ])
+}

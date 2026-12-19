@@ -304,17 +304,13 @@ end
 
 local seek = {}
 
-local function trackOf(data: any): string
-    return tostring(data.title) .. "\0" .. tostring(data.artist)
-end
-
 -- Remembers a seek to `target` seconds over `data`, the media reported now
 -- (ctx.data.media), in a widget's state.
 function seek.remember(state: { [string]: any }, data: any, target: number)
     if type(data) ~= "table" or type(target) ~= "number" or target ~= target then
         return
     end
-    state.mediaSeek = { track = trackOf(data), target = math.max(0, target), at = os.clock(),
+    state.mediaSeek = { track = songKey(data), target = math.max(0, target), at = os.clock(),
         elapsed = data.elapsed, sampledAt = data.sampledAt }
 end
 
@@ -325,7 +321,7 @@ local function current(state: { [string]: any }, data: any): any
     if s == nil then
         return nil
     end
-    if type(data) ~= "table" or s.track ~= trackOf(data) or data.elapsed ~= s.elapsed
+    if type(data) ~= "table" or s.track ~= songKey(data) or data.elapsed ~= s.elapsed
         or data.sampledAt ~= s.sampledAt then
         state.mediaSeek = nil
         return nil

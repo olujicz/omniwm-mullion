@@ -68,6 +68,11 @@ do
         "missing | " .. HELPER)
     check("helper: outdated", said("idevices", { error = "outdated", devices = {} }, "mullion-helper"),
         "attention | brew upgrade olujicz/tap/mullion-helper")
+    -- Refused or incomplete: reinstall, not upgrade or libimobiledevice.
+    check("helper: unsigned", said("idevices", { error = "unsigned", devices = {} }, "mullion-helper"),
+        "attention | brew reinstall olujicz/tap/mullion-helper")
+    check("helper: incomplete", said("idevices", { error = "broken", devices = {} }, "mullion-helper"),
+        "attention | brew reinstall olujicz/tap/mullion-helper")
     check("helper: no library", said("idevices", { error = "no-library", devices = {} }, "mullion-helper"),
         "attention | brew install libimobiledevice")
     check("helper: untrusted", said("idevices", { untrusted = true, devices = {} }, "mullion-helper"),

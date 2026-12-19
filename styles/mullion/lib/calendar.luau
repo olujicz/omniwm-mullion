@@ -354,8 +354,8 @@ function calendar.content(ctx, width: number?, m)
 end
 
 function calendar.popout(ctx)
-    local m = calendar.model(ctx)
-    return m and look.panel(ctx, { w = look.panelOuter(look.width), calendar.content(ctx, nil, m) })
+    -- Without a model yet, calendar.content shows "Loading…".
+    return look.panel(ctx, { w = look.panelOuter(look.width), calendar.content(ctx) })
 end
 
 return table.freeze(calendar)

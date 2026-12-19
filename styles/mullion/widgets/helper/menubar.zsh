@@ -102,19 +102,26 @@ menubar_refresh() {
     if [[ $REPLY != "$menubar_files" ]] || (( SECONDS - menubar_read_at >= MENU_REREAD )); then
         menubar_files=$REPLY
         menubar_read_at=$SECONDS
-        menubar_read
+        # Not read (defaults timed out): the last reading stays, and the
+        # next pass reads again.
+        menubar_read || menubar_files=
     fi
+    [[ -n $menubar_reading ]] || return 0
     publish_kept mullion.menubar "${menubar_reading%\}},\"at\":$EPOCHSECONDS}" $MENU_KEEP "$menubar_reading"
 }
 
-# Read the menu bar settings into menubar_reading (without "at").
+# Read the menu bar settings into menubar_reading (without "at"); 1, with
+# menubar_reading left as it was, when a defaults was stopped (exit 128 and
+# over). Exit 1 is a missing key or domain, which reads as the default.
 menubar_read() {
     local cc autohide wifi bluetooth REPLY
     # Within CTL_TIMEOUT seconds each, like omniwmctl: this runs in the loop,
     # so a stuck defaults would hold up actions and meeting alerts.
     TOOL_TIMEOUT=$CTL_TIMEOUT timed $JOBS/defaults.out defaults read com.apple.controlcenter
+    (( $? < 128 )) || return 1
     cc=$(<$JOBS/defaults.out)
     TOOL_TIMEOUT=$CTL_TIMEOUT timed $JOBS/defaults.out defaults read -g _HIHideMenuBar
+    (( $? < 128 )) || return 1
     autohide=$(<$JOBS/defaults.out)
     [[ $autohide == (1|true) ]] && autohide=true || autohide=false
     omniwm_icon

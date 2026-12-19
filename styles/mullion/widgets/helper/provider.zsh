@@ -59,11 +59,11 @@ JQ=/usr/bin/jq
 typeset -A SOURCE_SHA256=(
     status-icon.awk 7f32245f72c65cc7ade2326500cb21e4312985e69c85c9002f981b2f66a81394
     shortcuts.awk 5fa22f8999290cedb8473697d90480c4de52b7a42edd04803bf2da3986bfe3c1
-    airpods.zsh 54d562bf5a7698cf2d137afc3d6e72ae7f8ae6755e26174d73a95ec7762586d2
-    devices.zsh 10ae57c112b179928692f19ff42300ee50d4c89a308eaa216e0a5f6ddd35b6bf
-    hyper.zsh 44b7c21d0236173035c6809044020f24ff09054516f4a0533da17d1ec9f52e90
-    meetings.zsh aaf84f4bf791e6569d6558ddc2fe76df6c692f9f2efee441425cf30a847f8e8c
-    menubar.zsh 32a5a1959afee2a8b2a1b858fcf0f708bcf6aa4d94d744c61e47fb30262de46d
+    airpods.zsh c23f6dfe0ade0ebb0dc2d05ebe74dfa5f3199ca49b8871cf3e99c31b1a5571dc
+    devices.zsh 8da943177ec505c905a7f8201bf882893a1c2afeb7bbd02592c473b7c28b3523
+    hyper.zsh 27e7a8b5cd54f6e46087e79f2d51d0df64ffbaad9d53841e3e0103591642f8ac
+    meetings.zsh c597b58d42adef95f498935d47b06139e2ed182cf3196670bdfb2ef63a9b2779
+    menubar.zsh 3f843b95b7d5955b76d0d8297ff82e095b0d902753240c7ff48e56a425437829
     meetings.jq 9f788ea66d8514b9be364563bef87a0ee675b05a51b7a42c582aa661fea7e4ff
 )
 MENU_POLL=3
@@ -77,7 +77,6 @@ JOBS=$(/usr/bin/mktemp -d -t mullion-helper) || exit 1
 print -r -- $$ >|$JOBS/pid
 trap on_exit EXIT
 CTL=/Applications/OmniWM.app/Contents/MacOS/omniwmctl
-[[ -x $CTL ]] || CTL=${commands[omniwmctl]:-omniwmctl}
 SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
 CACHE=$HOME/Library/Caches/mullion
@@ -124,13 +123,14 @@ publish() {
 # widget that reads the value on every display, so an unchanged reading
 # goes out only to stay fresh (widgets drop one older than their STALE,
 # which $3 stays well under). Remembered only once sent, so a failed
-# publish is tried again at the next pass.
+# publish is tried again at the next pass. Returns publish's status, so a
+# caller can tell a refusal from a timeout (128 and over).
 typeset -A sent_same sent_at
 publish_kept() {
     if [[ -n ${sent_at[$1]:-} && ${sent_same[$1]:-} == "$4" ]] && (( SECONDS - sent_at[$1] < $3 )); then
         return 0
     fi
-    publish $1 "$2" || return 1
+    publish $1 "$2" || return
     sent_same[$1]=$4
     sent_at[$1]=$SECONDS
 }
@@ -224,31 +224,21 @@ cache_dir() {
     (( (mode[1] & 8#077) == 0 )) || /bin/chmod 700 $CACHE 2>/dev/null
 }
 
-# The first executable among the paths given, printed; 1 when none is.
-# Empty paths (an unset ${commands[...]}) are skipped.
-find_bin() {
-    local candidate
-    for candidate in "$@"; do
-        if [[ -n $candidate && -x $candidate ]]; then
+# An optional tool ($1: its name), printed; 1 when none is found. Looked
+# for in each of TOOL_DIRS (Homebrew on Apple silicon and Intel,
+# ~/.local/bin), then at any other paths given ($2...). The same places for
+# every tool: pods-control, terminal-notifier, OpenLogi and mullion-helper.
+TOOL_DIRS=(/opt/homebrew/bin /usr/local/bin $HOME/.local/bin)
+find_tool() {
+    local name=$1 candidate
+    shift
+    for candidate in ${^TOOL_DIRS}/$name "$@"; do
+        if [[ -x $candidate ]]; then
             print -r -- $candidate
             return 0
         fi
     done
     return 1
-}
-
-# An optional tool ($1: its name), printed, as find_bin: in each of
-# TOOL_DIRS (Homebrew on Apple silicon and Intel, ~/.local/bin), then any
-# other paths given ($2...), then PATH (the system's folders only, see
-# above) unless TOOL_USE_PATH is empty (the
-# tests empty it). The same places for every tool: pods-control,
-# terminal-notifier, OpenLogi and mullion-helper.
-TOOL_DIRS=(/opt/homebrew/bin /usr/local/bin $HOME/.local/bin)
-TOOL_USE_PATH=1
-find_tool() {
-    local name=$1
-    shift
-    find_bin ${^TOOL_DIRS}/$name "$@" ${TOOL_USE_PATH:+${commands[$name]:-}}
 }
 
 # Run a command with its output in a file ($1), stopping it after
@@ -318,7 +308,7 @@ job_running() {
 # on nothing, even while it is still ending its tool as the next one runs.
 start_job() {
     local name=$1 fn=$2
-    job_running $name && return
+    job_busy $name && return
     local run=$JOBS/$name.${EPOCHREALTIME/./}.run
     : >|$run
     job_run[$name]=$run
@@ -333,6 +323,16 @@ start_job() {
         rm -f $run $tmp
     } &
     job_pid[$name]=${!} # not $!: zsh stores that literally in an array element
+}
+
+# Whether a background reading ($1) is running, or done with its reading
+# not collected yet: it may end after collect_jobs ran and before the next
+# start, and a new run would replace the reading collect_jobs looks for.
+job_busy() {
+    local REPLY
+    job_running $1 && return
+    job_result $1
+    [[ -n $REPLY && -s $REPLY ]]
 }
 
 # Stop a background reading ($1): its run file goes, so no further tool of
@@ -411,10 +411,8 @@ done
 unset part
 
 # An action from the component, ["action", id, name, value]: the AirPods
-# actions (see airpods_action); any other asks for every reading now. It is
-# answered at once, before the readings (the meetings and the menu bar are
-# read in the loop, within their timeouts), and the readings arrive when
-# they are done.
+# actions (see airpods_action), the only ones the orb sends; any other is
+# refused.
 handle() {
     local id= name= mode= target=
     {
@@ -432,19 +430,9 @@ handle() {
             else
                 result "$id" false "$(text "Noise control is turned off")"
             fi
-            return
             ;;
+        *) result "$id" false "$(text "Unknown action: $name")" ;;
     esac
-    next_idevices=0
-    next_logitech=0
-    next_meetings=0
-    next_airpods=0
-    menubar_read_at=-999
-    meetings_key=
-    # Every reading is sent again, changed or not.
-    sent_at=()
-    result "$id" true null
-    refresh
 }
 
 # Every reading that is due.
@@ -464,11 +452,7 @@ refresh() {
         next_logitech=$(( SECONDS + DEVICE_POLL ))
         start_job logitech logitech_read
     fi
-    if [[ -z $airpods_enabled ]]; then
-        # No readings: a pair file an earlier run left goes, so the Flex
-        # recipe does not keep naming it.
-        airpods_save_device ''
-    elif (( SECONDS >= next_airpods )); then
+    if [[ -n $airpods_enabled ]] && (( SECONDS >= next_airpods )); then
         # Until the reading arrives; airpods_apply plans the next one.
         next_airpods=$(( SECONDS + AIRPODS_POLL ))
         airpods_start

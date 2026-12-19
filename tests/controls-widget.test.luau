@@ -55,6 +55,17 @@ do
     host.check("long battery name: cut", string.find(batt, "…", 1, true) ~= nil, true)
 end
 
+-- A long name that is not valid UTF-8 (a stray continuation byte first) is
+-- cut by bytes, not an error.
+do
+    local bad = "\x80" .. string.rep("Headphones ", 8)
+    local ok, tree = pcall(controls.render, host.ctx({ bluetooth = { devices = { { name = bad, connected = true,
+        battery = 60 } } } }))
+    host.check("bad UTF-8 name: renders", ok, true)
+    local tile = ok and host.find(tree, "battery")
+    host.check("bad UTF-8 name: cut", tile and string.find(tile.help, "…", 1, true) ~= nil, true)
+end
+
 -- While the scroll HUD shows the number, the same action.
 do
     local hudCtx = host.ctx({ volume = 40 })

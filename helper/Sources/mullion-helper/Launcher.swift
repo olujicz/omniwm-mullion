@@ -4,7 +4,8 @@
 // mullion-helper idevices …: replaces this process with
 // mullion-helper-idevices from the same folder, with the same arguments
 // after `idevices`. Same pid, so the provider's timeout and exit code
-// (69 included) apply to it unchanged.
+// (69 included) apply to it unchanged. Exit 72 (Exit.incomplete) when it
+// cannot, so the provider tells a broken install from a missing library.
 //
 // macOS checks privacy permissions (TCC) against the responsible process:
 // the app that started the provider, OmniWM. mullion-helper-idevices loads
@@ -30,15 +31,15 @@ private func ownExecutable() -> String? {
 
 func launchIDevices(_ args: [String]) -> Never {
   guard let own = ownExecutable() else {
-    fail("mullion-helper: cannot find its own executable\n", Exit.unavailable)
+    fail("mullion-helper: cannot find its own executable\n", Exit.incomplete)
   }
   let sibling = IDevicesCommand.siblingPath(of: own)
   guard unsafe access(sibling, X_OK) == 0 else {
-    fail("mullion-helper: \(sibling) is missing: reinstall mullion-helper\n", Exit.unavailable)
+    fail("mullion-helper: \(sibling) is missing: reinstall mullion-helper\n", Exit.incomplete)
   }
   // SETEXEC: replace this process, as execv does, keeping the pid; it
   // returns only when it failed.
   let status = ChildSpawn.spawn(sibling, [sibling] + args, .replace).status
   let reason = unsafe String(cString: strerror(status))
-  fail("mullion-helper: cannot run \(sibling): \(reason)\n", Exit.unavailable)
+  fail("mullion-helper: cannot run \(sibling): \(reason)\n", Exit.incomplete)
 }

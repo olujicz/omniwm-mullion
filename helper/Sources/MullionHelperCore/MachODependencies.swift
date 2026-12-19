@@ -5,16 +5,12 @@
 /// can be checked before dlopen runs any of their code.
 public enum MachODependencies {
   /// One library a file loads: its install name, as written (absolute, or
-  /// starting with @), and whether it is weak.
+  /// starting with @).
   public struct Dependency: Equatable, Sendable {
     public var name: String
-    /// Loaded with LC_LOAD_WEAK_DYLIB: dyld goes on without it when it is
-    /// missing.
-    public var weak: Bool
 
-    public init(_ name: String, weak: Bool = false) {
+    public init(_ name: String) {
       self.name = name
-      self.weak = weak
     }
   }
 
@@ -28,9 +24,8 @@ public enum MachODependencies {
   /// LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB,
   /// LC_LAZY_LOAD_DYLIB, LC_LOAD_UPWARD_DYLIB.
   private static let dylibCommands: Set<UInt32> = [
-    0xC, weakDylib, 0x8000_001F, 0x20, 0x8000_0023,
+    0xC, 0x8000_0018, 0x8000_001F, 0x20, 0x8000_0023,
   ]
-  private static let weakDylib: UInt32 = 0x8000_0018  // LC_LOAD_WEAK_DYLIB
   private static let headerSize = 32  // mach_header_64
   private static let maxCommandsSize: UInt32 = 1 << 20
 
@@ -92,7 +87,7 @@ public enum MachODependencies {
         guard let name = String(validating: Array(bytes), as: UTF8.self), !name.isEmpty else {
           return nil
         }
-        names.append(Dependency(name, weak: cmd == weakDylib))
+        names.append(Dependency(name))
       }
       at += size
     }
@@ -168,7 +163,7 @@ public enum MachODependencies {
         throw Refusal(
           reason: "\(path) loads \(dependency.name), which cannot be checked before loading")
       }
-      out.append(Dependency(target, weak: dependency.weak))
+      out.append(Dependency(target))
     }
     return out
   }

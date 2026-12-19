@@ -53,11 +53,13 @@ end
 local HELP_MAX = 75
 
 -- `before .. name .. after`, the name cut short (with an ellipsis) when the
--- whole would pass HELP_MAX.
+-- whole would pass HELP_MAX. A name that is not valid UTF-8 is cut by bytes.
 function util.fitHelp(before: string, name: string, after: string): string
-    local room = HELP_MAX - (utf8.len(before) or #before) - (utf8.len(after) or #after)
-    if (utf8.len(name) or #name) > room then
-        name = string.sub(name, 1, (utf8.offset(name, room) or room) - 1) .. "…"
+    local room = math.max(1, HELP_MAX - (utf8.len(before) or #before) - (utf8.len(after) or #after))
+    local length = utf8.len(name)
+    if (length or #name) > room then
+        local cut = if length then utf8.offset(name, room) :: number else room
+        name = string.sub(name, 1, cut - 1) .. "…"
     end
     return before .. name .. after
 end

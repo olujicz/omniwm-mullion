@@ -47,6 +47,11 @@ check "a branch" "$(switch)" "switch: installed: develop, version 0.6.1, commit 
 # A copy made by hand, without .mullion-source: said so, not a sed error.
 mv $dest/.mullion-source $WORK/source
 check "a hand-made copy" "$(switch; print $?)" $'switch: installed: unknown, version 0.6.1\n0'
+# An empty one, or one without branch=, is no more than that.
+: >$dest/.mullion-source
+check "an empty source" "$(switch)" "switch: installed: unknown, version 0.6.1"
+print -r -- 'commit=854c953' >$dest/.mullion-source
+check "a source without branch" "$(switch)" "switch: installed: unknown, version 0.6.1, commit 854c953"
 mv $WORK/source $dest/.mullion-source
 check "an unknown branch" "$(switch nosuch; print $?)" $'switch: no branch nosuch in '$ROOT$'\n1'
 
@@ -67,5 +72,21 @@ style $dest 0.6.1
 check "no backup: says so" "$(switch community | grep -c 'install Mullion in OmniWM')" "1"
 check "no backup: opens Settings" "$(grep -c 'command open-settings' $WORK/calls)" "1"
 check "no backup: nothing installed" "$(switch)" "switch: Mullion is not installed"
+
+# A branch whose install fails (no just on PATH here) puts Community's copy
+# back. A scratch repository, so no worktree is added to this one.
+reset
+style $dest 0.6.1
+print -r -- '{}' >$dest/.omniwm-style.json
+repo=$WORK/repo
+mkdir -p $repo/tools
+cp $ROOT/tools/switch.sh $ROOT/tools/ctl.sh $repo/tools/
+git -C $repo init -q -b main
+git -C $repo add tools
+git -C $repo -c user.name=test -c user.email=test@example.invalid commit -qm test
+sh $repo/tools/switch.sh main >/dev/null 2>&1
+check "failed install: exit" "$?" "127"
+check "failed install: Community back" "$(switch)" "switch: installed: community, version 0.6.1"
+check "failed install: no backup left" "$(print $shelld/.backups/community-mullion-*(N))" ""
 
 finish switch

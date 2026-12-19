@@ -484,6 +484,11 @@ function host.ctx(data: { [string]: any }?): any
             date = function(t)
                 return os.date("!%H:%M", t)
             end,
+            -- About SF Pro's average advance: 0.55 of the size a character.
+            measure = function(text: string, style: any?)
+                local size = (style and style.size) or 13
+                return (utf8.len(text) or #text) * size * 0.55, size * 1.2
+            end,
         }, {
             __index = function()
                 return function(v)

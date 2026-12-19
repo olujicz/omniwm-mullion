@@ -62,12 +62,12 @@ export type ListRow = {
     subtitleColor: string?,
 }
 
-function parts.listRow(L: any, ctx: Context?, props: ListRow)
+function parts.listRow(L: any, ctx: Context, props: ListRow)
     local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
     local name = L.text{ text = props.title, size = 13, grow = if props.subtitle then nil else 1,
         weight = "medium", color = "foreground", maxWidth = room }
     local help = props.help
-    if help == nil and glass.textWidth(ctx, props.title, 13, "medium", 7.2) > room then
+    if help == nil and glass.textWidth(ctx, props.title, 13, "medium") > room then
         help = props.title
     end
     -- The row reaches PAD into the panel's margin on both sides, so its

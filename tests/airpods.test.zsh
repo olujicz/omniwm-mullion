@@ -22,7 +22,6 @@ trap 'rm -rf $JOBS $WORK' EXIT
 # Find no installed tools: a real mullion-helper on PATH would start a
 # watch-hyper that never exits.
 TOOL_DIRS=()
-TOOL_USE_PATH=
 check "on by default" "$airpods_enabled" "1"
 
 # omniwmctl stand-in: records published shell values.
@@ -35,11 +34,13 @@ CTL=$WORK/omniwmctl
 
 # pods-control stand-in: records its arguments and answers like the tool.
 # Conversation Awareness fails while $CA_FAILS is there, and is not
-# reported while $CA_NONE is.
+# reported while $CA_NONE is. Found in TOOL_DIRS, as installed.
 CALLS=$WORK/calls
 CA_FAILS=$WORK/ca-fails
 CA_NONE=$WORK/ca-none
-PODS=$WORK/pods-control
+mkdir -p $WORK/bin
+TOOL_DIRS=($WORK/bin)
+PODS=$WORK/bin/pods-control
 print -r -- '#!/bin/sh
 printf "%s\n" "$*" >> '${(qq)CALLS}'
 case "$*" in
@@ -152,12 +153,14 @@ rm -f $CA_NONE
 # No pair: the saved one goes.
 airpods_apply '{"device":null,"mode":null,"modes":[],"error":"no-device"}' >/dev/null
 check "device file gone" "$([[ -e $AIRPODS_DEVICE_FILE ]] && print kept || print gone)" "gone"
-# A pair file an earlier run left goes on a first reading without a pair.
+# A pair file another run wrote is not this one's to remove, even at its
+# first reading without a pair: it may be a live instance's.
 mkdir -p ${AIRPODS_DEVICE_FILE:h}
 print -rn -- Old >|$AIRPODS_DEVICE_FILE
 zsh -c 'source "$1"; CTL=$2; airpods_apply "{\"device\":null,\"mode\":null,\"modes\":[],\"error\":\"no-device\"}"' \
     zsh $ROOT/styles/mullion/widgets/helper/provider.zsh $WORK/omniwmctl >/dev/null
-check "leftover device file gone" "$([[ -e $AIRPODS_DEVICE_FILE ]] && print kept || print gone)" "gone"
+check "another run's device file kept" "$(cat $AIRPODS_DEVICE_FILE 2>/dev/null)" "Old"
+rm -f $AIRPODS_DEVICE_FILE
 # Two instances share the file. One that removed it (stopping) or wrote
 # another pair: the next reading of this one writes its pair again.
 airpods_apply '{"device":"Pods","mode":"adaptive","modes":["adaptive"],"error":null}' >/dev/null
@@ -176,6 +179,14 @@ check "own file gone on stop" "$([[ -e $AIRPODS_DEVICE_FILE ]] && print kept || 
 print -rn -- Other >|$AIRPODS_DEVICE_FILE
 airpods_apply '{"device":null,"mode":null,"modes":[],"error":"no-device"}' >/dev/null
 check "no pair: other's file kept" "$(cat $AIRPODS_DEVICE_FILE 2>/dev/null)" "Other"
+# Even of the same pair: the other instance wrote its own file over this
+# one's (renamed into place, as airpods_save_device does).
+rm -f $AIRPODS_DEVICE_FILE
+airpods_apply '{"device":"Pods","mode":"adaptive","modes":["adaptive"],"error":null}' >/dev/null
+print -rn -- Pods >|$WORK/other-pair
+mv -f $WORK/other-pair $AIRPODS_DEVICE_FILE
+airpods_apply '{"device":null,"mode":null,"modes":[],"error":"no-device"}' >/dev/null
+check "no pair: other's same pair kept" "$(cat $AIRPODS_DEVICE_FILE 2>/dev/null)" "Pods"
 rm -f $AIRPODS_DEVICE_FILE
 : >|$CALLS
 action airpods-refresh '{"device":"Pods"}' >/dev/null
@@ -217,26 +228,17 @@ check "unknown mode not run" "$(wc -l <$CALLS | tr -d ' ')" "0"
 check "not an action" "$(handle '["state", "x"]')" ""
 check "not JSON" "$(handle 'nonsense')" ""
 
-# Any other action reads everything again, AirPods included.
-# Not in $( ): collect_jobs takes only the run this shell started.
-next_airpods=$(( SECONDS + 999 ))
-action refresh '{}' >|$WORK/out
-out=$(<$WORK/out)
-check "other action" "$(tail -1 <<<$out)" '["result","1",true,null]'
-wait
-collect_jobs >|$WORK/collected
-check "other action reads AirPods" "$(grep -c '"state","mode"' $WORK/collected)" "1"
+# Any other action is refused: the orb sends only these two.
+check "other action" "$(action refresh '{}')" '["result","1",false,"Unknown action: refresh"]'
 
 # Turned off in the options: no pods-control, and actions say so.
 airpods_enabled=
 : >|$CALLS
 check "off: action" "$(action airpods-refresh '{}' | $JQ -c '.[2:]')" '[false,"Noise control is turned off"]'
-check "off: device file there before" "$([[ -e $AIRPODS_DEVICE_FILE ]] && print kept || print gone)" "kept"
 next_airpods=0
 refresh >/dev/null
 wait
 check "off: not run" "$(wc -l <$CALLS | tr -d ' ')" "0"
-check "off: device file gone" "$([[ -e $AIRPODS_DEVICE_FILE ]] && print kept || print gone)" "gone"
 check "off by option" "$(OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c 'source "$1"; print -r -- ${airpods_enabled:-off}' zsh $ROOT/styles/mullion/widgets/helper/provider.zsh)" "off"
 airpods_enabled=1
 
@@ -268,10 +270,11 @@ check "stop: device file there before" "$(cat $AIRPODS_DEVICE_FILE)" "Pods"
 check "stop: device file gone" "$([[ -e $AIRPODS_DEVICE_FILE ]] && print kept || print gone)" "gone"
 
 # A missing tool and bad output each still give one JSON object.
-find_pods() { PODS= }
+TOOL_DIRS=()
 check "not installed" "$(pods listening-mode list)" '{"result":"error","error":"not-installed"}'
-PODS=/bin/echo
-find_pods() { : }
+mkdir -p $WORK/echo
+ln -s /bin/echo $WORK/echo/pods-control
+TOOL_DIRS=($WORK/echo)
 check "bad output" "$(pods hello)" '{"result":"error","error":"bad-output"}'
 
 # A tool that ignores SIGTERM is killed a second after the timeout.
@@ -279,7 +282,9 @@ print -r -- '#!/bin/zsh
 trap "" TERM
 exec sleep 30' >|$WORK/stubborn
 chmod +x $WORK/stubborn
-PODS=$WORK/stubborn
+mkdir -p $WORK/stubborn-bin
+ln -s $WORK/stubborn $WORK/stubborn-bin/pods-control
+TOOL_DIRS=($WORK/stubborn-bin)
 AIRPODS_TIMEOUT=1
 typeset -F started=$SECONDS
 pods >/dev/null

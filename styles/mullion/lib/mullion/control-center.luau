@@ -59,7 +59,7 @@ local ALIVE = 1
 local function keepAlive(ctx)
     local state = ctx.state
     state.ccAliveAt = os.clock()
-    if state.ccBeat == nil and omniwm ~= nil and omniwm.after ~= nil then
+    if state.ccBeat == nil then
         state.ccBeat = omniwm.after(ALIVE, function()
             state.ccBeat = nil
             state.ccBeatAt = os.clock()
@@ -435,12 +435,12 @@ controlCenter.dimming = dimming
 
 -- OmniWM's Keep Awake (Prevent Sleep): the tile's state, subtitle, click and
 -- tooltip. ctx.data.awake.until is the expiry of a timed run, shown as
--- "Until 22:30"; a click turns it on until turned off, or off.
+-- "Until 22:30" in the user's 12- or 24-hour clock; a click turns it on until turned off, or off.
 local function keepAwake(ctx)
     local on = ctx.select("awake", "on") == true
     local expiry = if on then ctx.select("awake", "until") else nil
     local subtitle = if not on then "Off"
-        elseif type(expiry) == "number" then "Until " .. (os.date("%H:%M", math.floor(expiry)) :: string)
+        elseif type(expiry) == "number" then "Until " .. (ctx.format.date(expiry, "jmm") or "")
         else "On"
     return {
         on = on,

@@ -28,7 +28,7 @@ die() {
 }
 
 JQ=${JQ:-/usr/bin/jq}
-[ -x "$JQ" ] || JQ=$(command -v jq) || die "needs jq"
+[ -x "$JQ" ] || die "needs jq"
 
 [ $# -eq 3 ] || die "usage: install-flex.sh install|uninstall <flex-folder> <omniwm-config-folder>"
 action=$1 src=$2 cfg=$3

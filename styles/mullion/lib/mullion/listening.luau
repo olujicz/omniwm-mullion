@@ -47,11 +47,9 @@ end
 -- the pair the helper read, so a reading of another one would change the
 -- wrong AirPods) and pods-control answered with a mode the band knows.
 -- Otherwise nil. A copy of the reading (device and all), whose
--- `modes` are the MODES entries it supports and whose `commands` is the
--- mullion.airpodsCommands value.
+-- `modes` are the MODES entries it supports.
 function listening.reading(ctx): any?
-    local commands = vars.read(ctx, "mullion.airpodsCommands", STALE)
-    if commands == nil then
+    if not listening.inPanel(ctx) then
         return nil
     end
     local reading = vars.read(ctx, "mullion.airpods", STALE)
@@ -84,7 +82,6 @@ function listening.reading(ctx): any?
     -- vars.read's tables are shared with every other reader, so not changed.
     local shown = table.clone(reading)
     shown.modes = modes
-    shown.commands = commands
     return shown
 end
 

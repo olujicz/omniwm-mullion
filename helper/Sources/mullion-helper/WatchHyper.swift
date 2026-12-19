@@ -92,15 +92,17 @@ private final class HyperWatcher {
 
   init(ctl: String, modifiers: Modifiers) {
     mask = CGEventFlags(rawValue: modifiers.eventFlags)
-    publisher = Publisher(spawner: OmniWMCtlSpawner(ctl: ctl))
+    // Nothing goes out after SIGTERM (see finish): a show from the tap or
+    // the hold timer could land after the next watcher's hide.
+    publisher = Publisher(spawner: OmniWMCtlSpawner(ctl: ctl)) {
+      stopSignal.load(ordering: .relaxed) == SIGTERM
+    }
   }
 
-  /// A signal asked to stop, or the parent the watcher started under went
-  /// away: reparented, to launchd (pid 1) or otherwise. Under launchd from
-  /// the start it stops too: then there is no parent left to watch.
+  /// A signal asked to stop, or the parent went away (watcherShouldStop).
   var shouldStop: Bool {
-    let current = getppid()
-    return stopSignal.load(ordering: .relaxed) != 0 || current != parent || current == 1
+    watcherShouldStop(
+      parent: parent, current: getppid(), stopRequested: stopSignal.load(ordering: .relaxed) != 0)
   }
 
   func publish(_ active: Bool) {

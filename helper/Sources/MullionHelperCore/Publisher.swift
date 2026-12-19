@@ -31,10 +31,15 @@ public protocol Spawner: AnyObject {
 /// `retryDelays`, then given up until the next state: hints must not stay
 /// shown because one omniwmctl failed. A failed older state is not retried;
 /// the newer one supersedes it.
+///
+/// Once `stopped` says so, nothing more goes out, retries included: the
+/// watcher was stopped to make way for another, and a state from it could
+/// land after its successor's.
 public final class Publisher {
   private let timeout = 1.0
   private let retryDelays = [0.25, 0.5, 1.0]
   private let spawner: any Spawner
+  private let stopped: () -> Bool
   private var child: Int32?
   private var childState = false
   private var started = 0.0
@@ -46,8 +51,9 @@ public final class Publisher {
   private var failures = 0
   private var retryAt: Double?
 
-  public init(spawner: any Spawner) {
+  public init(spawner: any Spawner, stopped: @escaping () -> Bool = { false }) {
     self.spawner = spawner
+    self.stopped = stopped
   }
 
   /// The longest a publish can keep working: every try timing out, and
@@ -57,6 +63,7 @@ public final class Publisher {
   }
 
   public func publish(_ active: Bool, now: Double) {
+    guard !stopped() else { return }
     pending = active
     latest = active
     failures = 0
@@ -68,6 +75,7 @@ public final class Publisher {
   /// its time comes, then starts the pending state. True while work is
   /// left: call again soon.
   public func pump(now: Double) -> Bool {
+    guard !stopped() else { return false }
     if let pid = child {
       switch spawner.reap(pid) {
       case .running:

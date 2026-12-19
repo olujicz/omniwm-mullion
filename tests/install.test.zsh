@@ -36,6 +36,16 @@ check "five backups kept" "$(print $backups/dev-mullion-*(N/) | wc -w | tr -d ' 
 check "oldest pruned" "$([[ -e $backups/dev-mullion-2026-01-03-000000 ]] || echo gone)" "gone"
 check "gallery backup kept" "$([[ -d $backups/mullion-2026-01-01-000000 ]] && echo yes)" "yes"
 
+# A setting approve.sh cannot use stops the install before any file is
+# copied or backup pruned.
+for d in 01 02 03; do mkdir -p $backups/dev-mullion-2025-01-$d-000000; done
+before=$(print $backups/dev-mullion-*(N/))
+rm -rf $dest
+check "bad setting: refused" "$(OMNIWM_SETTINGS= install install; print $?)" $'approve: OMNIWM_SETTINGS is set but empty\n2'
+check "bad setting: nothing copied" "$([[ -e $dest ]] || echo none)" "none"
+check "bad setting: nothing pruned" "$(print $backups/dev-mullion-*(N/))" "$before"
+install install >/dev/null
+
 print -r -- '{}' >$dest/.omniwm-style.json
 check "gallery copy refused" "$(install install | grep -c "installed from OmniWM's gallery")" "1"
 rm $dest/.omniwm-style.json
@@ -46,5 +56,19 @@ install uninstall >/dev/null
 check "same second: no nesting" "$(print $backups/dev-mullion-*/mullion(N/) | wc -w | tr -d ' ')" "0"
 check "uninstalled" "$([[ -e $dest ]] || echo gone)" "gone"
 check "moved to backups" "$(print $backups/dev-mullion-*(N/) | wc -w | tr -d ' ')" "6"
+
+# A fake OmniWM showing Mullion: uninstall switches it to the default style
+# first, and moves nothing when that switch fails.
+mkdir -p $WORK/bin
+print -r -- '#!/bin/sh
+case "$1 $2" in
+"query shell-widgets") echo "{\"result\":{\"payload\":{\"profile\":\"mullion\"}}}" ;;
+"shell profile") exit 1 ;;
+esac' >$WORK/bin/omniwmctl
+chmod +x $WORK/bin/omniwmctl
+install install >/dev/null
+check "switch fails: refused" "$(PATH=$WORK/bin:$PATH install uninstall; print $?)" \
+    $'uninstall: could not switch OmniWM to the default style; '$dest$' left in place\n1'
+check "switch fails: left in place" "$([[ -f $dest/style.luau ]] && echo yes)" "yes"
 
 finish install

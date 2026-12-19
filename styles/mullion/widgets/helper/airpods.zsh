@@ -53,29 +53,24 @@ airpods_device=
 
 # ---- AirPods noise control (pods-control) ----
 
-PODS=
-find_pods() {
-    [[ -n $PODS && -x $PODS ]] && return
-    PODS=$(find_tool pods-control) || PODS=
-}
-
 # Run pods-control with --json for the remembered pair and print what it
 # printed, or a JSON error object when it is not installed. A run over
 # AIRPODS_TIMEOUT seconds is stopped (see timed), so a hung Bluetooth query
 # cannot stall the reading. Each run writes a file of its own (named by the
 # process and the time) and removes it: a stopped background reading may
 # still be ending its run while an action's begins, and a shared file would
-# hand the action what the stopped run wrote last.
+# hand the action what the stopped run wrote last. pods-control is looked
+# up on every run, so installing it later works without a restart.
 pods_raw() {
-    find_pods
-    if [[ -z $PODS ]]; then
+    local pods
+    if ! pods=$(find_tool pods-control); then
         print -r -- '{"result":"error","error":"not-installed"}'
         return
     fi
     local -a target=()
     [[ -n $airpods_device ]] && target=(--device "$airpods_device")
     local out=$JOBS/airpods.$sysparams[pid].${EPOCHREALTIME/./}.out
-    TOOL_TIMEOUT=$AIRPODS_TIMEOUT timed $out "$PODS" "${target[@]}" "$@" --json
+    TOOL_TIMEOUT=$AIRPODS_TIMEOUT timed $out "$pods" "${target[@]}" "$@" --json
     print -r -- "$(<$out)"
     rm -f $out
 }
@@ -121,13 +116,14 @@ airpods_read() {
 }
 
 # Start a reading in the background (see airpods_read), unless one is still
-# running. Conversation Awareness is read too when $1 is set (after an
-# action) or when the reading is due to be sent again: then the reading
-# sent on a timer never carries a value kept from before, which would undo
-# what a Flex command set since.
+# running or its reading was not collected yet (job_busy). Conversation
+# Awareness is read too when $1 is set (after an action) or when the
+# reading is due to be sent again: then the reading sent on a timer never
+# carries a value kept from before, which would undo what a Flex command
+# set since.
 airpods_ca_due=
 airpods_start() {
-    job_running airpods && return
+    job_busy airpods && return
     airpods_ca_due=
     if [[ -n ${1:-} ]]; then
         airpods_ca_due=action
@@ -148,12 +144,11 @@ airpods_published=
 airpods_published_at=0
 # The last mode reading without Conversation Awareness, and its value
 # ("none" when the AirPods do not report it), for airpods_read; the pair
-# this run wrote to AIRPODS_DEVICE_FILE, at first a newline, which no pair's
-# name holds, so the first reading without a pair removes one an earlier
-# run left.
+# this run wrote to AIRPODS_DEVICE_FILE, and that file's inode.
 airpods_base=
 airpods_ca=
-airpods_device_saved=$'\n'
+airpods_device_saved=
+airpods_device_inode=
 # Whether the last reading succeeded. One that fails right after counts as a
 # hiccup: the next ones come every AIRPODS_POLL seconds again for a while.
 airpods_answered=
@@ -195,43 +190,44 @@ airpods_apply() {
 # private file renamed over the old one, so the Flex recipe never reads
 # half a name. The file is compared, not what this run wrote last: a second
 # provider instance (another bar) may have removed or changed it, and the
-# next reading puts it right. With no pair the file goes when it holds what
-# this run wrote (see airpods_drop_device), or, at the first reading,
-# whatever an earlier run left; the recipe's commands then leave the choice
-# to pods-control.
+# next reading puts it right. With no pair the file goes when it is the one
+# this run wrote (see airpods_drop_device); the recipe's commands then leave
+# the choice to pods-control. A file another run left is not touched: it
+# may be a live instance's, and the sound panel's rows follow the helper's
+# reading, whose pair is written here first.
 airpods_save_device() {
     if [[ -z $1 ]]; then
-        if [[ $airpods_device_saved == $'\n' ]]; then
-            rm -f $AIRPODS_DEVICE_FILE 2>/dev/null
-        else
-            airpods_drop_device
-        fi
-        airpods_device_saved=
+        airpods_drop_device
         return 0
     fi
     local saved=
     [[ -r $AIRPODS_DEVICE_FILE ]] && { saved=$(<$AIRPODS_DEVICE_FILE) } 2>/dev/null
-    if [[ $saved == "$1" ]]; then
-        airpods_device_saved=$1
-        return 0
-    fi
+    [[ $saved == "$1" ]] && return 0
     cache_dir || return 0
     local tmp
+    local -a inode
     tmp=$(/usr/bin/mktemp $AIRPODS_DEVICE_FILE.XXXXXX 2>/dev/null) || return 0
-    if print -rn -- "$1" >|$tmp 2>/dev/null && mv -f $tmp $AIRPODS_DEVICE_FILE 2>/dev/null; then
-        airpods_device_saved=$1
+    if print -rn -- "$1" >|$tmp 2>/dev/null && zstat -A inode +inode -- $tmp 2>/dev/null \
+        && mv -f $tmp $AIRPODS_DEVICE_FILE 2>/dev/null; then
+        airpods_device_saved=$1 airpods_device_inode=$inode[1]
     else
         rm -f $tmp
     fi
 }
 
-# Remove AIRPODS_DEVICE_FILE only while it holds the pair this run wrote,
-# so a stopping instance does not take away another one's.
+# Remove AIRPODS_DEVICE_FILE only while it is the file this run wrote: the
+# same inode (a rename keeps it) and pair. Another instance may have
+# written its own over it, the same pair too, and keeps that one.
 airpods_drop_device() {
-    [[ -n $airpods_device_saved && $airpods_device_saved != $'\n' && -r $AIRPODS_DEVICE_FILE ]] || return 0
+    [[ -n $airpods_device_inode ]] || return 0
     local saved=
-    { saved=$(<$AIRPODS_DEVICE_FILE) } 2>/dev/null
-    [[ $saved == "$airpods_device_saved" ]] && rm -f $AIRPODS_DEVICE_FILE 2>/dev/null
+    local -a inode
+    zstat -A inode +inode -- $AIRPODS_DEVICE_FILE 2>/dev/null \
+        && [[ $inode[1] == "$airpods_device_inode" ]] \
+        && { saved=$(<$AIRPODS_DEVICE_FILE) } 2>/dev/null \
+        && [[ $saved == "$airpods_device_saved" ]] \
+        && rm -f $AIRPODS_DEVICE_FILE 2>/dev/null
+    airpods_device_saved= airpods_device_inode=
     return 0
 }
 

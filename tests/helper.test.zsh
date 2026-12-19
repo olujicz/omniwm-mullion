@@ -324,6 +324,22 @@ check "refused: error published" "$(grep 'shell set mullion.meetings' $CALLS | t
     '{"error":"query-failed","meetings":[]}'
 check "refused: logged" "$(grep -c 'did not take the meetings reading' <<<"$logged")" "1"
 check "refused: alerts still read it" "$($JQ '.meetings | length' <<<"$meeting_reading")" "3"
+# An omniwmctl that was stopped (OmniWM busy, past CTL_TIMEOUT) is no
+# refusal: no error reading, nothing logged, and the next pass sends it.
+print -r -- '#!/bin/sh
+printf "%s\n" "$*" >> '${(qq)CALLS}'
+case "$4" in *Standup*) exec sleep 10 ;; esac' >|$WORK/omniwmctl-busy
+chmod +x $WORK/omniwmctl-busy
+CTL=$WORK/omniwmctl-busy CTL_TIMEOUT=1
+: >|$CALLS
+meetings_key= sent_at=()
+meetings_refresh 2>|$WORK/busy-log >/dev/null
+check "busy: no error published" "$(grep -c 'query-failed' $CALLS)" "0"
+check "busy: not logged" "$(grep -c 'did not take' $WORK/busy-log)" "0"
+CTL=$WORK/omniwmctl CTL_TIMEOUT=2
+: >|$CALLS
+meetings_refresh >/dev/null
+check "busy: sent at the next pass" "$(grep -c 'shell set mullion.meetings .*Standup' $CALLS)" "1"
 CTL=$WORK/omniwmctl
 
 # A jq that hangs on an invite is ended, and the error is told.
@@ -551,13 +567,13 @@ check "notifier text: plain" "$(notifier_text 'Standup - Team')" 'Standup - Team
 # The real meetings_notify, with a terminal-notifier stand-in that records
 # its arguments one per line.
 functions[meetings_notify]=$real_meetings_notify
-saved_dirs=($TOOL_DIRS) saved_use_path=$TOOL_USE_PATH
+saved_dirs=($TOOL_DIRS)
 TN_ARGS=$WORK/tn-args
 mkdir -p $WORK/tn
 print -r -- '#!/bin/sh
 printf "%s\n" "$@" > '${(qq)TN_ARGS}'.tmp && mv '${(qq)TN_ARGS}'.tmp '${(qq)TN_ARGS} >|$WORK/tn/terminal-notifier
 chmod +x $WORK/tn/terminal-notifier
-TOOL_DIRS=($WORK/tn) TOOL_USE_PATH=
+TOOL_DIRS=($WORK/tn)
 meetings_notify '-Standup' https://zoom.us/j/5 '09:00–09:30 · Zoom'
 for i in {1..100}; do [[ -e $TN_ARGS ]] && break; sleep 0.05; done
 check "notify: arguments" "$(cat $TN_ARGS 2>&1)" '-title
@@ -570,7 +586,7 @@ https://zoom.us/j/5
 default
 -group
 mullion.meeting.https://zoom.us/j/5'
-TOOL_DIRS=($saved_dirs) TOOL_USE_PATH=$saved_use_path
+TOOL_DIRS=($saved_dirs)
 
 # The notification's times follow the user's clock, as macOS writes them;
 # without an answer, the 24-hour clock.
@@ -610,7 +626,6 @@ check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1; p
 # $WORK/mh-args and lists an iPhone and its watch on USB while $WORK/usb
 # exists, else on Wi-Fi; with $WORK/nolib it cannot load libimobiledevice,
 # with $WORK/untrusted a device on USB doesn't trust this Mac.
-TOOL_USE_PATH=
 mkdir -p $WORK/mh
 # The stand-ins are not signed: the signature check is tested on its own
 # below, with the real one.
@@ -622,6 +637,7 @@ case "$1" in
     idevices)
         echo "$*" >>'${(qq)WORK}'/mh-args
         [ -e '${(qq)WORK}'/nolib ] && exit 69
+        [ -e '${(qq)WORK}'/broken ] && exit 72
         on=network
         [ -e '${(qq)WORK}'/usb ] && on=usb
         [ "$3" = usb ] && [ -e '${(qq)WORK}'/untrusted ] && echo "{\"untrusted\":\"new\"}"
@@ -676,6 +692,10 @@ check "mh: reading" "$(idevices_read | $JQ -c '.devices[0]')" \
 : >|$WORK/nolib
 check "mh: no libimobiledevice" "$(idevices_read)" '{"error":"no-library","devices":[]}'
 rm -f $WORK/nolib
+# mullion-helper-idevices missing beside it: reinstall, not libimobiledevice.
+: >|$WORK/broken
+check "mh: incomplete install" "$(idevices_read)" '{"error":"broken","devices":[]}'
+rm -f $WORK/broken
 check "mh: no idevices feature" "$(mh_features=(); idevices_read)" '{"error":"outdated","devices":[]}'
 check "mh: not installed" "$(MH=; mh_features=(); idevices_read)" '{"error":"not-installed","devices":[]}'
 # A device on USB that doesn't trust this Mac is said, not listed, and no
@@ -761,6 +781,17 @@ check "mh unsigned: said" "$($JQ -r '.[2]' $WORK/mh-out)" \
     "mullion-helper at ${WORK:A}/mh/stub4 is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
 check "mh unsigned: not run" "$(wc -l <$WORK/mh-caps | tr -d ' ')" "0"
 check "mh unsigned: said once" "$(mh_find)" ""
+check "mh unsigned: reading" "$(idevices_read)" '{"error":"unsigned","devices":[]}'
+# A codesign stopped by MH_TIMEOUT is no refusal: checked again next time.
+mh_signed() { return 143 }
+ln -sf stub2 $WORK/mh/mullion-helper
+mh_find >|$WORK/mh-out
+check "mh codesign timeout: not used" "$? ${#mh_features} ${mh_key:-none} ${mh_unsigned:-no}" "1 0 none no"
+check "mh codesign timeout: not said" "$(cat $WORK/mh-out)" ""
+mh_signed() { return 0 }
+print -r -- '{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}' >|$WORK/mh-caps-answer
+mh_find >|$WORK/mh-out
+check "mh codesign timeout: checked again" "$? ${(ok)mh_features}" "0 idevices watch-hyper"
 # A signed binary replaced in place (same path, as a copy over Homebrew's
 # file does) is checked again at the next lookup, not trusted by its path.
 mh_signed() { [[ ! -e $WORK/unsigned ]] }
@@ -826,19 +857,20 @@ hyper_running
 check "hyper: not a job of ours" "${hyper_pid:-cleared}" "cleared"
 
 # OpenLogi's answer, as its api devices command prints it.
-OPENLOGI=$WORK/openlogi
+lg=$WORK/lg/openlogi
+mkdir -p $WORK/lg
 print -r -- '#!/bin/sh
 echo "{\"ok\":true,\"data\":{\"devices\":[
   {\"name\":\"MX Master\",\"kind\":\"mouse\",\"online\":true,\"battery\":{\"percentage\":55,\"status\":\"charging\"}},
   {\"name\":\"MX Keys\",\"online\":true,\"battery\":{\"level\":\"low\"}},
   {\"name\":\"Old\",\"online\":false,\"battery\":{\"percentage\":10}},
-  {\"name\":\"Odd\",\"online\":true,\"battery\":{\"level\":\"strange\"}}]}}"' >|$OPENLOGI
-chmod +x $OPENLOGI
-check "logitech" "$(logitech_read)" \
+  {\"name\":\"Odd\",\"online\":true,\"battery\":{\"level\":\"strange\"}}]}}"' >|$lg
+chmod +x $lg
+check "logitech" "$(TOOL_DIRS=($WORK/lg); logitech_read)" \
     '{"error":null,"devices":[{"name":"MX Master","kind":"mouse","level":55,"charging":true},{"name":"MX Keys","kind":"other","level":15,"charging":false}]}'
 print -r -- '#!/bin/sh
-echo "{\"ok\":false}"' >|$OPENLOGI
-check "logitech not running" "$(logitech_read)" '{"error":"not-running","devices":[]}'
+echo "{\"ok\":false}"' >|$lg
+check "logitech not running" "$(TOOL_DIRS=($WORK/lg); logitech_read)" '{"error":"not-running","devices":[]}'
 
 # ---- Menu bar reading ----
 
@@ -943,12 +975,15 @@ case "$*" in
         echo "{\"result\":\"ok\"}" ;;
 esac' >|$WORK/pods-late
 chmod +x $WORK/pods-late
-PODS=$WORK/pods-late
+mkdir -p $WORK/late
+ln -s $WORK/pods-late $WORK/late/pods-control
+saved_dirs=($TOOL_DIRS)
+TOOL_DIRS=($WORK/late)
 airpods_start
 zselect -t 10
 check "airpods: late write, reading running" "$(job_running airpods && print yes)" "yes"
 check "airpods: late write, action's answer" "$(airpods_action s1 airpods-set off '' | $JQ -c '.[2]')" "true"
 stop_job airpods
-PODS=
+TOOL_DIRS=($saved_dirs)
 
 finish helper

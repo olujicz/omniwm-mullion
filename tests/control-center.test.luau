@@ -178,11 +178,15 @@ do
 end
 
 -- Keep Awake tile: off, on until turned off, and a timed run's expiry in
--- local time; a click turns it on or off.
+-- the user's 12- or 24-hour clock ("jmm"); a click turns it on or off.
 do
     local function awakeCtx(awake)
         local ctx = context({})
         ctx.data.awake = awake
+        -- A 12-hour user's ctx.format.date: "jmm" gives "9:30 PM".
+        ctx.format = { date = function(seconds: number, template: string)
+            return if template == "jmm" then os.date("!%I:%M %p", seconds) else nil
+        end }
         return ctx
     end
     local asleep = controlCenter.keepAwake(awakeCtx(nil))
@@ -195,7 +199,7 @@ do
     check("awake: on help", awake.help, "Keep Awake: On. Click to turn off")
     local expiry = 1797629400
     local timed = controlCenter.keepAwake(awakeCtx({ on = true, ["until"] = expiry }))
-    check("awake: timed subtitle", timed.subtitle, "Until " .. os.date("%H:%M", expiry))
+    check("awake: timed subtitle", timed.subtitle, "Until " .. os.date("!%I:%M %p", expiry))
     local stale = controlCenter.keepAwake(awakeCtx({ on = false, ["until"] = expiry }))
     check("awake: off ignores until", stale.subtitle, "Off")
 end

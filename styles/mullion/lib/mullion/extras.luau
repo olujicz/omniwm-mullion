@@ -75,6 +75,12 @@ local function idevicesRow(ctx): Row
     if reading.error == "not-installed" then
         row.state, row.text = "missing", "Shows device batteries, and workspace keys while holding Hyper. Needs mullion-helper."
         row.copy = tapped("olujicz/tap/mullion-helper")
+    elseif reading.error == "unsigned" then
+        row.state, row.text = "attention", "This mullion-helper isn't signed by Mullion, so it isn't used. Reinstall it."
+        row.copy = "brew reinstall olujicz/tap/mullion-helper"
+    elseif reading.error == "broken" then
+        row.state, row.text = "attention", "mullion-helper is missing part of its install. Reinstall it."
+        row.copy = "brew reinstall olujicz/tap/mullion-helper"
     elseif reading.error == "outdated" then
         row.state, row.text = "attention", "mullion-helper is too old or doesn't answer. Update it."
         row.copy = "brew upgrade olujicz/tap/mullion-helper"
@@ -261,7 +267,7 @@ local function rowView(ctx, row: Row, width: number): Element
     local action, actionW = button(ctx, row)
     local room = width - BADGE_ROOM - (if action then actionW + 10 else 0)
     local state = STATES[row.state]
-    local help = if glass.textWidth(ctx, row.title, 13, "medium", 7.2) > room then row.title else nil
+    local help = if glass.textWidth(ctx, row.title, 13, "medium") > room then row.title else nil
     -- Top-aligned: the badge and button stay level with the title when the
     -- description wraps.
     local view: { [any]: any } = { key = "extras-" .. row.key, w = width, gap = 10, help = help, center = false,

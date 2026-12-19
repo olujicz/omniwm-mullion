@@ -838,22 +838,11 @@ end
 -- the symbol would be when no item has one; 11 pt after the label. Labels
 -- are SF Pro Medium 13.
 local MENU_CHECK_X, MENU_CHECK_W, MENU_SYMBOL_STEP = 5, 12, 19
--- Average SF Pro Medium 13 advance, to size a menu to its longest label
--- where the text cannot be measured (the tests' stand-in context).
-local MENU_CHAR_W = 7.2
 
--- The width of `text` in the system font at `size` and `weight`: measured
--- where OmniShell can, else `charWidth` a character (the tests' stand-in
--- context cannot measure). Shared with the command palette (palette.luau).
-function glass.textWidth(ctx: Context?, text: string, size: number, weight: Weight, charWidth: number): number
-    local format = if ctx then ctx.format else nil
-    if format and format.measure then
-        local measured = (format.measure(text, { size = size, weight = weight }))
-        if type(measured) == "number" then
-            return math.ceil(measured)
-        end
-    end
-    return (utf8.len(text) or #text) * charWidth
+-- The width of `text` in the system font at `size` and `weight`. Shared
+-- with the command palette (palette.luau).
+function glass.textWidth(ctx: Context, text: string, size: number, weight: Weight): number
+    return math.ceil((ctx.format.measure(text, { size = size, weight = weight })))
 end
 
 export type MenuItem = {
@@ -879,7 +868,7 @@ function glass.menu(ctx: Context, items: { any }, minWidth: number?)
             if item.icon or item.symbol then
                 iconW = math.max(iconW, item.iconW or menu.symbolW)
             end
-            labelW = math.max(labelW, glass.textWidth(ctx, item.title, 13, "medium", MENU_CHAR_W))
+            labelW = math.max(labelW, glass.textWidth(ctx, item.title, 13, "medium"))
         end
     end
     local lead = if checks then MENU_CHECK_X + MENU_CHECK_W + 6 else menu.inset

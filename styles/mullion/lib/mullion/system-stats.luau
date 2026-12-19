@@ -27,10 +27,6 @@ local DOWN_COLOR, UP_COLOR = "accent", "secondaryForeground"
 local CORES_H = 16
 local CORES_GAP = 2
 
-local function speed(ctx, rate: number?): string
-    return detail.rate(ctx.format, rate)
-end
-
 local function hostSymbol(host, hasBattery: boolean?): string
     -- A battery means a laptop. Older model identifiers ("Macmini9,1",
     -- "MacBookPro18,3") name the product; Apple Silicon ones ("Mac16,10") do
@@ -175,7 +171,7 @@ local function network(look, ctx, m, width: number)
         if down then
             graph[#graph + 1] = ui.path{ d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
         end
-        graph[#graph + 1] = look.text{ align = "topLeading", dy = 2, text = speed(ctx, m.network.peak), size = 10,
+        graph[#graph + 1] = look.text{ align = "topLeading", dy = 2, text = detail.rate(ctx.format, m.network.peak), size = 10,
             style = "mono", color = "secondaryForeground", decorative = true }
     else
         graph[#graph + 1] = look.caption{ text = "Collecting data…" }
@@ -190,8 +186,8 @@ local function network(look, ctx, m, width: number)
                 ui.box{ w = 10, h = 2, radius = 1, fill = UP_COLOR },
                 look.caption{ text = "Up" } } },
         ui.stack(graph),
-        line(look, "arrow.down", "Download", speed(ctx, rates and rates.down), width, DOWN_COLOR),
-        line(look, "arrow.up", "Upload", speed(ctx, rates and rates.up), width, UP_COLOR),
+        line(look, "arrow.down", "Download", detail.rate(ctx.format, rates and rates.down), width, DOWN_COLOR),
+        line(look, "arrow.up", "Upload", detail.rate(ctx.format, rates and rates.up), width, UP_COLOR),
         line(look, "arrow.up.arrow.down", "Total", m.network.total, width) }
 end
 

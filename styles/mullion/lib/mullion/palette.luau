@@ -214,17 +214,10 @@ function palette.add(hooks, theme)
             hover, theme.press, theme.spring, pressFill))
     end
 
-    -- The width of a trailing hint or badge text: measured where OmniShell
-    -- can (in the system font; shortcut badges draw monospaced), else about
-    -- 7 pt a character (glass.textWidth).
-    local function textWidth(ctx, text: string, size: number, weight: string): number
-        return glass.textWidth(ctx, text, size, weight, 7)
-    end
-
     -- The width of a badge's text, as badge() draws it.
     local function badgeTextWidth(ctx, item): number
         local tone = TONES[item.tone] or TONES.neutral
-        return textWidth(ctx, item.text or "", if tone.mono then 10 else 11, "semibold")
+        return glass.textWidth(ctx, item.text or "", if tone.mono then 10 else 11, "semibold")
     end
 
     hooks.commandPaletteRow = function(ctx, item, width)
@@ -254,7 +247,7 @@ function palette.add(hooks, theme)
         if hasTrailing then
             local est = 0
             if item.hint then
-                est += textWidth(ctx, item.hint, 11, "medium") + 12
+                est += glass.textWidth(ctx, item.hint, 11, "medium") + 12
                 if item.hintShortcut and item.hintShortcut ~= "" then
                     est += badgeTextWidth(ctx, { text = item.hintShortcut, tone = "shortcut" }) + 16
                 end

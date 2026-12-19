@@ -74,7 +74,6 @@ do
     check("first mode", reading and reading.modes[1].id, "off")
     check("last mode", reading and reading.modes[3].id, "noise-cancellation")
     check("device kept", reading and reading.device, "AirPods Pro")
-    check("commands kept", reading and reading.commands.version, 2)
     check("helper's table untouched", DECODED.helper.modes[2], "transparency")
 end
 

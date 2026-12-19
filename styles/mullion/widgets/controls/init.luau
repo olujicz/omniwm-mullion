@@ -116,7 +116,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         local fontSize = math.max(10, scaled)
         -- Wide enough for a three-letter layout ("WOR") at that size, up to
         -- the tile's width less 2 pt on the vertical bar.
-        local textW = glass.textWidth(ctx, layout.short, fontSize, "semibold", fontSize * 0.62) + 6
+        local textW = glass.textWidth(ctx, layout.short, fontSize, "semibold") + 6
         local pillW = if vertical
             then math.min(size - 2, math.max(math.round(pillH * 1.24), textW))
             else math.max(24, math.round(pillH * 1.32), textW)

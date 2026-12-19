@@ -228,9 +228,11 @@ meetings_refresh() {
     # meetings.jq keeps the reading under OmniWM's limit, but should OmniWM
     # still refuse it, the panel would go on showing the last reading it
     # took: replace that with an error, and say why in the provider's log.
+    # An omniwmctl that was stopped (exit 128 and over: OmniWM busy) is not a
+    # refusal; the next pass sends it again.
     if publish_kept mullion.meetings "$reading" $MEETING_REQUERY "${reading#\{\"at\":<->,}"; then
         meetings_key=$key
-    else
+    elif (( $? < 128 )); then
         print -ru2 -- "mullion helper: OmniWM did not take the meetings reading (${#reading} characters)"
         meetings_failed query-failed
     fi
@@ -484,12 +486,6 @@ meeting_notice() {
     meetings_notify "$4" "$3" "$detail"
 }
 
-# terminal-notifier, looked up on every use so installing it later works
-# without restarting OmniWM.
-find_notifier() {
-    find_tool terminal-notifier
-}
-
 # terminal-notifier reads its arguments as macOS defaults, which take a value
 # starting with one of these as a list, a dictionary or a flag: a backslash
 # keeps it text.
@@ -503,10 +499,11 @@ notifier_text() {
 
 # Without the meeting card, a macOS notification instead ($1: title, $2:
 # link, $3: detail). With terminal-notifier installed, clicking it opens the
-# call; otherwise it only tells.
+# call; otherwise it only tells. terminal-notifier is looked up on every
+# use, so installing it later works without restarting OmniWM.
 meetings_notify() {
     local title=$1 url=$2 notifier
-    if notifier=$(find_notifier); then
+    if notifier=$(find_tool terminal-notifier); then
         "$notifier" -title "$(notifier_text "$title")" -message "$(notifier_text "$3")" \
             -open "$url" -sound default -group "mullion.meeting.$url" >/dev/null 2>&1 &!
     else

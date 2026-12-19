@@ -49,8 +49,7 @@ shortcuts_read() {
 # start and then from refresh at most every HYPER_CHECK seconds, so a
 # watcher that died is started again, and one is restarted when
 # hyperKeyModifiers changes or mullion-helper is upgraded, and stopped when
-# it is removed. The watcher needs omniwmctl's absolute path: without one
-# (omniwmctl not found) none starts.
+# it is removed. Without omniwmctl none starts.
 HYPER_CHECK=10
 hyper_checked=-999
 hyper_key_running=
@@ -82,7 +81,7 @@ hyper_start() {
     [[ -n $hyper_enabled ]] || return 0
     shortcuts_read
     local ctl=
-    [[ $CTL == */* && -x $CTL ]] && ctl=${CTL:a}
+    [[ -x $CTL ]] && ctl=$CTL
     local want="$mh_key $ctl $shortcuts_hyper"
     if hyper_running; then
         [[ $want == $hyper_key_running ]] && return 0

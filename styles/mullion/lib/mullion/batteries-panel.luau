@@ -50,7 +50,7 @@ local function row(ctx: Context, device: any, inner: number)
     local labelColor = power.tint(device.level, device.charging)
     -- The name gets all the room the percentage (and bolt) leaves.
     local label = ctx.format.percent(device.level / 100)
-    local percentW = glass.textWidth(ctx, label, 13, "semibold", 8) + (if device.charging then 13 * 0.8 + 2 else 0)
+    local percentW = glass.textWidth(ctx, label, 13, "semibold") + (if device.charging then 13 * 0.8 + 2 else 0)
     local text = inner - RING - percentW - 20
     local labels = { gap = 1, grow = 1, center = false,
         look.rowTitle{ text = device.name, maxWidth = text } }

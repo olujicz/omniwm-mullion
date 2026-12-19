@@ -41,7 +41,11 @@ case "watch-hyper":
   }
   watchHyper(ctl: ctl, modifiers: args.count == 3 ? args[2] : nil)
 case "idevices":
-  launchIDevices(Array(args.dropFirst()))
+  // Checked here too, so a usage error reads the same (64) with or without
+  // the idevices executable, and `idevices --version` is refused.
+  let rest = Array(args.dropFirst())
+  guard IDevicesCommand.network(rest) != nil else { fail(usage, Exit.usage) }
+  launchIDevices(rest)
 default:
   fail(usage, Exit.usage)
 }

@@ -39,7 +39,6 @@ provider() {
         MENU_POLL=$test_poll
         defaults() { print -r -- "defaults $*" >>$test_calls }
         TOOL_DIRS=()
-        TOOL_USE_PATH=
         main' provider $PROVIDER $WORK ${1:-3} $CALLS >|$WORK/out
 }
 
@@ -54,7 +53,7 @@ check "eof: exit" "$?" "0"
 # and the first readings to start on a busy machine.
 check "eof: soon" "$(( EPOCHREALTIME - started < 5 ))" "1"
 check "eof: results" "$(grep -c '"result"' $WORK/out)" "2"
-check "eof: refresh result" "$(grep -c '\["result","a1",true,null\]' $WORK/out)" "1"
+check "eof: unknown action refused" "$(grep -c '\["result","a1",false,"Unknown action: refresh"\]' $WORK/out)" "1"
 check "eof: noise control off" "$(grep -c '\["result","a2",false,"Noise control is turned off"\]' $WORK/out)" "1"
 check "eof: tiles shown" "$(grep -c 'shell set mullion.menubar {"off":true}' $CALLS)" "1"
 check "eof: devices cleared" "$(grep -c 'shell set mullion.\(idevices\|logitech\) {"devices":\[\]}' $CALLS)" "2"
@@ -63,7 +62,7 @@ check "eof: no provider state for shell values" "$(grep -c '"state","\(menubar\|
 # A last line without its newline still counts.
 : >|$CALLS
 print -rn -- '["action", "a3", "refresh", {}]' | provider
-check "eof: unterminated line" "$(grep -c '\["result","a3",true,null\]' $WORK/out)" "1"
+check "eof: unterminated line" "$(grep -c '\["result","a3",false,' $WORK/out)" "1"
 
 # ---- A quiet spell is not the end of input ----
 
@@ -71,7 +70,7 @@ check "eof: unterminated line" "$(grep -c '\["result","a3",true,null\]' $WORK/ou
 started=$EPOCHREALTIME
 { zselect -t 250; print -r -- '["action", "b1", "refresh", {}]' } | provider 1
 check "quiet: kept running" "$(( EPOCHREALTIME - started >= 2.4 ))" "1"
-check "quiet: answered after" "$(grep -c '\["result","b1",true,null\]' $WORK/out)" "1"
+check "quiet: answered after" "$(grep -c '\["result","b1",false,' $WORK/out)" "1"
 check "quiet: stopped at the end" "$(grep -c 'shell set mullion.menubar {"off":true}' $CALLS)" "1"
 
 # ---- SIGTERM stops it the same way ----
@@ -144,6 +143,25 @@ check "menubar: not read for that" "$(grep -c '^defaults' $CALLS)" "4"
 menubar_read_at=$(( SECONDS - MENU_REREAD ))
 menubar_refresh
 check "menubar: read every MENU_REREAD" "$(grep -c '^defaults' $CALLS)" "6"
+# A defaults that was stopped (exit 128 and over, as timed gives) keeps the
+# last reading, and the next pass reads again; a missing key (exit 1)
+# reads as the default.
+defaults() { print -r -- "defaults $*" >>$CALLS; [[ $* == *_HIHideMenuBar* ]] && print 1 }
+menubar_read_at=$(( SECONDS - MENU_REREAD ))
+menubar_refresh
+check "menubar: autohide on" "$(grep -c '"autohide":true' <<<$menubar_reading)" "1"
+defaults() { print -r -- "defaults $*" >>$CALLS; [[ $* == *_HIHideMenuBar* ]] && return 143 || return 0 }
+menubar_read_at=$(( SECONDS - MENU_REREAD ))
+menubar_refresh
+check "menubar: stopped, reading kept" "$(grep -c '"autohide":true' <<<$menubar_reading)" "1"
+: >|$CALLS
+menubar_refresh
+check "menubar: stopped, read again next pass" "$(grep -c '^defaults' $CALLS)" "2"
+defaults() { print -r -- "defaults $*" >>$CALLS; return 1 }
+menubar_refresh
+check "menubar: missing key is off" "$(grep -c '"autohide":false' <<<$menubar_reading)" "1"
+check "menubar: read once more after it" "$(grep -c '^defaults' $CALLS)" "4"
+defaults() { print -r -- "defaults $*" >>$CALLS }
 
 # statusBar.showIcon is read again when settings.luau changes within the
 # same second: the size counts as well as the modification time.
@@ -174,7 +192,7 @@ chmod +x $WORK/omniwmctl-flaky
 print -r -- 'hotkeys = { { id = "toggleScratchpad.1", binding = "Hyper+K" } }' >|$WORK/flaky.luau
 : >|$CALLS
 : >|$WORK/ctl-fails
-zsh -c 'source "$1"; CTL=$2; SETTINGS=$3; TOOL_DIRS=(); TOOL_USE_PATH=; verify_sources
+zsh -c 'source "$1"; CTL=$2; SETTINGS=$3; TOOL_DIRS=(); verify_sources
     hyper_start; scratchpad_hints_refresh
     print -r -- "after fail: ${hyper_announced:-no} ${hints_last:-none}"
     rm -f "$4"
@@ -190,11 +208,11 @@ check "retry: letters sent twice" "$(grep -c 'shell set mullion.scratchpadHints 
 # Leaving without stop (an error): mullion.hyper goes off, so no letters
 # stay up; leaving through stop sends it once, not again.
 : >|$CALLS
-zsh -c 'source "$1"; CTL=$2; TOOL_DIRS=(); TOOL_USE_PATH=; hyper_start; exit 3' zsh $PROVIDER $WORK/omniwmctl
+zsh -c 'source "$1"; CTL=$2; TOOL_DIRS=(); hyper_start; exit 3' zsh $PROVIDER $WORK/omniwmctl
 check "exit: status kept" "$?" "3"
 check "exit: hyper off" "$(grep -c 'shell set mullion.hyper {"enabled":true,"hyper":false}' $CALLS)" "2"
 : >|$CALLS
-zsh -c 'source "$1"; CTL=$2; TOOL_DIRS=(); TOOL_USE_PATH=; hyper_start; stop' zsh $PROVIDER $WORK/omniwmctl
+zsh -c 'source "$1"; CTL=$2; TOOL_DIRS=(); hyper_start; stop' zsh $PROVIDER $WORK/omniwmctl
 check "exit: through stop, once" "$(grep -c 'shell set mullion.hyper' $CALLS)" "2"
 # Before anything was sent (no jq: exit at start), nothing is.
 : >|$CALLS
@@ -290,12 +308,11 @@ check "watcher: kept when unchanged" "$hyper_pid" "$first"
 functions[mh_find]=$saved_find
 kill $hyper_pid 2>/dev/null; wait $hyper_pid 2>/dev/null
 hyper_pid=
-# watch-hyper needs omniwmctl's absolute path: given a relative one it is
-# made absolute, and without one (omniwmctl not found) none starts.
+# watch-hyper gets omniwmctl's path; without omniwmctl none starts.
 saved_ctl=$CTL
 MH=$WORK/watch-hyper mh_key=$WORK/watch-hyper
 mh_features=(watch-hyper 1)
-CTL=omniwmctl
+CTL=$WORK/no-omniwmctl
 hyper_start
 check "watcher: none without omniwmctl" "${hyper_pid:-none}" "none"
 print -r -- '#!/bin/sh
@@ -305,8 +322,8 @@ printf "%s\n" "$2" >> '${(qq)WORK}'/hyper-ctl
 exec sleep 30' >|$WORK/watch-hyper-ctl
 chmod +x $WORK/watch-hyper-ctl
 MH=$WORK/watch-hyper-ctl mh_key=$MH
-(cd $WORK && CTL=./omniwmctl && hyper_start && for i in {1..100}; do [[ -s $WORK/hyper-ctl ]] && break; zselect -t 3; done; kill $hyper_pid)
-check "watcher: absolute omniwmctl" "$(cat $WORK/hyper-ctl 2>/dev/null)" "${WORK:A}/omniwmctl"
+(CTL=$WORK/omniwmctl && hyper_start && for i in {1..100}; do [[ -s $WORK/hyper-ctl ]] && break; zselect -t 3; done; kill $hyper_pid)
+check "watcher: omniwmctl's path" "$(cat $WORK/hyper-ctl 2>/dev/null)" "$WORK/omniwmctl"
 CTL=$saved_ctl
 # One that ran and has no successor (mullion-helper removed) leaves Hyper
 # released: it may have gone while Hyper was held.
@@ -486,6 +503,19 @@ start_job logitech quick
 wait
 job_pid[logitech]=$$
 check "job: done despite a live pid" "$(job_running logitech && print running || print done)" "done"
+# A run that ended after collect_jobs looked is not replaced by the next
+# start: its reading is still handed on, and its file goes.
+stop_job logitech
+done_read() { print -r -- '{"devices":["done"]}' }
+later_read() { print -r -- '{"devices":["later"]}' }
+: >|$CALLS
+start_job logitech done_read
+wait
+start_job logitech later_read
+wait
+collect_jobs
+check "job: done reading handed on" "$(grep -c '"done"' $CALLS)/$(grep -c '"later"' $CALLS)" "1/0"
+check "job: done reading's file gone" "$(print -r -- $JOBS/logitech.*(N))" ""
 
 # ---- Two instances alert a meeting once ----
 

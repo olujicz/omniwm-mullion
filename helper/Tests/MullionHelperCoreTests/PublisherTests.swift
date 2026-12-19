@@ -206,3 +206,20 @@ final class FakeSpawner: Spawner {
   spawner.finishAll()
   #expect(!publisher.pump(now: 1.3))
 }
+
+@Test func sendsNothingOnceStopped() {
+  // watch-hyper after SIGTERM: a show from the tap or the hold timer, or a
+  // retry, must not land after the next watcher's hide.
+  let spawner = FakeSpawner()
+  var stopped = false
+  let publisher = Publisher(spawner: spawner) { stopped }
+  spawner.refuse = true
+  publisher.publish(false, now: 0)
+  #expect(spawner.spawned == [false])
+  spawner.refuse = false
+  stopped = true
+  #expect(!publisher.pump(now: 5))
+  publisher.publish(true, now: 5)
+  #expect(!publisher.pump(now: 10))
+  #expect(spawner.spawned == [false])
+}

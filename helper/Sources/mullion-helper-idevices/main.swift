@@ -31,8 +31,6 @@ idevices(network: network)
 /// not read the default openssl.cnf in Homebrew's prefix, which could load
 /// a module too.
 func clearOpenSSLEnvironment() {
-  for entry in ChildSpawn.currentEnvironment() where entry.hasPrefix("OPENSSL_") {
-    unsafe unsetenv(String(entry.prefix { $0 != "=" }))
-  }
+  for name in openSSLVariables(in: ChildSpawn.currentEnvironment()) { unsafe unsetenv(name) }
   unsafe setenv("OPENSSL_CONF", "/dev/null", 1)
 }

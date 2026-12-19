@@ -9,11 +9,14 @@
 # over USB or Wi-Fi, and of the Apple Watches paired with each iPhone (kind
 # "watch"), read by mullion-helper idevices with libimobiledevice (brew
 # install olujicz/tap/mullion-helper, which brings libimobiledevice):
-#   {"error": null | "not-installed" | "outdated" | "no-library",
+#   {"error": null | "not-installed" | "unsigned" | "outdated" | "broken"
+#      | "no-library",
 #    "untrusted": true (when so), "devices": [{id, name, kind, level, charging}]}
-#   outdated: mullion-helper is there, but doesn't answer or lacks the
-#   reading; no-library: it can't load libimobiledevice. untrusted: a device
-#   on USB doesn't trust this Mac yet (mullion-helper after 0.1.4 says so).
+#   unsigned: mullion-helper is not signed by Mullion (mh_signed); outdated:
+#   it doesn't answer or lacks the reading; broken: it can't start
+#   mullion-helper-idevices (exit 72); no-library: it can't load
+#   libimobiledevice (exit 69). untrusted: a device on USB doesn't trust
+#   this Mac yet.
 #   A device must have trusted this Mac once over USB; for Wi-Fi, also turn
 #   on "Show this iPhone when on Wi-Fi" in Finder.
 #   Devices over Wi-Fi are read every WIFI_POLL seconds, as each read wakes
@@ -63,6 +66,7 @@ mh_signed() {
 }
 MH=
 mh_key=
+mh_unsigned=
 typeset -A mh_features
 mh_find() {
     local found key answer
@@ -70,6 +74,7 @@ mh_find() {
     if [[ -z $found ]]; then
         MH=
         mh_key=
+        mh_unsigned=
         mh_features=()
         mh_unreport
         return 1
@@ -87,10 +92,17 @@ mh_find() {
         return
     fi
     mh_key=
+    mh_unsigned=
     mh_features=()
-    if ! mh_signed $MH; then
+    mh_signed $MH
+    local signed=$?
+    # Stopped by MH_TIMEOUT (a slow codesign at login, say): not a refusal,
+    # so it is checked again at the next lookup.
+    (( signed >= 128 )) && return 1
+    if (( signed )); then
         report "mullion-helper at $MH is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
         mh_reported=1
+        mh_unsigned=1
         mh_key=$key
         return 1
     fi
@@ -140,12 +152,16 @@ line_id() {
 
 # The devices and watches on one route ($1: usb or network), as JSON lines;
 # ids in the seen array are skipped. When the helper cannot load
-# libimobiledevice, $JOBS/idevices.nolib is created; when it names a device
+# libimobiledevice, $JOBS/idevices.nolib is created, and when it cannot
+# start mullion-helper-idevices, $JOBS/idevices.broken; when it names a device
 # that doesn't trust this Mac ({"untrusted": id}), $JOBS/idevices.untrusted.
 devices_on() {
     local line id REPLY
     TOOL_TIMEOUT=$IDEVICES_TIMEOUT timed $ID_OUTPUT "$MH" idevices --route $1
-    (( $? == 69 )) && : >|$JOBS/idevices.nolib
+    case $? in
+        69) : >|$JOBS/idevices.nolib ;;
+        72) : >|$JOBS/idevices.broken ;;
+    esac
     for line in ${(f)"$(<$ID_OUTPUT)"}; do
         [[ $line == '{"untrusted":"'* ]] && : >|$JOBS/idevices.untrusted
         [[ $line == '{"id":"'* ]] || continue
@@ -165,6 +181,9 @@ idevices_read() {
     if [[ -z $MH ]]; then
         print -r -- '{"error":"not-installed","devices":[]}'
         return
+    elif [[ -n $mh_unsigned ]]; then
+        print -r -- '{"error":"unsigned","devices":[]}'
+        return
     elif [[ -z ${mh_features[idevices]:-} ]]; then
         print -r -- '{"error":"outdated","devices":[]}'
         return
@@ -172,10 +191,13 @@ idevices_read() {
     local -A seen
     local -a found wifi mtime usb
     local line id REPLY
-    rm -f $JOBS/idevices.nolib $JOBS/idevices.untrusted
+    rm -f $JOBS/idevices.nolib $JOBS/idevices.broken $JOBS/idevices.untrusted
     # USB first: it answers faster and also works without Wi-Fi sync.
     found=(${(f)"$(devices_on usb)"})
-    if [[ -e $JOBS/idevices.nolib ]]; then
+    if [[ -e $JOBS/idevices.broken ]]; then
+        print -r -- '{"error":"broken","devices":[]}'
+        return
+    elif [[ -e $JOBS/idevices.nolib ]]; then
         print -r -- '{"error":"no-library","devices":[]}'
         return
     fi
@@ -215,22 +237,17 @@ idevices_read() {
 
 # ---- Logitech (OpenLogi) ----
 
-# OpenLogi is optional and looked up again on every read while missing, so
-# installing it later works without restarting OmniWM.
-OPENLOGI=
-find_openlogi() {
-    [[ -n $OPENLOGI && -x $OPENLOGI ]] && return
-    OPENLOGI=$(find_tool openlogi /Applications/OpenLogi.app/Contents/MacOS/openlogi) || OPENLOGI=
-}
-
-# The logitech reading (runs in the background, see start_job).
+# The logitech reading (runs in the background, see start_job). OpenLogi is
+# optional and looked up on every read, so installing it later works
+# without restarting OmniWM.
 logitech_read() {
-    find_openlogi
-    if [[ -z $OPENLOGI ]]; then
+    local openlogi
+    openlogi=$(find_tool openlogi /Applications/OpenLogi.app/Contents/MacOS/openlogi) || openlogi=
+    if [[ -z $openlogi ]]; then
         print -r -- '{"error":"not-installed","devices":[]}'
         return
     fi
-    timed $LG_OUTPUT "$OPENLOGI" api devices
+    timed $LG_OUTPUT "$openlogi" api devices
     # Online devices with a battery. Without a percentage, the coarse level
     # stands in for one.
     local reading

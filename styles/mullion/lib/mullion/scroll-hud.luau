@@ -37,12 +37,10 @@ function hud.touch(state: { [string]: any }, key: string, value: number?, now: n
         entry.timer:cancel()
         entry.timer = nil
     end
-    if omniwm ~= nil and omniwm.after ~= nil then
-        entry.timer = omniwm.after(math.max(0.05, span + 0.03), function()
-            entry.timer = nil
-            state[key .. "Woke"] = os.clock()
-        end)
-    end
+    entry.timer = omniwm.after(math.max(0.05, span + 0.03), function()
+        entry.timer = nil
+        state[key .. "Woke"] = os.clock()
+    end)
 end
 
 -- Returns whether the transient scroll HUD for `key` is currently active,

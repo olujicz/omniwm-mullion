@@ -19,10 +19,27 @@
 - **Keep Awake** in Control Center: a tile beside Dim Inactive Windows on desktop Macs, and a round button beside Battery on a MacBook. It shows Off, On, or "Until 22:30" for a timed run, and a click turns it on or off.
 - **Demo mode** for screenshots: with `omniwmctl shell set mullion.demo '{}'`, panels show a made-up Wi-Fi name, Mac name, calendar and reminders. `just screenshots` turns it on, and the READMEs, site and Community gallery now open on Control Center, System Stats and the calendar.
 
+### Fixed
+
+- The calendar panel shows "Loading…" again before the calendar arrives, instead of not opening.
+- Keep Awake's "Until …" time and the vertical bar clock follow the 12/24-hour setting, including locales that write "p.m.", "오후" or "晚上".
+- A device name that isn't valid UTF-8 no longer breaks the Controls tooltip.
+- A menu bar reading that times out no longer counts as "autohide off" for 5 minutes, and a busy OmniWM no longer turns the meetings panel into an error.
+- A reading that finishes just before the next one starts is no longer lost, and one helper instance no longer removes another's AirPods device file.
+- A slow `codesign` at login no longer marks mullion-helper as unsigned until OmniWM restarts. Extras says to reinstall mullion-helper when it isn't signed by Mullion or is incomplete, instead of "too old" or "install libimobiledevice".
+- `just uninstall` stops when OmniWM can't switch to the default style, and `just install` stops before copying anything when the approval setting is unusable, so it never prunes the backup holding the approved helper.
+- `just switch <branch>` puts Community's copy back when the install fails, and reports `unknown` for an empty `.mullion-source`.
+- `just check` again leaves a widget's `style.luau` out of the 64-file count, as OmniWM does.
+
 ### Removed
 
 - The hidden **batteries** widget: `omniwmctl shell trigger controls batteries` opens the Batteries panel.
 - `mullion-helper idevices` no longer takes `--deadline`; it always waits up to 8 seconds.
+
+### mullion-helper, next release
+
+- The Hyper hints no longer stay on screen when the watcher is stopped while Hyper is held.
+- `mullion-helper` refuses bad `idevices` arguments before looking for `mullion-helper-idevices`, and exits 72 when that is missing, so the style can say to reinstall.
 
 ### mullion-helper 0.1.6
 

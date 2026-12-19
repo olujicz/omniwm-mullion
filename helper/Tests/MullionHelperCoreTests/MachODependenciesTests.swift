@@ -51,18 +51,6 @@ private func names(_ file: [UInt8], cpu: UInt32 = MachODependencies.arm64) -> [S
     ])
 }
 
-@Test func marksWeakDylibsOnly() {
-  let file = macho([
-    dylib(0xC, "/h/a.dylib"),
-    dylib(0x8000_0018, "/h/weak.dylib"),
-    dylib(0x8000_001F, "/h/reexport.dylib"),
-  ])
-  #expect(
-    MachODependencies.dependencies(cpu: MachODependencies.arm64, read: reader(file)) == [
-      .init("/h/a.dylib"), .init("/h/weak.dylib", weak: true), .init("/h/reexport.dylib"),
-    ])
-}
-
 @Test func picksTheSliceOfAFatFile() {
   let intel = macho(cpu: MachODependencies.x86_64, [dylib(0xC, "/usr/local/x.dylib")])
   let arm = macho([dylib(0xC, "/opt/homebrew/a.dylib")])
@@ -242,25 +230,4 @@ private func walk(
     dependencies: { _ in nil }
   )
   #expect(unreadable == "/h/a.dylib is not a readable Mach-O library")
-}
-
-@Test func refusesAMissingWeakDependencyAndChecksAPresentOne() {
-  var weak = tree
-  weak["/h/glue.dylib"] = [.init("@loader_path/ssl.dylib"), .init("/h/gone.dylib", weak: true)]
-  // dyld would search fallback folders for it, which are not checked.
-  #expect(walk(tree: weak).0 == "/h/gone.dylib cannot be resolved")
-  weak["/h/glue.dylib"] = [.init("/h/ssl.dylib", weak: true)]
-  let (reason, checked) = walk(tree: weak)
-  #expect(reason == nil)
-  #expect(checked.contains("/h/ssl.dylib"))
-  #expect(walk(bad: "/h/ssl.dylib", tree: weak).0 == "/h/ssl.dylib is bad")
-}
-
-@Test func refusesAMissingLibraryLoadedWeakOnceAndStrongOnce() {
-  var both = tree
-  // The walk takes the last one first: the weak load is met first.
-  both["/h/imd.dylib"] = [.init("/h/ssl.dylib"), .init("/h/glue.dylib")]
-  both["/h/glue.dylib"] = [.init("/h/gone.dylib", weak: true)]
-  both["/h/ssl.dylib"] = [.init("/h/gone.dylib")]
-  #expect(walk(tree: both).0 == "/h/gone.dylib cannot be resolved")
 }
