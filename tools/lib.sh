@@ -10,9 +10,9 @@ die() {
     exit 1
 }
 
-# When the tool started, for backup names.
-# shellcheck disable=SC2034 # used by the tools that source this
-stamp=$(date +%Y-%m-%d-%H%M%S)
+# now_stamp: the time now, for backup names. Called only by the tools that
+# make backups, so the others never depend on date.
+now_stamp() { date +%Y-%m-%d-%H%M%S; }
 
 # unique_path <path>: <path>, or <path>-2, -3... when that is taken, as
 # Community names its backups, so a second backup within the same second

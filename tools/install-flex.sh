@@ -35,7 +35,7 @@ case $action in install | uninstall) ;; *) die "unknown action $action" ;; esac
 [ -d "$src" ] || die "$src is not a folder"
 root=$cfg/flex
 registry=$root/recipes.json
-stamp=${FLEX_STAMP:-$stamp}
+stamp=${FLEX_STAMP:-$(now_stamp)}
 # OmniWM runs at most this many recipes at once (FlexRecipeStore).
 MAX_ON=8
 # Temporary files and folders, removed however the script ends.

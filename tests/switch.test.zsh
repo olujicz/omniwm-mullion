@@ -62,6 +62,14 @@ check "community: older backup kept" "$(print $shelld/.backups/community-mullion
 check "community: local copy backed up" "$(print $shelld/.backups/dev-mullion-*(N/) | wc -w | tr -d ' ')" "1"
 check "community: Mullion again" "$(cat $WORK/profile)" "mullion"
 
+# Backups made within one second: -10 is newer than -9.
+reset
+style $dest 0.6.1
+style $shelld/.backups/community-mullion-2026-12-02-000000-9 0.6.0
+style $shelld/.backups/community-mullion-2026-12-02-000000-10 0.6.2
+switch community >/dev/null
+check "community: newest suffix" "$(sed -n 's/.*version = "\(.*\)".*/\1/p' $dest/style.luau)" "0.6.2"
+
 # Without a backup it opens OmniWM's Settings, for Community's install.
 reset
 style $dest 0.6.1

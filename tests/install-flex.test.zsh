@@ -194,6 +194,13 @@ print -r -- '-- changed' >>$src/$NAME/init.luau
 run install $src $cfg >/dev/null
 check "clash: suffixed" "$([[ -f $cfg/flex/.backups/$NAME-$VERSION-fixed-2/init.luau ]] && print yes)" "yes"
 check "clash: not nested" "$(ls $cfg/flex/.backups/$NAME-$VERSION-fixed | wc -l | tr -d ' ')" "0"
+# With FLEX_STAMP set, date is never needed: a failing one changes nothing.
+fresh
+mkdir -p $WORK/nodate
+print -r -- $'#!/bin/sh\nexit 37' >|$WORK/nodate/date
+chmod +x $WORK/nodate/date
+PATH=$WORK/nodate:$PATH run uninstall $src $cfg >/dev/null
+check "stamp: no date needed" "$?" "0"
 unset FLEX_STAMP
 
 finish install-flex

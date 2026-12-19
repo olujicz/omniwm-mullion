@@ -73,6 +73,12 @@ rm $OMNIWM_SHELL/omniwm.d.luau
 check "syntax only: error" "$(luau "widgets/w/init.luau(1,1): SyntaxError: x${nl}" $WORK/style)" \
     "widgets/w/init.luau(1,1): SyntaxError: x${nl}exit 1"
 check "syntax only: clean" "$(luau '' $WORK/style | tail -1)" "exit 0"
+# The syntax-only pass needs no temporary folder: a failing mktemp is fine.
+mkdir -p $WORK/nomktemp
+print -r -- $'#!/bin/sh\nexit 1' >|$WORK/nomktemp/mktemp
+chmod +x $WORK/nomktemp/mktemp
+check "syntax only: no temporary folder" \
+    "$(PATH=$WORK/nomktemp:$WORK/bin:/usr/bin:/bin LSP_OUT= sh $ROOT/tools/check.sh $WORK/style >/dev/null 2>&1; print $?)" "0"
 check "temporary folders removed" "$(ls $WORK/tmp | wc -l | tr -d ' ')" "0"
 
 finish check

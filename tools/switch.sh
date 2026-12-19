@@ -72,7 +72,7 @@ to_branch() {
     aside=
     if [ "$(installed)" = community ]; then
         mkdir -p "$backups"
-        aside=$(unique_path "$backups/community-mullion-$stamp")
+        aside=$(unique_path "$backups/community-mullion-$(now_stamp)")
         mv "$dest" "$aside"
         say "moved Community's copy to $aside (switch.sh community puts it back)"
     fi
@@ -105,10 +105,11 @@ to_community() {
         sh "$repo/tools/install.sh" uninstall
         ;;
     esac
-    latest=
-    for dir in "$backups"/community-mullion-*; do
-        [ -d "$dir" ] && latest=$dir
-    done
+    # The newest backup: by its time, then by its -2, -3... suffix, which
+    # name order alone puts wrong from -10 on.
+    latest=$(for dir in "$backups"/community-mullion-*; do
+        [ -d "$dir" ] && printf '%s\n' "$dir"
+    done | sort -V | tail -n 1)
     if [ -z "$latest" ]; then
         say "no copy from Community to put back: install Mullion in OmniWM's Settings > Styles & Widgets > Community"
         if command -v omniwmctl >/dev/null 2>&1; then ctl command open-settings >/dev/null 2>&1 || true; fi

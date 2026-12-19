@@ -157,18 +157,21 @@ analyze() {
 # The diagnostics in luau-lsp output $1 for the files listed in $2.
 own_report() { joined "$1" | grep -E "^($(alternatives "$2"))\("; }
 
-# The checker's copies and its strict settings go in one temporary folder;
+# The checker's copies and its strict settings go in one temporary folder,
+# made only by the passes that need it (the syntax-only one does not);
 # without one it must not go on (an empty path would copy into /).
-if ! work=$(mktemp -d) || [ -z "$work" ] || [ ! -d "$work" ]; then
-    echo "check: could not make a temporary folder" >&2
-    exit 1
-fi
-trap 'rm -rf "$work"' EXIT
-strictrc=$work/strict.luaurc
-if ! printf '{"languageMode": "strict"}\n' >"$strictrc"; then
-    echo "check: could not write $strictrc" >&2
-    exit 1
-fi
+make_work() {
+    if ! work=$(mktemp -d) || [ -z "$work" ] || [ ! -d "$work" ]; then
+        echo "check: could not make a temporary folder" >&2
+        exit 1
+    fi
+    trap 'rm -rf "$work"' EXIT
+    strictrc=$work/strict.luaurc
+    if ! printf '{"languageMode": "strict"}\n' >"$strictrc"; then
+        echo "check: could not write $strictrc" >&2
+        exit 1
+    fi
+}
 
 # Without OmniWM's definitions only the syntax can be checked: prints any
 # syntax error and exits on it.
@@ -217,6 +220,7 @@ if [ ! -f "$style/style.luau" ] \
         [ $status -eq 0 ] && echo "check: ok (Flex recipes, Luau syntax only: $config not found)"
         exit $status
     fi
+    make_work
     output=$(analyze "$style" "$files" --flag:LuauSolverV2=true \
         --base-luaurc="$strictrc" --definitions=@omniwm="$config")
     ran_cleanly "$output" '[INFO] Loading definitions file' || exit 1
@@ -238,6 +242,7 @@ if [ ! -f "$shell/omniwm.d.luau" ] || [ ! -d "$shell/default" ]; then
 fi
 
 # The checker works on a copy; with a copy that failed, it must not go on.
+make_work
 tree=$work/tree
 if ! mkdir "$tree" || ! cp -R "$shell/default/." "$tree/" || ! cp -R "$style/." "$tree/"; then
     echo "check: could not copy the style over OmniWM's default style" >&2

@@ -21,6 +21,7 @@ keep=5
 tool=install
 # shellcheck source=tools/lib.sh
 . "$repo/tools/lib.sh"
+stamp=$(now_stamp)
 
 # A new backup's path.
 backup() { unique_path "$backups/$prefix$stamp"; }
