@@ -22,10 +22,9 @@ set -eu
 SOURCE=https://github.com/olujicz/omniwm-mullion
 RECEIPT=.omniwm-style.json
 
-die() {
-    echo "install-flex: $*" >&2
-    exit 1
-}
+tool=install-flex
+# shellcheck source=tools/lib.sh
+. "$(dirname "$0")/lib.sh"
 
 JQ=${JQ:-/usr/bin/jq}
 [ -x "$JQ" ] || die "needs jq"
@@ -36,7 +35,7 @@ case $action in install | uninstall) ;; *) die "unknown action $action" ;; esac
 [ -d "$src" ] || die "$src is not a folder"
 root=$cfg/flex
 registry=$root/recipes.json
-stamp=${FLEX_STAMP:-$(date +%Y-%m-%d-%H%M%S)}
+stamp=${FLEX_STAMP:-$stamp}
 # OmniWM runs at most this many recipes at once (FlexRecipeStore).
 MAX_ON=8
 # Temporary files and folders, removed however the script ends.
@@ -82,12 +81,7 @@ registry_write() {
 # with a -2, -3… suffix when that name is taken, as Community does.
 backup() {
     mkdir -p "$root/.backups"
-    target=$root/.backups/$2-$3-$stamp n=1
-    while [ -e "$target" ]; do
-        n=$((n + 1))
-        target=$root/.backups/$2-$3-$stamp-$n
-    done
-    mv "$1" "$target"
+    mv "$1" "$(unique_path "$root/.backups/$2-$3-$stamp")"
 }
 
 # The registry matches names as OmniWM does, ignoring case: a jq expression

@@ -24,17 +24,13 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 shelld=$HOME/.config/omniwm/shell
 dest=$shelld/mullion
 backups=$shelld/.backups
-stamp=$(date +%Y-%m-%d-%H%M%S)
 usage='usage: switch.sh main|develop|<branch>|community|status'
 
 say() { printf 'switch: %s\n' "$*"; }
-die() {
-    printf 'switch: %s\n' "$*" >&2
-    exit 1
-}
 
-# shellcheck source=tools/ctl.sh
-. "$repo/tools/ctl.sh"
+tool=switch
+# shellcheck source=tools/lib.sh
+. "$repo/tools/lib.sh"
 
 # Which copy is installed: community, the branch just install recorded in
 # .mullion-source, unknown (a copy made by hand), or none.
@@ -76,7 +72,7 @@ to_branch() {
     aside=
     if [ "$(installed)" = community ]; then
         mkdir -p "$backups"
-        aside=$backups/community-mullion-$stamp
+        aside=$(unique_path "$backups/community-mullion-$stamp")
         mv "$dest" "$aside"
         say "moved Community's copy to $aside (switch.sh community puts it back)"
     fi

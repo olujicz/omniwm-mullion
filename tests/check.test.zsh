@@ -21,4 +21,58 @@ check "metadata not counted" "$(sh $ROOT/tools/check.sh $WORK/style | grep -c 'L
 : >$WORK/style/widgets/w/three.luau
 check "65 refused" "$(sh $ROOT/tools/check.sh $WORK/style | grep -c 'loads 65 Luau files')" "1"
 
+# ---- The Luau pass, with a fake luau-lsp ----
+# It prints $LSP_OUT after its banner (the one OmniWM's definitions give, or
+# the notice without them), and fails
+# like the real one does on any diagnostic.
+mkdir -p $WORK/bin $WORK/tmp
+print -r -- '#!/bin/sh
+case "$*" in
+*--definitions*) echo "[INFO] Loading definitions file: x" ;;
+*) echo "[WARN] No definitions file provided by client" ;;
+esac
+printf "%s" "$LSP_OUT"
+exit 1' >|$WORK/bin/luau-lsp
+chmod +x $WORK/bin/luau-lsp
+rm -rf $OMNIWM_SHELL $WORK/style
+mkdir -p $OMNIWM_SHELL/default/widgets $WORK/style/widgets/w $WORK/tests $WORK/flex/r
+: >|$OMNIWM_SHELL/omniwm.d.luau
+: >|$WORK/style/style.luau
+: >|$WORK/style/widgets/w/init.luau
+: >|$WORK/tests/a.luau
+print -rl -- 'return {' '    kind = "flex",' '}' >|$WORK/flex/r/package.luau
+: >|$WORK/flex/r/init.luau
+: >|$WORK/config.d.luau
+# $1: what luau-lsp prints; the rest: check.sh's arguments. Its output and
+# exit code, last.
+luau() {
+    local out=$1
+    shift
+    PATH=$WORK/bin:/usr/bin:/bin TMPDIR=$WORK/tmp LSP_OUT=$out OMNIWM_CONFIG_DEFINITIONS=$WORK/config.d.luau \
+        sh $ROOT/tools/check.sh "$@" 2>&1
+    print "exit $?"
+}
+nl=$'\n'
+check "types: clean" "$(luau '' $WORK/style | tail -2)" \
+    "check: ok (types checked against $OMNIWM_SHELL, and 0 default files against the style's libs)${nl}exit 0"
+check "types: own diagnostic" "$(luau "widgets/w/init.luau(1,1): TypeError: bad${nl}" $WORK/style)" \
+    "widgets/w/init.luau(1,1): TypeError: bad${nl}exit 1"
+check "types: entry point not reported" \
+    "$(luau "widgets/w/init.luau(2,1): FunctionUnused: Function 'render' is never used${nl}" $WORK/style | tail -1)" "exit 0"
+check "types: default file not reported" "$(luau "lib/x.luau(1,1): TypeError: x${nl}" $WORK/style | tail -1)" "exit 0"
+check "types: a crash fails" "$(luau "Segmentation fault${nl}" $WORK/style | head -2)" \
+    "check: luau-lsp did not run cleanly:${nl}Segmentation fault"
+check "tests: clean" "$(luau '' $WORK/style $WORK/tests | grep -c 'types and tests checked')" "1"
+check "tests: own diagnostic" "$(luau "tests/a.luau(1,1): TypeError: x${nl}" $WORK/style $WORK/tests)" \
+    "tests/a.luau(1,1): TypeError: x${nl}exit 1"
+check "flex: clean" "$(luau '' $WORK/flex | head -1)" \
+    "check: ok (Flex recipes type-checked in strict mode against $WORK/config.d.luau)"
+check "flex: own diagnostic" "$(luau "r/init.luau(1,1): TypeError: x${nl}" $WORK/flex)" \
+    "r/init.luau(1,1): TypeError: x${nl}exit 1"
+rm $OMNIWM_SHELL/omniwm.d.luau
+check "syntax only: error" "$(luau "widgets/w/init.luau(1,1): SyntaxError: x${nl}" $WORK/style)" \
+    "widgets/w/init.luau(1,1): SyntaxError: x${nl}exit 1"
+check "syntax only: clean" "$(luau '' $WORK/style | tail -1)" "exit 0"
+check "temporary folders removed" "$(ls $WORK/tmp | wc -l | tr -d ' ')" "0"
+
 finish check

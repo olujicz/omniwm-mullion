@@ -76,7 +76,7 @@ style $dest 0.6.1
 print -r -- '{}' >$dest/.omniwm-style.json
 repo=$WORK/repo
 mkdir -p $repo/tools
-cp $ROOT/tools/switch.sh $ROOT/tools/ctl.sh $repo/tools/
+cp $ROOT/tools/switch.sh $ROOT/tools/lib.sh $repo/tools/
 git -C $repo init -q -b main
 git -C $repo add tools
 git -C $repo -c user.name=test -c user.email=test@example.invalid commit -qm test

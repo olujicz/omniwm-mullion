@@ -7,8 +7,9 @@
 # (CONTRIBUTING.md, Screenshots).
 # usage: tools/screenshots.sh [out-dir]
 set -eu
-# shellcheck source=tools/ctl.sh
-. "$(dirname "$0")/ctl.sh"
+tool=screenshots
+# shellcheck source=tools/lib.sh
+. "$(dirname "$0")/lib.sh"
 
 out=${1:-${TMPDIR:-/tmp}/mullion-screenshots}
 mkdir -p "$out"
@@ -23,7 +24,6 @@ APPS="com.apple.calculator" # only: Chess titles its window with your name, Font
 # where only their icons show; a running one would switch to its own.
 INACTIVE_APPS="com.apple.iCal com.apple.Maps com.apple.weather com.apple.Stickies"
 
-die() { echo "screenshots: $*" >&2; exit 1; }
 
 command -v jq >/dev/null || die "needs jq"
 command -v magick >/dev/null || die "needs ImageMagick (brew install imagemagick)"

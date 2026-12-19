@@ -146,10 +146,34 @@ alternatives() { printf '%s\n' "$1" | grep . | sed 's/[.]/[.]/g' | paste -sd '|'
 
 files=$(cd "$style" && find . -name '*.luau' | sed 's|^\./||' | sort)
 
+# luau-lsp analyze, run in folder $1 on the files listed in $2 (one per
+# line), with the further flags given; its output, errors included.
+analyze() {
+    in=$1 list=$2
+    shift 2
+    (cd "$in" && printf '%s\n' "$list" | xargs luau-lsp analyze --platform=standard "$@" 2>&1)
+}
+
+# The diagnostics in luau-lsp output $1 for the files listed in $2.
+own_report() { joined "$1" | grep -E "^($(alternatives "$2"))\("; }
+
+# The checker's copies and its strict settings go in one temporary folder;
+# without one it must not go on (an empty path would copy into /).
+if ! work=$(mktemp -d) || [ -z "$work" ] || [ ! -d "$work" ]; then
+    echo "check: could not make a temporary folder" >&2
+    exit 1
+fi
+trap 'rm -rf "$work"' EXIT
+strictrc=$work/strict.luaurc
+if ! printf '{"languageMode": "strict"}\n' >"$strictrc"; then
+    echo "check: could not write $strictrc" >&2
+    exit 1
+fi
+
 # Without OmniWM's definitions only the syntax can be checked: prints any
 # syntax error and exits on it.
 syntax_only() {
-    output=$(cd "$style" && printf '%s\n' "$files" | xargs luau-lsp analyze --platform=standard 2>&1)
+    output=$(analyze "$style" "$files")
     ran_cleanly "$output" '[' || exit 1
     errors=$(printf '%s\n' "$output" | grep 'SyntaxError')
     if [ -n "$errors" ]; then
@@ -170,10 +194,9 @@ check_tests() {
         parent=$(dirname "$folder")
         test_files=$(cd "$parent" && find "$(basename "$folder")" -name '*.luau' | sort)
         [ -n "$test_files" ] || continue
-        test_output=$(cd "$parent" && printf '%s\n' "$test_files" \
-            | xargs luau-lsp analyze --platform=standard 2>&1)
+        test_output=$(analyze "$parent" "$test_files")
         ran_cleanly "$test_output" '[' || return 1
-        test_report=$(joined "$test_output" | grep -E "^($(alternatives "$test_files"))\(")
+        test_report=$(own_report "$test_output" "$test_files")
         if [ -n "$test_report" ]; then
             printf '%s\n' "$test_report"
             return 1
@@ -194,16 +217,10 @@ if [ ! -f "$style/style.luau" ] \
         [ $status -eq 0 ] && echo "check: ok (Flex recipes, Luau syntax only: $config not found)"
         exit $status
     fi
-    if ! strictrc=$(mktemp) || ! printf '{"languageMode": "strict"}\n' >"$strictrc"; then
-        echo "check: could not make a temporary file" >&2
-        exit 1
-    fi
-    trap 'rm -f "$strictrc"' EXIT
-    output=$(cd "$style" && printf '%s\n' "$files" \
-        | xargs luau-lsp analyze --platform=standard --flag:LuauSolverV2=true \
-            --base-luaurc="$strictrc" --definitions=@omniwm="$config" 2>&1)
+    output=$(analyze "$style" "$files" --flag:LuauSolverV2=true \
+        --base-luaurc="$strictrc" --definitions=@omniwm="$config")
     ran_cleanly "$output" '[INFO] Loading definitions file' || exit 1
-    report=$(joined "$output" | grep -E "^($(alternatives "$files"))\(")
+    report=$(own_report "$output" "$files")
     if [ -n "$report" ]; then
         printf '%s\n' "$report"
         exit 1
@@ -220,14 +237,9 @@ if [ ! -f "$shell/omniwm.d.luau" ] || [ ! -d "$shell/default" ]; then
     exit $status
 fi
 
-# The checker works on a copy; without a temporary folder, or with a copy
-# that failed, it must not go on (an empty $tree would copy into /).
-if ! tree=$(mktemp -d) || [ -z "$tree" ] || [ ! -d "$tree" ]; then
-    echo "check: could not make a temporary folder" >&2
-    exit 1
-fi
-trap 'rm -rf "$tree"' EXIT
-if ! cp -R "$shell/default/." "$tree/" || ! cp -R "$style/." "$tree/"; then
+# The checker works on a copy; with a copy that failed, it must not go on.
+tree=$work/tree
+if ! mkdir "$tree" || ! cp -R "$shell/default/." "$tree/" || ! cp -R "$style/." "$tree/"; then
     echo "check: could not copy the style over OmniWM's default style" >&2
     exit 1
 fi
@@ -235,16 +247,13 @@ fi
 # to the style's lib/, so mirror it for the checker.
 [ -e "$tree/widgets/lib" ] || ln -s ../lib "$tree/widgets/lib"
 
-output=$(cd "$tree" && printf '%s\n' "$files" \
-    | xargs luau-lsp analyze --platform=standard --flag:LuauSolverV2=true \
-        --definitions=@omniwm="$shell/omniwm.d.luau" 2>&1)
+output=$(analyze "$tree" "$files" --flag:LuauSolverV2=true --definitions=@omniwm="$shell/omniwm.d.luau")
 ran_cleanly "$output" '[INFO] Loading definitions file' || exit 1
 
 # Report only the style's own files, and not the widget entry points
 # (render, popout) that OmniShell calls but nothing in the file does, nor
 # writes to the widget globals omniwm.d.luau declares (interval, spanIslands).
-report=$(joined "$output" \
-    | grep -E "^($(alternatives "$files"))\(" \
+report=$(own_report "$output" "$files" \
     | grep -vE "FunctionUnused: Function '(render|popout|trigger)' is never used" \
     | grep -vE "BuiltinGlobalWrite: Built-in global '(interval|spanIslands)' is overwritten")
 if [ -n "$report" ]; then
@@ -271,22 +280,16 @@ if [ -d "$style/lib" ]; then
     fi
 fi
 if [ -n "$consumers" ]; then
-    if ! plain=$(mktemp -d) || [ -z "$plain" ] || [ ! -d "$plain" ]; then
-        echo "check: could not make a temporary folder" >&2
-        exit 1
-    fi
-    trap 'rm -rf "$tree" "$plain"' EXIT
-    if ! cp -R "$shell/default/." "$plain/" \
-        || ! printf '{"languageMode": "strict"}\n' >"$plain/.strict.luaurc"; then
+    plain=$work/plain
+    if ! mkdir "$plain" || ! cp -R "$shell/default/." "$plain/"; then
         echo "check: could not copy OmniWM's default style" >&2
         exit 1
     fi
     definite="Key '[^']*' not found|Argument count mismatch|Unknown global|Cannot call"
     # $1: the folder to check in. Prints the consumers' definite errors.
     strict() {
-        out=$(cd "$1" && printf '%s\n' "$consumers" \
-            | xargs luau-lsp analyze --platform=standard --flag:LuauSolverV2=true \
-                --base-luaurc="$plain/.strict.luaurc" --definitions=@omniwm="$shell/omniwm.d.luau" 2>&1)
+        out=$(analyze "$1" "$consumers" --flag:LuauSolverV2=true \
+            --base-luaurc="$strictrc" --definitions=@omniwm="$shell/omniwm.d.luau")
         # Strict messages run over several unindented lines, so only the
         # banner is checked here; the run above already proved luau-lsp sound.
         if ! printf '%s\n' "$out" | grep '^\[INFO\] Loading definitions file' >/dev/null; then

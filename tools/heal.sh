@@ -11,8 +11,9 @@ profile=${1:?usage: heal.sh <profile>}
 command -v omniwmctl >/dev/null 2>&1 || exit 0
 
 # ctl: omniwmctl within a timeout; active_profile: OmniWM's active style.
-# shellcheck source=tools/ctl.sh
-. "$(dirname "$0")/ctl.sh"
+tool=heal
+# shellcheck source=tools/lib.sh
+. "$(dirname "$0")/lib.sh"
 
 # Read as JSON, so the check does not depend on how omniwmctl spaces it.
 # Any "error" anywhere in the answer that names a missing component counts.

@@ -257,94 +257,48 @@ def edit_workspace_bar_body(body: str, indent: str, target: str) -> str:
     return out
 
 
+# Where the managed keys live in shell.luau.
+PATH_KEYS = ("profiles", "mullion", "workspaceBar")
+
+
+def nested_block(keys, indent: str) -> str:
+    """keys = { ... } nested, holding ON_ENTRIES, at indent, ending with "},"."""
+    lines = [f"{indent}{'    ' * depth}{key} = {{" for depth, key in enumerate(keys)]
+    inner = indent + "    " * len(keys)
+    lines += [f"{inner}{k} = {v}," for k, v in ON_ENTRIES]
+    lines += [f"{indent}{'    ' * depth}}}," for depth in reversed(range(len(keys)))]
+    return "\n" + "\n".join(lines)
+
+
 def apply_mode(src: str, target: str) -> str:
     if not src.strip():
         if target == "off":
             return src
-        return (
-            "return {\n"
-            '    profile = "mullion",\n'
-            "    profiles = {\n"
-            "        mullion = {\n"
-            "            workspaceBar = {\n"
-            "                autoHide = true,\n"
-            "                transparentBackground = false,\n"
-            "                backgroundOpacity = 0.05,\n"
-            "            },\n"
-            "        },\n"
-            "    },\n"
-            "}\n"
-        )
+        return 'return {\n    profile = "mullion",' + nested_block(PATH_KEYS, "    ") + "\n}\n"
 
     tokens = list(scan_lua_tokens(src))
     root = find_root_table(tokens)
     if not root:
         raise ValueError("shell.luau has no top-level 'return { ... }' table")
 
-    profiles = find_table_field(tokens, root[0], root[1], "profiles")
-    if not profiles:
-        if target == "off":
-            return src
-        insert_pos = tokens[root[0]][2]
-        indent = line_indent(src, tokens[root[0]][1]) + "    "
-        block = (
-            f"\n{indent}profiles = {{\n"
-            f"{indent}    mullion = {{\n"
-            f"{indent}        workspaceBar = {{\n"
-            f"{indent}            autoHide = true,\n"
-            f"{indent}            transparentBackground = false,\n"
-            f"{indent}            backgroundOpacity = 0.05,\n"
-            f"{indent}        }},\n"
-            f"{indent}    }},\n"
-            f"{indent}}},"
-        )
-        return src[:insert_pos] + block + src[insert_pos:]
+    # Walk down profiles.mullion.workspaceBar; the first table missing is
+    # added (on) with the rest of the path inside it.
+    open_idx, close_idx, line_at = root[0], root[1], tokens[root[0]][1]
+    for depth, key in enumerate(PATH_KEYS):
+        field = find_table_field(tokens, open_idx, close_idx, key)
+        if not field:
+            if target == "off":
+                return src
+            insert_pos = tokens[open_idx][2]
+            indent = line_indent(src, line_at) + "    "
+            return src[:insert_pos] + nested_block(PATH_KEYS[depth:], indent) + src[insert_pos:]
+        if tokens[field[2]][3] != "{":
+            raise ValueError(f"{'.'.join(PATH_KEYS[: depth + 1])} in shell.luau is not a table")
+        open_idx, close_idx, line_at = field[2], field[3], tokens[field[0]][1]
 
-    if tokens[profiles[2]][3] != "{":
-        raise ValueError("profiles in shell.luau is not a table")
-
-    mullion = find_table_field(tokens, profiles[2], profiles[3], "mullion")
-    if not mullion:
-        if target == "off":
-            return src
-        insert_pos = tokens[profiles[2]][2]
-        indent = line_indent(src, tokens[profiles[0]][1]) + "    "
-        block = (
-            f"\n{indent}mullion = {{\n"
-            f"{indent}    workspaceBar = {{\n"
-            f"{indent}        autoHide = true,\n"
-            f"{indent}        transparentBackground = false,\n"
-            f"{indent}        backgroundOpacity = 0.05,\n"
-            f"{indent}    }},\n"
-            f"{indent}}},"
-        )
-        return src[:insert_pos] + block + src[insert_pos:]
-
-    if tokens[mullion[2]][3] != "{":
-        raise ValueError("profiles.mullion in shell.luau is not a table")
-
-    wb = find_table_field(tokens, mullion[2], mullion[3], "workspaceBar")
-    if not wb:
-        if target == "off":
-            return src
-        insert_pos = tokens[mullion[2]][2]
-        indent = line_indent(src, tokens[mullion[0]][1]) + "    "
-        block = (
-            f"\n{indent}workspaceBar = {{\n"
-            f"{indent}    autoHide = true,\n"
-            f"{indent}    transparentBackground = false,\n"
-            f"{indent}    backgroundOpacity = 0.05,\n"
-            f"{indent}}},"
-        )
-        return src[:insert_pos] + block + src[insert_pos:]
-
-    if tokens[wb[2]][3] != "{":
-        raise ValueError("profiles.mullion.workspaceBar in shell.luau is not a table")
-
-    wb_open_end = tokens[wb[2]][2]
-    wb_close_start = tokens[wb[3]][1]
-    wb_indent = line_indent(src, tokens[wb[0]][1])
-    new_body = edit_workspace_bar_body(src[wb_open_end:wb_close_start], wb_indent, target)
+    wb_open_end = tokens[open_idx][2]
+    wb_close_start = tokens[close_idx][1]
+    new_body = edit_workspace_bar_body(src[wb_open_end:wb_close_start], line_indent(src, line_at), target)
     return src[:wb_open_end] + new_body + src[wb_close_start:]
 
 

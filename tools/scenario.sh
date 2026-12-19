@@ -13,8 +13,9 @@
 # Start or pause music yourself to try both cases. The card goes away on its
 # own 3 minutes after "alert" (links.ALERT_FRESH).
 set -eu
-# shellcheck source=tools/ctl.sh
-. "$(dirname "$0")/ctl.sh"
+tool=scenario
+# shellcheck source=tools/lib.sh
+. "$(dirname "$0")/lib.sh"
 
 case "${1:-}" in
 alert)

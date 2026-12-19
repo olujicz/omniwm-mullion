@@ -16,23 +16,14 @@ backups=$omniwmd/shell/.backups
 # Backups of development installs get their own prefix: OmniWM's gallery
 # names its backups $style-<date>, and pruning must never touch those.
 prefix=dev-$style-
-stamp=$(date +%Y-%m-%d-%H%M%S)
 keep=5
 
-# A new backup's path; a second one within the same second gets a suffix
-# rather than landing inside the first.
-backup() {
-    name=$backups/$prefix$stamp
-    n=1
-    while [ -e "$name" ]; do
-        name=$backups/$prefix$stamp-$n
-        n=$((n + 1))
-    done
-    echo "$name"
-}
+tool=install
+# shellcheck source=tools/lib.sh
+. "$repo/tools/lib.sh"
 
-# shellcheck source=tools/ctl.sh
-. "$repo/tools/ctl.sh"
+# A new backup's path.
+backup() { unique_path "$backups/$prefix$stamp"; }
 
 install() {
     mode=$1
