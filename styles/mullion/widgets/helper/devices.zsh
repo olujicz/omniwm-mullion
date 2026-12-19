@@ -75,12 +75,13 @@ mh_find() {
         return 1
     fi
     # The file itself, not Homebrew's link, is checked and run; and it is
-    # checked again once it changes in place (inode, time or size), not
-    # only when the link points elsewhere.
+    # checked again once it changes in place (inode, times or size), not
+    # only when the link points elsewhere. ctime too: any write or touch
+    # changes it, and only the system can set it back.
     MH=${found:A}
     local -A st
     zstat -H st -- $MH 2>/dev/null
-    key="$MH ${st[inode]:-} ${st[mtime]:-} ${st[size]:-}"
+    key="$MH ${st[inode]:-} ${st[mtime]:-} ${st[ctime]:-} ${st[size]:-}"
     if [[ $key == $mh_key ]]; then
         (( ${#mh_features} ))
         return

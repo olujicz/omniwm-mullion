@@ -775,6 +775,18 @@ check "mh in place: replaced, refused" "$? ${#mh_features}" "1 0"
 check "mh in place: said" "$($JQ -r '.[2]' $WORK/mh-out)" \
     "mullion-helper at ${WORK:A}/mh/stub5 is not signed by Mullion: run brew reinstall olujicz/tap/mullion-helper"
 rm -f $WORK/unsigned
+# Same size and time put back with touch: the change time still differs.
+print -r -- '# fresh' >>$WORK/mh/stub5
+mh_find >/dev/null
+check "mh in place: accepted again" "${#mh_features}" "2"
+: >|$WORK/unsigned
+cp -p $WORK/mh/stub5 $WORK/stub5-was
+sleep 1
+sed 's/# replaced/# swapped!/' $WORK/stub5-was >$WORK/mh/stub5
+touch -r $WORK/stub5-was $WORK/mh/stub5
+mh_find >/dev/null
+check "mh in place: same size and time, refused" "${#mh_features}" "0"
+rm -f $WORK/unsigned
 functions[mh_signed]=$real_mh_signed
 # Signed by Apple, but not by Mullion's team: refused too.
 check "mh signed by another: refused" "$(mh_signed /usr/bin/true && print used || print refused)" "refused"
