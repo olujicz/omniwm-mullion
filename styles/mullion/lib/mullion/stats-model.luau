@@ -128,6 +128,7 @@ function statsModel.read(look: any, ctx: Context)
     m.network = { total = history and string.format("↓%s ↑%s", ctx.format.bytes(history.received, "file"),
         ctx.format.bytes(history.sent, "file")) or "…" }
     if history and #history.down >= 2 then
+        -- The top of the graph's scale: the highest rate, never under 1 KB/s.
         local top = 1024
         for _, value in history.down do
             top = math.max(top, value)
@@ -135,6 +136,7 @@ function statsModel.read(look: any, ctx: Context)
         for _, value in history.up do
             top = math.max(top, value)
         end
+        m.network.peak = top
         m.network.graph = function(width: number, height: number): (string?, string?)
             return sparkline(history.down, width, height, top), sparkline(history.up, width, height, top)
         end

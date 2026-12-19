@@ -12,7 +12,7 @@ command -v omniwmctl >/dev/null 2>&1 || exit 0
 jq=/usr/bin/jq
 [ -x "$jq" ] || jq=$(command -v jq) || exit 0
 
-# ctl: omniwmctl within a timeout.
+# ctl: omniwmctl within a timeout; active_profile: OmniWM's active style.
 # shellcheck source=tools/ctl.sh
 . "$(dirname "$0")/ctl.sh"
 
@@ -23,9 +23,7 @@ failed() {
         'any(.. | objects | .error? | strings; startswith("No component named"))' >/dev/null 2>&1
 }
 
-# shellcheck disable=SC2016 # $p is a jq variable
-ctl query shell-widgets 2>/dev/null | "$jq" -e --arg p "$profile" \
-    '.result.payload.profile == $p' >/dev/null 2>&1 || exit 0
+[ "$(active_profile)" = "$profile" ] || exit 0
 sleep 2 # let OmniShell pick up the changed files first
 failed || exit 0
 echo "OmniShell lost a component; reloading the $profile profile"

@@ -13,8 +13,6 @@ on:
       - styles/mullion/README.md
       - styles/mullion/previews/**
       - flex/*/previews/**
-      - styles/mullion/previews/**
-      - flex/*/previews/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 

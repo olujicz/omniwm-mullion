@@ -7,10 +7,7 @@
 -- (Settings > Menu Bar; it needs macOS 27 and Full Disk Access).
 -- Settings (settings.luau): count.
 
--- Redraws on timed updates (the clock, the sampled stats) at most once a
--- minute. Its stale-reading checks (lib/mullion/vars.luau) read os.time(),
--- which would otherwise redraw it every second. Everything else it shows
--- redraws as soon as it changes.
+-- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 interval = 60
 
 local look = require("../lib/look")

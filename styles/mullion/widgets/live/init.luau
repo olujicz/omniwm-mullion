@@ -57,34 +57,8 @@ local function alertValue(ctx: Context, key: string): number?
     return (ctx.data :: any)[key]
 end
 
--- The meeting countdown on the vertical bar: a closed ring draining to the
--- start around `center` (the minutes left, or the event's symbol).
-local function meetingGaugeTile(ctx: Context, size: number, fraction: number, center: any, color: string,
-    trackColor: string?, props: { [any]: any })
-    local ringSize = gauges.compactRingSize(size)
-    props.key = "meeting"
-    props.h = size
-    local ring = gauges.closed(ctx, {
-        key = "meeting",
-        size = ringSize,
-        fraction = fraction,
-        color = color,
-        trackColor = trackColor,
-        center = center,
-    })
-    return slot(size, ring, props, ctx)
-end
-
 -- Orbs whose artwork hides the hover fill lift under the pointer instead.
 local ORB_HOVER_SCALE = 1.05
-
--- An alert tile's fill, hover and press in `color` (warning or error).
-local function alertProps(color: string, props: { [any]: any }, ctx: Context?): { [any]: any }
-    props.fill = look.statusFill(color, "alert", ctx)
-    props.hover = look.statusHover(color, "alert", ctx)
-    props.pressFill = look.statusPress(color, "alert", ctx)
-    return props
-end
 
 -- A system alert that opens System Stats: the symbol in the alert colour,
 -- over `text` on a horizontal bar. A level, not a ring: how hot or full
@@ -106,7 +80,7 @@ end
 local function statsAlert(ctx: Context, items, size: number, glyph: number, key: string, symbol: string, color: string,
     text: string, help: string)
     local ink = look.statusInk(color, ctx)
-    local props = alertProps(color, { key = key, onClick = "toggle-system-stats", help = help }, ctx)
+    local props = look.statusProps({ key = key, onClick = "toggle-system-stats", help = help }, color, "alert", ctx)
     if look.isVertical(ctx) then
         props.h = size
         items[#items + 1] = slot(size, alertGlyph(ctx, symbol, glyph, ink, color == "error"), props, ctx)
@@ -115,21 +89,13 @@ local function statsAlert(ctx: Context, items, size: number, glyph: number, key:
     end
 end
 
--- How long a tooltip may be (HIG, Offering help).
-local HELP_MAX = 75
-
 -- The meeting tile's tooltip: "In 12 min · Standup · 14:00–14:30. Click for
--- details", or "Now · …" once it started, the title cut to fit HELP_MAX.
+-- details", or "Now · …" once it started, the title cut to fit.
 local function meetingHelp(ctx: Context, meeting: meetings.Shown, minutes: number): string
     local lead = (if minutes <= 0 then "Now" else string.format("In %d min", minutes)) .. " · "
     local range = meetings.timeRange(ctx, meeting)
     local tail = (if range then " · " .. range else "") .. ". Click for details"
-    local title = meeting.title
-    local room = HELP_MAX - (utf8.len(lead) or #lead) - (utf8.len(tail) or #tail)
-    if (utf8.len(title) or #title) > room then
-        title = string.sub(title, 1, (utf8.offset(title, room) or room) - 1) .. "…"
-    end
-    return lead .. title .. tail
+    return util.fitHelp(lead, meeting.title, tail)
 end
 
 local function addAlerts(ctx: Context, items, size: number, glyph: number)
@@ -168,7 +134,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
         local color = if pressure == "critical" then "error" else "warning"
         local help = string.format("Memory pressure: %s. Click for System Stats", if pressure == "critical" then "Critical" else "Warning")
         items[#items + 1] = slot(size, alertGlyph(ctx, "memorychip", glyph, look.statusInk(color, ctx), pressure == "critical"),
-            alertProps(color, { key = "memory", h = size, onClick = "toggle-system-stats", help = help }, ctx), ctx)
+            look.statusProps({ key = "memory", h = size, onClick = "toggle-system-stats", help = help }, color, "alert", ctx), ctx)
     end
 
     -- The meeting tile (meetings.shown): the next calendar event, or else
@@ -198,43 +164,41 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
             elseif callUrl then "accent"
             else nil
         local statusKind = if liveCall then "privacy" elseif hot then "alert" else nil
-        local fill = if tileColor and statusKind then look.statusFill(tileColor, statusKind, ctx) else nil
-        local hover = if tileColor and statusKind then look.statusHover(tileColor, statusKind, ctx) else nil
-        local pressFill = if tileColor and statusKind then look.statusPress(tileColor, statusKind, ctx) else nil
         local glyphColor = if tileColor and statusKind then look.statusInk(tileColor, ctx) else tileColor
-        if vertical then
+        local symbol = if callUrl then "video.fill" else "calendar"
+        local props: { [any]: any } = { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick,
+            help = help }
+        if tileColor and statusKind then
+            look.statusProps(props, tileColor, statusKind, ctx)
+        end
+        if not vertical then
+            items[#items + 1] = captioned(ctx, size, glyph, symbol, text, glyphColor, props)
+        else
+            props.h = size
             local ringColor = glyphColor or look.controlTint
-            local tileProps = {
-                key = "meeting",
-                h = size,
-                fill = fill,
-                hover = hover,
-                pressFill = pressFill,
-                onClick = onClick,
-                popout = true,
-                onRightClick = onRightClick,
-                help = help,
-            }
             if minutes <= 0 then
-                items[#items + 1] = slot(size, look.barGlyph(ctx, { name = if callUrl then "video.fill" else "calendar",
-                    size = glyph, color = ringColor }), tileProps, ctx)
+                items[#items + 1] = slot(size, look.barGlyph(ctx, { name = symbol, size = glyph, color = ringColor }),
+                    props, ctx)
             else
+                -- A closed ring draining to the start around the minutes
+                -- left, or the event's symbol.
                 local ringSize = gauges.compactRingSize(size)
                 local center = if minutes <= 99
                     then ui.text{ key = "meeting-minutes", text = tostring(minutes),
                         size = math.max(11, math.round(ringSize * 0.42)), weight = "semibold", style = "rounded",
                         color = ringColor }
-                    else look.barGlyph(ctx, { name = if callUrl then "video.fill" else "calendar",
-                        size = math.max(10, math.round(ringSize * 0.44)), color = ringColor })
-                local trackColor = if fill and glass.isLight(ctx) then "#FFFFFF40" else nil
-                items[#items + 1] = meetingGaugeTile(ctx, size, gauges.meetingFraction(remaining, if soon > 0 then soon else SOON),
-                    center, ringColor, trackColor, tileProps)
+                    else look.barGlyph(ctx, { name = symbol, size = math.max(10, math.round(ringSize * 0.44)),
+                        color = ringColor })
+                local ring = gauges.closed(ctx, {
+                    key = "meeting",
+                    size = ringSize,
+                    fraction = gauges.meetingFraction(remaining, if soon > 0 then soon else SOON),
+                    color = ringColor,
+                    trackColor = if props.fill and glass.isLight(ctx) then "#FFFFFF40" else nil,
+                    center = center,
+                })
+                items[#items + 1] = slot(size, ring, props, ctx)
             end
-        else
-            local props = { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick,
-                fill = fill, hover = hover, pressFill = pressFill, help = help }
-            items[#items + 1] = captioned(ctx, size, glyph, if callUrl then "video.fill" else "calendar", text,
-                glyphColor, props)
         end
     end
 
@@ -250,33 +214,29 @@ local function helperWaits(ctx: Context): boolean
     return state == "missing" or state == "stopped"
 end
 
--- The helper tile's click: the panel shows Extras (see popout), which says
--- what to approve and opens Settings for it.
-local function showExtras(next)
-    next.state.panel = "extras"
-end
-
 local function addLiveStatus(ctx: Context, items, size: number, glyph: number)
     local warnInk = look.statusInk("warning", ctx)
     if setting(ctx, "helperPrompt", true) and helperWaits(ctx) then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "puzzlepiece.extension", size = glyph, color = warnInk }),
-            alertProps("warning", { key = "helper-approval", h = size, onClick = showExtras, popout = true,
+            look.statusProps({ key = "helper-approval", h = size, popout = true,
+                -- The panel shows Extras (see popout): what to approve, and Settings for it.
+                onClick = function(next) next.state.panel = "extras" end,
                 help = if menubar.helperState(ctx) == "missing" then "Mullion helper needs your approval. Click for how"
-                    else "Mullion helper stopped. Click for how to start it" }, ctx), ctx)
+                    else "Mullion helper stopped. Click for how to start it" }, "warning", "alert", ctx), ctx)
     end
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = warnInk }),
-            alertProps("warning", { key = "awake", h = size, onClick = "session awake off",
-                onRightClick = "shell menu", help = "Keep Awake is on. Click to turn it off" }, ctx), ctx)
+            look.statusProps({ key = "awake", h = size, onClick = "session awake off",
+                onRightClick = "shell menu", help = "Keep Awake is on. Click to turn it off" }, "warning", "alert", ctx), ctx)
     end
 
     -- Skipped when the OmniWM button already shows the Secure Input lock.
     if setting(ctx, "secureInput", true) and not menubar.shows(ctx, "omniwm")
         and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = warnInk }),
-            alertProps("warning", { key = "secure-input", h = size,
-                help = "Secure Input is on: a password field has it. Option shortcuts are paused" }, ctx), ctx)
+            look.statusProps({ key = "secure-input", h = size,
+                help = "Secure Input is on: a password field has it. Option shortcuts are paused" }, "warning", "alert", ctx), ctx)
     end
 end
 
@@ -345,9 +305,6 @@ local function addMedia(ctx: Context, items, size: number)
     -- streams without duration fill the full 36 pt circle.
     local cover = if fraction ~= nil then (size - (if size < 30 then 5 else 6)) else size
     local artRadius = cover / 2
-    -- Paused, a dark scrim dims the cover (below) instead of fading it, which
-    -- washed bright covers into light glass and lost the pause glyph.
-    local opacity = 1
     -- Keep one stable ui.image slot instead of re-keying per cover: OmniShell
     -- runs a single native CATransition(.fade) directly from old cover to new
     -- cover with no exiting/entering double motion.
@@ -356,7 +313,6 @@ local function addMedia(ctx: Context, items, size: number)
         w = cover,
         h = cover,
         radius = artRadius,
-        opacity = opacity,
         animate = look.gentle,
         ui.stack{ key = "media-art-fallback", w = cover, h = cover, radius = artRadius, fill = "foreground/0.06",
             ui.icon{ app = playing.bundle, w = math.round(cover * 0.62), h = math.round(cover * 0.62),
@@ -384,6 +340,8 @@ local function addMedia(ctx: Context, items, size: number)
     local pauseDisc = ui.box{ key = "media-paused-disc", w = discSize, h = discSize, radius = discSize / 2,
         fill = "#0000008C", opacity = if playing.playing then 0 else 1, animate = look.gentle,
         decorative = true }
+    -- Paused, a dark scrim dims the cover instead of fading it, which washed
+    -- bright covers into light glass and lost the pause glyph.
     local scrim = ui.box{ key = "media-scrim", w = cover, h = cover, radius = artRadius, fill = "scrim/0.875",
         opacity = if playing.playing then 0 else 1, animate = look.gentle, decorative = true }
     local orb: { [any]: any } = { w = size, h = size, artFrame, scrim, pauseDisc, pausedGlyph }

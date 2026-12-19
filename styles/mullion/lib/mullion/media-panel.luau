@@ -71,7 +71,7 @@ end
 -- dropped (source_surface_unavailable) once the click has closed the popout it
 -- came from. fallback runs without a bundle id ("media open"); Control
 -- Center's Now Playing module opens the app the same way.
-function media.openPlayer(bundle: string?, fallback: string): string
+local function openPlayer(bundle: string?, fallback: string): string
     return if bundle and bundle ~= "" then "notifications open " .. bundle else fallback
 end
 
@@ -107,7 +107,7 @@ local function cover(m)
     end
     local openHelp = if m.app and m.app ~= "" then "Open " .. m.app else "Open media player"
     return ui.stack(glass.pressable({ w = ART, h = ART, radius = glass.RADIUS.card,
-        onClick = media.openPlayer(m.bundle, m.open), help = openHelp, ui.stack(inner) }, glass.PRESS_BUTTON))
+        onClick = openPlayer(m.bundle, m.open), help = openHelp, ui.stack(inner) }, glass.PRESS_BUTTON))
 end
 
 -- Mini 3-bar equalizer button in the title row: reacts to live system audio
@@ -168,7 +168,7 @@ local function equalizerButton(ctx, m)
     return ui.stack(glass.pressable(glass.circle(22, {
         key = "panel-eq-btn",
         hover = glass.HOVER,
-        onClick = media.openPlayer(m.bundle, m.open),
+        onClick = openPlayer(m.bundle, m.open),
         help = if m.app and m.app ~= "" then "Open " .. m.app else "Open media player",
         eq,
     })))

@@ -19,6 +19,11 @@
 - **Keep Awake** in Control Center: a tile beside Dim Inactive Windows on desktop Macs, and a round button beside Battery on a MacBook. It shows Off, On, or "Until 22:30" for a timed run, and a click turns it on or off.
 - **Demo mode** for screenshots: with `omniwmctl shell set mullion.demo '{}'`, panels show a made-up Wi-Fi name, Mac name, calendar and reminders. `just screenshots` turns it on, and the READMEs, site and Community gallery now open on Control Center, System Stats and the calendar.
 
+### Removed
+
+- The hidden **batteries** widget: `omniwmctl shell trigger controls batteries` opens the Batteries panel.
+- `mullion-helper idevices` no longer takes `--deadline`; it always waits up to 8 seconds.
+
 ### mullion-helper 0.1.6
 
 - Shortcut hints on Hyper hold work again while OmniWM swallows the Hyper key: the helper listens where key events enter macOS.

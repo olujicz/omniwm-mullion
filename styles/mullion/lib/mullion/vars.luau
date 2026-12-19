@@ -24,7 +24,8 @@ local cache: { [string]: { text: string, value: any } } = {}
 -- calls this with `stale` redraws on every timed update unless it declares
 -- an interval, as every caller does (60 s, or 5 s for widgets/live; the
 -- helper's and notifications' are set in shell.luau). The clock cannot, so
--- menubar.luau reads its tile's value without `stale`.
+-- menubar.luau reads its tile's value without `stale`. An interval holds back
+-- only timed redraws: a change to what a widget reads redraws it at once.
 function vars.read(ctx, key: string, stale: number?): (any, boolean)
     -- Only this key: reading all of ctx.data.vars would redraw the caller
     -- whenever any provider publishes.
@@ -153,5 +154,10 @@ function demo.reminders<T>(ctx: any, given: T): T
 end
 
 vars.demo = table.freeze(demo)
+
+-- A 0..100 value as a whole percentage: "42%".
+function vars.percent(value: number): string
+    return string.format("%d%%", math.round(value))
+end
 
 return table.freeze(vars)

@@ -30,9 +30,8 @@ const PAGES = [
 	{ file: 'CHANGELOG.md', slug: 'changelog', description: 'Release history and changes for Mullion.' },
 	{ file: 'docs/credits.md', slug: 'credits', description: 'Credits, third-party tools and licences used by Mullion.' },
 ];
-const slugOf = new Map(PAGES.map((p) => [p.file, p.slug]));
 // README.md links into its own sections; they all land on the install page.
-slugOf.set('README.md', 'install');
+const slugOf = new Map(PAGES.map((p) => [p.file, p.slug]));
 
 const isExternal = (target) => /^[a-z]+:|^#|^\//i.test(target);
 
@@ -77,7 +76,7 @@ function convert(page, text) {
 		.replace(/<img src="([^"]+)"/g, (_, target) => `<img src="${rewriteTarget(target, page.file, true)}"`);
 	const frontmatter = [
 		`title: ${JSON.stringify(title)}`,
-		...(page.description ? [`description: ${JSON.stringify(page.description)}`] : []),
+		`description: ${JSON.stringify(page.description)}`,
 		`editUrl: ${github.replace('/blob/', '/edit/')}/${page.file}`,
 	].join('\n');
 	return `---\n${frontmatter}\n---\n\n${text.trim()}\n`;

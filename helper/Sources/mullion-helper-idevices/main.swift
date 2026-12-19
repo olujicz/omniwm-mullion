@@ -20,21 +20,19 @@ let usage = """
 
 let args = Array(CommandLine.arguments.dropFirst())
 handleVersion(args, usage: usage)
-guard let options = IDevicesCommand.parse(args) else { fail(usage, Exit.usage) }
+guard let network = IDevicesCommand.network(args) else { fail(usage, Exit.usage) }
 clearOpenSSLEnvironment()
-idevices(network: options.network, deadline: options.deadline)
+idevices(network: network)
 
-/// Before anything loads OpenSSL: unset the variables that would point it
-/// at a config or module outside the checked libraries (OpenSSLEnvironment),
-/// then point its config at an empty file, so it does not read the default
-/// openssl.cnf in Homebrew's prefix, which could load a module too.
+/// Before anything loads OpenSSL: unset every OPENSSL_* variable
+/// (OPENSSL_CONF, OPENSSL_MODULES, OPENSSL_ENGINES…, and any a later
+/// OpenSSL adds), which could point it at a config or module outside the
+/// checked libraries, then point its config at an empty file, so it does
+/// not read the default openssl.cnf in Homebrew's prefix, which could load
+/// a module too.
 func clearOpenSSLEnvironment() {
-  var entries: [String] = []
-  var cursor = unsafe environ
-  while let entry = unsafe cursor.pointee {
-    entries.append(unsafe String(cString: entry))
-    unsafe cursor += 1
+  for entry in ChildSpawn.currentEnvironment() where entry.hasPrefix("OPENSSL_") {
+    unsafe unsetenv(String(entry.prefix { $0 != "=" }))
   }
-  for name in OpenSSLEnvironment.names(in: entries) { unsafe unsetenv(name) }
   unsafe setenv("OPENSSL_CONF", "/dev/null", 1)
 }

@@ -4,7 +4,7 @@
 #
 # Runs OmniWM Community's own package checker on the last commit, so a
 # rejection shows before the push. Publishes nothing. Run with just
-# community-check; exits 1 when Community would skip a package.
+# check community; exits 1 when Community would skip a package.
 #
 # The checker, omniwm-catalog, is built from the OmniWM commit Community's
 # workflow pins, once per commit, and kept in ~/Library/Caches/mullion.

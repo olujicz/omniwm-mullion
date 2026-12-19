@@ -3,24 +3,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Takes the README and docs screenshots of the installed style:
-#   tools/screenshots.sh [out-dir]
-# It stages a neutral desktop for about half a minute, then puts everything
-# back, also when it fails or is stopped:
-#   - switches the main display to an empty workspace and opens Calculator
-#     there, so no window with private content is behind the glass
-#   - opens two apps on another empty workspace, so the bar shows how an
-#     inactive workspace looks; other workspaces show their app icons too
-#   - hides desktop icons and desktop widgets
-#   - publishes a made-up meeting for the meeting card
-#   - turns on demo mode (mullion.demo, vars.demo in lib/mullion/vars.luau):
-#     panels show a made-up Wi-Fi name, Mac name, calendar and reminders
-#   - with VIDEO set to a video file, plays it muted in QuickTime Player on
-#     the inactive workspace, so Now Playing shows it and not your music.
-#     Use footage free to publish, such as NASA's (public domain).
-# It takes wide 2:1 crops of the bar with a panel beside it (see W and H
-# below), for the READMEs and the Community gallery. Look through every PNG
-# before you commit it: the clock and the bar's tiles are real.
+# Takes the README and docs screenshots of the installed style
+# (CONTRIBUTING.md, Screenshots).
+# usage: tools/screenshots.sh [out-dir]
 set -eu
 # shellcheck source=tools/ctl.sh
 . "$(dirname "$0")/ctl.sh"
@@ -28,7 +13,7 @@ set -eu
 out=${1:-${TMPDIR:-/tmp}/mullion-screenshots}
 mkdir -p "$out"
 here=$(cd "$(dirname "$0")" && pwd)
-config=$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$HOME/.config/omniwm/shell/shell.luau")
+config=$(realpath "$HOME/.config/omniwm/shell/shell.luau")
 # Every Community preview is W x H points, 2:1: the gallery fits each into a
 # strip 160 points high, so a tall shot of the bar shrinks to a sliver.
 W=800

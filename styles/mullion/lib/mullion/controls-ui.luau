@@ -179,7 +179,7 @@ local MUTED_GLYPH = 0.38
 local FULL_VOLUME = 0.995
 -- Trailing slot width shared by Sound and Display slider rows: holds the
 -- resting max glyph and crossfades in place to a live mono % while dragging.
-controls.TRAILING_W = 28
+local TRAILING_W = 28
 
 -- The slider-drag key of the output volume, shared by every volume row so
 -- the Sound panel and Control Center follow the same drag.
@@ -193,7 +193,7 @@ function controls.trailingValue(L, ctx, opts)
     local level = math.clamp(opts.level or 0, 0, 1)
     local dragging = opts.dragging == true
     local muted = opts.muted == true
-    local w: number = opts.w or controls.TRAILING_W
+    local w: number = opts.w or TRAILING_W
     return ui.stack{
         key = key .. "-trail",
         w = w,

@@ -45,7 +45,7 @@ end
 -- Widens a footer row by `bleed` on each side, into the panel's margin, by
 -- growing its leading and trailing spacers: its text stays where it was
 -- while its hover highlight reaches out (footer.layout and footer.inline).
-function footer.widen(row: any, bleed: number)
+local function widen(row: any, bleed: number)
     local width = rows[row]
     if not width or bleed <= 0 or type(row.w) ~= "number" then
         return
@@ -122,23 +122,19 @@ local function footerOf(node: any, depth: number): { any }?
     return taken
 end
 
--- How far a footer row's highlight reaches into the panel's margin: as far
--- as every other clickable row's.
-footer.BLEED = glass.ROW_BLEED
-
 -- Sets apart and widens the footer rows of `column` (and of the columns in
 -- it) where they are, for content that scrolls (Control Center's details):
 -- they stay with it rather than move to the panel's edge. The scrolling
--- column clips, so it must leave footer.BLEED free on both sides of `column`.
+-- column clips, so it must leave glass.ROW_BLEED free on both sides of `column`.
 function footer.inline(column: any, hairline: number, color: string)
     separateIn(column, hairline, color, 2)
     local function widenIn(node: any, depth: number)
         for index, child in ipairs(node) do
             local width = rows[child]
             if width then
-                footer.widen(child, footer.BLEED)
+                widen(child, glass.ROW_BLEED)
                 -- OmniWM offsets (dx) only a stack's children.
-                child.align, child.dx = "leading", -footer.BLEED
+                child.align, child.dx = "leading", -glass.ROW_BLEED
                 node[index] = ui.stack{ w = width, h = child.h, child }
             elseif depth > 1 and type(child) == "table" then
                 widenIn(child, depth - 1)
@@ -165,7 +161,7 @@ function footer.layout(props: any, hairline: number, color: string)
         return
     end
     local inset = props.pad - FOOTER_BOTTOM
-    local bleed = math.min(footer.BLEED, inset)
+    local bleed = math.min(glass.ROW_BLEED, inset)
     local body: { [any]: any } = { pad = inset, gap = props.gap, center = false }
     for index, child in ipairs(props) do
         body[index] = child
@@ -187,7 +183,7 @@ function footer.layout(props: any, hairline: number, color: string)
                 aligned[#aligned + 1] = ui.box{ w = 1, h = FOOTER_GAP }
             end
         else
-            footer.widen(child, bleed)
+            widen(child, bleed)
             aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
                 ui.box{ w = inset - bleed, h = 1 }, child }
         end

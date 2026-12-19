@@ -19,19 +19,14 @@ local look = require("../look")
 local glass = require("./glass")
 local power = require("./power")
 local util = require("./util")
-local noise = require("./noise-control")
+local listening = require("./listening")
 
 local airpods = {}
 
--- The listening modes (noise.MODES), strongest first.
-local ORDER = { "noise-cancellation", "adaptive", "transparency", "off" }
+-- The listening modes, strongest first.
 local MODES = {}
-for _, id in ORDER do
-    for _, entry in noise.MODES do
-        if entry.id == id then
-            MODES[#MODES + 1] = entry
-        end
-    end
+for i = #listening.MODES, 1, -1 do
+    MODES[#MODES + 1] = listening.MODES[i]
 end
 
 -- Each request takes a number, and only the latest one's answer clears or
@@ -86,7 +81,7 @@ function airpods.ancPill(ctx)
     -- With noise control in the sound panel the orb is gone, but a new
     -- output is still read at once (above): the Flex commands change the
     -- pair the helper read last.
-    if noise.inPanel(ctx) then
+    if listening.inPanel(ctx) then
         ctx.state.airpodsOpen = false
         return ui.box{ w = 0, h = 0 }
     end

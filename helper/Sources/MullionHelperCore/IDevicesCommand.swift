@@ -11,14 +11,7 @@ public enum IDevicesCommand {
   static let executableName = "mullion-helper-idevices"
 
   /// The arguments after `idevices`, as both executables' usage shows them.
-  public static let usageArguments = "--route usb|network [--deadline <seconds>]"
-
-  /// The longest --deadline accepted. The provider stops the command long
-  /// before this anyway; a longer one is a mistake, not a wish to wait.
-  static let maxDeadline = 120.0
-
-  /// The --deadline used when none is given.
-  static let defaultDeadline = 8.0
+  public static let usageArguments = "--route usb|network"
 
   /// The idevices executable next to `executable` (a resolved path).
   public static func siblingPath(of executable: String) -> String {
@@ -26,40 +19,14 @@ public enum IDevicesCommand {
     return String(executable[...slash]) + executableName
   }
 
-  public struct Options: Equatable, Sendable {
-    public var network: Bool
-    public var deadline: Double
-
-    public init(network: Bool, deadline: Double) {
-      self.network = network
-      self.deadline = deadline
+  /// The arguments after `idevices`: whether --route is network (true) or
+  /// usb (false); nil on a usage error.
+  public static func network(_ args: [String]) -> Bool? {
+    guard args.count == 2, args[0] == "--route" else { return nil }
+    switch args[1] {
+    case "usb": return false
+    case "network": return true
+    default: return nil
     }
-  }
-
-  /// The arguments after `idevices`: --route usb|network [--deadline <s>],
-  /// in any order, each at most once, the deadline in (0, maxDeadline].
-  /// nil on a usage error.
-  public static func parse(_ args: [String]) -> Options? {
-    var route: String?
-    var deadline: Double?
-    var rest = args[...]
-    while let flag = rest.popFirst() {
-      guard let value = rest.popFirst() else { return nil }
-      switch flag {
-      case "--route":
-        guard route == nil else { return nil }
-        route = value
-      case "--deadline":
-        guard deadline == nil, let seconds = Double(value), seconds.isFinite, seconds > 0,
-          seconds <= maxDeadline
-        else {
-          return nil
-        }
-        deadline = seconds
-      default: return nil
-      }
-    }
-    guard route == "usb" || route == "network" else { return nil }
-    return Options(network: route == "network", deadline: deadline ?? defaultDeadline)
   }
 }

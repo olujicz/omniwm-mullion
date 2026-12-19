@@ -195,13 +195,6 @@ function glass.divider(ctx: Context?, width: number)
     return ui.box{ w = width, h = glass.hairlineFor(ctx), fill = glass.panelSeparator(ctx), decorative = true }
 end
 
--- The length of an inset hairline across a capsule `size` thick: 4 pt short
--- of each side (~67% of the 42 pt capsule, matching the macOS 27 Dock's 71%
--- separator proportion), and never under 10 pt.
-function glass.insetSpan(size: number): number
-    return math.max(10, size - 8)
-end
-
 -- A hairline inside a capsule: firmer than a panel's, as a capsule's glass
 -- is darker and a fainter one vanished in Dark Mode, leaving only its gap.
 local RULE, LIGHT_RULE, OVER_WINDOW_RULE = "foreground/0.28", "foreground/0.30", "foreground/0.34"
@@ -214,17 +207,19 @@ end
 
 -- A capsule rule's thickness: a crisp 1 pt, the macOS 27 Dock separator's;
 -- a hairline read as a gap.
-glass.RULE_WIDTH = 1
+local RULE_WIDTH = 1
 
--- An inset rule across a capsule `size` thick (glass.insetSpan long):
--- upright (RULE_WIDTH wide) between the sections of a horizontal bar,
--- else lying across a vertical one. `props` may add the box's own fill
+-- An inset rule across a capsule `size` thick, 4 pt short of each side
+-- (~67% of the 42 pt capsule, matching the macOS 27 Dock's 71% separator
+-- proportion) and never under 10 pt long: upright (RULE_WIDTH wide)
+-- between the sections of a horizontal bar, else lying across a vertical
+-- one. `props` may add the box's own fill
 -- (glass.SEPARATOR by default), opacity and animation.
 function glass.insetRule(ctx: Context?, size: number, upright: boolean?, props: { [any]: any }?)
     local rule: { [any]: any } = props or {}
-    local span = glass.insetSpan(size)
-    rule.w = if upright then glass.RULE_WIDTH else span
-    rule.h = if upright then span else glass.RULE_WIDTH
+    local span = math.max(10, size - 8)
+    rule.w = if upright then RULE_WIDTH else span
+    rule.h = if upright then span else RULE_WIDTH
     rule.fill = rule.fill or glass.ruleFor(ctx)
     rule.decorative = true
     return ui.box(rule)
@@ -396,7 +391,7 @@ end
 
 -- The screen edge the bar sits on: "left", "right", "top" or "bottom". The
 -- positions by the menu bar count as the top.
-function glass.edge(ctx: Context?): string
+local function barEdge(ctx: Context?): string
     local pos = glass.position(ctx)
     if pos == "right" or pos == "bottom" or pos == "top" then
         return pos
@@ -420,13 +415,6 @@ end
 function glass.pillWidth(ctx: Context?): number
     local height = ctx and ctx.select("bar", "style", "height") or 48
     return math.max(16, math.max(16, height - 4) - barInset(height))
-end
-
--- True macOS 27 capsule corner radius: half the capsule's outer thickness
--- (21 pt on 48 pt bar; 19 on 44 pt; 17 on 40 pt; 16 on 36 pt; 14 on 32 pt),
--- and the concentric inner tile radius (capsuleRadius - capsulePad).
-function glass.capsuleRadius(ctx: Context?): number
-    return (glass.pillWidth(ctx) + glass.capsulePad(ctx) * 2) / 2
 end
 
 function glass.tileRadiusFor(ctx: Context?): number
@@ -472,7 +460,9 @@ function glass.props(items: any, ctx: Context?)
         items.border = tint(ctx, DOCKED_RIM)
         items.borderWidth = glass.hairlineFor(ctx)
     end
-    items.radius = glass.capsuleRadius(ctx)
+    -- True macOS 27 capsule corner radius: half its outer thickness (21 pt
+    -- on a 48 pt bar; 19 on 44 pt; 17 on 40 pt; 16 on 36 pt; 14 on 32 pt).
+    items.radius = (glass.pillWidth(ctx) + glass.capsulePad(ctx) * 2) / 2
     items.pad = glass.capsulePad(ctx)
     return items
 end
@@ -617,7 +607,7 @@ end
 -- Cohesive popover enter transition anchored to the bar's edge: one unified
 -- Liquid Glass sheet scaling crisply from the anchor side without child stagger.
 function glass.panelEnter(ctx: Context?): Enter
-    local edge = glass.edge(ctx)
+    local edge = barEdge(ctx)
     if edge == "right" then
         return { opacity = 0, scale = 0.96, dx = 6, curve = "fastSpatial" }
     elseif edge == "bottom" then
@@ -680,7 +670,7 @@ local CAPSULE_LEFT, CAPSULE_RIGHT = horizontalEdgeMotion(-1), horizontalEdgeMoti
 local CAPSULE_TOP, CAPSULE_BOTTOM = verticalEdgeMotion(-1), verticalEdgeMotion(1)
 
 function glass.capsulePresence(props: any, ctx: Context?)
-    local edge = glass.edge(ctx)
+    local edge = barEdge(ctx)
     local motion = if edge == "right" then CAPSULE_RIGHT
         elseif edge == "bottom" then CAPSULE_BOTTOM
         elseif edge == "top" then CAPSULE_TOP

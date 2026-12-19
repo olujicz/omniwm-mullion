@@ -15,7 +15,7 @@ Apple Silicon, macOS 15 or later.
 | --- | --- |
 | `mullion-helper capabilities` | Prints one JSON line for the handshake (below) |
 | `mullion-helper watch-hyper <omniwmctl> [modifiers]` | Publishes `mullion.hyper` while Hyper is held 80 ms, until its parent exits or a signal stops it (on SIGTERM it leaves the last state to its stopper); a failed publish of the latest state is retried after 0.25, 0.5 and 1 s |
-| `mullion-helper idevices --route usb\|network [--deadline <s>]` | One JSON line per iPhone, iPad and paired Apple Watch on the route; a device that does not trust this Mac (no pair record) is never asked to pair: on USB it prints `{"untrusted":"<id>"}`, on Wi-Fi nothing |
+| `mullion-helper idevices --route usb\|network` | One JSON line per iPhone, iPad and paired Apple Watch on the route; a device that does not trust this Mac (no pair record) is never asked to pair: on USB it prints `{"untrusted":"<id>"}`, on Wi-Fi nothing |
 | `mullion-helper --version` | Prints the version |
 
 `watch-hyper` runs omniwmctl with `posix_spawn`, which does not search `PATH`: give it the absolute path of the executable. It checks the path when it starts and exits 64, with a message on stderr, when it is not one. omniwmctl also starts responsible for itself, with the same short environment and no open files: it only talks to OmniWM.

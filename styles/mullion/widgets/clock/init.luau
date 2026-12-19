@@ -2,10 +2,10 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-11.
--- OmniWM's Default clock widget, unchanged; Mullion ships it only to give
--- it its own options (settings.luau): the date, the icon, how many events
--- and how many reminders the calendar panel shows.
+-- Modified by olujicz: 2026-12-11 to 2026-12-19.
+-- OmniWM's Default clock widget, drawn only by look.clockBar; Mullion ships
+-- it to give it its own options (settings.luau): the date, the icon, how
+-- many events and how many reminders the calendar panel shows.
 
 local look = require("../lib/look")
 local calendar = require("../lib/calendar")
@@ -22,39 +22,8 @@ local function parts(ctx)
 end
 
 function render(ctx)
-    local m = parts(ctx)
-    local click = look.clockClick
-    local behaviour = { onClick = click or ui.popout, onRightClick = if click then ui.popout else nil }
-    local button = look.clockBar and look.clockBar(ctx, m)
-    if not button then
-        local scale = look.scale(ctx)
-        local props = table.clone(behaviour)
-        if ctx.select("bar", "style", "vertical") then
-            props.gap = 0
-            props.pad = 2 * scale
-            if m.showIcon then
-                props[#props + 1] = look.glyph{ name = "calendar", size = 12 * scale }
-            end
-            props[#props + 1] = look.text{ text = m.hour, size = 11 * scale, weight = "medium" }
-            props[#props + 1] = look.text{ text = m.minute, size = 11 * scale }
-            if m.meridiem then
-                props[#props + 1] = look.text{ text = m.meridiem, size = 9 * scale, color = "secondaryForeground" }
-            end
-        else
-            props.gap = 8 * scale
-            if m.showIcon then
-                props[#props + 1] = look.barGlyph(ctx, { name = "calendar" })
-            end
-            if m.showDate then
-                props[#props + 1] = look.text{ text = m.date, size = 13 * scale, color = "secondaryForeground" }
-            end
-            props[#props + 1] = look.text{ text = m.time, size = 13 * scale, weight = "medium", reserve = "00:00 PM" }
-        end
-        button = look.bar(ctx, props)
-    end
-    for key, value in behaviour do
-        button[key] = value
-    end
+    local button = look.clockBar(ctx, parts(ctx))
+    button.onClick = ui.popout
     return button
 end
 

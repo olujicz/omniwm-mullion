@@ -134,6 +134,13 @@ local hooks = {
         end
         return color .. "/" .. tostring(STATUS_PRESS[kind])
     end,
+    -- Sets the three above on a status tile's `props`, and returns them.
+    statusProps = function(props: { [any]: any }, color: string, kind: string, ctx: Context?): { [any]: any }
+        props.fill = L.statusFill(color, kind, ctx)
+        props.hover = L.statusHover(color, kind, ctx)
+        props.pressFill = L.statusPress(color, kind, ctx)
+        return props
+    end,
     capsules = true,
     -- Hover for buttons in the bottom pills and pop-up panels, the same as
     -- the workspace tiles.
@@ -389,9 +396,7 @@ local hooks = {
     end,
     isVertical = glass.isVertical,
     barTextSize = glass.barTextSize,
-    tileHeight = glass.tileHeight,
     CAPTION_SIZE = glass.CAPTION_SIZE,
-    hairline = glass.hairline,
     -- A panel's width around content this wide (glass.panelOuter).
     panelOuter = glass.panelOuter,
     -- A section divider in a panel: look.divider(ctx, width); look.separator
@@ -431,16 +436,17 @@ local hooks = {
     muteButton = function(ctx: Context?, muted: boolean, command: string, props, symbol: string?)
         props = props or {}
         props.size = props.size or 12
-        props.fill = if muted then L.statusFill("error", "muted", ctx) else nil
-        props.hover = if muted then L.statusHover("error", "muted", ctx) else props.hover
-        props.pressFill = if muted then L.statusPress("error", "muted", ctx) else props.pressFill
+        if muted then
+            L.statusProps(props, "error", "muted", ctx)
+        else
+            props.fill = nil
+        end
         props.color = if muted then L.statusInk("error", ctx) else "secondaryForeground"
         props.help = if muted then "Unmute" else "Mute"
         props.pulse = props.pulse or glass.mutePulse(muted, props.key or command)
         local name = if muted then "speaker.slash.fill" else (symbol or "speaker.fill")
         return L.button(name, command, props)
     end,
-    glass = glass.props,
     selectionFill = glass.selectionFill,
     slider = controlsUI.slider,
     -- The output volume row: mute, slider, max-volume glyph (controls-ui).
@@ -475,11 +481,6 @@ local hooks = {
     mediaBar = pills.anchor,
     volumeBar = pills.anchor,
 
-    -- Always hidden: Control Center opens System Stats in place, and this
-    -- widget only anchors the panel the Live Activity's alerts open.
-    systemStatsButton = function(_ctx, _glyph)
-        return { w = 1, h = 1, opacity = 0 } -- frame for the widget's own glyph
-    end,
 }
 
 for name, hook in workspaceHooks do

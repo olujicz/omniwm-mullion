@@ -18,10 +18,6 @@ local vars = require("./vars")
 
 local meetings = {}
 
--- The helper's meetings, [{start, finish, title, url, ...}], or nil when
--- there is none or it is over 10 minutes old (see links.luau).
-meetings.list = links.list
-
 -- Why the helper could not read the call links, as a short hint, or nil.
 -- It publishes { error = "no-access" | "query-failed", at } instead of a
 -- list then, so the panel can tell that apart from a day without calls.
@@ -35,16 +31,6 @@ function meetings.problem(ctx): string?
     end
     return nil
 end
-
--- Join opens from JOIN_BEFORE seconds before a meeting until it ends, as
--- the calendar panel's Join button does (it reads meetings.JOIN_BEFORE).
-meetings.JOIN_BEFORE = links.JOIN_BEFORE
-
--- The call link for one of OmniWM's calendar events (see links.luau).
-meetings.link = links.link
-
--- The video service of a call link (see links.luau).
-meetings.service = links.service
 
 -- Opens the call `url`, then pauses what plays in Now Playing (music, or a
 -- video in the browser): the call needs the sound. The call comes first, so
@@ -64,7 +50,7 @@ function meetings.joinCall(ctx: Context, url: string)
 end
 
 -- A click handler that joins the call `url` (meetings.joinCall).
-function meetings.joiner(url: string): (Context, any) -> ()
+local function joiner(url: string): (Context, any) -> ()
     return function(ctx: Context)
         meetings.joinCall(ctx, url)
     end
@@ -80,13 +66,13 @@ function meetings.joinButton(url: string, compact: boolean?)
         return ui.stack(glass.raised(glass.circle(24, { fill = "accent",
             help = if service then string.format("Join on %s", service) else "Join",
             hoverAnimate = "smooth", pressScale = glass.PRESS, pressAnimate = look.spring, animate = look.gentle,
-            onClick = meetings.joiner(url),
+            onClick = joiner(url),
             look.glyph{ name = "video.fill", size = 10, color = "accentForeground" } })))
     end
     return ui.row(glass.raised{ h = 28, gap = 6, radius = 14, fill = "accent",
         help = if service then string.format("Join on %s", service) else "Join",
         hoverAnimate = "smooth", pressScale = glass.PRESS, pressAnimate = look.spring, animate = look.gentle,
-        onClick = meetings.joiner(url),
+        onClick = joiner(url),
         ui.box{ w = 10, h = 1 },
         look.glyph{ name = "video.fill", size = 11, color = "accentForeground" },
         look.rowTitle{ text = "Join", color = "accentForeground" },
@@ -214,13 +200,13 @@ function meetings.shown(ctx: Context): Shown?
     local data = vars.demo.calendar(ctx, ctx.data.calendar)
     if minutes > 0 and data and data.access == "full" then
         local now = os.time()
-        local list = meetings.list(ctx)
+        local list = links.list(ctx)
         local first, firstUrl = nil, nil
         for _, event in data.events do
             local url = nil
-            local candidate = agenda.isNext(event, now, minutes * 60, meetings.JOIN_BEFORE)
+            local candidate = agenda.isNext(event, now, minutes * 60, links.JOIN_BEFORE)
             if candidate then
-                url = meetings.link(list, event :: any)
+                url = links.link(list, event :: any)
                 candidate = not meetings.ignored({ title = event.title, start = event.start, url = url })
             end
             if candidate then

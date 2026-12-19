@@ -16,13 +16,13 @@ export type StepOptions = {
     hold: number?,
 }
 
-hud.DURATION = 1.2
+local DURATION = 1.2
 
--- Marks `key` active in `state` for `duration` seconds (default 1.2 s) and
--- schedules a single wakeup timer once the window expires.
-function hud.touch(state: { [string]: any }, key: string, value: number?, now: number?, duration: number?)
+-- Marks `key` active in `state` for DURATION seconds and schedules a single
+-- wakeup timer once the window expires.
+function hud.touch(state: { [string]: any }, key: string, value: number?, now: number?)
     local current = now or os.clock()
-    local span = duration or hud.DURATION
+    local span = DURATION
     local entry = state[key]
     if type(entry) ~= "table" then
         entry = {}

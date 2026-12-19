@@ -2,31 +2,15 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-12.
--- OmniWM's Default lib/calendar.luau with local changes:
--- * the next timed event within 12 hours sits on an accent card under the
---   month;
--- * the agenda is grouped under day headers ("Today (Mon, 7 Dec)"), each
---   event shows its start and end, and today's finished events stay greyed;
--- * the agenda covers today and tomorrow, up to the "Upcoming events shown"
---   option; with nothing left in those two days it shows the next few
---   events of the week instead, so it is never empty while some are coming;
--- * an event's countdown ("In 15 min") follows its times under the title,
---   where a long title can't cut it off;
--- * the next meeting names its Google Meet, Zoom, Teams or Webex call (links read
---   by the Mullion helper, widgets/helper) and gets a Join button from 30
---   minutes before it starts.
--- * under the agenda, Apple Reminders that are overdue or due today, with
---   a checkbox to complete each (lib/mullion/reminders.luau).
--- * a calendar button beside the month's buttons opens the Calendar app,
---   in place of the Open Calendar… row at the bottom;
--- * scrolling counts steps with util.scrollSteps (lib/mullion/util.luau), so
---   a mouse wheel notch is one month however small macOS makes its delta.
+-- Modified by olujicz: 2026-12-07 to 2026-12-19. OmniWM's Default lib/calendar.luau with
+-- an accent card for the next event, a two-day agenda with Join buttons
+-- (lib/mullion/meetings.luau) and today's reminders under it.
 
 local look = require("./look")
 local glass = require("./mullion/glass")
 local actions = require("./actions")
 local meetings = require("./mullion/meetings")
+local links = require("./mullion/links")
 local agenda = require("./mullion/agenda")
 local reminders = require("./mullion/reminders")
 local util = require("./mullion/util")
@@ -75,7 +59,6 @@ local function dayHeader(ctx, event, relative: boolean): string
     return if relative and date then string.format("%s (%s)", event.day, date) else event.day
 end
 
--- Local change: util.scrollSteps, where a wheel notch is one step.
 local function scroll(ctx, event)
     local steps = util.scrollSteps(ctx, "monthScroll", event, PRECISE_POINTS_PER_STEP)
     for _ = 1, math.abs(steps) do
@@ -83,7 +66,7 @@ local function scroll(ctx, event)
     end
 end
 
--- Local change: ctx is typed any. OmniWM's calendar widget reads more of its
+-- ctx is typed any. OmniWM's calendar widget reads more of its
 -- ctx (ctx.data.bar) after passing it here, and the type inferred from what
 -- this function reads would not let it.
 function calendar.state(ctx: any)
@@ -98,7 +81,7 @@ function calendar.state(ctx: any)
     local now = ctx.data.seconds
     -- The same next meeting as the agenda's card (agenda.isNext).
     for _, event in data.events do
-        if agenda.isNext(event, now, SOON, meetings.JOIN_BEFORE) then
+        if agenda.isNext(event, now, SOON, links.JOIN_BEFORE) then
             state.event = { title = event.title, color = event.color,
                 countdown = countdown(now, event) or event.time }
             break
@@ -130,14 +113,14 @@ function calendar.model(ctx, compact: boolean?)
         end
         local now = ctx.data.seconds
         local limit = tonumber((ctx.data.settings or {}).agendaEvents) or AGENDA
-        local links = meetings.list(ctx)
+        local calls = links.list(ctx)
         m.linksProblem = meetings.problem(ctx)
         local today = agenda.dayKey(now)
         local tomorrow = agenda.dayKey(agenda.tomorrowNoon(now))
         local first, firstEvent
         m.agenda, first, firstEvent = agenda.pick(data.events, {
             now = now, today = today, tomorrow = tomorrow, limit = limit,
-            joinBefore = meetings.JOIN_BEFORE,
+            joinBefore = links.JOIN_BEFORE,
             dayKey = agenda.dayKey,
             build = function(event, key: string, over: boolean)
                 local when = if event.allDay then "All day" else timeRange(ctx, event)
@@ -145,8 +128,8 @@ function calendar.model(ctx, compact: boolean?)
                     allDay = event.allDay, when = when, past = over, location = event.location,
                     key = key, header = dayHeader(ctx, event, key == today or key == tomorrow),
                     countdown = if event.allDay or over then nil else countdown(now, event),
-                    join = if event.allDay or over then nil else meetings.link(links, event),
-                    soon = not event.allDay and not over and event.start - now <= meetings.JOIN_BEFORE,
+                    join = if event.allDay or over then nil else links.link(calls, event),
+                    soon = not event.allDay and not over and event.start - now <= links.JOIN_BEFORE,
                     open = "calendar open " .. event.id }
             end,
         }, SOON)
@@ -262,7 +245,7 @@ local function upcomingCard(event, width: number)
         end
     end
     local detail = event.when
-    local via = event.join and meetings.service(event.join)
+    local via = event.join and links.service(event.join)
     if via then
         detail ..= " · " .. via
     elseif event.location and event.location ~= "" then
@@ -372,8 +355,7 @@ end
 
 function calendar.popout(ctx)
     local m = calendar.model(ctx)
-    return m and look.calendarPanel and look.calendarPanel(ctx, m)
-        or look.panel(ctx, { w = look.panelOuter(look.width), calendar.content(ctx, nil, m) })
+    return m and look.panel(ctx, { w = look.panelOuter(look.width), calendar.content(ctx, nil, m) })
 end
 
 return table.freeze(calendar)

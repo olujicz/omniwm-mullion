@@ -789,9 +789,9 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
             content[#content + 1] = row
         end
         footer.inline(content, hairline, glass.panelSeparator(ctx))
-        -- The scrolling body reaches footer.BLEED into the margin on both
+        -- The scrolling body reaches glass.ROW_BLEED into the margin on both
         -- sides, so it doesn't clip a settings row's highlight there.
-        local bleed = footer.BLEED
+        local bleed = glass.ROW_BLEED
         local scrollH = if pinnedHeader then totalH - (HEADER_H + GAP + hairline + GAP) else totalH
         local body = { key = "cc-body-" .. (detail or "overview"), w = innerW + 2 * bleed, h = scrollH,
             gap = 0, center = false, scroll = true,

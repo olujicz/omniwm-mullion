@@ -13,29 +13,16 @@ import Testing
   #expect(IDevicesCommand.siblingPath(of: "mullion-helper") == "mullion-helper-idevices")
 }
 
-@Test func parsesRoutesAndDeadline() {
-  #expect(IDevicesCommand.parse(["--route", "usb"]) == .init(network: false, deadline: 8))
-  #expect(IDevicesCommand.parse(["--route", "network"]) == .init(network: true, deadline: 8))
-  #expect(
-    IDevicesCommand.parse(["--deadline", "3", "--route", "usb"])
-      == .init(network: false, deadline: 3))
-  #expect(
-    IDevicesCommand.parse(["--route", "usb", "--deadline", "120"])
-      == .init(network: false, deadline: 120))
+@Test func parsesRoutes() {
+  #expect(IDevicesCommand.network(["--route", "usb"]) == false)
+  #expect(IDevicesCommand.network(["--route", "network"]) == true)
 }
 
 @Test func refusesBadIDevicesArguments() {
-  #expect(IDevicesCommand.parse([]) == nil)
-  #expect(IDevicesCommand.parse(["--route"]) == nil)
-  #expect(IDevicesCommand.parse(["--route", "bluetooth"]) == nil)
-  #expect(IDevicesCommand.parse(["--route", "usb", "--deadline", "0"]) == nil)
-  #expect(IDevicesCommand.parse(["--route", "usb", "--deadline", "inf"]) == nil)
-  // Past maxDeadline: only a sanity limit, as a deadline that long is a
-  // mistake (sleep(seconds:) would hold it).
-  #expect(IDevicesCommand.parse(["--route", "usb", "--deadline", "120.5"]) == nil)
-  #expect(IDevicesCommand.parse(["--route", "usb", "--deadline", "5000"]) == nil)
-  #expect(IDevicesCommand.parse(["--route", "usb", "extra"]) == nil)
-  #expect(IDevicesCommand.parse(["--route", "usb", "--other", "1"]) == nil)
-  #expect(IDevicesCommand.parse(["--route", "usb", "--route", "network"]) == nil)
-  #expect(IDevicesCommand.parse(["--route", "usb", "--deadline", "3", "--deadline", "4"]) == nil)
+  #expect(IDevicesCommand.network([]) == nil)
+  #expect(IDevicesCommand.network(["--route"]) == nil)
+  #expect(IDevicesCommand.network(["--route", "bluetooth"]) == nil)
+  #expect(IDevicesCommand.network(["--route", "usb", "--deadline", "3"]) == nil)
+  #expect(IDevicesCommand.network(["--route", "usb", "extra"]) == nil)
+  #expect(IDevicesCommand.network(["--other", "usb"]) == nil)
 }

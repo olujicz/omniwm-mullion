@@ -9,7 +9,7 @@
 --
 -- A panel cannot reach the helper's provider, which runs pods-control, so a
 -- row runs a Flex command from init.luau instead (docs/noise-control.md):
--- "mullion-airpods-<mode>", and from version 2 "mullion-airpods-ca-on" and
+-- "mullion-airpods-<mode>", "mullion-airpods-ca-on" and
 -- "mullion-airpods-ca-off". Noise control moves here once those commands
 -- load; until then it stays the orb on the bar (airpods.luau). Shell values
 -- it reads:
@@ -29,12 +29,6 @@ local service = require("./service")
 
 local noise = {}
 
--- The listening modes, the band's reading, and whether it is in the panel
--- (lib/mullion/listening.luau, which tests/noise-control.test.luau loads
--- without OmniShell).
-noise.MODES = listening.MODES
-noise.inPanel = listening.inPanel
-noise.reading = listening.reading
 local shown = listening.shown
 
 local AWARENESS = {
@@ -51,7 +45,7 @@ local MOTION = glass.GENTLE
 local ROW_DELAY = 0.018
 
 -- Whether the band is open (a click on the AirPods row); closed at first.
-function noise.isOpen(ctx): boolean
+local function isOpen(ctx): boolean
     return ctx.state.listeningOpen == true
 end
 
@@ -62,15 +56,15 @@ function noise.chevron(ctx)
     -- swapping symbols.
     return ui.box{ w = 22, h = 22, center = true,
         ui.box{ key = "listening-chevron", w = 12, h = 12, center = true,
-            rotate = if noise.isOpen(ctx) then 90 else 0, animate = MOTION,
+            rotate = if isOpen(ctx) then 90 else 0, animate = MOTION,
             look.glyph{ name = "chevron.right", w = 12, h = 12, color = "secondaryForeground" } } }
 end
 
 -- The AirPods row's subtitle: the listening mode in use while the band is
 -- closed, as the macOS Sound menu shows it; nil while open or unknown.
 function noise.subtitle(ctx): string?
-    local reading = noise.reading(ctx)
-    if not reading or noise.isOpen(ctx) then
+    local reading = listening.reading(ctx)
+    if not reading or isOpen(ctx) then
         return nil
     end
     local mode = shown(ctx, reading, "mode")
@@ -131,8 +125,8 @@ end
 
 -- The band, or nil when it does not apply or is closed.
 function noise.section(ctx, width: number): any?
-    local reading = noise.reading(ctx)
-    if not reading or not noise.isOpen(ctx) then
+    local reading = listening.reading(ctx)
+    if not reading or not isOpen(ctx) then
         return nil
     end
     local inner = width - 2 * BAND_PAD
@@ -142,12 +136,9 @@ function noise.section(ctx, width: number): any?
         appear = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
         exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION } }
     block(ctx, band, inner, "Listening Mode", "mode", "mullion-airpods-", reading.modes, shown(ctx, reading, "mode"))
-    -- Conversation Awareness needs version 2 of the commands, and AirPods
-    -- that report it.
-    local commands = reading.commands
+    -- Conversation Awareness, on AirPods that report it.
     local awareness = shown(ctx, reading, "conversationAwareness")
-    if type(commands) == "table" and type(commands.version) == "number" and commands.version >= 2
-        and (awareness == "on" or awareness == "off") then
+    if awareness == "on" or awareness == "off" then
         band[#band + 1] = ui.box{ key = "awareness:gap", w = inner, h = 6 }
         block(ctx, band, inner, "Conversation Awareness", "conversationAwareness", "mullion-airpods-ca-",
             AWARENESS, awareness)

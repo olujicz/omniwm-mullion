@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 olujicz
 //
-// mullion-helper idevices --route usb|network [--deadline <seconds>]
+// mullion-helper idevices --route usb|network
 //
 // Prints the battery of every iPhone and iPad libimobiledevice reaches on
 // the route, one JSON line each (DeviceLine), and after each iPhone the
 // Apple Watches paired with it (kind "watch"), read through the iPhone's
 // companion proxy. Each device is read on its own thread; the command ends
-// when all are read or the deadline passes, so a device asleep on Wi-Fi
+// when all are read or the deadline (8 s) passes, so a device asleep on Wi-Fi
 // cannot hold back the others. Lines are written whole and line-buffered,
 // so the ones printed survive the provider stopping the command.
 // Exit 69 when libimobiledevice cannot be loaded, or its file is not
@@ -20,6 +20,8 @@ import MullionHelperCore
 import Synchronization
 
 private let label = "mullion"
+/// How long the command waits for the devices; the provider stops it at 10 s.
+private let deadline = 8.0
 private let printer = Mutex(())
 /// Set when a device listed on the route could not be reached.
 private let unreachable = Atomic<Bool>(false)
@@ -142,8 +144,8 @@ private func udids(_ md: MobileDevice, connection: Int32) -> [String] {
   return out
 }
 
-func idevices(network: Bool, deadline seconds: Double) -> Never {
-  let end = monotonicSeconds() + seconds
+func idevices(network: Bool) -> Never {
+  let end = monotonicSeconds() + deadline
   unsafe setvbuf(stdout, nil, _IOLBF, 0)
   guard let md = unsafe MobileDevice.load() else { exit(Exit.unavailable) }
   let lookup = network ? Lookup.network : Lookup.usbmux

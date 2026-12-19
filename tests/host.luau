@@ -177,6 +177,12 @@ local look = setmetatable({
         return lookNode("look." .. name)
     end,
 })
+function look.statusProps(props, color, kind, ctx)
+    props.fill = look.statusFill(color, kind, ctx)
+    props.hover = look.statusHover(color, kind, ctx)
+    props.pressFill = look.statusPress(color, kind, ctx)
+    return props
+end
 
 -- OmniWM's default-style modules: lib/media reads ctx.data.mediaState;
 -- lib/notification-presentation is a function that builds the notification

@@ -522,8 +522,8 @@ do
     -- The badge sits on the panel's text edge: the row reaches its padding
     -- into the margin on each side.
     local inner = overRow[1]
-    check("listRow: reaches into the margin", inner and inner.w, 142 + 2 * parts.ROW_BLEED)
-    check("listRow: shifted by its padding", inner and inner.dx, -parts.ROW_BLEED)
+    check("listRow: reaches into the margin", inner and inner.w, 142 + 2 * host.lib("mullion/glass").ROW_BLEED)
+    check("listRow: shifted by its padding", inner and inner.dx, -host.lib("mullion/glass").ROW_BLEED)
     check("listRow: keeps its width", overRow.w, 142)
 
     -- Trailing reserve shrinks room: 142 - 42 - 30 = 70, so 11 * 7 = 77 > 70.

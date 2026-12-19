@@ -203,7 +203,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           tar -xzf "$RUNNER_TEMP/dist/$archive" -C "$RUNNER_TEMP/out"
           brew install libimobiledevice
-          "$RUNNER_TEMP/out/mullion-helper" idevices --route usb --deadline 3
+          "$RUNNER_TEMP/out/mullion-helper" idevices --route usb
 
   release:
     needs: [build, load-check]

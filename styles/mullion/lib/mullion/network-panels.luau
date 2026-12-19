@@ -9,7 +9,6 @@ local glass = require("./glass")
 local footer = require("./footer")
 local power = require("./power")
 local pills = require("./pills")
-local parts = require("./parts")
 local wifiSummary = pills.wifiSummary
 
 local panels = {}
@@ -241,7 +240,7 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
             end
             height = next
         end
-        local bleed = parts.ROW_BLEED
+        local bleed = glass.ROW_BLEED
         local wide: { [any]: any } = { w = width + 2 * bleed, h = height, scroll = true, gap = LIST_GAP,
             center = false, align = "leading", dx = -bleed }
         for index, item in ipairs(list) do

@@ -144,7 +144,7 @@ function links.list(ctx): { any }?
 end
 
 -- Join opens from JOIN_BEFORE seconds before a meeting until it ends, as
--- the calendar panel's Join button does (it reads meetings.JOIN_BEFORE).
+-- the calendar panel's Join button does.
 local JOIN_BEFORE = 30 * 60
 links.JOIN_BEFORE = JOIN_BEFORE
 
@@ -360,7 +360,7 @@ end
 
 -- How long after cardToggle toggled the panel an opening counts as its own,
 -- not the user's (panelAlert).
-links.TOGGLE_OWN = 3
+local TOGGLE_OWN = 3
 
 -- The alert the panel shows the card of as it draws at `now` (`a`: the one
 -- published, nil: none), or nil for Now Playing; records the draw. A card
@@ -368,7 +368,7 @@ links.TOGGLE_OWN = 3
 -- user opens the panel again (it had not drawn for PANEL_OPEN seconds, and
 -- cardToggle did not just open it): that click asks for Now Playing.
 function links.panelAlert(o: Opener, a: Alert?, now: number, answered: any): Alert?
-    local reopened = now - o.panelAt > links.PANEL_OPEN and now - o.toggled > links.TOGGLE_OWN
+    local reopened = now - o.panelAt > links.PANEL_OPEN and now - o.toggled > TOGGLE_OWN
     links.panelDrawn(o, now)
     if not a or not links.alertFresh(a, now, answered) or o.dismissed == a.at then
         return nil

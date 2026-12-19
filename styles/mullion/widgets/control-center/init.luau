@@ -12,12 +12,8 @@
 -- (lib/mullion/dimmerly.luau). The helper's Control Center tile choice
 -- decides whether it shows (lib/mullion/menubar.luau).
 
--- Redraws on timed updates (the clock, the sampled stats) at most once a
--- minute; the open sheet redraws every second anyway (keepAlive in
--- lib/mullion/control-center.luau), which keeps Now Playing moving. Its
--- stale-reading checks (lib/mullion/vars.luau) read os.time(), which would
--- otherwise redraw it every second. Everything else it shows redraws as soon
--- as it changes.
+-- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
+-- The open sheet redraws every second anyway (keepAlive in control-center.luau).
 interval = 60
 
 local look = require("../lib/look")
@@ -143,12 +139,10 @@ function render(ctx: Context)
     -- path that is never there keeps the history running (at the shell's
     -- sampling rate) without redrawing the button when it changes.
     ctx.select("networkHistory", "kept")
-    local state = { symbol = "switch.2" }
-    local behaviour = { onClick = ui.popout, onPress = controlCenter.reset, help = "Open Control Center" }
-    local button = look.controlCenterBar(ctx, state)
-    for key, value in behaviour do
-        button[key] = value
-    end
+    local button = look.controlCenterBar(ctx, { symbol = "switch.2" })
+    button.onClick = ui.popout
+    button.onPress = controlCenter.reset
+    button.help = "Open Control Center"
     return button
 end
 

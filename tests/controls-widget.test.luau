@@ -16,7 +16,7 @@ local function help(data: { [string]: any }, key: string): string
     local tile = host.find(tree, key)
     assert(tile, "no tile " .. key)
     local text = tile.help
-    host.check(key .. ": help is short", #text <= MAX, true)
+    host.check(key .. ": help is short", (utf8.len(text) or #text) <= MAX, true)
     return text
 end
 
@@ -254,10 +254,10 @@ do
     local row = host.find(noise.section(pods, 300), "mode:transparency")
     host.flexLeft = 0
     host.check("noise: refused command", (pcall(row.onClick, pods)), false)
-    host.check("noise: refused, no tick", listening.shown(pods, noise.reading(pods), "mode"), "off")
+    host.check("noise: refused, no tick", listening.shown(pods, listening.reading(pods), "mode"), "off")
     host.reset()
     row.onClick(pods)
-    host.check("noise: taken, ticked", listening.shown(pods, noise.reading(pods), "mode"), "transparency")
+    host.check("noise: taken, ticked", listening.shown(pods, listening.reading(pods), "mode"), "transparency")
 end
 
 -- The clock's rule above the date is as firm as the bar's other rules, also

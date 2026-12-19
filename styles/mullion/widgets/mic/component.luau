@@ -44,15 +44,17 @@ return {
                 local help = if not canMute then "Microphone in use; it has no mute control"
                     elseif muted then "Microphone muted (click to unmute)"
                     else "Microphone in use (click to mute)"
+                local props = look.statusProps({ key = "mic", h = size, help = help,
+                    onClick = if canMute then "microphone mute" else nil, onRightClick = audio.openInputSettings },
+                    statusColor, statusKind, ctx)
+                if not canMute then
+                    props.hover, props.pressFill = nil, nil
+                end
                 items[#items + 1] = look.tile(size,
                     look.barGlyph(ctx, { name = if muted then "mic.slash.fill" else "mic.fill", size = glyph,
                         color = look.statusInk(statusColor, ctx),
                         pulse = look.mutePulse(muted == true, "mic") }),
-                    look.presence({ key = "mic", h = size, fill = look.statusFill(statusColor, statusKind, ctx),
-                        hover = if not canMute then nil else look.statusHover(statusColor, statusKind, ctx),
-                        pressFill = if not canMute then nil else look.statusPress(statusColor, statusKind, ctx),
-                        help = help, onClick = if canMute then "microphone mute" else nil,
-                        onRightClick = audio.openInputSettings }), ctx)
+                    look.presence(props), ctx)
             end
 
             -- A lone privacy indicator (camera or mic alone) renders as a

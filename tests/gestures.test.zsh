@@ -31,7 +31,6 @@ KEPT=(
     # row (the Mac) opens them.
     'widgets/controls/init.luau: props.onRightClick = settings'
     'widgets/controls/init.luau: settings = "battery settings",'
-    'widgets/controls/init.luau: opens({ key = "battery", help = macHelp }, "batteries", "battery settings"))'
     # The Sound menu: the sound panel lists the outputs and ends with
     # "Sound Settings…" (lib/audio.luau).
     'widgets/controls/init.luau: if event.button == "right" and event.phase == "down" then'
@@ -43,17 +42,16 @@ KEPT=(
     # click opens, with Play/Pause and a row for each player behind it.
     'widgets/live/init.luau: return type(event) == "table" and event.button == "middle"'
     # Input settings: the sound panel's "Sound Settings…" (Input is a tab).
-    'widgets/mic/component.luau: onRightClick = audio.openInputSettings }), ctx)'
+    'widgets/mic/component.luau: onClick = if canMute then "microphone mute" else nil, onRightClick = audio.openInputSettings },'
     # The OmniWM menu: the click opens it too.
     'widgets/omniwm/init.luau: onRightClick = "shell menu",'
     # The meeting's event: the card the tile's click opens has Open in
     # Calendar, and the clock's calendar panel opens it.
     'widgets/live/init.luau: local onRightClick = if meeting.eventId then "calendar open " .. meeting.eventId else nil'
-    'widgets/live/init.luau: onRightClick = onRightClick,'
-    'widgets/live/init.luau: local props = { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick,'
+    'widgets/live/init.luau: local props: { [any]: any } = { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick,'
     # Keep Awake's right-click is the OmniWM menu, which the OmniWM tile's
     # click opens.
-    'widgets/live/init.luau: onRightClick = "shell menu", help = "Keep Awake is on. Click to turn it off" }, ctx), ctx)'
+    'widgets/live/init.luau: onRightClick = "shell menu", help = "Keep Awake is on. Click to turn it off" }, "warning", "alert", ctx), ctx)'
     # Wi-Fi and Bluetooth Settings: their details' footers, also when
     # unavailable.
     'lib/mullion/control-center.luau: onRightClick = "wifi settings",'
@@ -61,10 +59,8 @@ KEPT=(
     # Displays Settings: the Displays detail's last card.
     'lib/mullion/control-center.luau: onClick = nightCmd, onRightClick = "brightness settings",'
     'lib/mullion/control-center.luau: onClick = nightCmd, onRightClick = "brightness settings",'
-    # Upstream exceptions, OmniWM's own: the clock's popover when a click runs
-    # a command (Mullion sets none); and OmniWM's context menus on workspace
-    # and window tiles (Rename, Close Window).
-    'widgets/clock/init.luau: local behaviour = { onClick = click or ui.popout, onRightClick = if click then ui.popout else nil }'
+    # Upstream exceptions, OmniWM's own: its context menus on workspace and
+    # window tiles (Rename, Close Window).
     'lib/mullion/workspace-duo.luau: local PILL_KEYS = { "key", "onClick", "target", "menu", "drop", "border", "borderWidth" }'
     'lib/mullion/workspace-duo.luau: menu = true,'
 )

@@ -44,8 +44,6 @@ check "community already" "$(switch community | head -n 1)" "switch: Community's
 rm $dest/.omniwm-style.json
 print -r -- $'branch=develop\ncommit=854c953' >$dest/.mullion-source
 check "a branch" "$(switch)" "switch: installed: develop, version 0.6.1, commit 854c953"
-rm $dest/.mullion-source
-check "an older local install" "$(switch)" "switch: installed: local, version 0.6.1"
 check "an unknown branch" "$(switch nosuch; print $?)" $'switch: no branch nosuch in '$ROOT$'\n1'
 
 # community: the local copy goes, the newest Community backup comes back,

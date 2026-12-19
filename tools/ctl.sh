@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Sourced by tools/heal.sh, tools/install.sh and tools/switch.sh: ctl, omniwmctl stopped after
+# Sourced by the tools that call omniwmctl: ctl, omniwmctl stopped after
 # 5 seconds (SIGTERM, then SIGKILL a second later if it ignores that), so a
 # wedged OmniWM cannot hang an install. Waits by polling, so no stray sleep is
 # left behind when omniwmctl ends first.
@@ -22,4 +22,10 @@ ctl() {
         left=$((left - 1))
     done
     wait "$pid"
+}
+
+# OmniWM's active style, or nothing when it cannot be asked.
+active_profile() {
+    command -v omniwmctl >/dev/null 2>&1 || return 0
+    ctl query shell-widgets 2>/dev/null | /usr/bin/jq -r '.result.payload.profile // empty' 2>/dev/null || true
 }

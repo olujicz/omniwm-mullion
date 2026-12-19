@@ -2,24 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Installs the style from this checkout, or takes it out again (just install,
-# just uninstall):
-#
-#   install.sh install [check|approve|unattended]
-#     Backs up the installed copy, then updates it in place with rsync
-#     --delay-updates, so OmniShell never sees a partly copied file (moving
-#     the folder away made OmniShell lose components). tools/approve.sh
-#     carries the helper's approval forward (approve asks, unattended does
-#     not, check only tells); pruning keeps the backup that holds the
-#     approved copy. tools/heal.sh reloads the profile either way, and the
-#     Flex recipes go in last (tools/install-flex.sh). A copy installed from
-#     OmniWM's gallery is refused. SOURCE_BRANCH names the branch recorded in
-#     .mullion-source (tools/switch.sh sets it: its worktree has none checked
-#     out).
-#   install.sh uninstall
-#     Switches OmniWM to its default style first when this one is in use, as
-#     tools/heal.sh does, so OmniShell is not left on a style that is gone,
-#     then moves the style and the recipes to their backups.
+# Installs the style and the Flex recipes from this checkout, or takes them out
+# again (CONTRIBUTING.md, Tools and checks).
 set -eu
 usage='usage: install.sh install [check|approve|unattended] | uninstall'
 
@@ -59,7 +43,10 @@ install() {
     fi
     mkdir -p "$backups"
     if [ -e "$dest" ]; then cp -Rp "$dest" "$(backup)"; fi
+    # Updated in place, so OmniShell never sees a partly copied file (moving
+    # the folder away made OmniShell lose components).
     rsync -a --delete --delay-updates --exclude '.*' --exclude previews "styles/$style/" "$dest/"
+    # tools/switch.sh names the branch: its worktree has none checked out.
     branch=${SOURCE_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)}
     commit=$(git describe --always --dirty --exclude '*' 2>/dev/null || true)
     printf 'branch=%s\ncommit=%s\n' "$branch" "$commit" >"$dest/.mullion-source"
@@ -87,9 +74,7 @@ prune() {
 }
 
 uninstall() {
-    if [ -e "$dest" ] && command -v omniwmctl >/dev/null 2>&1 \
-        && ctl query shell-widgets 2>/dev/null \
-        | /usr/bin/jq -e --arg p "$style" '.result.payload.profile == $p' >/dev/null 2>&1; then
+    if [ -e "$dest" ] && [ "$(active_profile)" = "$style" ]; then
         ctl shell profile default >/dev/null && echo "Switched OmniWM to the default style"
     fi
     if [ -e "$dest" ]; then

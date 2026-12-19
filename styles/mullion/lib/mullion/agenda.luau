@@ -32,7 +32,7 @@ function agenda.tomorrowNoon(now: number): number
 end
 
 -- The current meeting, one rule for everything that shows or joins one:
--- * Shown: agenda.isNext, with joinBefore = meetings.JOIN_BEFORE (30 min).
+-- * Shown: agenda.isNext, with joinBefore = links.JOIN_BEFORE (30 min).
 --   The agenda's card and the calendar widget's event (lib/calendar.luau)
 --   pass soon = 12 h, the bar's live tile (widgets/live) its meetingMinutes
 --   setting. A meeting that began over 30 minutes ago is no longer shown.
@@ -44,7 +44,7 @@ end
 --
 -- Whether an event can be the next meeting on the agenda's card and in the
 -- bar: a timed event, not yet over, that starts within `soon` seconds and
--- began no more than `joinBefore` seconds ago (meetings.JOIN_BEFORE), so a
+-- began no more than `joinBefore` seconds ago (links.JOIN_BEFORE), so a
 -- working day or a trip still on from yesterday does not read "Now" all day
 -- and hide the call after it.
 function agenda.isNext(event: { read allDay: boolean?, read start: number, read ["end"]: number }, now: number, soon: number, joinBefore: number): boolean
@@ -60,7 +60,7 @@ export type Options = {
     -- Most unfinished events of today and tomorrow to show.
     limit: number,
     -- How long after its start a running event can still be the next
-    -- meeting (meetings.JOIN_BEFORE): a call that began a few minutes ago
+    -- meeting (links.JOIN_BEFORE): a call that began a few minutes ago
     -- keeps the card, a working day or a trip that began hours ago does not.
     joinBefore: number,
     -- The day key of a time.

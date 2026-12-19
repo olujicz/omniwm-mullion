@@ -139,9 +139,10 @@ public enum MachODependencies {
       named.insert(next.name)
       guard seen.insert(path).inserted else { continue }
       if let reason = problem(path) { return reason }
-      switch targets(of: path, dependencies: dependencies) {
-      case .success(let found): queue += found
-      case .failure(let refusal): return refusal.reason
+      do {
+        queue += try targets(of: path, dependencies: dependencies)
+      } catch {
+        return error.reason
       }
     }
     return nil
@@ -155,22 +156,21 @@ public enum MachODependencies {
   /// The libraries outside the system that the library at `path` loads,
   /// as paths to check, or why they cannot be found before loading.
   private static func targets(of path: String, dependencies: (String) -> [Dependency]?)
-    -> Result<[Dependency], Refusal>
+    throws(Refusal) -> [Dependency]
   {
     guard let names = dependencies(path) else {
-      return .failure(Refusal(reason: "\(path) is not a readable Mach-O library"))
+      throw Refusal(reason: "\(path) is not a readable Mach-O library")
     }
     var out: [Dependency] = []
     for dependency in names {
       if LibraryPaths.isSystemImage(dependency.name) { continue }
       guard let target = Self.path(of: dependency.name, loader: path) else {
-        return .failure(
-          Refusal(
-            reason: "\(path) loads \(dependency.name), which cannot be checked before loading"))
+        throw Refusal(
+          reason: "\(path) loads \(dependency.name), which cannot be checked before loading")
       }
       out.append(Dependency(target, weak: dependency.weak))
     }
-    return .success(out)
+    return out
   }
 
   private static func le32(_ b: [UInt8], _ i: Int) -> UInt32 {

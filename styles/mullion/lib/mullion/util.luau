@@ -49,6 +49,19 @@ function util.scrollSteps(ctx, key: string, event, points: number): number
     return steps
 end
 
+-- The longest a tooltip may be, in characters (HIG > Offering help).
+local HELP_MAX = 75
+
+-- `before .. name .. after`, the name cut short (with an ellipsis) when the
+-- whole would pass HELP_MAX.
+function util.fitHelp(before: string, name: string, after: string): string
+    local room = HELP_MAX - (utf8.len(before) or #before) - (utf8.len(after) or #after)
+    if (utf8.len(name) or #name) > room then
+        name = string.sub(name, 1, (utf8.offset(name, room) or room) - 1) .. "…"
+    end
+    return before .. name .. after
+end
+
 -- The default sound output, if any.
 function util.defaultOutput(ctx)
     for _, device in ctx.data.outputs or {} do

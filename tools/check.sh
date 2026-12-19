@@ -2,31 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Checks a style folder: the syntax of its zsh providers and that each
-# provider program is executable, and its Luau code with luau-lsp.
-#
-# With OmniWM's shell files at hand, the Luau code is type-checked the way
-# OmniShell loads it: laid over OmniWM's default style, so requires such as
-# ../lib/skin resolve, against OmniWM's omniwm.d.luau. A style lib named like
-# one of the default style's replaces it for OmniWM's own widgets too, so the
-# default files that require such a lib are checked against the style's copy
-# as well. Without those shell files only syntax is checked. Each check is
-# skipped with a warning when its tool is missing.
-#
-# Further folders, such as tests/, have their Luau files type-checked too,
-# with or without OmniWM's shell files; only diagnostics in those files are
-# reported, so the style's own findings are not repeated.
-#
-# A widget whose header calls it OmniWM's Default widget "unchanged" must
-# match OmniWM's copy below its header comment.
-#
-# A folder of Flex recipes (packages whose package.luau says kind = "flex",
-# such as flex/) is checked instead against the API recipes run with,
-# OmniWM's omniwm-config.d.luau, in strict mode: syntax only without it.
-#
-# OMNIWM_SHELL overrides the shell folder (default ~/.config/omniwm/shell),
-# OMNIWM_CONFIG_DEFINITIONS the Flex definitions (default
-# omniwm-config.d.luau beside the shell folder).
+# Checks a style folder, or a folder of Flex recipes, and type-checks the Luau
+# files of further folders such as tests/ (CONTRIBUTING.md, Tools and checks).
 style=$(cd "${1:?usage: check.sh <style folder> [tests folder...]}" && pwd) || exit 1
 shift
 for folder in "$@"; do
@@ -102,7 +79,7 @@ if [ -d "$shell/default/lib" ] && [ -d "$style/lib" ]; then
     libs=$(( $( { (cd "$style/lib" && find . -name '*.luau'); (cd "$shell/default/lib" && find . -name '*.luau'); } | sort -u | wc -l) ))
     for folder in "$style"/widgets/*/; do
         [ -f "$folder/init.luau" ] || continue
-        own=$(( $(cd "$folder" && find . -name '*.luau' ! -path ./settings.luau ! -path ./component.manifest.luau ! -path ./style.luau | wc -l) ))
+        own=$(( $(cd "$folder" && find . -name '*.luau' ! -path ./settings.luau ! -path ./component.manifest.luau | wc -l) ))
         if [ $((libs + own)) -gt 64 ]; then
             echo "check: widgets/$(basename "$folder") loads $((libs + own)) Luau files ($libs from lib); OmniWM refuses more than 64"
             status=1
@@ -169,6 +146,18 @@ alternatives() { printf '%s\n' "$1" | grep . | sed 's/[.]/[.]/g' | paste -sd '|'
 
 files=$(cd "$style" && find . -name '*.luau' | sed 's|^\./||' | sort)
 
+# Without OmniWM's definitions only the syntax can be checked: prints any
+# syntax error and exits on it.
+syntax_only() {
+    output=$(cd "$style" && printf '%s\n' "$files" | xargs luau-lsp analyze --platform=standard 2>&1)
+    ran_cleanly "$output" '[' || exit 1
+    errors=$(printf '%s\n' "$output" | grep 'SyntaxError')
+    if [ -n "$errors" ]; then
+        printf '%s\n' "$errors"
+        exit 1
+    fi
+}
+
 # Type-checks each further folder (the arguments) from its parent, so its
 # requires (such as ../styles/mullion/lib/...) resolve. The tests run in the
 # luau CLI, not in OmniShell, and stand in for the omniwm global themselves,
@@ -201,13 +190,7 @@ config=${OMNIWM_CONFIG_DEFINITIONS:-$(dirname "$shell")/omniwm-config.d.luau}
 if [ ! -f "$style/style.luau" ] \
     && grep -lE '^[[:space:]]*kind[[:space:]]*=[[:space:]]*"flex"' "$style"/*/package.luau >/dev/null 2>&1; then
     if [ ! -f "$config" ]; then
-        output=$(cd "$style" && printf '%s\n' "$files" | xargs luau-lsp analyze --platform=standard 2>&1)
-        ran_cleanly "$output" '[' || exit 1
-        errors=$(printf '%s\n' "$output" | grep 'SyntaxError')
-        if [ -n "$errors" ]; then
-            printf '%s\n' "$errors"
-            exit 1
-        fi
+        syntax_only
         [ $status -eq 0 ] && echo "check: ok (Flex recipes, Luau syntax only: $config not found)"
         exit $status
     fi
@@ -231,13 +214,7 @@ if [ ! -f "$style/style.luau" ] \
 fi
 
 if [ ! -f "$shell/omniwm.d.luau" ] || [ ! -d "$shell/default" ]; then
-    output=$(cd "$style" && printf '%s\n' "$files" | xargs luau-lsp analyze --platform=standard 2>&1)
-    ran_cleanly "$output" '[' || exit 1
-    errors=$(printf '%s\n' "$output" | grep 'SyntaxError')
-    if [ -n "$errors" ]; then
-        printf '%s\n' "$errors"
-        exit 1
-    fi
+    syntax_only
     check_tests "$@" || exit 1
     [ $status -eq 0 ] && echo "check: ok (Luau syntax only$tests_checked: OmniWM's default style not found in $shell)"
     exit $status

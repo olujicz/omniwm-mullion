@@ -5,9 +5,9 @@
 -- Modified by olujicz: 2026-12-11 to 2026-12-17.
 -- OmniWM's Default system stats widget, with its model and its panel's
 -- sections moved to lib/mullion/stats-model.luau and system-stats.luau, which
--- Control Center's System Stats detail uses too, and its button always
--- hidden (lib/look.luau, systemStatsButton): Control Center opens the stats
--- in place, and the Live Activity's alerts open this panel.
+-- Control Center's System Stats detail uses too, and its button replaced by
+-- an invisible anchor: Control Center opens the stats in place, and the Live
+-- Activity's alerts open this panel.
 
 spanIslands = true
 interval = 1
@@ -34,26 +34,8 @@ function render(ctx: Context)
     if not style.statsButton or (bar.island ~= "all" and (bar.island == "secondary") ~= secondaryHasContent(bar)) then
         return ui.row{}
     end
-    local behaviour = { onClick = ui.popout, help = "Show system stats" }
-    local glyph = { name = "gauge.with.needle", size = look.px(ctx, "symbol") }
-    local frame = look.systemStatsButton and look.systemStatsButton(ctx, glyph)
-    -- Mullion's frame is an invisible 1x1 anchor: no clicks or tooltip.
-    if frame then
-        return ui.stack(frame)
-    end
-    local button
-    if frame then
-        frame[1] = look.glyph(glyph)
-        button = ui.stack(frame)
-    else
-        local props = table.clone(behaviour)
-        props[1] = look.barGlyph(ctx, glyph)
-        button = look.bar(ctx, props)
-    end
-    for key, value in behaviour do
-        button[key] = value
-    end
-    return button
+    -- An invisible 1x1 anchor: no clicks or tooltip.
+    return ui.stack{ w = 1, h = 1, opacity = 0 }
 end
 
 -- The panel's sections (lib/mullion/system-stats.luau), top to bottom.
@@ -62,7 +44,7 @@ local SECTIONS = { "header", "metrics", "network", "battery", "details" }
 function popout(ctx: Context)
     local m = statsModel.read(look, ctx)
     local width = look.panelWidth("system-stats")
-    local props = { w = width + 32, pad = 16, gap = 12, scroll = true }
+    local props = { scroll = true }
     for _, kind in SECTIONS do
         props[#props + 1] = systemStats.section(look, ctx, kind, m, width)
     end

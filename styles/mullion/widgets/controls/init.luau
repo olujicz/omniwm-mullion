@@ -12,10 +12,7 @@
 -- Each tile opens its popover directly beside itself; keyboard shortcuts open
 -- them with "shell trigger controls <name>" (see trigger).
 
--- Redraws on timed updates (the clock, the sampled stats) at most once a
--- minute. Its stale-reading checks (lib/mullion/vars.luau) read os.time(),
--- which would otherwise redraw it every second. Everything else it shows
--- redraws as soon as it changes.
+-- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 interval = 60
 
 local look = require("../lib/look")
@@ -37,29 +34,12 @@ local extras = require("../lib/mullion/extras")
 
 local slot, captioned = util.slot, util.captioned
 
--- The longest a tooltip may be (HIG > Offering help).
-local HELP_MAX = 75
 -- What the volume tile's scroll and right-click do, the end of its tooltip.
 local VOLUME_ACTION = "Scroll to change, right-click for outputs"
 
--- `name` and what follows it, with the name cut short (and an ellipsis) when
--- they would pass HELP_MAX.
-local function named(name: string, rest: string): string
-    local room = HELP_MAX - #rest
-    if #name > room then
-        name = string.sub(name, 1, room - 3)
-        -- Never end on half of a multibyte character.
-        while #name > 0 and utf8.len(name) == nil do
-            name = string.sub(name, 1, #name - 1)
-        end
-        name ..= "…"
-    end
-    return name .. rest
-end
-
 -- A battery's tooltip: the device, its level, and "charging" when it is.
 local function batteryHelp(name: string, level: string, charging: boolean?): string
-    return named(name, " " .. level .. (if charging then ", charging" else ""))
+    return util.fitHelp("", name, " " .. level .. (if charging then ", charging" else ""))
 end
 
 -- A volume tile's tooltip: the state (a device's name goes first, cut to
@@ -69,7 +49,7 @@ local function volumeHelp(state: string, device: string?): string
     if device == nil then
         return rest
     end
-    return named(device, " · " .. rest)
+    return util.fitHelp("", device, " · " .. rest)
 end
 
 -- A row's height: on the vertical bar 4 pt under the tile's width, so the
@@ -189,45 +169,51 @@ local function batteryGaugeTile(ctx: Context, size: number, opts: {
     return slot(size, ring, props, ctx)
 end
 
+-- A battery tile that opens the Batteries panel: the ring on a vertical bar,
+-- the symbol over the level on a horizontal one. `barSymbol` replaces the
+-- level's own symbol there (the Mac's shows the plug).
+local function batteryTile(ctx: Context, size: number, glyph: number, opts: {
+    key: string,
+    level: number,
+    charging: boolean?,
+    symbol: string,
+    help: string,
+    settings: string?,
+    barSymbol: string?,
+})
+    if look.isVertical(ctx) then
+        return batteryGaugeTile(ctx, size, opts)
+    end
+    return captioned(ctx, size, glyph, opts.barSymbol or look.batterySymbol(opts.level, opts.charging),
+        ctx.format.percent(opts.level / 100), power.tint(opts.level, opts.charging),
+        opens({ key = opts.key, help = opts.help }, "batteries", opts.settings))
+end
+
 -- Batteries: the Mac's own, or the lowest connected device on a Mac without
 -- one; low keyboards and mice add an alert tile. Low tiles go in `urgent`.
 local function addBatteries(ctx: Context, items: { any }, size: number, glyph: number, urgent: { [string]: boolean })
-    local vertical = look.isVertical(ctx)
     local mac = battery.state(ctx)
     local others = power.devices(ctx)
     local shownDevice = nil
     if mac then
-        local macHelp = batteryHelp("Battery", mac.percent, mac.charging)
-        if vertical then
-            items[#items + 1] = batteryGaugeTile(ctx, size, {
-                key = "battery",
-                level = mac.level,
-                charging = mac.charging,
-                symbol = "laptopcomputer",
-                help = macHelp,
-                settings = "battery settings",
-            })
-        else
-            items[#items + 1] = captioned(ctx, size, glyph, mac.symbol, mac.percent,
-                power.tint(mac.level, mac.charging),
-                opens({ key = "battery", help = macHelp }, "batteries", "battery settings"))
-        end
+        items[#items + 1] = batteryTile(ctx, size, glyph, {
+            key = "battery",
+            level = mac.level,
+            charging = mac.charging,
+            symbol = "laptopcomputer",
+            help = batteryHelp("Battery", mac.percent, mac.charging),
+            settings = "battery settings",
+            barSymbol = mac.symbol,
+        })
     elseif others[1] then
         shownDevice = others[1]
-        local level = ctx.format.percent(shownDevice.level / 100)
-        if vertical then
-            items[#items + 1] = batteryGaugeTile(ctx, size, {
-                key = "battery",
-                level = shownDevice.level,
-                charging = shownDevice.charging,
-                symbol = shownDevice.symbol,
-                help = batteryHelp(shownDevice.name, level, shownDevice.charging),
-            })
-        else
-            items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(shownDevice.level, shownDevice.charging), level,
-                power.tint(shownDevice.level, shownDevice.charging),
-                opens({ key = "battery", help = batteryHelp(shownDevice.name, level, shownDevice.charging) }, "batteries"))
-        end
+        items[#items + 1] = batteryTile(ctx, size, glyph, {
+            key = "battery",
+            level = shownDevice.level,
+            charging = shownDevice.charging,
+            symbol = shownDevice.symbol,
+            help = batteryHelp(shownDevice.name, ctx.format.percent(shownDevice.level / 100), shownDevice.charging),
+        })
     end
     local main = mac or shownDevice
     if main and main.level <= power.LOW and not main.charging then
@@ -244,21 +230,14 @@ local function addBatteries(ctx: Context, items: { any }, size: number, glyph: n
                 nameCount[device.name] = (nameCount[device.name] or 0) + 1
                 id = if nameCount[device.name] > 1 then device.name .. "#" .. nameCount[device.name] else device.name
             end
-            local level = ctx.format.percent(device.level / 100)
             urgent["battery-low-" .. id] = true
-            if vertical then
-                items[#items + 1] = batteryGaugeTile(ctx, size, {
-                    key = "battery-low-" .. id,
-                    level = device.level,
-                    charging = device.charging,
-                    symbol = device.symbol,
-                    help = batteryHelp(device.name, level, device.charging),
-                })
-            else
-                items[#items + 1] = captioned(ctx, size, glyph, look.batterySymbol(device.level, device.charging), level,
-                    power.tint(device.level, device.charging),
-                    opens({ key = "battery-low-" .. id, help = batteryHelp(device.name, level, device.charging) }, "batteries"))
-            end
+            items[#items + 1] = batteryTile(ctx, size, glyph, {
+                key = "battery-low-" .. id,
+                level = device.level,
+                charging = device.charging,
+                symbol = device.symbol,
+                help = batteryHelp(device.name, ctx.format.percent(device.level / 100), device.charging),
+            })
         end
     end
 end
@@ -294,9 +273,7 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
                 color = if rounded == 0 then "secondaryForeground" else glass.idleSymbol(ctx) } }
     elseif volume.muted then
         volumeProps.help = if isBluetooth then volumeHelp("Muted", output.name) else volumeHelp("Muted")
-        volumeProps.fill = look.statusFill("error", "muted", ctx)
-        volumeProps.hover = look.statusHover("error", "muted", ctx)
-        volumeProps.pressFill = look.statusPress("error", "muted", ctx)
+        look.statusProps(volumeProps, "error", "muted", ctx)
         icon = look.speakerIcon(0, true, volumeGlyph, glass.idleSymbol(ctx), look.statusInk("error", ctx))
     elseif isBluetooth then
         volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume", output.name)
@@ -631,15 +608,7 @@ function popout(ctx: Context)
     return nil
 end
 
--- Commands for keyboard shortcuts and scripts, run with
--- "omniwmctl shell trigger controls <name>":
---   mic-mute   mutes or unmutes the default input, as the mic tile does
---   wifi       opens or closes the Wi-Fi panel next to the controls capsule
---   bluetooth  opens or closes the Bluetooth panel
---   batteries  opens or closes the Batteries panel
---   volume     opens or closes the Sound panel
---   more       shows or hides the tiles behind the More chevron
---   extras     opens or closes the Extras panel (optional tools)
+-- "omniwmctl shell trigger controls <name>" (styles/mullion/README.md).
 local TRIGGER_PANELS: { [string]: boolean } = table.freeze({
     wifi = true,
     bluetooth = true,

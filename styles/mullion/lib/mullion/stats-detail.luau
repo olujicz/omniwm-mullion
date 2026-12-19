@@ -9,11 +9,9 @@
 --
 -- `format` is ctx.format (bytes and number); tests pass a stand-in.
 
-local detail = {}
+local percent = require("./vars").percent
 
-local function percent(value: number): string
-    return string.format("%d%%", math.round(value))
-end
+local detail = {}
 
 -- "User 12% · System 4% · Load 2.31": the split of all cores' time and the
 -- one-minute load average.

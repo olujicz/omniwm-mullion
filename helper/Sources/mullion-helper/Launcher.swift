@@ -23,10 +23,9 @@ private func ownExecutable() -> String? {
   _ = unsafe _NSGetExecutablePath(nil, &size)
   var buffer = [CChar](repeating: 0, count: Int(size) + 1)
   guard unsafe _NSGetExecutablePath(&buffer, &size) == 0,
-    let resolved = unsafe realpath(buffer, nil)
+    let path = String(validating: buffer.prefix { $0 != 0 }, as: UTF8.self)
   else { return nil }
-  defer { unsafe free(resolved) }
-  return unsafe String(cString: resolved)
+  return resolvedPath(path)
 }
 
 func launchIDevices(_ args: [String]) -> Never {

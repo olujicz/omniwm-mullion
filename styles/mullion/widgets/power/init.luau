@@ -7,10 +7,7 @@
 -- Shows as the helper's Power tile choice says (lib/mullion/menubar.luau).
 -- Settings (settings.luau): one switch per action.
 
--- Redraws on timed updates (the clock, the sampled stats) at most once a
--- minute. Its stale-reading checks (lib/mullion/vars.luau) read os.time(),
--- which would otherwise redraw it every second. Everything else it shows
--- redraws as soon as it changes.
+-- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 interval = 60
 
 local look = require("../lib/look")

@@ -62,10 +62,6 @@ export type ListRow = {
     subtitleColor: string?,
 }
 
--- How far a list row reaches into the panel's margin on each side, and its
--- padding: the badge sits on the panel's text edge.
-parts.ROW_BLEED = glass.ROW_BLEED
-
 function parts.listRow(L: any, ctx: Context?, props: ListRow)
     local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
     local name = L.text{ text = props.title, size = 13, grow = if props.subtitle then nil else 1,
@@ -76,7 +72,7 @@ function parts.listRow(L: any, ctx: Context?, props: ListRow)
     end
     -- The row reaches PAD into the panel's margin on both sides, so its
     -- badge lines up with the section labels and its highlight still has room.
-    local row: { [any]: any } = { key = props.key, w = props.w + 2 * parts.ROW_BLEED, gap = 10, pad = parts.ROW_BLEED,
+    local row: { [any]: any } = { key = props.key, w = props.w + 2 * glass.ROW_BLEED, gap = 10, pad = glass.ROW_BLEED,
         radius = glass.RADIUS.row, opacity = props.opacity, props.badge }
     if props.subtitle then
         row[#row + 1] = ui.column{ gap = 1, grow = 1, center = false, name,
@@ -89,7 +85,7 @@ function parts.listRow(L: any, ctx: Context?, props: ListRow)
         row[#row + 1] = element
     end
     -- OmniWM offsets (dx) only a stack's children.
-    row.align, row.dx = "leading", -parts.ROW_BLEED
+    row.align, row.dx = "leading", -glass.ROW_BLEED
     if props.onClick then
         row.hover, row.onClick = glass.HOVER, props.onClick
         glass.pressable(row, glass.PRESS_ROW)

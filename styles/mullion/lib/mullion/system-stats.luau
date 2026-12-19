@@ -157,19 +157,6 @@ local function metrics(look, ctx, m, width: number)
     return ui.column(rows)
 end
 
--- The top of the network graph's scale, as the widget's sparklines take it:
--- the highest rate in the history, never under 1 KB/s.
-local function peak(history): number
-    local top = 1024
-    for _, value in history.down do
-        top = math.max(top, value)
-    end
-    for _, value in history.up do
-        top = math.max(top, value)
-    end
-    return top
-end
-
 local function network(look, ctx, m, width: number)
     local rates = ctx.data.network
     local graph = { w = width, h = GRAPH }
@@ -188,11 +175,8 @@ local function network(look, ctx, m, width: number)
         if down then
             graph[#graph + 1] = ui.path{ d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
         end
-        local history = ctx.data.networkHistory
-        if history then
-            graph[#graph + 1] = look.text{ align = "topLeading", dy = 2, text = speed(ctx, peak(history)), size = 10,
-                style = "mono", color = "secondaryForeground", decorative = true }
-        end
+        graph[#graph + 1] = look.text{ align = "topLeading", dy = 2, text = speed(ctx, m.network.peak), size = 10,
+            style = "mono", color = "secondaryForeground", decorative = true }
     else
         graph[#graph + 1] = look.caption{ text = "Collecting data…" }
     end

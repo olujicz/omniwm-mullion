@@ -2,46 +2,15 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-13.
--- OmniWM's Default lib/audio.luau with local changes:
--- * the headphone kinds' symbols are their own table, audio.HEADPHONES,
---   which Mullion's controls pill reads too;
--- * Mullion's volume pill behaviour (audio.volumeControls) and the Sound
---   Settings openers (audio.openSoundSettings, audio.openInputSettings)
---   live here;
--- * an output's symbol comes from what the device is before how it is
---   connected (a Mac mini's speakers no longer show a laptop);
--- * the volume and app sliders follow the pointer while dragged
---   (lib/mullion/slider-drag.luau), so audio.state no longer has `set` or
---   `muteSymbol` and an app's row carries its `command` ("volume app <id>")
---   in place of a `set` function;
--- * the Sound slider is Mullion's volume row (look.volumeRow: mute button,
---   slider, max-volume glyph), and an app's row has look.slider and
---   look.muteButton;
--- * the default input sits under the sound slider, as in Control Center's
---   Sound module: a mic button that mutes, and its input level;
--- * the panel is laid out as macOS 27's Sound menu: a panel title, section
---   labels and hairline dividers in place of grouped cards, outputs as list
---   rows (listed even when there is only one), and the System Audio
---   Recording prompt as look.promptRow;
--- * audio.level and audio.content name their optional width apart, for the
---   type checker;
--- * AirPods listening modes and Conversation Awareness open under the
---   AirPods output row when it is clicked while in use, as in the Sound menu, once the
---   mullion-airpods Flex commands load (lib/mullion/noise-control.luau);
---   while they are closed, the mode in use is the row's subtitle;
--- * a paused app's name dims with its icon in the mixer, and the name
---   crossfades to a live percentage while the app's slider is dragged;
--- * scrolling counts steps with util.scrollSteps (lib/mullion/util.luau), so
---   a mouse wheel notch is one step however small macOS makes its delta;
--- * an app Now Playing reports as paused dims in the mixer, though its
---   audio output is still open (docs/upstream-bugs.md);
--- * the panel ends with "Sound Settings…", as the macOS Sound menu does.
+-- Modified by olujicz: 2026-12-07 to 2026-12-19. OmniWM's Default lib/audio.luau laid out
+-- as macOS 27's Sound menu, with Mullion's volume and input rows, drag
+-- sliders and AirPods listening modes (lib/mullion/noise-control.luau).
 
 local look = require("./look")
 local actions = require("./actions")
 local drag = require("./mullion/slider-drag")
 local noise = require("./mullion/noise-control")
+local listening = require("./mullion/listening")
 local util = require("./mullion/util")
 local scrollHud = require("./mullion/scroll-hud")
 
@@ -53,8 +22,7 @@ local TRANSPORT = {
     builtin = "laptopcomputer", usb = "cable.connector", bluetooth = "headphones", hdmi = "display",
     displayport = "display", airplay = "airplayaudio", thunderbolt = "bolt.horizontal",
 }
--- Local change: the headphone kinds are their own table, which Mullion's
--- controls pill reads too (widgets/controls).
+-- The headphone kinds, which Mullion's controls pill reads too.
 audio.HEADPHONES = table.freeze({
     airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax", beats = "beats.headphones",
     headphones = "headphones",
@@ -88,8 +56,7 @@ local function defaultKind(outputs): string?
     return nil
 end
 
--- Local change: util.scrollSteps, where a wheel notch is one step. Returns the
--- signed step count so bar tiles can show transient scroll-HUD feedback.
+-- Returns the signed step count, for the bar tiles' scroll HUD.
 function audio.scroll(ctx, event, step: number?): number
     local steps = util.scrollSteps(ctx, "scroll", event, PRECISE_POINTS_PER_STEP)
     if steps ~= 0 then
@@ -107,8 +74,8 @@ function audio.state(ctx)
         percent = volume and ctx.format.percent(volume / 100), mute = "volume mute" }
 end
 
--- Local change: pick the symbol from what the device is before how it is
--- connected, so a Mac mini's headphone jack and speakers no longer show a laptop.
+-- What the device is counts before how it is connected, so a Mac mini's
+-- headphone jack and speakers do not show a laptop.
 local function outputSymbol(device): string
     local name = string.lower(device.name or "")
     if device.kind == "headphones" or string.find(name, "headphone", 1, true) then
@@ -144,7 +111,7 @@ function audio.model(ctx)
     m.permission = if apps and apps.access == "denied" then "volume permission" else nil
     m.apps = {}
     local list = if apps then apps.apps else {}
-    -- Local change: OmniWM counts an app as playing while its audio output
+    -- OmniWM counts an app as playing while its audio output
     -- is open, which some players keep open while paused
     -- (docs/upstream-bugs.md). Now Playing knows better for its own app,
     -- so that app dims. It stays listed: a browser with a paused video can
@@ -169,8 +136,6 @@ function audio.model(ctx)
     return m
 end
 
--- Local change: the volume follows the slider while it is dragged, with
--- keyed controls and subtle muted/max feedback on the right speaker glyph.
 local function soundSliderRow(ctx, width: number, m)
     if not m.volume then
         return look.text{ text = "Unavailable", size = 13, color = "secondaryForeground" }
@@ -179,7 +144,7 @@ local function soundSliderRow(ctx, width: number, m)
         muted = m.muted, mute = m.mute, level = m.level or 0 })
 end
 
--- Local change: the optional width gets its own name, so the type checker
+-- The optional width gets its own name, so the type checker
 -- sees a plain number after the default is applied (also in audio.content).
 function audio.level(ctx, requested: number?, m)
     local width: number = requested or look.width
@@ -190,7 +155,7 @@ function audio.level(ctx, requested: number?, m)
         soundSliderRow(ctx, inner, m) }
 end
 
--- Local change: the default input under the sound slider, as in Control
+-- The default input under the sound slider, as in Control
 -- Center's Sound module: a mic button that mutes, and the input level while
 -- the device has one (OmniWM's microphone feed; either control is nil when
 -- the device lacks it, and with neither the section is left out).
@@ -202,14 +167,15 @@ local function microphoneRow(ctx, width: number)
     local muted = mic.muted == true
     local row = { w = width, gap = 8 }
     if mic.muted ~= nil then
+        local props = { key = "mic-mute", size = 13,
+            color = if muted then look.statusInk("error", ctx) else "secondaryForeground",
+            pulse = look.mutePulse(muted, "mic-mute"),
+            help = if muted then "Unmute" else "Mute" }
+        if muted then
+            look.statusProps(props, "error", "muted", ctx)
+        end
         row[#row + 1] = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
-            look.circle(22, { key = "mic-mute", size = 13,
-              fill = if muted then look.statusFill("error", "muted", ctx) else nil,
-              hover = if muted then look.statusHover("error", "muted", ctx) else nil,
-              pressFill = if muted then look.statusPress("error", "muted", ctx) else nil,
-              color = if muted then look.statusInk("error", ctx) else "secondaryForeground",
-              pulse = look.mutePulse(muted, "mic-mute"),
-              help = if muted then "Unmute" else "Mute" }))
+            look.circle(22, props))
     else
         row[#row + 1] = look.glyph{ name = "mic.fill", size = 13, w = 22, h = 22, color = "secondaryForeground" }
     end
@@ -258,18 +224,18 @@ function audio.content(ctx, requested: number?, m)
         for _, output in m.outputs do
             -- The AirPods row in use opens and closes its listening modes, as in
             -- the Sound menu; any other row switches the output to it.
-            local listening = output.default and noise.reading(ctx) ~= nil
-            if listening then
+            local inUse = output.default and listening.reading(ctx) ~= nil
+            if inUse then
                 hasListening = true
             end
             outputs[#outputs + 1] = look.listRow(ctx, { key = "output:" .. output.select, w = width,
                 badge = look.badge(ctx, output.symbol, output.default, output.select),
                 title = output.name, selected = output.default,
-                subtitle = if listening then noise.subtitle(ctx) else nil,
-                onClick = if listening then noise.toggle else output.select,
-                trailing = if listening then { noise.chevron(ctx) } else nil,
-                reserve = if listening then 32 else nil })
-            if listening then
+                subtitle = if inUse then noise.subtitle(ctx) else nil,
+                onClick = if inUse then noise.toggle else output.select,
+                trailing = if inUse then { noise.chevron(ctx) } else nil,
+                reserve = if inUse then 32 else nil })
+            if inUse then
                 outputs[#outputs + 1] = noise.section(ctx, width)
             end
         end

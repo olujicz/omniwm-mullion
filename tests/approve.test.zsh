@@ -314,10 +314,6 @@ print -r -- "$(pin $helper loaded.luau)" >>$helper/provider.zsh
 out=$(approve 2>&1)
 check "parts: loaded .luau shown, own not" "$? $(grep -c '^+loaded luau' <<<$out) $(grep -c 'own luau' <<<$out)" "0 1 0"
 
-# An empty OMNIWM_SETTINGS is a mistake, not the real settings.luau.
-OMNIWM_SETTINGS= sh $ROOT/tools/approve.sh check $DEST $BACKUPS >/dev/null 2>&1
-check "empty settings path: refused" "$?" "2"
-
 # No settings file: nothing to do.
 rm -f $OMNIWM_SETTINGS
 approve >/dev/null

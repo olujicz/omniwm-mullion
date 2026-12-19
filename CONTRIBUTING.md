@@ -33,6 +33,10 @@ just uninstall        # switch to the default style if this one is in use, then 
 
 `check` and `test` are groups: their parts follow after a space, and a group's own name runs every part. The group files live in `just/`.
 
+`just check style` (`tools/check.sh`) type-checks the style laid over OmniWM's default style, the way OmniShell loads it, against OmniWM's `omniwm.d.luau`, and the Flex recipes in strict mode against `omniwm-config.d.luau`. It reads those from `~/.config/omniwm/shell` (`OMNIWM_SHELL` overrides it) and `omniwm-config.d.luau` beside that folder (`OMNIWM_CONFIG_DEFINITIONS`); without them it checks only the syntax. A check whose tool is missing is skipped with a warning.
+
+`just install` refuses a copy installed from OmniWM's gallery. It keeps the newest five development backups, plus the one that holds the approved helper.
+
 How the tests work, the fake OmniShell they load widgets with, and the rules for new tests: [tests/README.md](tests/README.md).
 
 ## Checking the meeting card

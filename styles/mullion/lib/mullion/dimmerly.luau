@@ -31,7 +31,6 @@ local MAX_DISPLAYS = 16
 -- How long Dimmerly keeps an approved key for the app to collect.
 local COLLECT = 300
 local STORE_KEY = "dimmerlyKey"
-dimmerly.STORE_KEY = STORE_KEY
 
 -- Keys and request ids: 64 hex digits.
 local function isToken(value): boolean

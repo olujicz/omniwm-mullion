@@ -4,8 +4,7 @@
 --
 -- The Batteries panel: the Mac's own battery (on Macs with one) and every
 -- connected Bluetooth device that reports a level, AirPods per bud and case.
--- Shown by widgets/batteries (for "shell toggle batteries") and by the
--- controls pill's battery tiles, which open it next to the tile clicked.
+-- Shown by the controls pill's battery tiles, next to the tile clicked.
 
 local look = require("../look")
 local battery = require("../battery")

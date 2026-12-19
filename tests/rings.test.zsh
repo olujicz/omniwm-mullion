@@ -36,7 +36,7 @@ RINGS=(
     # Battery: how much charge is left.
     'widgets/controls/init.luau: batteryGaugeTile: closed'
     # The meeting countdown: how much time is left before it starts.
-    'widgets/live/init.luau: meetingGaugeTile: closed'
+    'widgets/live/init.luau: addAlerts: closed'
     # Track progress around the Now Playing artwork.
     'widgets/live/init.luau: addMedia: perimeterRing'
 )
@@ -49,13 +49,12 @@ tiles=$(cd $STYLE && for f in lib/**/*.luau widgets/**/*.luau; do
         match($0, /^[[:space:]]*(local[[:space:]]+)?function[[:space:]]+[A-Za-z_.:]+/) {
             fn = substr($0, RSTART, RLENGTH); sub(/^.*function[[:space:]]+/, "", fn); next
         }
-        match($0, /(batteryGaugeTile|meetingGaugeTile)\(/) {
+        match($0, /batteryGaugeTile\(/) {
             print file ": " fn ": " substr($0, RSTART, RLENGTH - 1)
         }' $f
 done | sort -u)
 TILES=(
-    'widgets/controls/init.luau: addBatteries: batteryGaugeTile'
-    'widgets/live/init.luau: addAlerts: meetingGaugeTile'
+    'widgets/controls/init.luau: batteryTile: batteryGaugeTile'
 )
 check "ring tile callers" "$tiles" "$(print -rl -- $TILES | sort)"
 
@@ -77,9 +76,12 @@ body() { # file function: the function's lines, to its closing "end"
         on && /^end/ { exit }' $STYLE/$1
 }
 check "battery ring text" "$(body widgets/controls/init.luau batteryGaugeTile | grep -n -E 'ui\.text|look\.text|tostring|format|center = [^l]')" ""
-check "meeting ring text" "$(body widgets/live/init.luau meetingGaugeTile | grep -n -E 'ui\.text|look\.text|tostring|format')" ""
+ring() { # file function builder: the builder's call in the function, to its "})"
+    body $1 $2 | awk -v call="gauges.$3(" 'index($0, call) { on = 1 } on { print } on && /}\)/ { exit }'
+}
+check "meeting ring text" "$(ring widgets/live/init.luau addAlerts closed | grep -n -E 'ui\.text|look\.text|tostring|format')" ""
 check "battery ring centre" "$(body widgets/controls/init.luau batteryGaugeTile | grep -c 'center = look.barGlyph(')" 1
-check "meeting ring centre" "$(body widgets/live/init.luau meetingGaugeTile | grep -c 'center = center,')" 1
+check "meeting ring centre" "$(ring widgets/live/init.luau addAlerts closed | grep -c 'center = center,')" 1
 check "progress ring centre" "$(body widgets/live/init.luau addMedia | awk '/gauges\.perimeterRing\(/ { on = 1 } on { print } on && /}\)/ { exit }' | grep -c center)" 0
 
 finish rings

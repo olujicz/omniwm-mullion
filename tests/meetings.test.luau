@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Tests for meetings.current and meetings.list (styles/mullion/lib/mullion/
--- meetings.luau), which are links.current and links.list: meetings.luau
--- itself needs OmniWM's look. Run: luau tests/meetings.test.luau
+-- Tests for links.current and links.list (styles/mullion/lib/mullion/
+-- links.luau), which meetings.luau and the calendar panel read. Run: luau
+-- tests/meetings.test.luau
 --
 -- OmniShell's json global is stood in for, as in tests/power.test.luau:
 -- json.decode looks the text up in DECODED.

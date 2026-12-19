@@ -262,7 +262,7 @@ private enum LibraryCheck {
   /// too. False, with a message on stderr, when one does not. An image
   /// loaded later (an OpenSSL provider module its config names) is not
   /// checked: main clears the OPENSSL_* variables that could point
-  /// OpenSSL elsewhere (OpenSSLEnvironment).
+  /// OpenSSL elsewhere (clearOpenSSLEnvironment).
   static func loadedImages() -> Bool {
     for index in 0..<_dyld_image_count() {
       guard let raw = unsafe _dyld_get_image_name(index) else { continue }

@@ -2,45 +2,19 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# After an install: OmniWM runs the helper's provider.zsh only while
-# settings.luau approves its exact contents (shellPermissions.programs, the
-# file's SHA-256), so a changed script stops until it is approved again.
-#
-#   approve.sh check <style folder> <backups folder>
-#     Says so when the installed script differs from the approved one.
-#   approve.sh approve <style folder> <backups folder>
-#     Carries an existing approval forward to the installed script: shows
-#     the diff from the approved copy (found among the install backups, or
-#     the whole script when none holds it) and of the files it loads (named
-#     with their SHA-256 in its SOURCE_SHA256), asks, then writes the new
-#     SHA-256 into that one entry. It needs a terminal to ask; without one
-#     it only says so, as check does.
-#   approve.sh unattended <style folder> <backups folder>
-#     The same without asking, for automated updates; it refuses when no
-#     backup holds the approved copy, since there is then no diff to log.
-#   approve.sh keep <style folder> <backups folder>
-#     Prints the backup that holds the approved copy, when the installed
-#     script is not approved, so pruning keeps it for a later approval.
-#
-# It never approves a script that was not approved before: only an entry
-# that is not denied, named "helper", runs provider.zsh and comes from this
-# very folder is changed, and never one OmniWM's gallery installed (those
-# carry a version or a payload). A style from OmniWM's gallery is approved
-# through OmniWM, never here. OMNIWM_SETTINGS overrides the path of
-# settings.luau, and APPROVE_TEST_BEFORE_RENAME and APPROVE_TEST_AFTER_RENAME
-# run a command right before and after settings.luau is replaced (all for
-# the tests).
+# After an install: carries an existing approval of the helper's provider.zsh
+# forward to the installed copy (CONTRIBUTING.md, Helper approval after an
+# install). keep prints the backup that holds the approved copy, for pruning.
+# OMNIWM_SETTINGS overrides the path of settings.luau; APPROVE_TEST_BEFORE_RENAME
+# and APPROVE_TEST_AFTER_RENAME run a command around its replacement (for the
+# tests).
 set -eu
 usage='usage: approve.sh check|approve|unattended|keep <style folder> <backups folder>'
 mode=${1:?$usage}
 dest=${2:?$usage}
 backups=${3:?$usage}
 case $mode in check | approve | unattended | keep) ;; *) echo "$usage" >&2; exit 2 ;; esac
-settings=${OMNIWM_SETTINGS-$HOME/.config/omniwm/settings.luau}
-if [ -z "$settings" ]; then
-    echo "approve: OMNIWM_SETTINGS is set but empty" >&2
-    exit 2
-fi
+settings=${OMNIWM_SETTINGS:-$HOME/.config/omniwm/settings.luau}
 
 [ -f "$dest/widgets/helper/provider.zsh" ] && [ -f "$settings" ] || exit 0
 # OmniWM records the folder with symlinks resolved.

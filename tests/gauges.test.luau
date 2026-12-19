@@ -51,24 +51,6 @@ check("strokeWidth 30", gauges.strokeWidth(30), 2.5)
 check("strokeWidth 26", gauges.strokeWidth(26), 2.2)
 check("strokeWidth >= 2", gauges.strokeWidth(22) >= 2.0, true)
 
--- ---- closedArc ----
-
-check("closedArc 0 is nil", gauges.closedArc(0), nil)
-check("closedArc negative is nil", gauges.closedArc(-0.5), nil)
-check("closedArc tiny is nil", gauges.closedArc(0.004), nil)
-check("closedArc 1 is full track", gauges.closedArc(1), gauges.CLOSED_TRACK)
-check("closedArc >1 clamped to full", gauges.closedArc(1.4), gauges.CLOSED_TRACK)
-check("closedArc 0.996 snaps to full", gauges.closedArc(0.996), gauges.CLOSED_TRACK)
-
-do
-    local q = gauges.closedArc(0.25)
-    checkTrue("closedArc 0.25 starts at top", q ~= nil and string.find(q, "^M12%.00 2%.40 A9%.60 9%.60 0 0 1 21%.60 12%.00$") ~= nil)
-    local h = gauges.closedArc(0.5)
-    checkTrue("closedArc 0.5 small arc to bottom", h ~= nil and string.find(h, " 0 0 1 12%.00 21%.60$") ~= nil)
-    local tq = gauges.closedArc(0.75)
-    checkTrue("closedArc 0.75 large arc to left", tq ~= nil and string.find(tq, " 0 1 1 2%.40 12%.00$") ~= nil)
-end
-
 -- ---- meetingFraction ----
 
 check("meeting full window", gauges.meetingFraction(900, 15), 1)
@@ -79,15 +61,7 @@ check("meeting running late empty ring", gauges.meetingFraction(-120, 15), 0)
 check("meeting one second left nearly empty", gauges.meetingFraction(1, 15) < 0.01, true)
 check("meeting window 0 safe", gauges.meetingFraction(300, 0), 0)
 
--- ---- perimeterArc & mediaFraction ----
-
-check("perimeterArc 0 is nil", gauges.perimeterArc(0), nil)
-check("perimeterArc 1 is perimeter track", gauges.perimeterArc(1), gauges.PERIMETER_TRACK)
-do
-    local q = gauges.perimeterArc(0.25)
-    checkTrue("perimeterArc 0.25 uses radius 11.2",
-        q ~= nil and string.find(q, "^M12%.00 0%.80 A11%.20 11%.20 0 0 1 23%.20 12%.00$") ~= nil)
-end
+-- ---- mediaFraction ----
 
 check("mediaFraction nil input", gauges.mediaFraction(nil, 100), nil)
 check("mediaFraction live stream (duration 0)", gauges.mediaFraction({ duration = 0, elapsed = 10, playing = true }, 100), nil)
@@ -123,6 +97,10 @@ do
     check("filled closed arc color", filledClosed[2].fill, "accent")
     check("filled closed arc unstroked", filledClosed[2].border, nil)
     check("filled closed centre glyph", filledClosed[3].name, "bolt.fill")
+    -- A full ring is the track, stroked in the colour.
+    local fullClosed = gauges.closed(darkCtx, { key = "bat", size = 30, fraction = 0.996, color = "success" })
+    check("full closed ring is the track", fullClosed[2].d, fullClosed[1].d)
+    check("full closed ring stroked", fullClosed[2].border, "success")
     check("no band on a full ring", gauges.closedBand(1, 2), nil)
     check("no band on an empty ring", gauges.closedBand(0, 2), nil)
     local _, arcs = string.gsub(gauges.closedBand(0.5, 2) or "", "A", "")
@@ -154,7 +132,8 @@ end
 
 -- ---- no numerals or open rings ----
 
-for _, name in { "valueRing", "valueLabel", "badgeSymbol", "open", "openArc", "ringSize", "thermalFraction" } do
+for _, name in { "valueRing", "valueLabel", "badgeSymbol", "open", "openArc", "ringSize", "thermalFraction",
+    "closedArc", "perimeterArc" } do
     check("no gauges." .. name, (gauges :: any)[name], nil)
 end
 check("no open track", (gauges :: any).OPEN_TRACK, nil)

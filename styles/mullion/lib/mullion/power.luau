@@ -11,6 +11,7 @@
 
 local service = require("./service")
 local vars = require("./vars")
+local percent = vars.percent
 
 local power = {}
 
@@ -223,10 +224,6 @@ export type Flash = {
 
 local PRIORITY: { [string]: number } = { bluetooth = 2, power = 1 }
 local DWELL: { [string]: number } = { bluetooth = 2, power = 1.6 }
-
-local function percent(level: number): string
-    return string.format("%d%%", math.round(level))
-end
 
 local function connected(devices: { BluetoothDevice }?): { [string]: BluetoothDevice }?
     if devices == nil then

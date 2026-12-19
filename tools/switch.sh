@@ -37,16 +37,14 @@ die() {
 . "$repo/tools/ctl.sh"
 
 # Which copy is installed: community, the branch just install recorded in
-# .mullion-source, local (installed before it recorded one), or none.
+# .mullion-source, or none.
 installed() {
     if [ ! -d "$dest" ]; then
         echo none
     elif [ -e "$dest/.omniwm-style.json" ]; then
         echo community
-    elif [ -s "$dest/.mullion-source" ]; then
-        sed -n 's/^branch=//p' "$dest/.mullion-source"
     else
-        echo local
+        sed -n 's/^branch=//p' "$dest/.mullion-source"
     fi
 }
 
@@ -58,16 +56,10 @@ status() {
     fi
     version=$(sed -n 's/^[[:space:]]*version = "\([^"]*\)".*/\1/p' "$dest/style.luau" | head -n 1)
     commit=
-    if [ "$what" != community ] && [ -s "$dest/.mullion-source" ]; then
+    if [ "$what" != community ]; then
         commit=$(sed -n 's/^commit=//p' "$dest/.mullion-source")
     fi
     say "installed: $what, version ${version:-unknown}${commit:+, commit $commit}"
-}
-
-# OmniWM's active style, or nothing when it cannot be asked.
-active() {
-    command -v omniwmctl >/dev/null 2>&1 || return 0
-    ctl query shell-widgets 2>/dev/null | /usr/bin/jq -r '.result.payload.profile // empty' 2>/dev/null || true
 }
 
 to_branch() {
@@ -100,7 +92,7 @@ to_community() {
         ;;
     none) was= ;;
     *)
-        was=$(active)
+        was=$(active_profile)
         sh "$repo/tools/install.sh" uninstall
         ;;
     esac
