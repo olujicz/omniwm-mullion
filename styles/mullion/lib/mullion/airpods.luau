@@ -173,11 +173,7 @@ function airpods.ancPill(ctx)
                 end }), ctx)
     end
 
-    if #items == 0 then
-        return ui.box{ w = 0, h = 0 }
-    end
-    util.loneOrb(items, size)
-    return look.pill(items, ctx)
+    return util.pill(items, size, ctx)
 end
 
 return table.freeze(airpods)

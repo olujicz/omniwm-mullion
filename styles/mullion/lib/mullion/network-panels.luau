@@ -6,6 +6,9 @@
 
 local demo = require("./vars").demo
 local glass = require("./glass")
+-- The finished look (glass.look): lib/look.luau requires this file, so
+-- it cannot be required back.
+local L = glass.look
 local footer = require("./footer")
 local power = require("./power")
 local pills = require("./pills")
@@ -27,7 +30,7 @@ end
 -- Permission prompts sit in their own separated section above the settings
 -- footer (matching audio.luau and batteries-panel.luau), while plain settings
 -- links become footer rows that look.panel sets apart with a hairline.
-local function addActions(L: any, ctx: Context, rows: { [any]: any }, list: { any }, width: number)
+local function addActions(ctx: Context, rows: { [any]: any }, list: { any }, width: number)
     local hasPrompt = false
     for _, action in list do
         if action.prompt then
@@ -40,7 +43,7 @@ local function addActions(L: any, ctx: Context, rows: { [any]: any }, list: { an
     end
     for _, action in list do
         if not action.prompt then
-            rows[#rows + 1] = footer.row(L, action.text, action.command, width, action.wrap)
+            rows[#rows + 1] = footer.row(action.text, action.command, width, action.wrap)
         end
     end
 end
@@ -48,7 +51,7 @@ end
 -- A detail view's title in Control Center, after a Back button running
 -- `backAction` (also Control Center's Sound, Displays and Now Playing). The
 -- whole row goes back, title included, not just the 22 pt button.
-local function backHeader(L: any, key: string, backAction: (any) -> (), title: string, width: number,
+local function backHeader(key: string, backAction: (any) -> (), title: string, width: number,
     status: string?)
     -- The whole header goes back, so the whole header hovers: a capsule
     -- concentric with the back circle, which is no button of its own.
@@ -61,18 +64,18 @@ end
 
 -- Native macOS 27 Bluetooth rows (shared by the standalone Bluetooth popover
 -- and Control Center's inline Bluetooth detail view).
-function panels.bluetoothRows(L: any, ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
+function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
     -- Like Wi-Fi's, the header names the state only when it is not On.
     local status = if m and not m.power then m.status else nil
     local title = if backAction
-        then backHeader(L, "cc-bt-back", backAction, "Bluetooth", width, status)
+        then backHeader("cc-bt-back", backAction, "Bluetooth", width, status)
         else L.panelTitle("Bluetooth", width, status)
     if not m then
         return { w = glass.panelOuter(width), gap = 10,
             title,
             glass.divider(ctx, width),
             L.text{ text = "Unavailable", size = 13, color = "secondaryForeground" },
-            footer.row(L, "Bluetooth Settings…", "bluetooth settings", width) }
+            footer.row("Bluetooth Settings…", "bluetooth settings", width) }
     end
     local rows: { [any]: any } = { w = glass.panelOuter(width), gap = 10, title }
     local hasPrompt = false
@@ -108,15 +111,15 @@ function panels.bluetoothRows(L: any, ctx: Context, m: any, width: number, backA
         rows[#rows + 1] = glass.divider(ctx, width)
         rows[#rows + 1] = L.text{ text = "No Devices Connected", size = 13, color = "secondaryForeground" }
     end
-    addActions(L, ctx, rows, m.actions, width)
+    addActions(ctx, rows, m.actions, width)
     return rows
 end
 
 -- Native macOS 27 Bluetooth popover: single smoky Liquid Glass sheet with
 -- hairline dividers, 26×26 blue/neutral circular device badges, clean
 -- single-line device names, pill battery indicator, and Settings footer.
-function panels.bluetoothPanel(L: any, ctx, m, width: number)
-    return L.panel(ctx, panels.bluetoothRows(L, ctx, m, width))
+function panels.bluetoothPanel(ctx, m, width: number)
+    return L.panel(ctx, panels.bluetoothRows(ctx, m, width))
 end
 
 -- Networks the standalone popover shows before it scrolls, and its list's
@@ -134,7 +137,7 @@ local SECTION_GAP = 6
 -- One the click hands to Wi-Fi Settings says so in its tooltip, not on a
 -- line of its own under every name. While one joins, the others dim, as
 -- their clicks wait.
-local function networkRow(L: any, ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, width: number)
+local function networkRow(ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, width: number)
     local failed = data.failure ~= nil and data.failure.id == entry.id
     local note = if data.joining == entry.id then "Joining…"
         elseif failed and data.failure then data.failure.message
@@ -154,7 +157,7 @@ end
 -- 27's Wi-Fi menu, after OmniWM's Default (wifi.networkSections). Reading
 -- ctx.data.wifiNetworks scans every 10 s, so only popouts may call this,
 -- and it stays empty until Location access is allowed.
-local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: number, scrolls: boolean)
+local function addNetworks(ctx: Context, rows: { [any]: any }, width: number, scrolls: boolean)
     local status = ctx.data.wifi
     if not status or not status.power or status.location ~= "authorized" then
         return
@@ -188,7 +191,7 @@ local function addNetworks(L: any, ctx: Context, rows: { [any]: any }, width: nu
             return
         end
         for _, entry in entries do
-            list[#list + 1] = networkRow(L, ctx, entry, data, width)
+            list[#list + 1] = networkRow(ctx, entry, data, width)
             heights[#heights + 1] = ROW_H
             count += 1
         end
@@ -254,13 +257,13 @@ end
 
 -- Native macOS 27 Wi-Fi rows (shared by the standalone Wi-Fi popover and
 -- Control Center's inline Wi-Fi detail view).
-function panels.wifiRows(L: any, ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
+function panels.wifiRows(ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
     local inline = backAction ~= nil
     local function headerRow(label: string, status: string?)
         if not backAction then
             return L.panelTitle(label, width, status)
         end
-        local header = backHeader(L, "cc-wifi-back", backAction, label, width, status)
+        local header = backHeader("cc-wifi-back", backAction, label, width, status)
         backAction = nil
         return header
     end
@@ -269,7 +272,7 @@ function panels.wifiRows(L: any, ctx: Context, m: any, width: number, backAction
             headerRow("Wi-Fi"),
             glass.divider(ctx, width),
             L.text{ text = "Unavailable", size = 13, color = "secondaryForeground" },
-            footer.row(L, "Wi-Fi Settings…", "wifi settings", width) }
+            footer.row("Wi-Fi Settings…", "wifi settings", width) }
     end
     local rows: { [any]: any } = { w = glass.panelOuter(width), gap = 10 }
     if m.wired then
@@ -304,18 +307,18 @@ function panels.wifiRows(L: any, ctx: Context, m: any, width: number, backAction
             else
                 rows[#rows + 1] = L.text{ text = "Not Connected", size = 13, color = "secondaryForeground" }
             end
-            addNetworks(L, ctx, rows, width, not inline)
+            addNetworks(ctx, rows, width, not inline)
         end
     end
-    addActions(L, ctx, rows, m.actions, width)
+    addActions(ctx, rows, m.actions, width)
     return rows
 end
 
 -- Native macOS 27 Wi-Fi popover: single smoky Liquid Glass sheet with hairline
 -- dividers, 26×26 solid blue circle + white Wi-Fi signal fan, compact network
 -- details, and Settings footer.
-function panels.wifiPanel(L: any, ctx, m, width: number)
-    return L.panel(ctx, panels.wifiRows(L, ctx, m, width))
+function panels.wifiPanel(ctx, m, width: number)
+    return L.panel(ctx, panels.wifiRows(ctx, m, width))
 end
 
 panels.backHeader = backHeader

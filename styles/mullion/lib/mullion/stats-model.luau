@@ -8,6 +8,10 @@
 -- Center's System Stats detail (control-center.luau) share it.
 
 local demo = require("./vars").demo
+local glass = require("./glass")
+
+-- The finished look (glass.look).
+local look = glass.look
 
 local statsModel = {}
 
@@ -73,9 +77,7 @@ local function sparkline(values: { number }, width: number, height: number, top:
     return table.concat(parts, " ")
 end
 
--- look: the look table (lib/look.luau), passed in since look requires
--- Control Center, which requires this.
-function statsModel.read(look: any, ctx: Context)
+function statsModel.read(ctx: Context)
     local data = ctx.data
     local system = data.system
     local thermal = data.thermal

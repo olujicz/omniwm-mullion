@@ -158,4 +158,14 @@ function util.loneOrb(items, size: number)
     end
 end
 
+-- A bar pill's capsule (look.pill) for `items`, a lone single-symbol tile
+-- drawn as an orb (util.loneOrb); nothing when there are no items.
+function util.pill(items, size: number, ctx: any)
+    if #items == 0 then
+        return ui.box{ w = 0, h = 0 }
+    end
+    util.loneOrb(items, size)
+    return glass.look.pill(items, ctx)
+end
+
 return table.freeze(util)

@@ -922,4 +922,19 @@ end
 -- chevrons and modifier glyphs).
 glass.CAPTION_SIZE = 10
 
+-- The finished look (lib/look.luau), for the parts look.luau requires,
+-- which cannot require it back. look.luau hands it over with bindLook once
+-- skin() has built it; reading it before then is an error.
+local boundLook: any = nil
+glass.look = setmetatable({}, {
+    __index = function(_, key)
+        assert(boundLook, "glass.look: lib/look.luau has not been built yet")
+        return boundLook[key]
+    end,
+}) :: any
+
+function glass.bindLook(look: any)
+    boundLook = look
+end
+
 return table.freeze(glass)

@@ -47,7 +47,7 @@ end
 
 -- ---- panel nil guard ----
 
-check("panel nil model returns nil", weather.panel({}, {} :: any, nil, 280), nil)
+check("panel nil model returns nil", weather.panel({} :: any, nil, 280), nil)
 
 -- ---- panel with a forecast ----
 
@@ -77,14 +77,14 @@ do
     local m: { [string]: any } = { place = "Belgrade", temp = "2°", symbol = "cloud", condition = "Cloudy",
         rain = "40% chance of rain", reading = { temp = 2, low = -3, high = 9, unit = "°C" },
         hours = hours, days = days, attribution = "Weather by Open-Meteo.com" }
-    local drawn = texts(panel(host.look, host.ctx(), m, 280))
+    local drawn = texts(panel(host.ctx(), m, 280))
     for _, text in { "Belgrade", "2°", "H:9° L:-3°", "40% rain", "40%", "h5", "d5", "Weather by Open-Meteo.com" } do
         check("panel shows " .. text, has(drawn, text), true)
     end
     check("panel: five hours", has(drawn, "h6"), false)
     check("panel: five days", has(drawn, "d6"), false)
     m.stale = "Last update failed"
-    drawn = texts(panel(host.look, host.ctx(), m, 280))
+    drawn = texts(panel(host.ctx(), m, 280))
     check("panel: stale", has(drawn, "Last update failed"), true)
 end
 

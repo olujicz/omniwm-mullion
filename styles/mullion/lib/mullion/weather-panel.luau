@@ -8,6 +8,9 @@
 -- strip and the next days' ranges.
 
 local glass = require("./glass")
+-- The finished look (glass.look): lib/look.luau requires this file, so
+-- it cannot be required back.
+local L = glass.look
 
 local weather = {}
 
@@ -119,10 +122,9 @@ local function rangeBar(day: any, unit: string?, barX: number, barW: number, lig
     }
 end
 
--- L: the look table (lib/look.luau), passed in since look requires this.
 -- Returns nil when m is unavailable so default/lib/weather.luau falls back to
 -- its standard "Unavailable" notice instead of indexing a nil model.
-function weather.panel(L: any, ctx: Context, m: any, width: number)
+function weather.panel(ctx: Context, m: any, width: number)
     if type(m) ~= "table" then
         return nil
     end

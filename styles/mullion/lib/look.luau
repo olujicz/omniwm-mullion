@@ -245,24 +245,24 @@ local hooks = {
     -- Weather popover matching native macOS 27 Weather menu bar popover
     -- (weather-panel.luau).
     weatherPanel = function(ctx, m)
-        return weatherPanel.panel(L, ctx, m, PANEL_WIDTH)
+        return weatherPanel.panel(ctx, m, PANEL_WIDTH)
     end,
     -- Native macOS 27 Golden Gate Now Playing, Bluetooth, and Wi-Fi popovers
     -- (media-panel.luau, network-panels.luau).
     mediaPanel = function(ctx, m)
-        return nowPlaying.panel(L, ctx, m, PANEL_WIDTHS.media)
+        return nowPlaying.panel(ctx, m, PANEL_WIDTHS.media)
     end,
     bluetoothPanel = function(ctx, m)
-        return networkPanels.bluetoothPanel(L, ctx, m, PANEL_WIDTH)
+        return networkPanels.bluetoothPanel(ctx, m, PANEL_WIDTH)
     end,
     wifiPanel = function(ctx, m)
-        return networkPanels.wifiPanel(L, ctx, m, PANEL_WIDTH)
+        return networkPanels.wifiPanel(ctx, m, PANEL_WIDTH)
     end,
     -- Control Center: one glass sheet like the other popovers, with module
     -- cards and the details they open (control-center.luau). props: w, the
     -- detail open, its body when the widget draws it, and the media model.
     controlCenterPanel = function(ctx, props)
-        return controlCenter.panel(L, ctx, props, PANEL_OPEN, PANEL_CLOSE)
+        return controlCenter.panel(ctx, props, PANEL_OPEN, PANEL_CLOSE)
     end,
     -- Hidden Bar menus styled like native macOS 27 menus (glass.MENU, as in
     -- Power): 24 pt rows with 8 pt corners, solid accent hover with white
@@ -405,22 +405,14 @@ local hooks = {
     heading = function(text: string, width: number?)
         return ui.row{ w = width, L.text{ text = text, size = 13, weight = "bold", maxWidth = width } }
     end,
-    panelTitle = function(text: string, width: number, status: string?)
-        return parts.panelTitle(L, text, width, status)
-    end,
+    panelTitle = parts.panelTitle,
     -- A section's grey label in a panel.
-    sectionLabel = function(text: string, width: number?, grow: number?)
-        return parts.sectionLabel(L, text, width, grow)
-    end,
+    sectionLabel = parts.sectionLabel,
     -- A panel's list row: badge, name, optional line under it and trailing
     -- elements (parts.ListRow).
-    listRow = function(ctx: Context?, props: parts.ListRow)
-        return parts.listRow(L, ctx, props)
-    end,
+    listRow = parts.listRow,
     -- A row asking for a permission, with a lock (parts.promptRow).
-    promptRow = function(text: string, command: string, width: number, symbol: string?)
-        return parts.promptRow(L, text, command, width, symbol)
-    end,
+    promptRow = parts.promptRow,
     -- A panel row's icon on a round badge, accent when on (glass.badge).
     badge = function(ctx: Context?, symbol: string, on: boolean, pulseKey: (string | number)?)
         return glass.badge(on, L.glyph{ name = symbol, size = 13, w = 15, h = 15,
@@ -446,9 +438,7 @@ local hooks = {
     selectionFill = glass.selectionFill,
     slider = controlsUI.slider,
     -- The output volume row: mute, slider, max-volume glyph (controls-ui).
-    volumeRow = function(ctx, opts)
-        return controlsUI.volumeRow(L, ctx, opts)
-    end,
+    volumeRow = controlsUI.volumeRow,
     toggle = controlsUI.toggle,
     clockBar = pills.clockBar,
     pillWidth = glass.pillWidth,
@@ -497,6 +487,6 @@ L = require("./skin")(palette.add(hooks, {
         return L.panel(ctx, props)
     end,
 }))
-pills.bind(L)
+glass.bindLook(L)
 
 return L

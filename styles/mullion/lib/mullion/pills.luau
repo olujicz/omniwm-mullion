@@ -4,8 +4,7 @@
 -- The bottom pills and tiles on the vertical bar: the shared capsule, its
 -- tiles (see widgets/controls), the mode chip, the glass tile that OmniWM's
 -- own bar widgets sit on, and the clock. Some need the finished skin's
--- helpers (glyph, barGlyph, px), which lib/look.luau hands over with bind()
--- once skin() has built them.
+-- helpers (glyph, barGlyph, px), which they reach through glass.look.
 
 local glass = require("./glass")
 local menubar = require("./menubar")
@@ -20,14 +19,10 @@ local TEXT_SHADOW, TEXT_LIFT = glass.TEXT_SHADOW, glass.TEXT_LIFT
 local pressable, presence, capsulePresence, tileHeight = glass.pressable, glass.presence, glass.capsulePresence, glass.tileHeight
 local pillWidth = glass.pillWidth
 
--- The finished look (lib/look.luau), set by pills.bind.
-local L: any = nil
+-- The finished look (glass.look).
+local L = glass.look
 
 local pills = {}
-
-function pills.bind(look)
-    L = look
-end
 
 -- Window mode / prefix / paused chip, shaped like a workspace tile: a faint
 -- green (amber when paused) tile with the symbol. Drawn by the live activity pill.

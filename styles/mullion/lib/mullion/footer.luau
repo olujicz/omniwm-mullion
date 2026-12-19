@@ -12,6 +12,9 @@
 -- highlights have side padding without indenting the text.
 
 local glass = require("./glass")
+-- The finished look (glass.look): lib/look.luau requires this file, so
+-- it cannot be required back.
+local L = glass.look
 
 local footer = {}
 
@@ -21,9 +24,8 @@ local rows = setmetatable({}, { __mode = "k" }) :: { [any]: number }
 
 local ROW_H, WRAP_PAD_Y = 24, 4
 
--- L: the look table (lib/look.luau), passed in since look requires this.
 -- command: what a click runs, an OmniWM command or a function.
-function footer.row(L: any, text: string, command: any, width: number, wrap: boolean?)
+function footer.row(text: string, command: any, width: number, wrap: boolean?)
     local label = L.rowTitle{ text = text, maxWidth = width,
         lines = if wrap then 2 else 1 }
     local content = if wrap

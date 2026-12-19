@@ -594,7 +594,7 @@ do
     local MIRROR = { id = "spotify", playing = true, title = "Numb", artist = "Linkin Park" }
     local mediaPanel = host.lib("mullion/media-panel")
     local function panelRows(ctx)
-        return mediaPanel.rows(host.look, ctx, { title = "Video", artist = "", bundle = VIBER.bundle, playing = true }, 300)
+        return mediaPanel.rows(ctx, { title = "Video", artist = "", bundle = VIBER.bundle, playing = true }, 300)
     end
 
     local w = host.widget("live")

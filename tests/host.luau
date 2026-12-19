@@ -377,11 +377,6 @@ local function requirer(folder: string)
     return function(path: string)
         local target = normalize(folder .. "/" .. path)
         if target == normalize(STYLE .. "lib/look") then
-            if not loaded.lookBound then
-                -- lib/look.luau hands itself to pills (pills.bind).
-                loaded.lookBound = true
-                load(STYLE .. "lib/mullion/pills").bind(look)
-            end
             return look
         end
         return load(target)
@@ -405,6 +400,10 @@ function load(target: string): any
     local chunk = assert(loadstring(source, "@" .. target))
     setfenv(chunk, moduleEnv)
     local value = chunk()
+    if target == normalize(STYLE .. "lib/mullion/glass") then
+        -- The parts lib/look.luau requires reach it through glass.look.
+        value.bindLook(look)
+    end
     loaded[target] = if value == nil then true else value
     return value
 end
@@ -435,7 +434,7 @@ end
 
 -- A lib of the style by its path under lib/ ("mullion/meetings"), loaded
 -- with the fake host.
--- The fake look, to hand to libs that take it as `L` (media.rows).
+-- The fake look, which libs reach through glass.look.
 host.look = look
 
 function host.lib(path: string): any

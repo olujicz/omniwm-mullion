@@ -12,7 +12,7 @@ local footer = host.lib("mullion/footer")
 local WIDTH, PAD = 300, 14
 
 local function row(text: string): any
-    return footer.row(host.look, text, "settings", WIDTH)
+    return footer.row(text, "settings", WIDTH)
 end
 
 -- How far node's left edge is from the panel's, by the spacers before it.

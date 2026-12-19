@@ -221,7 +221,7 @@ do
     local host = require("./host")
     local cc = host.lib("mullion/control-center")
     local function tips(data: { [string]: any })
-        local tree = cc.panel(host.look, host.ctx(data), {}, 0, 0)
+        local tree = cc.panel(host.ctx(data), {}, 0, 0)
         local dark = host.find(tree, "dark-mode")
         local night = host.find(tree, "night-shift")
         check("dark mode tile", dark ~= nil, true)
@@ -258,7 +258,7 @@ do
     local cc = host.lib("mullion/control-center")
     for _, case in { { 80, false, "success" }, { 20, false, "warning" }, { 10, false, "error" }, { 5, true, "success" } } do
         local level, charging, want = case[1] :: number, case[2] :: boolean, case[3] :: string
-        local tree = cc.panel(host.look, host.ctx({ battery = level, charging = charging }), {}, 0, 0)
+        local tree = cc.panel(host.ctx({ battery = level, charging = charging }), {}, 0, 0)
         local tile = host.find(tree, "cc-battery")
         check(string.format("battery %d%s", level, if charging then " charging" else ""),
             tile and tile[1].fill, want)

@@ -12,6 +12,9 @@
 -- look.slider).
 
 local glass = require("./glass")
+-- The finished look (glass.look): lib/look.luau requires this file, so
+-- it cannot be required back.
+local L = glass.look
 local drag = require("./slider-drag")
 
 -- Critically damped spring for external/stepped slider changes (retargets
@@ -188,7 +191,7 @@ local VOLUME_DRAG = "volumeDrag"
 -- Trailing slot for a slider row: shows the resting max glyph (`symbol`) at
 -- rest, and crossfades smoothly in place to a tabular mono percentage while
 -- `dragging` is true so precision dragging never shifts the track.
-function controls.trailingValue(L, ctx, opts)
+function controls.trailingValue(ctx, opts)
     local key: string = opts.key
     local level = math.clamp(opts.level or 0, 0, 1)
     local dragging = opts.dragging == true
@@ -230,7 +233,7 @@ end
 -- The output volume row of the Sound panel and Control Center: a mute button,
 -- the live volume slider and a trailing max-volume glyph that dims while muted,
 -- bounces at full volume, and crossfades to a live mono % while dragging.
-function controls.volumeRow(L, ctx, opts)
+function controls.volumeRow(ctx, opts)
     local key: string = opts.key
     local dragKey: string = opts.dragKey or VOLUME_DRAG
     local level = drag.level(ctx.state, dragKey, opts.level or 0)
@@ -244,7 +247,7 @@ function controls.volumeRow(L, ctx, opts)
             dragging = dragging,
             help = "Output volume",
             onChange = drag.handler(dragKey, drag.setPercent("volume"), true) }),
-        controls.trailingValue(L, ctx, { key = key, symbol = "speaker.wave.3.fill", size = 13,
+        controls.trailingValue(ctx, { key = key, symbol = "speaker.wave.3.fill", size = 13,
             level = level, muted = muted, dragging = dragging }) }
 end
 

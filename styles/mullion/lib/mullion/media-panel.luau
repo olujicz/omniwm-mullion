@@ -8,6 +8,9 @@
 -- Native macOS 27 Now Playing popover.
 
 local glass = require("./glass")
+-- The finished look (glass.look): lib/look.luau requires this file, so
+-- it cannot be required back.
+local L = glass.look
 local controls = require("./controls-ui")
 local drag = require("./slider-drag")
 local hold = require("./media-hold")
@@ -177,7 +180,7 @@ end
 -- Title and artist, crossfading in place on track switches, with a live
 -- equalizer button that opens the app. Fixed height keeps transport controls
 -- pinned at the same vertical position even when a track has no subtitle.
-local function titleRow(L, ctx, m, rightW: number)
+local function titleRow(ctx, m, rightW: number)
     local textW = rightW - 28
     return ui.row{ w = rightW, h = RIGHT_SLOT_H, gap = 6,
         ui.column{ key = "panel-meta", gap = 1, grow = 1, center = false,
@@ -200,7 +203,7 @@ local REPEAT_HELP = {
 -- Previous, play or pause, and next, between shuffle and repeat when the
 -- player has them. Fixed height and symmetric side slots keep buttons pinned
 -- in place across track switches.
-local function transportRow(L, ctx, m, rightW: number)
+local function transportRow(ctx, m, rightW: number)
     local transport = { w = rightW, h = RIGHT_SLOT_H, gap = 4, center = true }
     if m.shuffle ~= nil then
         transport[#transport + 1] = L.button("shuffle", m.shuffleCommand, {
@@ -254,7 +257,7 @@ local function transportRow(L, ctx, m, rightW: number)
 end
 
 -- The scrub bar, with the time played and the time left under it.
-local function scrubRow(L, ctx, m, rightW: number)
+local function scrubRow(ctx, m, rightW: number)
     local duration = m.duration
     local dragging = drag.active(ctx.state, "mediaDrag")
     local fraction = drag.level(ctx.state, "mediaDrag", m.fraction or 0)
@@ -293,7 +296,7 @@ end
 -- so advancing lines, wrapping lines, loading states, and skipping between
 -- songs with or without lyrics never resize the popover or shift the controls
 -- above it.
-local function lyricsSection(L, ctx, lyric, contentW: number, trackKey: string)
+local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
     local disabled = lyric.access == "off" or lyric.access == "blocked"
     if disabled then
         return ui.column{ key = "panel-lyrics", w = contentW, gap = 3, center = false,
@@ -399,7 +402,7 @@ end
 -- The music players besides the one in Now Playing (the Live Activity's
 -- state.playersBehind, hold.behind): each one's icon, app and song, and a
 -- button that pauses or plays it. Only in the Live Activity's panel.
-local function playerRows(L, ctx, contentW: number): { any }
+local function playerRows(ctx, contentW: number): { any }
     local rows = {}
     for _, p in ctx.state.playersBehind or {} do
         local song = if p.title and p.title ~= "" then p.title else p.app
@@ -432,7 +435,7 @@ end
 -- so all three look the same. opts.lyrics = false leaves out the lyrics, and
 -- opts.title = false the "Media" title over "Nothing is playing" (Control
 -- Center has its own).
-function media.rows(L, ctx, fresh, contentW: number, opts: { lyrics: boolean?, title: boolean? }?)
+function media.rows(ctx, fresh, contentW: number, opts: { lyrics: boolean?, title: boolean? }?)
     local state = ctx.state
     fresh = seekModel(ctx, fresh)
     -- Held the same way as the bar's Live Activity tile.
@@ -441,7 +444,7 @@ function media.rows(L, ctx, fresh, contentW: number, opts: { lyrics: boolean?, t
         state.panelHasLyrics = nil
         state.panelTrack = nil
         state.panelTrackAt = nil
-        local players = playerRows(L, ctx, contentW)
+        local players = playerRows(ctx, contentW)
         local rows: { [any]: any } = if opts and opts.title == false
             then { w = glass.panelOuter(contentW), gap = 10 }
             else { w = glass.panelOuter(contentW), gap = 10,
@@ -470,15 +473,15 @@ function media.rows(L, ctx, fresh, contentW: number, opts: { lyrics: boolean?, t
     local gap = 14
     local rightW = contentW - ART - gap
     local rightCol = { w = rightW, h = ART, gap = 0, center = false,
-        titleRow(L, ctx, m, rightW),
+        titleRow(ctx, m, rightW),
         ui.box{ w = 1, h = 2 },
-        transportRow(L, ctx, m, rightW),
-        if m.duration and m.duration > 0 then scrubRow(L, ctx, m, rightW)
+        transportRow(ctx, m, rightW),
+        if m.duration and m.duration > 0 then scrubRow(ctx, m, rightW)
             else ui.box{ w = rightW, h = RIGHT_SLOT_H } }
 
     local panelRows = { w = glass.panelOuter(contentW), gap = 10,
         ui.row{ w = contentW, gap = gap, cover(m), ui.column(rightCol) } }
-    local players = playerRows(L, ctx, contentW)
+    local players = playerRows(ctx, contentW)
     if #players > 0 then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)
         for _, row in players do
@@ -506,14 +509,14 @@ function media.rows(L, ctx, fresh, contentW: number, opts: { lyrics: boolean?, t
     end
     if lyric then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)
-        panelRows[#panelRows + 1] = lyricsSection(L, ctx, lyric, contentW, trackKey)
+        panelRows[#panelRows + 1] = lyricsSection(ctx, lyric, contentW, trackKey)
     end
     return panelRows
 end
 
 -- The music widget's Now Playing popover.
-function media.panel(L, ctx, fresh, width: number)
-    return L.panel(ctx, media.rows(L, ctx, fresh, math.max(width, L.panelWidth("media"))))
+function media.panel(ctx, fresh, width: number)
+    return L.panel(ctx, media.rows(ctx, fresh, math.max(width, L.panelWidth("media"))))
 end
 
 return table.freeze(media)

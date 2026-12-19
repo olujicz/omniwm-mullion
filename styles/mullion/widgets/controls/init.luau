@@ -530,8 +530,7 @@ function render(ctx: Context)
             end
         end
     end
-    util.loneOrb(items, size)
-    return look.pill(items, ctx)
+    return util.pill(items, size, ctx)
 end
 
 -- Clicking the keyboard layout keycap opens a macOS 27 Input Source

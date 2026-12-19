@@ -427,9 +427,8 @@ local CAPSULE_GAP = 8
 -- One glass capsule for `items`, a lone single-symbol tile drawn as a round
 -- orb (window mode, Keep Awake, Secure Input).
 local function capsule(ctx: Context, items: { [any]: any }, size: number, key: string)
-    util.loneOrb(items, size)
     items.capsuleKey = key
-    return look.pill(items, ctx)
+    return util.pill(items, size, ctx)
 end
 
 -- Two live activities at once split the island, like the iPhone's: the

@@ -13,16 +13,18 @@
 -- The panel's footer rows are in footer.luau.
 
 local glass = require("./glass")
+-- The finished look (glass.look): lib/look.luau requires this file, so
+-- it cannot be required back.
+local L = glass.look
 
 local parts = {}
 
 -- Room the status text on a title's right may take.
 local STATUS_ROOM = 80
 
--- L: the look table (lib/look.luau), passed in since look requires this.
 -- Titles and section labels use the kit's menu Header weight (Bold 13), as
 -- in macOS 27's own Bluetooth, Wi-Fi and Sound menus.
-function parts.panelTitle(L: any, text: string, width: number, status: string?)
+function parts.panelTitle(text: string, width: number, status: string?)
     if not status then
         return L.text{ text = text, size = 13, weight = "bold", maxWidth = width }
     end
@@ -31,7 +33,7 @@ function parts.panelTitle(L: any, text: string, width: number, status: string?)
         L.text{ text = status, size = 12, color = "secondaryForeground", maxWidth = STATUS_ROOM } }
 end
 
-function parts.sectionLabel(L: any, text: string, width: number?, grow: number?)
+function parts.sectionLabel(text: string, width: number?, grow: number?)
     return L.text{ text = text, size = 13, weight = "bold", color = "secondaryForeground",
         maxWidth = width, grow = grow }
 end
@@ -62,7 +64,7 @@ export type ListRow = {
     subtitleColor: string?,
 }
 
-function parts.listRow(L: any, ctx: Context, props: ListRow)
+function parts.listRow(ctx: Context, props: ListRow)
     local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
     local name = L.text{ text = props.title, size = 13, grow = if props.subtitle then nil else 1,
         weight = "medium", color = "foreground", maxWidth = room }
@@ -98,7 +100,7 @@ local PROMPT_ROOM = 35
 
 -- A row asking for a permission OmniWM lacks, run by command when clicked:
 -- an accent lock (or symbol) and up to two lines of text.
-function parts.promptRow(L: any, text: string, command: string, width: number, symbol: string?)
+function parts.promptRow(text: string, command: string, width: number, symbol: string?)
     return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = glass.RADIUS.row,
         hover = glass.HOVER, onClick = command,
         L.glyph{ name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },

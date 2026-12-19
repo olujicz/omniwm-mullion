@@ -8,6 +8,9 @@
 
 local footer = require("./footer")
 local glass = require("./glass")
+-- The finished look (glass.look): lib/look.luau requires this file, so
+-- it cannot be required back.
+local L = glass.look
 local controls = require("./controls-ui")
 local dimmerly = require("./dimmerly")
 local drag = require("./slider-drag")
@@ -278,7 +281,7 @@ local function badgeDisc(fill: string, icon)
     return ui.stack(glass.circle(34, { fill = fill, animate = glass.GENTLE, icon }))
 end
 
-local function moduleTile(L, ctx, opts)
+local function moduleTile(ctx, opts)
     local w: number = opts.w
     local h: number = opts.h or 54
     local textW = math.max(40, w - 58)
@@ -301,7 +304,7 @@ end
 
 -- Compact 56 pt Liquid Glass circular toggle holding a centered 36 pt badge
 -- (matching moduleTile's 10 pt ring and badge rhythm, never an opaque white disc).
-local function circleToggle(L, ctx, opts)
+local function circleToggle(ctx, opts)
     local size: number = opts.size or 56
     local on = opts.active == true
     local badgeFill, iconColor = activeBadgeColors(ctx, on, opts.tint)
@@ -342,7 +345,7 @@ local SCROLL_POINTS, BRIGHTNESS_STEP = 12, 5
 local BRIGHTNESS_HOLD: scrollHud.StepOptions = { hold = 1 }
 
 -- Wi-Fi and Bluetooth tiles side by side.
-local function heroRow(L, ctx, outerW: number)
+local function heroRow(ctx, outerW: number)
     local halfW = (outerW - GAP) / 2
 
     -- Wi-Fi / Ethernet state
@@ -380,14 +383,14 @@ local function heroRow(L, ctx, outerW: number)
         else "On"
 
     return ui.row{ w = outerW, gap = GAP,
-        moduleTile(L, ctx, {
+        moduleTile(ctx, {
             w = halfW, h = PILL_H, active = wifiActive, symbol = wifiSymbol,
             title = wifiTitle, subtitle = wifiSub,
             onClick = opener("wifi"),
             onRightClick = "wifi settings",
             help = "Show Wi-Fi details (right-click for Settings)",
         }),
-        moduleTile(L, ctx, {
+        moduleTile(ctx, {
             w = halfW, h = PILL_H, active = btActive, rune = true,
             title = "Bluetooth", subtitle = btSub,
             onClick = if bt and not btGranted then "bluetooth authorize"
@@ -458,7 +461,7 @@ controlCenter.DIM_STALE = DIM_STALE
 -- desktop Macs they are half-width tiles in two rows, aligned with the
 -- columns above: Dark Mode and Night Shift, then Dim Inactive and Keep
 -- Awake. Three tiles in one row would cut their titles short.
-local function togglesRow(L, ctx, outerW: number)
+local function togglesRow(ctx, outerW: number)
     local dimOn, dimToggle = dimming(ctx)
     local dimState = if dimOn == nil then "Unknown" elseif dimOn then "On" else "Off"
     local awake = keepAwake(ctx)
@@ -507,9 +510,9 @@ local function togglesRow(L, ctx, outerW: number)
         local row = { w = outerW, gap = GAP }
         for _, spec in toggles do
             spec.size = PILL_H
-            table.insert(row, circleToggle(L, ctx, spec))
+            table.insert(row, circleToggle(ctx, spec))
         end
-        table.insert(row, moduleTile(L, ctx, {
+        table.insert(row, moduleTile(ctx, {
             key = "cc-battery",
             w = outerW - PILL_H * 4 - GAP * 4, h = PILL_H, active = true,
             tint = power.tint(level, charging) or "success",
@@ -522,7 +525,7 @@ local function togglesRow(L, ctx, outerW: number)
     local halfW = (outerW - GAP) / 2
     local function tile(spec)
         spec.w, spec.h = halfW, PILL_H
-        return moduleTile(L, ctx, spec)
+        return moduleTile(ctx, spec)
     end
     return ui.column{ w = outerW, gap = GAP, center = false,
         ui.row{ w = outerW, gap = GAP, tile(toggles[1]), tile(toggles[2]) },
@@ -536,7 +539,7 @@ end
 local TITLE_H = 22
 -- `inset` keeps the chevron that far in from the row's end, in line with
 -- the chevrons inside the padded pills below.
-local function openingTitle(L, ctx, title: string, width: number, detail: string, inset: number?)
+local function openingTitle(ctx, title: string, width: number, detail: string, inset: number?)
     local hovered = ctx.state.ccTitleHover == detail
     return ui.row(glass.pressable({ w = width, h = TITLE_H, gap = 4, radius = glass.RADIUS.chip, help = "Show " .. title,
         onHover = function(owner, event)
@@ -562,17 +565,17 @@ end
 -- title that opens `detail`, 4 pt and the 24 pt slider row, held fixed for
 -- overviewHeight.
 local SLIDER_PILL_H = 12 + TITLE_H + 4 + controls.SLIDER_H + 12
-local function sliderPill(L, ctx, outerW: number, title: string, detail: string, row)
+local function sliderPill(ctx, outerW: number, title: string, detail: string, row)
     return ui.column(floatingModule(ctx, {
         w = outerW, h = SLIDER_PILL_H, radius = glass.RADIUS.card, pad = 12, gap = 4, center = false,
-        openingTitle(L, ctx, title, outerW - 24, detail),
+        openingTitle(ctx, title, outerW - 24, detail),
         row,
     }))
 end
 
 -- A slider pill's row when there is nothing to set: the title still opens
 -- the detail (output devices, Night Shift, Displays Settings).
-local function unavailableRow(L, inner: number)
+local function unavailableRow(inner: number)
     return ui.row{ w = inner, h = controls.SLIDER_H,
         L.text{ text = "Unavailable", size = 13, color = "secondaryForeground", maxWidth = inner } }
 end
@@ -581,17 +584,17 @@ end
 -- Leading and trailing slots match soundPill's mute button (22 pt) and
 -- trailing value slot (28 pt) so the Display and Sound slider tracks line
 -- up vertically.
-local function displayPill(L, ctx, outerW: number)
+local function displayPill(ctx, outerW: number)
     local inner = outerW - 24
     local disp = primaryDisplay(ctx)
     if not disp then
         local status = controlCenter.dimmerlyStatus(ctx)
         -- Dimmerly may help: say so, and open Displays, where Connect is.
-        local row = if not status then unavailableRow(L, inner) else glass.bleed(glass.pressable({
+        local row = if not status then unavailableRow(inner) else glass.bleed(glass.pressable({
             key = "cc-dimmerly", h = controls.SLIDER_H, pad = glass.ROW_BLEED, radius = glass.RADIUS.row,
             hover = glass.HOVER, onClick = opener("displays"), help = status.text,
             L.text{ text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner } }, glass.PRESS_ROW), inner)
-        return sliderPill(L, ctx, outerW, "Display", "displays", row)
+        return sliderPill(ctx, outerW, "Display", "displays", row)
     end
     local dragKey = controlCenter.brightnessDragKey(disp.id)
     local level = drag.level(ctx.state, dragKey, math.clamp(disp.value / 100, 0, 1))
@@ -617,7 +620,7 @@ local function displayPill(L, ctx, outerW: number)
         state[hudKey .. "Target"] = nil
         controlCenter.setBrightness(state, disp, value * 100)
     end
-    return sliderPill(L, ctx, outerW, "Display", "displays", ui.row{ w = inner, gap = 8,
+    return sliderPill(ctx, outerW, "Display", "displays", ui.row{ w = inner, gap = 8,
         ui.stack{ w = 22, h = 22, L.glyph{ name = "sun.min", size = 14, color = "secondaryForeground" } },
         ui.row{ onScroll = scroll, controls.slider(ctx, {
             key = "cc-display-brightness-" .. disp.id, w = inner - 66, h = controls.SLIDER_H,
@@ -627,19 +630,19 @@ local function displayPill(L, ctx, outerW: number)
             help = "Display brightness",
             onChange = drag.handler(dragKey, apply),
         }) },
-        controls.trailingValue(L, ctx, { key = "cc-display", symbol = "sun.max", size = 16,
+        controls.trailingValue(ctx, { key = "cc-display", symbol = "sun.max", size = 16,
             level = level, dragging = dragging }) })
 end
 
 -- The output volume, with a mute button, or "Unavailable".
-local function soundPill(L, ctx, outerW: number)
+local function soundPill(ctx, outerW: number)
     local vol = ctx.data.volume
     local inner = outerW - 24
     if vol == nil then
-        return sliderPill(L, ctx, outerW, "Sound", "sound", unavailableRow(L, inner))
+        return sliderPill(ctx, outerW, "Sound", "sound", unavailableRow(inner))
     end
     local muted = ctx.data.muted == true
-    return sliderPill(L, ctx, outerW, "Sound", "sound", controls.volumeRow(L, ctx, { key = "cc-sound",
+    return sliderPill(ctx, outerW, "Sound", "sound", controls.volumeRow(ctx, { key = "cc-sound",
         w = inner, sliderW = inner - 66, muteH = 22, muted = muted, mute = "volume mute",
         level = math.clamp(vol / 100, 0, 1) }))
 end
@@ -648,7 +651,7 @@ local FOOTER_PILL_H = 34
 
 -- A compact glass button in the Overview's footer row, aligned to
 -- the two-column grid of heroRow, opening its detail in place.
-local function footerPill(L, ctx, opts)
+local function footerPill(ctx, opts)
     local w: number = opts.w
     return ui.row(floatingModule(ctx, {
         key = opts.key,
@@ -663,15 +666,15 @@ end
 
 -- System Stats (left) and Extras (right) side by side at the bottom of the
 -- Overview, matching the two-column rhythm of heroRow above.
-local function footerRow(L, ctx, outerW: number)
+local function footerRow(ctx, outerW: number)
     local halfW = (outerW - GAP) / 2
     return ui.row{ key = "cc-footer", w = outerW, h = FOOTER_PILL_H, gap = GAP,
-        footerPill(L, ctx, {
+        footerPill(ctx, {
             key = "cc-footer-stats",
             w = halfW, symbol = "gauge.with.needle", title = "System Stats",
             onClick = opener("stats"), help = "Show System Stats",
         }),
-        footerPill(L, ctx, {
+        footerPill(ctx, {
             key = "cc-footer-extras",
             w = halfW, symbol = "puzzlepiece.extension", title = "Extras",
             onClick = opener("extras"), help = "Show Extras",
@@ -686,17 +689,17 @@ end
 -- tile to reach it from). System Stats opens a detail, not its widget's own
 -- popover: with another widget's popover open, a click on the bar's Control
 -- Center button would open Control Center again instead of closing it.
-local function overviewModules(L, ctx, outerW: number, nowPlaying)
-    local items = { heroRow(L, ctx, outerW), glass.divider(ctx, outerW),
-        openingTitle(L, ctx, "Now Playing", outerW, "media", 12) }
-    for _, row in ipairs(media.rows(L, ctx, nowPlaying, outerW, { lyrics = false, title = false })) do
+local function overviewModules(ctx, outerW: number, nowPlaying)
+    local items = { heroRow(ctx, outerW), glass.divider(ctx, outerW),
+        openingTitle(ctx, "Now Playing", outerW, "media", 12) }
+    for _, row in ipairs(media.rows(ctx, nowPlaying, outerW, { lyrics = false, title = false })) do
         items[#items + 1] = row
     end
     items[#items + 1] = glass.divider(ctx, outerW)
-    items[#items + 1] = togglesRow(L, ctx, outerW)
-    items[#items + 1] = displayPill(L, ctx, outerW)
-    items[#items + 1] = soundPill(L, ctx, outerW)
-    items[#items + 1] = footerRow(L, ctx, outerW)
+    items[#items + 1] = togglesRow(ctx, outerW)
+    items[#items + 1] = displayPill(ctx, outerW)
+    items[#items + 1] = soundPill(ctx, outerW)
+    items[#items + 1] = footerRow(ctx, outerW)
     return items
 end
 
@@ -739,11 +742,11 @@ end
 -- hairlines. Their feeds are read only here, so OmniWM samples them only
 -- while this detail shows.
 local STATS_SECTIONS = { "header", "metrics", "network", "battery", "details" }
-local function statsRows(L, ctx, width: number): { any }
-    local m = statsModel.read(L, ctx)
+local function statsRows(ctx, width: number): { any }
+    local m = statsModel.read(ctx)
     local rows = {}
     for _, kind in STATS_SECTIONS do
-        local section = systemStats.section(L, ctx, kind, m, width)
+        local section = systemStats.section(ctx, kind, m, width)
         if section then
             if #rows > 0 then
                 rows[#rows + 1] = glass.divider(ctx, width)
@@ -760,7 +763,7 @@ end
 -- under a pinned Back header. Every view has the Overview's height,
 -- top-aligned, and scrolls below the pinned header if taller, so opening a
 -- detail never moves the popover.
-function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: number)
+function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
     local outerW: number = props.w or glass.panelOuter(L.panelWidth("control-center"))
     local innerW = outerW - 2 * glass.PANEL_PAD
     local detail: string? = props.detail
@@ -796,7 +799,7 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
         return L.panel(ctx, panelProps)
     end
     if detail == nil then
-        local rows = overviewModules(L, ctx, innerW, props.media)
+        local rows = overviewModules(ctx, innerW, props.media)
         return sheet(rows, ctx.state.panelTrack ~= nil)
     end
     local hasMedia = ctx.state.panelTrack ~= nil
@@ -804,22 +807,22 @@ function controlCenter.panel(L, ctx, props, panelOpen: number, panelClose: numbe
         owner.state.overviewDetail = nil
     end
     if detail == "wifi" then
-        local header, body = splitPinned(networkPanels.wifiRows(L, ctx, inlineWifiModel(ctx), innerW, back))
+        local header, body = splitPinned(networkPanels.wifiRows(ctx, inlineWifiModel(ctx), innerW, back))
         return sheet(body, hasMedia, header)
     elseif detail == "bluetooth" then
-        local header, body = splitPinned(networkPanels.bluetoothRows(L, ctx, inlineBluetoothModel(ctx), innerW, back))
+        local header, body = splitPinned(networkPanels.bluetoothRows(ctx, inlineBluetoothModel(ctx), innerW, back))
         return sheet(body, hasMedia, header)
     end
-    local header = networkPanels.backHeader(L, "cc-" .. detail .. "-back", back, DETAILS[detail], innerW)
+    local header = networkPanels.backHeader("cc-" .. detail .. "-back", back, DETAILS[detail], innerW)
     if detail == "media" then
         local rows = {}
-        for _, row in ipairs(media.rows(L, ctx, props.media, innerW, { title = false })) do
+        for _, row in ipairs(media.rows(ctx, props.media, innerW, { title = false })) do
             rows[#rows + 1] = row
         end
         return sheet(rows, ctx.state.panelTrack ~= nil, header)
     end
     if detail == "stats" then
-        return sheet(statsRows(L, ctx, innerW), hasMedia, header)
+        return sheet(statsRows(ctx, innerW), hasMedia, header)
     end
     local content = props.body
     if detail == "sound" and type(content) == "table" and type(content[1]) == "table"

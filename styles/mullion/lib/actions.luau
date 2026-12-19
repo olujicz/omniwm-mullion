@@ -16,7 +16,7 @@ local actions = {}
 
 -- `symbol` is kept for the Default libs that pass one, and not drawn.
 function actions.row(_symbol: string, text: string, command: string, width: number, wrap: boolean?)
-    return footer.row(look, text, command, width, wrap)
+    return footer.row(text, command, width, wrap)
 end
 
 function actions.notice(text: string, width: number)

@@ -26,7 +26,7 @@ local ui = setmetatable({}, {
 for _, fn in { glass.props, pills.barButton } do
     (getfenv(fn) :: any).ui = ui
 end
-pills.bind({
+glass.bindLook({
     px = function(ctx, role: string)
         assert(role == "icon", "only the icon size is stubbed")
         return ICON * ctx.select("bar", "style", "height") / 32

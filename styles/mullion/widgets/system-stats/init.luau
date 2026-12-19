@@ -42,11 +42,11 @@ end
 local SECTIONS = { "header", "metrics", "network", "battery", "details" }
 
 function popout(ctx: Context)
-    local m = statsModel.read(look, ctx)
+    local m = statsModel.read(ctx)
     local width = look.panelWidth("system-stats")
     local props = { scroll = true }
     for _, kind in SECTIONS do
-        props[#props + 1] = systemStats.section(look, ctx, kind, m, width)
+        props[#props + 1] = systemStats.section(ctx, kind, m, width)
     end
     return look.systemStatsPanel(ctx, props, m)
 end

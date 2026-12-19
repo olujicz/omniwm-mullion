@@ -190,7 +190,7 @@ do
     host.store.dimmerlyKey = KEY
     local ctx = host.ctx({ brightness = clamshell() })
     local panel = function()
-        return controlCenter.panel(host.look, ctx, { w = 308 }, 0, 0)
+        return controlCenter.panel(ctx, { w = 308 }, 0, 0)
     end
     host.check("pill: unavailable before an answer", host.find(panel(), "cc-display-brightness-" .. PHILIPS), nil)
     answer(1, { { uuid = PHILIPS, name = "PHL 276E8V", brightness = 30, builtIn = false } })
@@ -210,7 +210,7 @@ do
         { id = BUILT_IN, name = "Built-in", value = 50, available = true },
         { id = PHILIPS, name = "PHL 276E8V", value = 0, available = false } } } })
     local panel = function()
-        return controlCenter.panel(host.look, ctx, { w = 308 }, 0, 0)
+        return controlCenter.panel(ctx, { w = 308 }, 0, 0)
     end
     panel()
     answer(1, { { uuid = PHILIPS, name = "PHL 276E8V", brightness = 30, builtIn = false } })
@@ -539,7 +539,7 @@ do
     host.reset()
     host.clock = 1400
     local ctx = host.ctx({ brightness = clamshell() })
-    local node = host.find(controlCenter.panel(host.look, ctx, { w = 308 }, 0, 0), "cc-dimmerly")
+    local node = host.find(controlCenter.panel(ctx, { w = 308 }, 0, 0), "cc-dimmerly")
     host.check("pill: connect", node and node[1][1].text, "Connect Dimmerly…")
     node.onClick(ctx)
     host.check("pill: opens Displays", ctx.state.overviewDetail, "displays")
@@ -582,7 +582,7 @@ do
         ctx.state.overviewDetail = name
         -- look.controlCenterPanel, which the fake look only records.
         local props = widget.popout(ctx)[1]
-        local tree = controlCenter.panel(host.look, ctx, props, 0, 0)
+        local tree = controlCenter.panel(ctx, props, 0, 0)
         local shown = where(tree, function(node)
             return node.text == case.shows or node.title == case.shows or node[1] == case.shows
         end)
@@ -664,7 +664,7 @@ do
             if not hasMedia then
                 props.media = nil
             end
-            return controlCenter.panel(host.look, ctx, props, 0, 0)
+            return controlCenter.panel(ctx, props, 0, 0)
         end
         local overview = draw(nil)
         local footerBar = host.find(overview, "cc-footer")
@@ -710,7 +710,7 @@ do
     for _, battery in { false, 80 } :: { any } do
         local ctx = host.ctx({ cpu = 42, memory = 50, disk = 60, battery = battery or nil })
         ctx.state.overviewDetail = "stats"
-        local tree = controlCenter.panel(host.look, ctx, widget.popout(ctx)[1], 0, 0)
+        local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local body = host.find(tree, "cc-body-stats")
         local function shows(text: string): boolean
             return where(body, function(n) return n.text == text end) ~= nil
@@ -734,7 +734,7 @@ do
             wifi = { power = true, connected = false },
         })
         ctx.state.overviewDetail = "wifi"
-        local tree = controlCenter.panel(host.look, ctx, widget.popout(ctx)[1], 0, 0)
+        local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local pinned = host.find(tree, "cc-pinned-header")
         local body = host.find(tree, "cc-body-wifi")
         host.check("ethernet+wifi: Network pinned", where(pinned, function(n) return n[1] == "Network" end) ~= nil, true)
@@ -748,7 +748,7 @@ do
                 devices = if btPower then { { name = "Mouse", kind = "mouse" } } else {} },
         })
         ctx.state.overviewDetail = "bluetooth"
-        local tree = controlCenter.panel(host.look, ctx, widget.popout(ctx)[1], 0, 0)
+        local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local body = host.find(tree, "cc-body-bluetooth")
         local content = body and body[1] and body[1][2]
         local firstChild = content and content[1]
@@ -768,7 +768,7 @@ do
     } :: { any } do
         local ctx = host.ctx({})
         ctx.state.overviewDetail = case.detail
-        local tree = controlCenter.panel(host.look, ctx, widget.popout(ctx)[1], 0, 0)
+        local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local body = host.find(tree, "cc-body-" .. case.detail)
         host.check(case.detail .. " unavailable: shows Unavailable",
             where(body, function(n) return n.text == "Unavailable" end) ~= nil, true)

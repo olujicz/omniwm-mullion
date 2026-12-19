@@ -289,11 +289,11 @@ do
     local settings = { { text = "Settings…", command = "x settings" } }
     local ask = { text = "Allow access", command = "x authorize", prompt = true }
 
-    has("bluetooth: no model", panels.bluetoothRows(L, context({}), nil, 300), "Unavailable")
+    has("bluetooth: no model", panels.bluetoothRows(context({}), nil, 300), "Unavailable")
     local function bluetooth(m: { [string]: any }): any
         m.actions = m.actions or settings
         m.devices = m.devices or {}
-        return panels.bluetoothRows(L, context({}), m, 300)
+        return panels.bluetoothRows(context({}), m, 300)
     end
     has("bluetooth: on, no devices", bluetooth({ power = true }), "No Devices")
     has("bluetooth: off, says nothing of devices", bluetooth({ power = false }), "No Devices", false)
@@ -325,10 +325,10 @@ do
     check("bluetooth: on, no \"On\" in the header", words(bluetooth({ power = true, status = "On" })).On, nil)
     check("bluetooth: off, says so", words(bluetooth({ power = false, status = "Off" })).Off, true)
 
-    has("wifi: no model", panels.wifiRows(L, context({}), nil, 300), "Unavailable")
+    has("wifi: no model", panels.wifiRows(context({}), nil, 300), "Unavailable")
     local function wifi(m: { [string]: any }, data: any?, back: any?): any
         m.actions, m.details, m.level = settings, m.details or {}, 2
-        return panels.wifiRows(L, context({ wifi = data }), m, 300, back)
+        return panels.wifiRows(context({ wifi = data }), m, 300, back)
     end
     has("wifi: off, no network line", wifi({ available = true, power = false }), "Not Connected", false)
     has("wifi: on, not connected", wifi({ available = true, power = true }), "Not Connected")
@@ -368,7 +368,7 @@ do
         local c = context({ wifi = status, wifiNetworks = nets or networks })
         -- Other Networks open, as most checks read its rows.
         c.state.wifiOthers = true
-        return panels.wifiRows(L, c, m, 300)
+        return panels.wifiRows(c, m, 300)
     end
     -- Other Networks folds while a known network is at hand, as in macOS,
     -- and shows while there is none; a click on its chevron flips it.
@@ -378,7 +378,7 @@ do
                 actions = settings, details = {}, level = 2 }
             local c = context({ wifi = status, wifiNetworks = nets })
             c.state.wifiOthers = open
-            return panels.wifiRows(L, c, m, 300), c
+            return panels.wifiRows(c, m, 300), c
         end
         local nets = { known = { net("k", "Work") }, other = { net("o", "Cafe") }, scanning = false }
         local tree, c = folded(on, nets)
@@ -475,7 +475,10 @@ do
     local function headed(m: { [string]: any }): string?
         shown = nil
         m.actions, m.details, m.level = settings, {}, 2
-        panels.wifiRows(spy, context({ wifi = { power = m.power } }), m, 300)
+        local glass = host.lib("mullion/glass")
+        glass.bindLook(spy)
+        panels.wifiRows(context({ wifi = { power = m.power } }), m, 300)
+        glass.bindLook(L)
         return shown
     end
     check("wifi: no On in the header", headed({ available = true, power = true, status = "On" }), nil)
@@ -508,16 +511,15 @@ end
 
 do
     local parts = host.lib("mullion/parts")
-    local L = host.look
     local ctx = context({})
     -- context().format.measure returns #text * 7.
     -- BADGE_ROOM = 42, so with w = 142 and reserve = 0, room = 100.
     local exact = string.rep("a", 14) -- 14 * 7 = 98 <= 100
-    local exactRow = parts.listRow(L, ctx, { w = 142, badge = {}, title = exact })
+    local exactRow = parts.listRow(ctx, { w = 142, badge = {}, title = exact })
     check("listRow: exact fit has no tooltip", exactRow.help, nil)
 
     local over = string.rep("a", 15) -- 15 * 7 = 105 > 100
-    local overRow = parts.listRow(L, ctx, { w = 142, badge = {}, title = over })
+    local overRow = parts.listRow(ctx, { w = 142, badge = {}, title = over })
     check("listRow: truncated gets full title tooltip", overRow.help, over)
     -- The badge sits on the panel's text edge: the row reaches its padding
     -- into the margin on each side.
@@ -528,13 +530,13 @@ do
 
     -- Trailing reserve shrinks room: 142 - 42 - 30 = 70, so 11 * 7 = 77 > 70.
     local medium = string.rep("b", 11)
-    check("listRow: fits without reserve", parts.listRow(L, ctx, { w = 142, badge = {}, title = medium }).help, nil)
+    check("listRow: fits without reserve", parts.listRow(ctx, { w = 142, badge = {}, title = medium }).help, nil)
     check("listRow: truncated with reserve",
-        parts.listRow(L, ctx, { w = 142, badge = {}, title = medium, reserve = 30 }).help, medium)
+        parts.listRow(ctx, { w = 142, badge = {}, title = medium, reserve = 30 }).help, medium)
 
     -- Explicit help is preserved.
     check("listRow: explicit help kept",
-        parts.listRow(L, ctx, { w = 142, badge = {}, title = over, help = "Custom" }).help, "Custom")
+        parts.listRow(ctx, { w = 142, badge = {}, title = over, help = "Custom" }).help, "Custom")
 end
 
 -- ---- Calendar header button ----

@@ -12,6 +12,9 @@
 -- breakdown, disk speeds, fans and power.
 
 local glass = require("./glass")
+-- The finished look (glass.look): lib/look.luau requires this file, so
+-- it cannot be required back.
+local look = glass.look
 local detail = require("./stats-detail")
 
 local stats = {}
@@ -53,7 +56,7 @@ local function hostSymbol(host, hasBattery: boolean?): string
     return "desktopcomputer"
 end
 
-local function header(look, ctx, m, width: number)
+local function header(ctx, m, width: number)
     if not m.host then
         return look.panelTitle("System", width)
     end
@@ -80,7 +83,7 @@ local function cores(ctx, values: { number }, width: number)
     return ui.row(row)
 end
 
-local function meter(look, ctx, metric, width: number)
+local function meter(ctx, metric, width: number)
     local title = { w = width, gap = 8,
         look.glyph{ name = metric.symbol, w = 15, h = 15, color = "secondaryForeground" },
         look.text{ text = metric.title, size = 13, grow = 1 } }
@@ -108,7 +111,7 @@ local function meter(look, ctx, metric, width: number)
     return ui.column(rows)
 end
 
-local function line(look, symbol: string, label: string, value: string, width: number, color: string?)
+local function line(symbol: string, label: string, value: string, width: number, color: string?)
     return ui.row{ w = width, gap = 8,
         look.glyph{ name = symbol, w = 15, h = 15, color = color or "secondaryForeground" },
         look.text{ text = label, size = 13, grow = 1 },
@@ -136,24 +139,24 @@ local function detailed(ctx, m)
     return list
 end
 
-local function metrics(look, ctx, m, width: number)
+local function metrics(ctx, m, width: number)
     local rows = { w = width, gap = 10, center = false }
     for _, metric in detailed(ctx, m) do
-        rows[#rows + 1] = meter(look, ctx, metric, width)
+        rows[#rows + 1] = meter(ctx, metric, width)
     end
     local sensors = ctx.data.sensors
     local fans = detail.fans(sensors, ctx.format)
     if fans then
-        rows[#rows + 1] = line(look, "fan", "Fans", fans, width)
+        rows[#rows + 1] = line("fan", "Fans", fans, width)
     end
     local power = detail.power(sensors, ctx.format)
     if power then
-        rows[#rows + 1] = line(look, "bolt", "Power", power, width)
+        rows[#rows + 1] = line("bolt", "Power", power, width)
     end
     return ui.column(rows)
 end
 
-local function network(look, ctx, m, width: number)
+local function network(ctx, m, width: number)
     local rates = ctx.data.network
     local graph = { w = width, h = GRAPH }
     if m.network.graph then
@@ -186,12 +189,12 @@ local function network(look, ctx, m, width: number)
                 ui.box{ w = 10, h = 2, radius = 1, fill = UP_COLOR },
                 look.caption{ text = "Up" } } },
         ui.stack(graph),
-        line(look, "arrow.down", "Download", detail.rate(ctx.format, rates and rates.down), width, DOWN_COLOR),
-        line(look, "arrow.up", "Upload", detail.rate(ctx.format, rates and rates.up), width, UP_COLOR),
-        line(look, "arrow.up.arrow.down", "Total", m.network.total, width) }
+        line("arrow.down", "Download", detail.rate(ctx.format, rates and rates.down), width, DOWN_COLOR),
+        line("arrow.up", "Upload", detail.rate(ctx.format, rates and rates.up), width, UP_COLOR),
+        line("arrow.up.arrow.down", "Total", m.network.total, width) }
 end
 
-local function battery(look, ctx, m, width: number)
+local function battery(ctx, m, width: number)
     local level = m.battery
     local status = level.status
     if not level.charging then
@@ -211,7 +214,7 @@ local function battery(look, ctx, m, width: number)
         look.caption{ text = status, maxWidth = width } }
 end
 
-local function details(look, m, width: number)
+local function details(m, width: number)
     if not m.host then
         return look.text{ text = "Loading…", size = 13, color = "secondaryForeground" }
     end
@@ -225,17 +228,17 @@ local function details(look, m, width: number)
 end
 
 -- The hook: a unified hairline-panel section for every kind.
-function stats.section(look, ctx, kind: string, m, width: number)
+function stats.section(ctx, kind: string, m, width: number)
     if kind == "header" then
-        return header(look, ctx, m, width)
+        return header(ctx, m, width)
     elseif kind == "metrics" then
-        return metrics(look, ctx, m, width)
+        return metrics(ctx, m, width)
     elseif kind == "network" and m.network then
-        return network(look, ctx, m, width)
+        return network(ctx, m, width)
     elseif kind == "battery" and m.battery then
-        return battery(look, ctx, m, width)
+        return battery(ctx, m, width)
     elseif kind == "details" then
-        return details(look, m, width)
+        return details(m, width)
     end
     return nil
 end

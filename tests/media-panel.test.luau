@@ -42,7 +42,7 @@ do
         return m
     end
     local function rows(m)
-        return panel.rows(host.look, host.ctx(), m, 300, { lyrics = true })
+        return panel.rows(host.ctx(), m, 300, { lyrics = true })
     end
     local function tip(m, key: string): string
         local node = host.find(rows(m), key)
@@ -89,12 +89,12 @@ do
         end
         return false
     end
-    local emptyRows = panel.rows(host.look, host.ctx(), nil, 300)
+    local emptyRows = panel.rows(host.ctx(), nil, 300)
     check("idle without players: shows Nothing is playing", hasText(emptyRows, "Nothing is playing"), true)
     local behindCtx = host.ctx()
     behindCtx.state.playersBehind = { { id = "spotify", app = "Spotify", bundle = "com.spotify.client",
         title = "Numb", artist = "Linkin Park", playing = true } }
-    local behindRows = panel.rows(host.look, behindCtx, nil, 300)
+    local behindRows = panel.rows(behindCtx, nil, 300)
     check("idle with playing app: omits Nothing is playing", hasText(behindRows, "Nothing is playing"), false)
     check("idle with playing app: shows player row", host.find(behindRows, "panel-player:spotify") ~= nil, true)
 end

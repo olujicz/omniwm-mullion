@@ -294,7 +294,7 @@ local function addRows(ctx, props: { [any]: any }, width: number, displays: { an
         props[#props + 1] = look.caption{ text = "Paste a copied command in Terminal. Status updates within a minute.",
             maxWidth = width, lines = 2 }
     end
-    local guide = footer.row(look, "Setup Guide…", function()
+    local guide = footer.row("Setup Guide…", function()
         omniwm.open(GUIDE)
     end, width)
     guide.help = "Open setup guide in browser"

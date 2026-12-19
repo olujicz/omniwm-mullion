@@ -59,9 +59,7 @@ return {
 
             -- A lone privacy indicator (camera or mic alone) renders as a
             -- round orb.
-            util.loneOrb(items, size)
-
-            return look.pill(items, ctx)
+            return util.pill(items, size, ctx)
         end,
     },
 }
