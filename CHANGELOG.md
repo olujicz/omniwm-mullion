@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.1 (2026-12-20)
+
+### Fixed
+
+- A Live Activity alert opens System Stats beside the alert you clicked on OmniWM builds after 0.9.5 (canary 20261220-0412 on). On 0.9.5 it opens where it did before.
+- The divider in the System & Connectivity capsule moves with the tiles around it. On OmniWM canaries from 20261220-0412 it slid across them while the capsule grew or shrank.
+
+### Changed
+
+- The style's README is shorter. The shortcut commands have their own page, [Commands for shortcuts](docs/shortcuts.md), which lists every panel's command. Adding and arranging widgets moved to [Options](docs/options.md), and the files taken from OmniWM to [Credits](docs/credits.md).
+
 ## 0.9.0 (2026-12-19)
 
 ### Changed
