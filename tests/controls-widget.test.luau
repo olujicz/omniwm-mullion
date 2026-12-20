@@ -612,4 +612,14 @@ do
     host.reset()
 end
 
+-- The divider moves with the tiles around it. Without its own animate it
+-- jumps to its new place while the capsule and the other tiles spring, and
+-- slides across them.
+do
+    local divider = host.find(controls.render(host.ctx({ volume = 40, battery = 80,
+        inputSource = { short = "US", name = "U.S.", sources = { { id = "us" }, { id = "de" } } },
+        bar = { style = { vertical = true } } })), "controls-divider")
+    host.check("divider animates", divider and divider.animate ~= nil and divider.animate ~= "none", true)
+end
+
 host.done("controls-widget")

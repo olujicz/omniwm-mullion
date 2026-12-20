@@ -144,7 +144,7 @@ function util.insertDivider(ctx, items, count: number, size: number, key: string
     if count > 0 and #items > count then
         local vertical = glass.isVertical(ctx)
         local divider = ui.stack{ key = key, w = if vertical then size else 5, h = if vertical then 5 else size,
-            decorative = true, glass.insetRule(ctx, size, not vertical) }
+            decorative = true, animate = glass.GENTLE, glass.insetRule(ctx, size, not vertical) }
         table.insert(items, count + 1, divider)
     end
 end
