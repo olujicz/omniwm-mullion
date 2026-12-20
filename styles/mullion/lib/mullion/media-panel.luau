@@ -446,13 +446,16 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
             if line.current then
                 sung = false
             end
+            -- An instrumental break ("…") stays quiet even as the current
+            -- line: no card, no bold, so it never outshines the words.
+            local lit = line.current and not line.pause
             list[#list + 1] = ui.row(glass.pressable({
                 key = trackKey .. ":" .. line.seek,
                 w = contentW + 2 * bleed,
                 pad = 5,
                 radius = glass.RADIUS.row,
                 hover = glass.HOVER,
-                fill = if line.current then glass.cardFill(ctx) else nil,
+                fill = if lit then glass.cardFill(ctx) else nil,
                 animate = glass.GENTLE,
                 appear = LYRIC_APPEAR,
                 exit = LYRIC_EXIT,
@@ -465,8 +468,8 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
                     size = 12,
                     maxWidth = contentW - 10,
                     lines = if line.current then 2 else 1,
-                    weight = if line.current then "semibold" else "regular",
-                    color = if line.current then "foreground" elseif sung then sungColor else comingColor,
+                    weight = if lit then "semibold" else "regular",
+                    color = if lit then "foreground" elseif sung then sungColor else comingColor,
                     animate = glass.GENTLE,
                 },
             }, glass.PRESS_ROW))
@@ -513,6 +516,7 @@ local function lyricsAt(lyric, position: number)
         local entry = lines[index]
         result.visible[#result.visible + 1] = {
             text = if entry.text ~= "" then entry.text else "…",
+            pause = entry.text == "",
             current = index == current,
             seek = lyric.seek(entry.time),
         }

@@ -14,14 +14,14 @@ local percent = require("./vars").percent
 local detail = {}
 
 -- "User 12% · System 4% · Load 2.31": the split of all cores' time and the
--- one-minute load average.
-function detail.cpu(cpu): string?
+-- one-minute load average, in the user's number format.
+function detail.cpu(cpu, format): string?
     if not cpu then
         return nil
     end
     local text = "User " .. percent(cpu.user) .. " · System " .. percent(cpu.system)
     if cpu.load and cpu.load[1] then
-        text ..= string.format(" · Load %.2f", cpu.load[1])
+        text ..= " · Load " .. format.number(cpu.load[1], 2)
     end
     return text
 end
@@ -39,9 +39,10 @@ function detail.cores(cpu): { number }?
     return cores
 end
 
--- "App 9.1 GB · Wired 2.3 GB · Compressed 1.2 GB", with "· Swap 1 GB" while
--- swap is in use: Activity Monitor's split of used memory.
-function detail.memory(memory, format): string?
+-- Activity Monitor's split of used memory: "App 9.1 GB · Wired 2.3 GB ·
+-- Compressed 1.2 GB", and "Swap 1 GB" on a line of its own while swap is in
+-- use, as all four on one line wrapped after a dangling "·".
+function detail.memory(memory, format): { string }?
     if not memory then
         return nil
     end
@@ -52,9 +53,9 @@ function detail.memory(memory, format): string?
         .. " · Compressed "
         .. format.bytes(memory.compressed)
     if memory.swap and memory.swap.used > 0 then
-        text ..= " · Swap " .. format.bytes(memory.swap.used)
+        return { text, "Swap " .. format.bytes(memory.swap.used) }
     end
-    return text
+    return { text }
 end
 
 -- A transfer rate as the network rows show it: "0 KB/s" when idle, never a

@@ -121,6 +121,7 @@ local look = setmetatable({
     hover = "foreground/0.1",
     volumeGlyph = 1,
     layoutChip = { base = 32, h = 15, text = 9 },
+    width = 280,
     panelWidth = function()
         return 320
     end,

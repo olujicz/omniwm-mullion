@@ -30,12 +30,18 @@ local format = {
 local check = test.check
 
 -- CPU
-check("cpu without a reading", detail.cpu(nil), nil)
+check("cpu without a reading", detail.cpu(nil, format), nil)
 local cpu = { cores = { 80, 10, 100, 0 }, user = 12.4, system = 4.6, idle = 83, load = { 2.314, 1.9, 1.5 } }
-check("cpu split and load", detail.cpu(cpu), "User 12% · System 5% · Load 2.31")
+check("cpu split and load", detail.cpu(cpu, format), "User 12% · System 5% · Load 2.31")
+-- The load follows the user's number format (it was always "2.31").
+local comma = table.clone(format)
+comma.number = function(value: number, digits: number?): string
+    return (string.gsub(format.number(value, digits), "%.", ","))
+end
+check("cpu load in the user's format", detail.cpu(cpu, comma), "User 12% · System 5% · Load 2,31")
 check(
     "cpu without load",
-    detail.cpu({ cores = {}, user = 1, system = 2, idle = 97, load = {} }),
+    detail.cpu({ cores = {}, user = 1, system = 2, idle = 97, load = {} }, format),
     "User 1% · System 2%"
 )
 local cores = detail.cores(cpu)
@@ -47,12 +53,20 @@ check("one core is no strip", detail.cores({ cores = { 50 }, user = 0, system = 
 -- Memory
 check("memory without a reading", detail.memory(nil, format), nil)
 local memory = { app = 9 * GB, wired = 2.3 * GB, compressed = 1.2 * GB, swap = { used = 0, total = 0 } }
-check("memory split", detail.memory(memory, format), "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB")
+local function joined(lines: { string }?): string?
+    return lines and table.concat(lines, " | ")
+end
+check("memory split", joined(detail.memory(memory, format)), "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB")
 memory.swap = { used = GB, total = 2 * GB }
-check("memory with swap", detail.memory(memory, format), "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB · Swap 1 GB")
+-- Swap on its own line: on one line the split wrapped after a dangling "·".
+check(
+    "memory with swap",
+    joined(detail.memory(memory, format)),
+    "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB | Swap 1 GB"
+)
 check(
     "memory without swap info",
-    detail.memory({ app = 9 * GB, wired = 2.3 * GB, compressed = 1.2 * GB }, format),
+    joined(detail.memory({ app = 9 * GB, wired = 2.3 * GB, compressed = 1.2 * GB }, format)),
     "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB"
 )
 

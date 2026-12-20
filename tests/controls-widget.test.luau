@@ -105,7 +105,7 @@ do
     tile.onClick(clickCtx, { button = "middle", phase = "up" })
     host.check("volume middle-click: one command", #host.calls, 1)
     host.check("volume middle-click: mutes", host.calls[1] and host.calls[1][2], "volume mute")
-    host.check("volume middle-click: no panel", controls.popout(clickCtx), nil)
+    host.check("volume middle-click: no panel", clickCtx.state.panel, nil)
     host.reset()
     tile.onClick(clickCtx, { button = "left", phase = "up" })
     host.check("volume click: no command", #host.calls, 0)
@@ -706,6 +706,18 @@ do
         "controls-divider"
     )
     host.check("divider animates", divider and divider.animate ~= nil and divider.animate ~= "none", true)
+end
+
+-- A bare "shell toggle controls", before any tile chose a panel, opens Sound:
+-- a nil popout failed the widget and pushed the capsule off the bar.
+do
+    host.reset()
+    local bare = controls.popout(host.ctx({ volume = 40 }))
+    host.check("bare toggle: a panel", type(bare), "table")
+    local unknown = host.ctx({ volume = 40 })
+    unknown.state.panel = "nope"
+    host.check("unknown panel: a panel", type(controls.popout(unknown)), "table")
+    host.reset()
 end
 
 host.done("controls-widget")

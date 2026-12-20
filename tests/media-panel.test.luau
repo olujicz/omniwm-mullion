@@ -140,4 +140,54 @@ do
     check("idle with playing app: shows player row", host.find(behindRows, "panel-player:spotify") ~= nil, true)
 end
 
+-- An instrumental break as the current line stays quiet: no card, no bold.
+do
+    local host = require("./host")
+    local panel = host.lib("mullion/media-panel")
+    local function model(extra)
+        local m = {
+            title = "Song",
+            artist = "Artist",
+            album = "Album",
+            bundle = "com.apple.Music",
+            playing = true,
+            artwork = "",
+            shuffle = false,
+            repeatMode = "off",
+            repeating = false,
+            repeatSymbol = "repeat",
+            toggle = "media toggle",
+            previous = "media previous",
+            next = "media next",
+            shuffleCommand = "media shuffle",
+            repeatCommand = "media repeat",
+        }
+        for key, value in extra do
+            m[key] = value
+        end
+        return m
+    end
+    local function rows(m)
+        return panel.rows(host.ctx(), m, 300, { lyrics = true })
+    end
+    local function lyricsWith(line)
+        return {
+            access = "on",
+            seek = function(t)
+                return "media seek " .. t
+            end,
+            visible = { line },
+        }
+    end
+    local function row(line)
+        local body = host.find(rows(model({ lyrics = lyricsWith(line) })), "panel-lyrics-body")
+        return body and body[1]
+    end
+    local words = row({ text = "la la", current = true, seek = "media seek 12" })
+    local pause = row({ text = "…", pause = true, current = true, seek = "media seek 20" })
+    check("current words: card", words and words.fill ~= nil, true)
+    check("current break: no card", pause and pause.fill, nil)
+    check("current break: not bold", pause and pause[1] and pause[1][1] and pause[1][1].weight, "regular")
+end
+
 test.done("media-panel")

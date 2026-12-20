@@ -128,21 +128,25 @@ function parts.listRow(ctx: Context, props: ListRow)
 end
 
 -- The lock and the gap after it, taken off the prompt's text.
-local PROMPT_ROOM = 35
+local PROMPT_ROOM = 23
 
 -- A row asking for a permission OmniWM lacks, run by command when clicked:
--- an accent lock (or symbol) and up to two lines of text.
+-- an accent lock (or symbol) and up to two lines of text. Like listRow it
+-- reaches glass.ROW_BLEED into the margin, so the lock sits on the panel's
+-- text edge (it sat 6 pt in), and its text is a row title's 13 pt.
 function parts.promptRow(text: string, command: string, width: number, symbol: string?)
-    return ui.row(glass.pressable({
-        w = width,
-        gap = 8,
-        pad = 6,
-        radius = glass.RADIUS.row,
-        hover = glass.HOVER,
-        onClick = command,
-        L.glyph { name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
-        L.text { text = text, size = 12, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 },
-    }, glass.PRESS_ROW))
+    return glass.bleed(
+        glass.pressable({
+            gap = 8,
+            pad = glass.ROW_BLEED,
+            radius = glass.RADIUS.row,
+            hover = glass.HOVER,
+            onClick = command,
+            L.glyph { name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
+            L.text { text = text, size = 13, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 },
+        }, glass.PRESS_ROW),
+        width
+    )
 end
 
 return table.freeze(parts)

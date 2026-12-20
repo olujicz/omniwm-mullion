@@ -144,8 +144,10 @@ local function meter(ctx, metric, width: number)
         rows[#rows + 1] = cores(ctx, metric.cores, width)
     end
     rows[#rows + 1] = look.caption { text = metric.detail, maxWidth = width, lines = 2 }
-    if metric.more then
-        rows[#rows + 1] = look.caption { text = metric.more, maxWidth = width, lines = 2 }
+    -- One caption per line: a string, or a list (detail.memory's).
+    local more = metric.more
+    for _, text in (if type(more) == "table" then more elseif more then { more } else {}) :: { string } do
+        rows[#rows + 1] = look.caption { text = text, maxWidth = width, lines = 2 }
     end
     return ui.column(rows)
 end
@@ -169,7 +171,7 @@ local function detailed(ctx, m)
     for index, metric in m.metrics do
         local copy = table.clone(metric)
         if metric == m.cpu then
-            copy.detail = detail.cpu(data.cpuDetail) or metric.detail
+            copy.detail = detail.cpu(data.cpuDetail, ctx.format) or metric.detail
             copy.cores = detail.cores(data.cpuDetail)
         elseif metric == m.memory then
             copy.more = detail.memory(data.memoryDetail, ctx.format)

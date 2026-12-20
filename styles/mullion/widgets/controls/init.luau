@@ -659,8 +659,11 @@ end
 local drawn: { panel: string?, count: number } = { panel = nil, count = 0 }
 
 -- The panel the last tile clicked asked for, anchored directly next to it.
+-- A bare "shell toggle controls" (no tile clicked yet) opens Sound: a nil
+-- popout fails the whole widget, and OmniWM then draws a warning beside the
+-- capsule that pushes it off the bar.
 function popout(ctx: Context)
-    local panel = ctx.state.panel
+    local panel = ctx.state.panel or "volume"
     drawn.panel = panel
     drawn.count += 1
     if panel == "wifi" then
@@ -671,14 +674,12 @@ function popout(ctx: Context)
         return batteriesPanel.panel(ctx)
     elseif panel == "extras" then
         return extras.panel(ctx)
-    elseif panel == "volume" then
-        return look.panel(ctx, { w = look.panelOuter(look.width), audio.content(ctx, nil, audio.model(ctx)) })
     elseif panel == "layout" then
         return layoutMenu(ctx)
     elseif panel == "outputs" then
         return outputMenu(ctx)
     end
-    return nil
+    return look.panel(ctx, { w = look.panelOuter(look.width), audio.content(ctx, nil, audio.model(ctx)) })
 end
 
 -- "omniwmctl shell trigger controls <name>" (styles/mullion/README.md).

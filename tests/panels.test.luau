@@ -827,4 +827,18 @@ do
     check("weekend: not guessed in another calendar", dimmed(2, LATIN, 1448), "")
 end
 
+-- A permission row sits on the panel's text edge, as listRow does: it
+-- reaches glass.ROW_BLEED into the margin (it sat 6 pt in), with 13 pt text.
+do
+    local parts = host.lib("mullion/parts")
+    local bleed = host.lib("mullion/glass").ROW_BLEED
+    local prompt = parts.promptRow("Allow Calendar access", "calendar authorize", 200)
+    local inner = prompt[1]
+    check("promptRow: keeps its width", prompt.w, 200)
+    check("promptRow: reaches into the margin", inner and inner.w, 200 + 2 * bleed)
+    check("promptRow: shifted by its padding", inner and inner.dx, -bleed)
+    check("promptRow: padding is the bleed", inner and inner.pad, bleed)
+    check("promptRow: row title size", inner and inner[2] and inner[2][1] and inner[2][1].size, 13)
+end
+
 host.done("panels")
