@@ -12,6 +12,7 @@ local hud = require("../styles/mullion/lib/mullion/scroll-hud")
 
 local cancelled = 0
 local scheduled = {}
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
     omniwm = {
         after = function(delay: number, fn: () -> ())

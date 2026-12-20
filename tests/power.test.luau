@@ -21,6 +21,7 @@ local function value(text: string, decoded)
     return text
 end
 
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
     json = test.json(DECODED),
 }, { __index = _G })
@@ -36,14 +37,14 @@ local function context(values, bluetooth)
     local data = { vars = values, seconds = NOW, bluetooth = bluetooth }
     return { data = data,
         select = function(key: string, ...)
-            local value = data[key]
+            local found = data[key]
             for _, part in { ... } do
-                if type(value) ~= "table" then
+                if type(found) ~= "table" then
                     return nil
                 end
-                value = value[part]
+                found = found[part]
             end
-            return value
+            return found
         end,
         format = { percent = function(fraction: number)
             return tostring(math.round(fraction * 100)) .. "%"

@@ -14,6 +14,7 @@ local service = require("../styles/mullion/lib/mullion/service")
 
 local ran = {}
 local timers = {}
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env: any = setmetatable({
     omniwm = {
         run = function(command: string)

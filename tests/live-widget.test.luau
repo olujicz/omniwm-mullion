@@ -817,10 +817,10 @@ do
             calendar = calendar({ event("H@" .. t0 + offset, "Sync", t0 + offset) }),
             vars = vars,
         })
-        local tile = find(hLive.render(ctx), "meeting")
-        local glyphColor = tile and tile[2] and tile[2][1] and tile[2][1].color
-        local textColor = tile and tile[3] and tile[3].color
-        return ctx, tile, glyphColor, textColor
+        local meetingTile = find(hLive.render(ctx), "meeting")
+        local glyphColor = meetingTile and meetingTile[2] and meetingTile[2][1] and meetingTile[2][1].color
+        local textColor = meetingTile and meetingTile[3] and meetingTile[3].color
+        return ctx, meetingTile, glyphColor, textColor
     end
 
     local liveCtx, liveTile, liveGlyph, liveText = hMeeting(0, URL_A)

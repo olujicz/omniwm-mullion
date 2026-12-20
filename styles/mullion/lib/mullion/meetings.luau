@@ -61,16 +61,16 @@ end
 -- the link: call links often carry the meeting's passcode.
 -- The Join button; compact is a 24 pt round video button for agenda rows.
 function meetings.joinButton(url: string, compact: boolean?)
-    local service = links.service(url)
+    local serviceName = links.service(url)
     if compact then
         return ui.stack(glass.raised(glass.circle(24, { fill = "accent",
-            help = if service then string.format("Join on %s", service) else "Join",
+            help = if serviceName then string.format("Join on %s", serviceName) else "Join",
             hoverAnimate = "smooth", pressScale = glass.PRESS, pressAnimate = look.spring, animate = look.gentle,
             onClick = joiner(url),
             look.glyph{ name = "video.fill", size = 10, color = "accentForeground" } })))
     end
     return ui.row(glass.raised{ h = 28, gap = 6, radius = 14, fill = "accent",
-        help = if service then string.format("Join on %s", service) else "Join",
+        help = if serviceName then string.format("Join on %s", serviceName) else "Join",
         hoverAnimate = "smooth", pressScale = glass.PRESS, pressAnimate = look.spring, animate = look.gentle,
         onClick = joiner(url),
         ui.box{ w = 10, h = 1 },

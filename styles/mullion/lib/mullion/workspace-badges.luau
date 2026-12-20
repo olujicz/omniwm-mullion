@@ -47,7 +47,7 @@ end
 
 -- The scratchpad count stands beside its tray, not on an icon, so it is
 -- never too narrow for its number.
-function badges.scratchpadCount(text, scratchpad, _style, m)
+function badges.scratchpadCount(text, scratchpad, _style, _m)
     local active = (scratchpad.revealed or scratchpad.focused) and render.displayFocused
     return countCapsule(COUNT_BADGE, { fill = if active then "accent/0.18" else glass.FILL.strong },
         { text = text, weight = "semibold", color = if active then glass.sidebarActiveSymbol(render.ctx) else "foreground" })

@@ -8,6 +8,7 @@ local test = require("./check")
 local seek = require("../styles/mullion/lib/mullion/media-hold").seek
 
 local runs = {}
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
     omniwm = { run = function(command: string)
         runs[#runs + 1] = command

@@ -80,6 +80,7 @@ end
 
 -- A callable that returns its props table tagged with `kind`.
 local function node(kind: string)
+    -- selene: allow(unused_variable)
     return function(props: any, ...)
         local n = if type(props) == "table" then props else { value = props }
         n.kind = kind
@@ -322,6 +323,7 @@ local omniwm = {
     },
 }
 
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
     ui = ui,
     omniwm = omniwm,

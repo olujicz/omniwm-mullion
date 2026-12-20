@@ -1,0 +1,4 @@
+# Copies of OmniWM's Default style, kept as OmniWM writes them so they stay
+# easy to compare with upstream.
+styles/mullion/lib/audio.luau
+styles/mullion/lib/calendar.luau

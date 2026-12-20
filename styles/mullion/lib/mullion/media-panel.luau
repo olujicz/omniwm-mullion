@@ -500,9 +500,7 @@ function media.rows(ctx, fresh, contentW: number, opts: { lyrics: boolean?, titl
         state.panelHasLyrics = nil
     elseif lyric and lyric.access ~= "off" and lyric.access ~= "blocked" then
         state.panelHasLyrics = true
-    elseif lyric then
-        state.panelHasLyrics = nil
-    elseif state.panelHasLyrics and type(state.panelTrackAt) == "number" and os.clock() - state.panelTrackAt <= 2.5 then
+    elseif not lyric and state.panelHasLyrics and type(state.panelTrackAt) == "number" and os.clock() - state.panelTrackAt <= 2.5 then
         lyric = { status = "loading" }
     else
         state.panelHasLyrics = nil

@@ -1,0 +1,9 @@
+# StyLua, the Luau formatter: just format writes it, just check lua checks it.
+# Four spaces as before, StyLua's default width, and calls keep the form they
+# are written in, so the ui.row{ ... } element calls stay without parentheses.
+syntax = "Luau"
+column_width = 120
+indent_type = "Spaces"
+indent_width = 4
+quote_style = "AutoPreferDouble"
+call_parentheses = "Input"

@@ -26,6 +26,7 @@ local function value(text: string, decoded)
     return text
 end
 
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
     json = test.json(DECODED),
     omniwm = {

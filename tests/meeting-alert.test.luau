@@ -13,6 +13,7 @@ local vars = require("../styles/mullion/lib/mullion/vars")
 local links = require("../styles/mullion/lib/mullion/links")
 
 local DECODED = {}
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 setfenv(vars.read, setmetatable({
     json = test.json(DECODED),
 }, { __index = _G }) :: any)

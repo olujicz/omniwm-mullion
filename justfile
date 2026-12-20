@@ -74,9 +74,10 @@ switch BRANCH:
 status:
     sh tools/switch.sh status
 
-# Format mullion-helper's Swift in place
+# Format the Luau (StyLua) and mullion-helper's Swift in place
 [group("develop")]
 format:
+    stylua styles flex tests
     swift format --in-place --recursive --configuration helper/.swift-format {{ swift_sources }}
 
 # Record the new SHA-256 of a file provider.zsh loads, after editing it

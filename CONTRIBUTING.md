@@ -12,7 +12,7 @@ The style lives in `styles/mullion/`; `just install` installs that folder, and t
 
 ## Tools and checks
 
-The tools `just check` and `just test` use (just itself, luau, luau-lsp, shellcheck, actionlint, swiftlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up. `swift format` comes from Xcode, and without Xcode the Swift checks are skipped. The tasks in the `justfile` call the tools by name, so run them through mise, or activate mise in your shell first:
+The tools `just check` and `just test` use (just itself, luau, luau-lsp, stylua, selene, shellcheck, actionlint, swiftlint) are pinned in `mise.toml`, with checksums in `mise.lock`; `mise install` sets them up. `swift format` comes from Xcode, and without Xcode the Swift checks are skipped. The tasks in the `justfile` call the tools by name, so run them through mise, or activate mise in your shell first:
 
 ```sh
 mise exec -- just ci
@@ -23,7 +23,8 @@ mise exec -- just ci
 ```sh
 just ci               # every check, then every test, as CI runs them
 just check            # lint, type-check the style and OmniWM's widgets against the libs it replaces, build the helper
-just check style      # one part: scripts, style, swift, or community
+just check style      # one part: scripts, style, lua, swift, or community
+just format           # format the Luau (StyLua) and the helper's Swift in place
 just test             # unit tests: all of tests/ (zsh and Luau, needs luau) plus swift test for the helper
 just test scripts     # one part: scripts or swift
 just check community  # before a push: would OmniWM Community accept the last commit? Publishes nothing
@@ -34,6 +35,8 @@ just uninstall        # switch to the default style if this one is in use, then 
 `check` and `test` are groups: their parts follow after a space, and a group's own name runs every part. The group files live in `just/`.
 
 `just check style` (`tools/check.sh`) type-checks the style laid over OmniWM's default style, the way OmniShell loads it, against OmniWM's `omniwm.d.luau`, and the Flex recipes in strict mode against `omniwm-config.d.luau`. It reads those from `~/.config/omniwm/shell` (`OMNIWM_SHELL` overrides it) and `omniwm-config.d.luau` beside that folder (`OMNIWM_CONFIG_DEFINITIONS`); without them it checks only the syntax. A check whose tool is missing is skipped with a warning.
+
+`just check lua` checks the Luau format with [StyLua](https://github.com/JohnnyMorganz/StyLua) (`stylua.toml`; `just format` fixes it) and lints it with [selene](https://kampfkarren.github.io/selene/) (`selene.toml`, with OmniWM's globals in `omniwm.yml`). Both leave out `lib/audio.luau` and `lib/calendar.luau`, OmniWM's own files, so they stay easy to compare with upstream. To silence one selene finding, put `-- selene: allow(<lint>)` above the statement with the reason.
 
 `just install` refuses a copy installed from OmniWM's gallery. It keeps the newest five development backups, plus the one that holds the approved helper.
 

@@ -1,0 +1,22 @@
+# OmniWM's globals for selene (selene.toml), from omniwm.d.luau and
+# omniwm-config.d.luau. luau-lsp checks their types; selene only needs to
+# know they exist.
+base: luau
+name: omniwm
+globals:
+  omniwm:
+    any: true
+  ui:
+    any: true
+  json:
+    any: true
+  interval:
+    property: full-write
+  spanIslands:
+    property: full-write
+  # Luau's assert takes an optional message.
+  assert:
+    args:
+      - type: any
+      - required: false
+        type: string

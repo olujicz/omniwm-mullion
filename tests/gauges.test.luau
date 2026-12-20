@@ -14,6 +14,7 @@ local function node(kind: string)
     end
 end
 
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
     ui = {
         path = node("path"),

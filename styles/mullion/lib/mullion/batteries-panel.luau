@@ -125,16 +125,16 @@ local function healthCells(ctx: Context, width: number): Element?
     local gap = 6
     local function buildRow(slice: { any }): Element
         local cellWidth = (width - gap * (#slice - 1)) / #slice
-        local row = { w = width, gap = gap }
+        local cellRow = { w = width, gap = gap }
         for _, entry in slice do
-            row[#row + 1] = ui.column{ w = cellWidth, gap = 2, pad = 6, radius = glass.RADIUS.card, fill = glass.cardFill(ctx),
+            cellRow[#cellRow + 1] = ui.column{ w = cellWidth, gap = 2, pad = 6, radius = glass.RADIUS.card, fill = glass.cardFill(ctx),
                 look.glyph{ name = entry.symbol, size = 12, color = entry.color or "secondaryForeground" },
                 look.text{ text = entry.value, size = 13, weight = "semibold", style = "rounded",
                     color = entry.color, maxWidth = cellWidth - 12 },
                 look.text{ text = entry.label, size = 10, weight = "medium", color = "secondaryForeground",
                     maxWidth = cellWidth - 12 } }
         end
-        return ui.row(row)
+        return ui.row(cellRow)
     end
     if #cells <= 3 then
         return buildRow(cells)

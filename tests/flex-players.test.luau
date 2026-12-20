@@ -19,6 +19,7 @@ local commands: { [string]: () -> () } = {}
 local timers: { { at: number, every: number?, run: () -> () } } = {}
 local published = 0
 
+-- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
     os = setmetatable({ time = function() return now end }, { __index = os }),
     omniwm = {

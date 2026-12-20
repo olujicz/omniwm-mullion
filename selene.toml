@@ -1,0 +1,21 @@
+# selene, the Luau linter: just check lua runs it over styles, flex and tests.
+# luau-lsp (just check style) checks the types; selene adds lints it lacks,
+# such as shadowing and duplicate branches. OmniWM's globals are in omniwm.yml.
+std = "omniwm"
+exclude = [
+    # Copies of OmniWM's Default style (see .styluaignore).
+    "styles/mullion/lib/audio.luau",
+    "styles/mullion/lib/calendar.luau",
+]
+
+[lints]
+# Element calls mix props and children in one table: ui.row{ gap = 4, a, b }.
+mixed_table = "allow"
+# Short test stubs keep a statement or two on one line.
+multiple_statements = "allow"
+# selene does not know Luau's \u{...} escape; Luau's parser checks escapes.
+bad_string_escape = "allow"
+
+[config]
+# A widget's render, popout and trigger are globals OmniShell calls.
+unused_variable = { ignore_pattern = "^_|^render$|^popout$|^trigger$" }

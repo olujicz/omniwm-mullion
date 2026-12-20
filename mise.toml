@@ -5,6 +5,8 @@
 just = "1.59.0"
 luau = "0.748"
 "github:JohnnyMorganz/luau-lsp" = "1.70.1"
+stylua = "2.7.0"
+"aqua:Kampfkarren/selene" = "0.33.0"
 shellcheck = "0.11.0"
 actionlint = "1.7.12"
 swiftlint = "0.65.1"

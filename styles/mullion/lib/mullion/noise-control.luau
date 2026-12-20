@@ -87,7 +87,7 @@ local function entrance(n: number): Presence
 end
 
 -- One block of the band: its label and a menu row per entry.
-local function block(ctx: Context, band: { [any]: any }, inner: number, title: string, field: string,
+local function block(band: { [any]: any }, inner: number, title: string, field: string,
     command: string, entries: { any }, current: string?)
     band[#band + 1] = ui.row{ key = field .. ":label", w = inner, pad = 3, appear = entrance(#band),
         look.sectionLabel(title, inner - 6) }
@@ -135,12 +135,12 @@ function noise.section(ctx, width: number): any?
         radius = glass.RADIUS.card, fill = glass.cardFill(ctx), animate = MOTION,
         appear = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
         exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION } }
-    block(ctx, band, inner, "Listening Mode", "mode", "mullion-airpods-", reading.modes, shown(ctx, reading, "mode"))
+    block(band, inner, "Listening Mode", "mode", "mullion-airpods-", reading.modes, shown(ctx, reading, "mode"))
     -- Conversation Awareness, on AirPods that report it.
     local awareness = shown(ctx, reading, "conversationAwareness")
     if awareness == "on" or awareness == "off" then
         band[#band + 1] = ui.box{ key = "awareness:gap", w = inner, h = 6 }
-        block(ctx, band, inner, "Conversation Awareness", "conversationAwareness", "mullion-airpods-ca-",
+        block(band, inner, "Conversation Awareness", "conversationAwareness", "mullion-airpods-ca-",
             AWARENESS, awareness)
     end
     return ui.column(band)

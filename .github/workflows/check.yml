@@ -68,18 +68,19 @@ jobs:
           cp -R omniwm/Sources/OmniWM/ShellDefault "$RUNNER_TEMP/shell/default"
           cp omniwm/Sources/OmniWM/Resources/omniwm-config.d.luau "$RUNNER_TEMP/"
           echo "OMNIWM_SHELL=$RUNNER_TEMP/shell" >> "$GITHUB_ENV"
-      # just, luau, luau-lsp, shellcheck and actionlint, pinned in mise.toml.
+      # just, luau, luau-lsp, stylua, selene, shellcheck and actionlint, pinned
+      # in mise.toml.
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           version: 2026.12.8
-          install_args: just luau github:JohnnyMorganz/luau-lsp shellcheck actionlint
+          install_args: just luau github:JohnnyMorganz/luau-lsp stylua aqua:Kampfkarren/selene shellcheck actionlint
       # Locally a missing tool only skips its check; here every check must run.
       # mullion-helper's Swift is checked once, in the swift job, swiftlint
       # included (just check swift).
       - name: Check and test
         shell: bash
         run: |
-          just check scripts check style test scripts 2>&1 | tee "$RUNNER_TEMP/check.log"
+          just check scripts check style check lua test scripts 2>&1 | tee "$RUNNER_TEMP/check.log"
           if grep -E 'skipped|Luau syntax only' "$RUNNER_TEMP/check.log"; then
             echo "::error::A check was skipped: a tool or OmniWM's files are missing"
             exit 1
