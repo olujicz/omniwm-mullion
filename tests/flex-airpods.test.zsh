@@ -12,7 +12,8 @@ source ${0:A:h}/lib.zsh
 
 # The script between [[ and ]] in the recipe's PODS.
 recipe=$(<$ROOT/flex/mullion-airpods/init.luau)
-check "PODS runs sh" "$(tr -s ' \n' ' ' <<<$recipe | grep -c 'local PODS = { "/bin/sh", "-c", \[\[')" "1"
+# The declaration, comments cut off and its lines joined.
+check "PODS runs sh" "$(sed -E 's/--.*$//' <<<$recipe | tr -s ' \n' ' ' | grep -c -E '(^| )local PODS = \{ "/bin/sh", "-c", \[\[')" "1"
 wrapper=${${recipe#*\[\[}%%\]\]*}
 # Its first line puts Homebrew first on PATH, where a real pods-control may
 # be: checked as text, then left out, so the stand-in is found.

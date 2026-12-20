@@ -39,8 +39,11 @@ check "night shift tinted" "$(print -r -- $cc | grep -i -E 'night' | grep -c -E 
 
 # Kept amber: each needs attention.
 for key in awake secure-input; do
-    got=$(code widgets/live/init.luau | awk -v key="key = \"$key\"," \
-        'index($0, key) { on = 1 } on && /}, "/ { print; exit }' | grep -c '}, "warning", "alert", ctx)')
+    # The closing line of the statusProps({ ... }) call that holds the key.
+    got=$(code widgets/live/init.luau | awk -v key="key = \"$key\"," '
+        /statusProps\(\{/ { on = 1; has = 0 }
+        on && index($0, key) { has = 1 }
+        on && /}, "/ { if (has) { print; exit } on = 0 }' | grep -c '}, "warning", "alert", ctx)')
     check "live $key amber" "$got" "1"
 done
 got=$(code widgets/omniwm/init.luau | grep -c 'color = if locked then "warning"')

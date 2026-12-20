@@ -96,5 +96,8 @@ has "mute" lib/audio.luau 'mute = "volume mute"'
 has "Play and Pause" lib/mullion/media-panel.luau 'hold\.toggle\(m, m\.toggle\)'
 has "a player behind it" lib/mullion/media-panel.luau 'hold\.playerToggle\('
 has "the input source menu" widgets/controls/init.luau 'opens\(\{ key = "layout"'
+# The plain clicks beside two of the right-clicks above.
+has "mute, only when the input can" widgets/mic/component.luau 'onClick = if canMute then "microphone mute" else nil'
+has "the column's window" widgets/columns/init.luau 'onClick = "window focus " \.\. target\.id'
 
 finish gestures
