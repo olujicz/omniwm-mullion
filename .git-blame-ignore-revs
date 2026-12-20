@@ -3,3 +3,6 @@
 
 # Use Apple's swift-format style in full: 2 spaces, 100 columns
 9fad572ec3ffef78307c2d2d6158a3e63e77ebdf
+
+# Format the Luau with StyLua
+1d99f6e9fddbf2108eec5559c0fede08e5985e74
