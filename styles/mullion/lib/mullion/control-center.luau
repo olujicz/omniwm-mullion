@@ -150,6 +150,7 @@ local function inlineBluetoothModel(ctx)
         for _, entry in data.devices or {} do
             local battery = if entry.connected then power.budLevel(entry) else nil
             m.devices[#m.devices + 1] = {
+                id = entry.id,
                 name = entry.name,
                 connected = entry.connected == true,
                 symbol = power.deviceSymbol(entry.name, entry.kind),

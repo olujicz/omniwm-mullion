@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The Bluetooth panel lists paired devices that aren't connected too, after the connected ones. Click a device to connect or disconnect it.
+
 ## 0.10.0 (2026-12-20)
 
 Needs OmniWM 0.9.6 or later.

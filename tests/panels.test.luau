@@ -304,16 +304,22 @@ do
     check("bluetooth: the prompt above settings", (string.find(drawn, "Allow access", 1, true) or math.huge)
         < (string.find(drawn, "Settings…", 1, true) or 0), true)
     rows = bluetooth({ power = true, devices = {
-        { name = "Magic Mouse", kind = "other", connected = true, battery = 15, batteryText = "15%", lowBattery = true },
-        { name = "Speaker", kind = "speaker", connected = false },
+        { id = "sp-1", name = "Speaker", kind = "speaker", connected = false },
+        { id = "mm-1", name = "Magic Mouse", kind = "other", connected = true, battery = 15, batteryText = "15%", lowBattery = true },
     } })
     has("bluetooth: device", rows, "Magic Mouse")
     has("bluetooth: its battery", rows, "15%")
-    -- Nothing here can connect a device, so the panel lists connected ones only.
-    has("bluetooth: not connected left out", rows, "Speaker", false)
-    rows = bluetooth({ power = true, devices = { { name = "Speaker", kind = "speaker", connected = false } } })
-    has("bluetooth: none connected, says so", rows, "No Devices Connected")
-    has("bluetooth: none connected, no row", rows, "Speaker", false)
+    -- Paired but not connected devices are listed too, after the connected ones.
+    has("bluetooth: not connected listed", rows, "Speaker")
+    drawn = texts(rows)
+    check("bluetooth: connected first", (string.find(drawn, "Magic Mouse", 1, true) or math.huge)
+        < (string.find(drawn, "Speaker", 1, true) or 0), true)
+    -- A click connects or disconnects the device by its id.
+    has("bluetooth: click connects", rows, "bluetooth connect sp-1")
+    has("bluetooth: click disconnects", rows, "bluetooth disconnect mm-1")
+    rows = bluetooth({ power = true, devices = { { id = "sp-1", name = "Speaker", kind = "speaker", connected = false } } })
+    has("bluetooth: none connected, still listed", rows, "Speaker")
+    has("bluetooth: none connected, no empty note", rows, "No Devices", false)
     -- As Wi-Fi's, the header names the state only when it is not On.
     local function words(tree: any): { [string]: boolean }
         local set = {}

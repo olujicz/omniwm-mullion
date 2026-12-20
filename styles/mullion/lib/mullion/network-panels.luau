@@ -85,19 +85,29 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
             break
         end
     end
-    -- Only connected devices: the panel cannot connect or disconnect one
-    -- (OmniWM has no Bluetooth command for it), so the rest is noise.
-    local connected = {}
+    -- Every paired device, the connected ones first, as in macOS's menu. A
+    -- click connects or disconnects it (OmniWM 0.9.6's bluetooth connect and
+    -- disconnect, which run only from a click's own command string).
+    local devices = {}
     for _, entry in m.devices do
         if entry.connected then
-            connected[#connected + 1] = entry
+            devices[#devices + 1] = entry
         end
     end
-    if m.power and #connected > 0 then
+    for _, entry in m.devices do
+        if not entry.connected then
+            devices[#devices + 1] = entry
+        end
+    end
+    if m.power and #devices > 0 then
         rows[#rows + 1] = glass.divider(ctx, width)
         local list = { w = width, gap = 2, center = false }
-        for _, entry in connected do
-            list[#list + 1] = L.listRow(ctx, { w = width, badge = L.badge(ctx, if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
+        for _, entry in devices do
+            local verb = if entry.connected then "disconnect" else "connect"
+            list[#list + 1] = L.listRow(ctx, { w = width,
+                onClick = if entry.id then "bluetooth " .. verb .. " " .. entry.id else nil,
+                help = if entry.id then (if entry.connected then "Disconnect " else "Connect ") .. entry.name else nil,
+                badge = L.badge(ctx, if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
                     entry.connected),
                 title = entry.name, selected = entry.connected,
                 trailing = if entry.battery then {
@@ -109,7 +119,7 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
         rows[#rows + 1] = ui.column(list)
     elseif m.power and not hasPrompt then
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = L.text{ text = "No Devices Connected", size = 13, color = "secondaryForeground" }
+        rows[#rows + 1] = L.text{ text = "No Devices", size = 13, color = "secondaryForeground" }
     end
     addActions(ctx, rows, m.actions, width)
     return rows
