@@ -58,7 +58,7 @@ The site at <https://olujicz.github.io/omniwm-mullion/> is built from this repos
 
 ## CI
 
-CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. Those are 0.9.5, the oldest release Mullion supports, and the newest release or canary it was tested with. Move the second one when you install a newer OmniWM. Mullion needs 0.9.5 or later (`minOmniWM` in `styles/mullion/style.luau`): it uses shell API added after 0.9.0, and Community installs packages with programs only from 0.9.5.
+CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. That is 0.9.6, the oldest release Mullion supports. Add the newest release or canary you tested as a second entry when you install a newer OmniWM. Mullion needs 0.9.6 or later (`minOmniWM` in `styles/mullion/style.luau`): it uses commands and shell API added in 0.9.6.
 
 ## Helper approval after an install
 

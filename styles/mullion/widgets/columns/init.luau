@@ -51,7 +51,7 @@ local function pane(w: number, h: number, color: string): Element
 end
 
 -- OmniWM's global Center Focused Column setting (set-center-focused-column,
--- OmniWM after 0.9.5). A display with its own override keeps it. Widgets
+-- OmniWM 0.9.6). A display with its own override keeps it. Widgets
 -- cannot read the setting, so no choice is checked.
 local CENTERING = table.freeze({
     { mode = "never", title = "Never Center Focused Column" },

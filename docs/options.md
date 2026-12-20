@@ -74,9 +74,9 @@ Approve **Mullion helper** under **Settings > Network & Permissions > Programs**
 - **OmniWM** (`omniwm`): **Icon color** (`iconColor`) sets the logo's colour. The layout (Niri or Dwindle) shows under the logo while **Settings > Menu Bar > Show Layout** is on.
 - **Hidden menu bar items** (`tray`): **Show how many items are hidden** (`count`, on). The tile shows while OmniWM's Hidden Bar is on (**Settings > Menu Bar**; needs macOS 27 and Full Disk Access).
 - **Power** (`power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on.
-- **System Stats** (`system-stats`) has no options. Open the stats from Control Center. The Live Activity's alerts open the System Stats panel; on OmniWM builds after 0.9.5 (canary 20261220-0412 on) it opens beside the alert. `omniwmctl shell toggle system-stats` opens it at this widget's hidden slot, or at the screen's top right while the System Stats button is off.
+- **System Stats** (`system-stats`) has no options. Open the stats from Control Center. The Live Activity's alerts open the System Stats panel beside the alert. `omniwmctl shell toggle system-stats` opens it at this widget's hidden slot, or at the screen's top right while the System Stats button is off.
 - **Workspaces** (`workspaces`): **Hide icons on inactive workspaces** (`hideInactiveIcons`, off) leaves only the name or symbol of every workspace but the active one; hover for its apps. It is OmniWM's own option and needs a canary from 2026-12-16 or later.
-- **Column map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). Right-click it to choose when OmniWM centers the focused column: never, always or on overflow (needs OmniWM after 0.9.5). While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
+- **Column map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). Right-click it to choose when OmniWM centers the focused column: never, always or on overflow. While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
 - **Weather** (`weather`): set a city in its options.
 
 ## Workspace labels
@@ -132,8 +132,7 @@ profiles = { mullion = { workspaceBar = {
 
 A hidden bar reserves no space, so windows take the full width, and a shown bar covers their edge. The two background lines put a frosted strip behind the capsules, so tabs and sidebars don't show through the gaps. Leave them out to keep the gaps clear: the capsules then turn nearly opaque, with a shadow and stronger workspace contrast.
 
-OmniWM's **Auto-Hide Reveal Delay** and **Auto-Hide Hide Delay** settings keep the bar from flashing when the pointer only passes the edge; 150 ms and 400 ms suit the left edge. With **Mouse Warp** taking the same edge to another display, pause at the edge to show the bar and keep pushing to cross. That needs an OmniWM canary from 2026-12-14 or later; 0.9.5 crosses at once.
-
+OmniWM's **Auto-Hide Reveal Delay** and **Auto-Hide Hide Delay** settings keep the bar from flashing when the pointer only passes the edge; 150 ms and 400 ms suit the left edge. With **Mouse Warp** taking the same edge to another display, pause at the edge to show the bar and keep pushing to cross.
 From a clone of this repository, `tools/autohide.sh` makes the same change for you. It isn't part of the Community install, and it needs `python3`:
 
 ```sh
@@ -151,8 +150,6 @@ While the bar is hidden:
 - The Live Activity zone (microphone in use, meeting countdown, alerts) is hidden with the bar. macOS still shows its own microphone and camera dots in the menu bar.
 
 ## OmniWM settings that suit Mullion
-
-These need OmniWM after 0.9.5.
 
 - **Workspace slides** (`general.workspaceSlideDirection = "vertical"`) move up and down, as the workspaces stack on a side bar.
 - **Workspace pills in the menu bar** (`statusBar.pillStyle`) repeat Mullion's workspaces. Leave them off, above all with the bar across the top.

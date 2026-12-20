@@ -60,9 +60,8 @@ end
 -- Orbs whose artwork hides the hover fill lift under the pointer instead.
 local ORB_HOVER_SCALE = 1.05
 
--- An alert's click opens System Stats. On builds with OmniWM #1592 a bar
--- element's "shell toggle" opens the panel beside the click; 0.9.5 opens it
--- at the hidden system-stats slot, as "toggle-system-stats" did.
+-- An alert's click opens System Stats beside the alert: a bar element's
+-- "shell toggle" opens the panel beside the click (OmniWM 0.9.6).
 local STATS_TOGGLE = "shell toggle system-stats"
 
 -- A system alert that opens System Stats: the symbol in the alert colour,
