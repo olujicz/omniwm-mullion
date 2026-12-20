@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0 (2026-12-20)
+
+Needs OmniWM 0.9.6 or later.
+
+### Added
+
+- Right-click the **Column map** to choose when OmniWM centers the focused column: never, always or on overflow.
+
+### Changed
+
+- The Control Center capsule grows and shrinks smoothly when **More** opens or closes, instead of switching size at once.
+- A Live Activity alert always opens System Stats beside the alert you clicked.
+
 ## 0.9.1 (2026-12-20)
 
 ### Fixed
