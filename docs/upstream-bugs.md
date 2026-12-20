@@ -2,7 +2,7 @@
 
 Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues for [OmniNull/OmniWM](https://github.com/OmniNull/OmniWM/issues). Once one is filed, link it here and in [Known issues](known-issues.md).
 
-Last checked against OmniWM `main` at f809360a and the installed canary a24175c17 (18 December 2026). Each entry's **Status** says whether it is filed or fixed.
+Last checked against OmniWM `main` at 67f3493b and the installed build 7d43d29e (20 December 2026). Each entry's **Status** says whether it is filed or fixed.
 
 ## A style's component goes missing after its folder is replaced
 
@@ -15,7 +15,7 @@ Last checked against OmniWM `main` at f809360a and the installed canary a24175c1
 
 ## `shell toggle` from a click ignores where the click was
 
-- **Status:** fix proposed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592), open and waiting for review.
+- **Status:** fixed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592), merged on 19 December 2026 (44c9dbae, with the maintainer's follow-up 76df8d56) and shipped in canary 20261220-0412. The installed build (7d43d29e) predates it: once a build with the fix is installed, retest, remove the workaround and move this entry to Fixed upstream.
 - **Seen with:** OmniWM 0.9.0 (build 1e6894dba), a bar widget whose button runs `onClick = "shell toggle <other widget>"`.
 - **What happens:** the other widget's panel opens at that widget's own place in the bar, not next to the button clicked. With the other widget hidden (a 1 pt slot, as Mullion's controls pill uses), the panel appears away from the button.
 - **Expected:** a toggle started by a click opens the panel next to the element clicked, as `onClick = ui.popout` does.
@@ -26,7 +26,7 @@ Last checked against OmniWM `main` at f809360a and the installed canary a24175c1
 ## A panel toggled while the bar is auto-hidden opens at the top right
 
 - **Severity:** minor. Clicks aren't affected, since the bar has to show before a widget can be clicked. It takes a shortcut, a script or the command line to open a panel while the bar is hidden.
-- **Status:** not filed. Still on `main`: `togglePopout` falls back to `edgeAnchor(on:)` when the bar is hidden. #1592 does not cover it, since it only changes clicked toggles.
+- **Status:** not filed. Still on `main`: `togglePopout` falls back to `edgeAnchor(on:)` when the bar is hidden. #1592 does not cover it, since it only changes clicked toggles: `togglePopout` now tries the explicit anchor, the click's anchor and the widget's slot before the edge.
 - **Seen with:** OmniWM 0.9.5 and canaries 20261214-0416 (6809f789b) and 20261216-0412 (6dcadf1ec), a bar on the left with `autoHide = true`, and `omniwmctl shell toggle clock` while the bar is hidden.
 - **What happens:** the clock's panel opens in the top-right corner of the screen, away from the bar. Shown by the pointer first, the bar opens the same panel next to the clock, as it should.
 - **Expected:** the panel opens next to the widget, where the bar shows. Either the bar shows for as long as the panel is open (it already stays up while a panel opened from it is open), or the panel opens at the bar's edge.
@@ -43,16 +43,6 @@ Last checked against OmniWM `main` at f809360a and the installed canary a24175c1
 - **Likely cause:** `ShellWidgetSurface.pointer` is in surface coordinates and only changes on mouse events. After a render, `updateHover(into:reapply:)` and `reconcileInput()` hit-test that stale point against the new layout.
 - **Proposed fix (not filed yet):** before `updateHover` and `reconcileInput` in `apply`, take the pointer again from the window (`mouseLocationOutsideOfEventStream` converted to the view) while it is inside.
 - **Effect on Mullion:** after a click on More, the other tiles in the controls capsule drop their hover until the pointer has moved and left the chevron, and the chevron ignores the stale end of its hover.
-
-## A shown tooltip keeps its old text after the widget renders again
-
-- **Status:** not filed. Still on `main`: `updateTooltip(at:)` returns early while the pointer stays on the same element.
-- **Seen with:** OmniWM canary 20261211-0448 (e264a7037), a bar element whose `help` reports a live value, such as Mullion's volume.
-- **What happens:** hover the volume until its tooltip shows "Volume 40%", then scroll to change the volume. The icon updates, but the tooltip keeps saying 40% until the pointer leaves the element.
-- **Expected:** the tooltip follows the element's `help`, as the icon does.
-- **Likely cause:** `ShellWidgetSurface.updateTooltip(at:)` reads the help text once, when the pointer reaches the element, and only runs again when the pointer moves to another element. `apply` never looks at the tooltip after a render.
-- **Proposed fix (not filed yet):** read the text when the tooltip appears and, after each render, show the new text if the element's help changed.
-- **Effect on Mullion:** the volume tooltip shows a stale percentage while scrolling.
 
 ## Notification cards stack their buttons and repeat the sender
 
@@ -143,3 +133,4 @@ Last checked against OmniWM `main` at f809360a and the installed canary a24175c1
 ## Fixed upstream
 
 - **`shell toggle` on a widget without a panel broke the widget.** It marked the widget as failed ("the widget does not define a popout function") until the profile was switched. Fixed in OmniWM a24175c1 ("Reject shell toggles before rendering a missing popout"): the toggle now fails and the widget keeps working. The fix came out of #1592 and is in the installed canary.
+- **A shown tooltip kept its old text after the widget rendered again.** Hovering the volume and scrolling left the tooltip at the old percentage. Fixed in [#1595](https://github.com/OmniNull/OmniWM/pull/1595) (3adb73d2, with the maintainer's follow-up 7d43d29e): `refreshTooltip` shows the new `help` after each render. In the installed build.
