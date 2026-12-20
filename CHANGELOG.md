@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.10.1 (2026-12-20)
 
 ### Changed
 
 - The Bluetooth panel lists paired devices that aren't connected too, after the connected ones. Click a device to connect or disconnect it.
+- [Options](docs/options.md) and [Known issues](docs/known-issues.md) recommend the bar's **Status Bar** window level: at **Popup**, OmniWM opens tooltips behind Mullion's panels.
 
 ## 0.10.0 (2026-12-20)
 
