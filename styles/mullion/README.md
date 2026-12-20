@@ -16,14 +16,14 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A vertical bar of Liquid Glass capsules floats over the wallpaper along the left (or right) edge of every display, or [across it](../../docs/options.md#bar-at-the-top-or-bottom). Its space is reserved, so windows tile beside it. At rest the bar holds three capsules: Workspaces at the top, System & Connectivity (Wi-Fi, Bluetooth, keyboard layout, batteries, volume) lower down, and a Clock pill near the bottom, with the power tile under it. A Live Activity capsule appears in the middle only while media, a call, a meeting or an alert is active. Colours follow the macOS appearance and your accent colour.
+A vertical bar of Liquid Glass capsules floats over the wallpaper along the left (or right) edge of every display, or [across it](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md#bar-at-the-top-or-bottom). Its space is reserved, so windows tile beside it. At rest the bar holds three capsules: Workspaces at the top, System & Connectivity (Wi-Fi, Bluetooth, keyboard layout, batteries, volume) lower down, and a Clock pill near the bottom, with the power tile under it. A Live Activity capsule appears in the middle only while media, a call, a meeting or an alert is active. Colours follow the macOS appearance and your accent colour.
 
 ### Look and motion
 
 - Workspaces and scratchpads share one tall capsule. The active workspace sits in a frosted lens with an accent symbol, app icons and a focus dot. Other workspaces with windows shrink to one mini-icon or a 2×2 cluster, and empty ones fade back.
 - Windows sharing a column are outlined together; in a tabbed column, the tabs behind are dimmed.
 - The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, high CPU, heat, memory pressure, a full disk, a keyboard mode, Keep Awake or Secure Input.
-- Tiles that repeat the macOS menu bar (clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden menu bar items, power) show while the menu bar hides them. The clock and Control Center show whatever the menu bar does, unless you set them to hide. Hiding them needs **Mullion helper** approved under **Settings > Network & Permissions > Programs**. Until then every tile shows, and an orb in the Live Activity opens Extras.
+- Tiles that repeat the macOS menu bar (clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden menu bar items, power) show while the menu bar hides them. The clock and Control Center show whatever the menu bar does, unless you set them to hide. Hiding them needs the approved [Mullion helper](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 - Buttons dip when pressed, alerts grow in with a spring, the clock's digits roll, and panels open as one Liquid Glass sheet.
 
 ## Clicks and gestures
@@ -52,34 +52,14 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 | Weather | Forecast | — | — |
 | Column map | Focus that column | — | — |
 
-Mullion's own right-clicks are shortcuts: each is also a plain click away, mostly at a panel's end. Right-click a tile (Option + right-click on one that uses right-click itself) to remove, add or reorder widgets. They are also in **Settings > Styles & Widgets > Bar**, with each widget's [options](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md). Your `shell.luau` may set its own `leading` or `trailing` list; it replaces Mullion's, so new widgets appear only once you add them.
+Mullion's own right-clicks are shortcuts: each is also a plain click away, mostly at a panel's end. Right-click a tile to add, remove or reorder widgets; see [Widgets](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md#add-remove-or-reorder-widgets) and each widget's [options](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md).
 
-**Add Widget…** also offers **Weather**, the **Column map** of the active workspace, **Menu bar apps** (any running app's menu bar item, OmniWM 0.9.5), and OmniWM's own widgets such as Calendar, World Clock and Active Window.
+Bind keys or scripts to the bar with [Commands for shortcuts](https://github.com/olujicz/omniwm-mullion/blob/main/docs/shortcuts.md).
 
-### Commands for shortcuts
-
-Bind these to keys, or run them from a script:
-
-```sh
-omniwmctl shell trigger live join        # join the current meeting
-omniwmctl shell trigger live media       # toggle Now Playing
-omniwmctl shell trigger controls mic-mute # mute/unmute microphone
-omniwmctl shell trigger controls volume  # open or close Sound; also wifi, bluetooth, batteries, extras
-omniwmctl shell trigger controls more    # show or hide the tiles behind More
-```
-
-`join` opens the same call link as the calendar's **Join** button, so it needs the Mullion helper. A style opens links by itself only after you allow it (**Settings > Network & Permissions > Opening Links**).
 ## More
 
-[Options](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md) · [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md) · [Batteries](https://github.com/olujicz/omniwm-mullion/blob/main/docs/batteries.md) · [Bar size per display](https://github.com/olujicz/omniwm-mullion/blob/main/docs/bar-size.md) · [Known issues](https://github.com/olujicz/omniwm-mullion/blob/main/docs/known-issues.md) · [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md)
+[Options](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md) · [Commands for shortcuts](https://github.com/olujicz/omniwm-mullion/blob/main/docs/shortcuts.md) · [Optional dependencies](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md) · [Batteries](https://github.com/olujicz/omniwm-mullion/blob/main/docs/batteries.md) · [Bar size per display](https://github.com/olujicz/omniwm-mullion/blob/main/docs/bar-size.md) · [Known issues](https://github.com/olujicz/omniwm-mullion/blob/main/docs/known-issues.md) · [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md)
 
 ## Credits and licences
 
-Style code is GPL-2.0-only, as declared in [style.luau](https://github.com/olujicz/omniwm-mullion/blob/main/styles/mullion/style.luau); the licence text is in [LICENSE](https://github.com/olujicz/omniwm-mullion/blob/main/styles/mullion/LICENSE).
-
-Parts come from [OmniWM](https://github.com/OmniNull/OmniWM) (GPL-2.0-only, © OmniNull) and keep its notices:
-
-- `lib/look.luau` builds on OmniWM's Default skin.
-- `lib/actions.luau`, `lib/audio.luau`, `lib/calendar.luau`, `lib/notification-style.luau`, `lib/mullion/palette.luau`, `lib/mullion/system-stats.luau` (the system stats panel's sections), `lib/mullion/media-panel.luau` (the track clock and lyrics list), `widgets/omniwm/` and `widgets/control-center/` are OmniWM's Default versions with local changes, marked in their comments. `widgets/clock/` and `widgets/system-stats/` (model: `lib/mullion/stats-model.luau`) are OmniWM's Default widgets with more options.
-
-Optional extras use [mullion-helper](https://github.com/olujicz/omniwm-mullion/tree/main/helper), [pods-control](https://github.com/raulgg/pods-control), [libimobiledevice](https://libimobiledevice.org) and [OpenLogi](https://github.com/AprilNEA/OpenLogi), each installed separately; the style includes none of them. Thanks to everyone whose work Mullion builds on: see [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md).
+Style code is GPL-2.0-only ([LICENSE](https://github.com/olujicz/omniwm-mullion/blob/main/styles/mullion/LICENSE)). Parts come from [OmniWM](https://github.com/OmniNull/OmniWM) and keep its notices. Optional extras are installed separately; the style includes none of them. See [Credits](https://github.com/olujicz/omniwm-mullion/blob/main/docs/credits.md) for every file and tool Mullion builds on.

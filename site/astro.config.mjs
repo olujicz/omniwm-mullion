@@ -60,7 +60,7 @@ export default defineConfig({
 			},
 			sidebar: [
 				{ label: 'Get started', items: ['install', 'bar'] },
-				{ label: 'Set up', items: ['options', 'bar-size', 'optional-dependencies'] },
+				{ label: 'Set up', items: ['options', 'shortcuts', 'bar-size', 'optional-dependencies'] },
 				{ label: 'Features', items: ['batteries', 'noise-control', 'players', 'dimmerly'] },
 				{ label: 'Help', items: ['known-issues', 'upstream-bugs'] },
 				{ label: 'Project', items: [{ slug: 'changelog', badge: version }, 'credits'] },

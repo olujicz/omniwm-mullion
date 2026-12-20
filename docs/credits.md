@@ -6,6 +6,12 @@ Mullion stands on other people's work. Thank you to all of them.
 
 - [OmniWM](https://github.com/OmniNull/OmniWM) by OmniNull (GPL-2.0-only). Mullion's look builds on OmniWM's Default skin. Its actions, sound, calendar, system stats sections, notification style, command palette rows, OmniWM button (with its settings) and clock are OmniWM's Default versions with local changes. The Now Playing panel's track clock and lyrics list follow OmniWM's. The files keep OmniWM's notices and say when and how they were changed.
 
+  Mullion's style code is GPL-2.0-only, as declared in [style.luau](../styles/mullion/style.luau); the licence text is in [LICENSE](../styles/mullion/LICENSE). The files from OmniWM:
+
+  - `lib/look.luau` builds on OmniWM's Default skin.
+  - `lib/actions.luau`, `lib/audio.luau`, `lib/calendar.luau`, `lib/notification-style.luau`, `lib/mullion/palette.luau`, `lib/mullion/system-stats.luau` (the system stats panel's sections), `lib/mullion/media-panel.luau` (the track clock and lyrics list), `widgets/omniwm/` and `widgets/control-center/` are OmniWM's Default versions with local changes, marked in their comments.
+  - `widgets/clock/` and `widgets/system-stats/` (model: `lib/mullion/stats-model.luau`) are OmniWM's Default widgets with more options.
+
 ## Tools Mullion uses when you install them
 
 None of these ship with Mullion. Each is installed separately and keeps its own licence.

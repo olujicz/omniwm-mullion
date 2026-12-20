@@ -19,6 +19,7 @@ const PAGES = [
 	{ file: 'README.md', slug: 'install', title: 'Install', from: '## Install', to: '## Help and docs', description: 'Install, update or remove Mullion in OmniWM, and approve the Mullion helper.' },
 	{ file: 'styles/mullion/README.md', slug: 'bar', title: "What's on the bar", description: 'Overview of Mullion’s Liquid Glass capsules, clicks, gestures and keyboard shortcut commands.' },
 	{ file: 'docs/options.md', slug: 'options', description: 'Configure Mullion widgets, workspace labels, bar edge placement and auto-hide.' },
+	{ file: 'docs/shortcuts.md', slug: 'shortcuts', description: 'omniwmctl commands that open Mullion panels, join a meeting or mute the microphone from a key or script.' },
 	{ file: 'docs/bar-size.md', slug: 'bar-size', description: 'Set Mullion bar width per display for Retina and 1x monitors.' },
 	{ file: 'docs/optional-dependencies.md', slug: 'optional-dependencies', description: 'Optional tools for AirPods noise control, iOS and Logitech batteries, Hyper hints and Dimmerly.' },
 	{ file: 'docs/batteries.md', slug: 'batteries', description: 'How Mullion shows Mac, Bluetooth, iPhone, iPad, Apple Watch and Logitech battery levels.' },

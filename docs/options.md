@@ -2,6 +2,14 @@
 
 Each Mullion widget's options, and how to set up workspace labels and the bar's edge. Select a widget under **Settings > Styles & Widgets > Bar** to change its options there (they wait for **Save**). Or set them in `~/.config/omniwm/shell/shell.luau` under `profiles.<profile>.widgets.<widget>`, with the keys below.
 
+## Add, remove or reorder widgets
+
+Right-click a tile to remove it, add a widget or move one. On a tile that uses right-click itself, hold Option while you right-click. The same list is under **Settings > Styles & Widgets > Bar**.
+
+**Add Widget…** also offers widgets that are off by default: **Weather**, the **Column map** of the active workspace, **Menu bar apps** (any running app's menu bar item, OmniWM 0.9.5), and OmniWM's own widgets such as Calendar, World Clock and Active Window.
+
+If your `shell.luau` sets its own `leading` or `trailing` list, it replaces Mullion's, so new widgets appear only once you add them.
+
 ## Clock (`clock`)
 
 - **Show date** (`date`, on): the weekday and day under the time.
