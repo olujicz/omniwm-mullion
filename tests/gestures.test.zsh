@@ -56,6 +56,11 @@ KEPT=(
     'lib/mullion/control-center.luau: onRightClick = "bluetooth settings",'
     # Displays Settings: the Displays detail's last card.
     'lib/mullion/control-center.luau: onRightClick = "brightness settings",'
+    # When to center the focused column: OmniWM's Settings (Niri, Center
+    # Focused Column), from the OmniWM menu that the OmniWM tile's click opens.
+    'widgets/columns/init.luau: onClick = "window focus " .. target.id, onRightClick = ui.popout,'
+    'widgets/columns/init.luau: return look.bar(ctx, { h = h, help = help, onRightClick = ui.popout, ui.column(rows) })'
+    'widgets/columns/init.luau: return look.bar(ctx, { w = math.max(size, #list * (BAR + SPACE) + margin), help = help, onRightClick = ui.popout,'
     # Upstream exceptions, OmniWM's own: its context menus on workspace and
     # window tiles (Rename, Close Window).
     'lib/mullion/workspace-duo.luau: local PILL_KEYS = { "key", "onClick", "target", "menu", "drop", "border", "borderWidth" }'

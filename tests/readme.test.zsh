@@ -41,7 +41,7 @@ rows=$(awk -v h=$header '$0 == h { on = 1; next } on && /^\| ---/ { next } on &&
 check "gesture table rows" $(( $(print -r -- $rows | grep -c .) >= 10 )) 1
 # Tiles whose last cell is not "—", by their first cell.
 with=$(print -r -- $rows | awk -F'|' '{ t = $2; r = $5; gsub(/^ +| +$/, "", t); gsub(/^ +| +$/, "", r); if (r != "—") print t }' | sort | tr '\n' ',')
-check "tiles with a right-click" $with "Battery,Keep Awake,Meeting countdown,Menu bar apps,Microphone,Notifications,OmniWM,Volume,Workspaces,"
+check "tiles with a right-click" $with "Battery,Column map,Keep Awake,Meeting countdown,Menu bar apps,Microphone,Notifications,OmniWM,Volume,Workspaces,"
 
 # Links into this repository resolve to a file.
 for link in ${(f)"$(grep -oE 'https://github.com/olujicz/omniwm-mullion/(blob|tree)/main/[^)#]+' $README | sort -u)"}; do
