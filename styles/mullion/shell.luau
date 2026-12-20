@@ -47,9 +47,9 @@ return {
         -- AirPods noise control orb here while AirPods play. Otherwise draws
         -- nothing.
         "helper",
-        -- Hidden 1x1 anchor for OmniWM's own System Stats panel, opened from
-        -- the Live Activity's alerts or "shell toggle system-stats", so the
-        -- panel opens by the alert. Last in the lane: its 1 pt still takes a
+        -- Hidden 1x1 anchor for OmniWM's own System Stats panel: the Live
+        -- Activity's alerts open it beside themselves, and "shell toggle
+        -- system-stats" at this slot. Last in the lane: its 1 pt still takes a
         -- lane gap on each side, which between two tiles left a 17 pt hole.
         "system-stats",
     },

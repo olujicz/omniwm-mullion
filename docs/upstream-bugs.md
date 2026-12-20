@@ -2,7 +2,7 @@
 
 Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues for [OmniNull/OmniWM](https://github.com/OmniNull/OmniWM/issues). Once one is filed, link it here and in [Known issues](known-issues.md).
 
-Last checked against OmniWM `main` at 67f3493b and the installed build 7d43d29e (20 December 2026). Each entry's **Status** says whether it is filed or fixed.
+Last checked against OmniWM `main` at 67f3493b and the installed canary 20261220-0412, build 76df8d56 (20 December 2026). Each entry's **Status** says whether it is filed or fixed.
 
 ## A style's component goes missing after its folder is replaced
 
@@ -13,20 +13,10 @@ Last checked against OmniWM `main` at 67f3493b and the installed build 7d43d29e 
 - **Workaround:** select another profile and then the style again (`omniwmctl shell profile default`, then `omniwmctl shell profile <style>`). Touching the files or selecting the same profile again does not help.
 - **Effect on Mullion:** `just install` updates files in place instead of replacing the folder, and `tools/heal.sh` switches profiles when the error shows up anyway.
 
-## `shell toggle` from a click ignores where the click was
-
-- **Status:** fixed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592), merged on 19 December 2026 (44c9dbae, with the maintainer's follow-up 76df8d56) and shipped in canary 20261220-0412. The installed build (7d43d29e) predates it: once a build with the fix is installed, retest, remove the workaround and move this entry to Fixed upstream.
-- **Seen with:** OmniWM 0.9.0 (build 1e6894dba), a bar widget whose button runs `onClick = "shell toggle <other widget>"`.
-- **What happens:** the other widget's panel opens at that widget's own place in the bar, not next to the button clicked. With the other widget hidden (a 1 pt slot, as Mullion's controls pill uses), the panel appears away from the button.
-- **Expected:** a toggle started by a click opens the panel next to the element clicked, as `onClick = ui.popout` does.
-- **Likely cause:** `ShellWidgetHost.run(_:origin:for:)` handles `.toggle(widget)` with `toggle(widget, on: origin.monitor)`. It drops `origin.anchor`, which `runCommand` fills from the click. `togglePopout(of:on:anchor:)` already takes an explicit anchor, so passing `origin.anchor` through `toggle(_:on:)` would fix it.
-- **Workaround:** open the panel as the clicking widget's own popout (`popout = true` with an `onClick` that names the panel in `ctx.state`).
-- **Effect on Mullion:** the controls pill shows the batteries, volume and media panels as its own popout. Control Center shows System Stats as a detail of its own. Opened from a Live Activity alert, System Stats still appears at its hidden slot, below the Live Activity: the alert runs `toggle-system-stats`, which passes no click position either (`toggleShellSystemStats`).
-
 ## A panel toggled while the bar is auto-hidden opens at the top right
 
 - **Severity:** minor. Clicks aren't affected, since the bar has to show before a widget can be clicked. It takes a shortcut, a script or the command line to open a panel while the bar is hidden.
-- **Status:** not filed. Still on `main`: `togglePopout` falls back to `edgeAnchor(on:)` when the bar is hidden. #1592 does not cover it, since it only changes clicked toggles: `togglePopout` now tries the explicit anchor, the click's anchor and the widget's slot before the edge.
+- **Status:** not filed. Still on `main` and in canary 20261220-0412: `togglePopout` falls back to `edgeAnchor(on:)` when the bar is hidden. #1592 does not cover it, since it only changes clicked toggles: `togglePopout` now tries the explicit anchor, the click's anchor and the widget's slot before the edge.
 - **Seen with:** OmniWM 0.9.5 and canaries 20261214-0416 (6809f789b) and 20261216-0412 (6dcadf1ec), a bar on the left with `autoHide = true`, and `omniwmctl shell toggle clock` while the bar is hidden.
 - **What happens:** the clock's panel opens in the top-right corner of the screen, away from the bar. Shown by the pointer first, the bar opens the same panel next to the clock, as it should.
 - **Expected:** the panel opens next to the widget, where the bar shows. Either the bar shows for as long as the panel is open (it already stays up while a panel opened from it is open), or the panel opens at the bar's edge.
@@ -121,7 +111,7 @@ Last checked against OmniWM `main` at 67f3493b and the installed build 7d43d29e 
 
 ## A tooltip peeks out from behind a window preview
 
-- **Status:** not filed. Still on `main`: the tooltip and the hover preview are shown independently.
+- **Status:** not filed. Still on `main`: the tooltip and the hover preview are shown independently. The tooltip fixes in canary 20261220-0412 (7d43d29e, d3d70438) do not change this.
 - **Seen with:** OmniWM canary a24175c17, Mullion's workspace bar with `hoverPreviewsEnabled = true`, hovering an app icon (18 December 2026).
 - **What happens:** the window preview opens beside the bar, and the icon's tooltip (the app name) opens at the pointer as well. The preview covers most of it, so one or two letters ("G", "Re", "Ch") poke out from behind the card's left edge.
 - **Expected:** no tooltip while the element shows a preview, since the preview already names the window.
@@ -132,5 +122,6 @@ Last checked against OmniWM `main` at 67f3493b and the installed build 7d43d29e 
 
 ## Fixed upstream
 
+- **`shell toggle` from a click ignored where the click was.** The panel opened at the target widget's own slot, not beside the element clicked. Fixed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592) (44c9dbae, with the maintainer's follow-up 76df8d56), in the installed canary 20261220-0412. The Live Activity's alerts now run `shell toggle system-stats`, so System Stats opens beside them. The controls pill still opens its panels as its own popout, since one widget holds them all.
 - **`shell toggle` on a widget without a panel broke the widget.** It marked the widget as failed ("the widget does not define a popout function") until the profile was switched. Fixed in OmniWM a24175c1 ("Reject shell toggles before rendering a missing popout"): the toggle now fails and the widget keeps working. The fix came out of #1592 and is in the installed canary.
 - **A shown tooltip kept its old text after the widget rendered again.** Hovering the volume and scrolling left the tooltip at the old percentage. Fixed in [#1595](https://github.com/OmniNull/OmniWM/pull/1595) (3adb73d2, with the maintainer's follow-up 7d43d29e): `refreshTooltip` shows the new `help` after each render. In the installed build.

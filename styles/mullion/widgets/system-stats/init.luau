@@ -7,7 +7,7 @@
 -- sections moved to lib/mullion/stats-model.luau and system-stats.luau, which
 -- Control Center's System Stats detail uses too, and its button replaced by
 -- an invisible anchor: Control Center opens the stats in place, and the Live
--- Activity's alerts open this panel.
+-- Activity's alerts open this panel beside themselves.
 
 spanIslands = true
 interval = 1

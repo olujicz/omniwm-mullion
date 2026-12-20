@@ -66,7 +66,7 @@ Approve **Mullion helper** under **Settings > Network & Permissions > Programs**
 - **OmniWM** (`omniwm`): **Icon color** (`iconColor`) sets the logo's colour. The layout (Niri or Dwindle) shows under the logo while **Settings > Menu Bar > Show Layout** is on.
 - **Hidden menu bar items** (`tray`): **Show how many items are hidden** (`count`, on). The tile shows while OmniWM's Hidden Bar is on (**Settings > Menu Bar**; needs macOS 27 and Full Disk Access).
 - **Power** (`power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on.
-- **System Stats** (`system-stats`) has no options. Open the stats from Control Center. It anchors the System Stats panel that the Live Activity's alerts and `omniwmctl shell toggle system-stats` open.
+- **System Stats** (`system-stats`) has no options. Open the stats from Control Center. The Live Activity's alerts open the System Stats panel; on OmniWM builds after 0.9.5 (canary 20261220-0412 on) it opens beside the alert. `omniwmctl shell toggle system-stats` opens it at this widget's hidden slot, or at the screen's top right while the System Stats button is off.
 - **Workspaces** (`workspaces`): **Hide icons on inactive workspaces** (`hideInactiveIcons`, off) leaves only the name or symbol of every workspace but the active one; hover for its apps. It is OmniWM's own option and needs a canary from 2026-12-16 or later.
 - **Column map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
 - **Weather** (`weather`): set a city in its options.

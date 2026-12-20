@@ -60,6 +60,11 @@ end
 -- Orbs whose artwork hides the hover fill lift under the pointer instead.
 local ORB_HOVER_SCALE = 1.05
 
+-- An alert's click opens System Stats. On builds with OmniWM #1592 a bar
+-- element's "shell toggle" opens the panel beside the click; 0.9.5 opens it
+-- at the hidden system-stats slot, as "toggle-system-stats" did.
+local STATS_TOGGLE = "shell toggle system-stats"
+
 -- A system alert that opens System Stats: the symbol in the alert colour,
 -- over `text` on a horizontal bar. A level, not a ring: how hot or full
 -- is not how much is left.
@@ -80,7 +85,7 @@ end
 local function statsAlert(ctx: Context, items, size: number, glyph: number, key: string, symbol: string, color: string,
     text: string, help: string)
     local ink = look.statusInk(color, ctx)
-    local props = look.statusProps({ key = key, onClick = "toggle-system-stats", help = help }, color, "alert", ctx)
+    local props = look.statusProps({ key = key, onClick = STATS_TOGGLE, help = help }, color, "alert", ctx)
     items[#items + 1] = statusTile(ctx, size, glyph, symbol, text, ink, props,
         alertGlyph(ctx, symbol, glyph, ink, color == "error"))
 end
@@ -130,7 +135,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
         local color = if pressure == "critical" then "error" else "warning"
         local help = string.format("Memory pressure: %s. Click for System Stats", if pressure == "critical" then "Critical" else "Warning")
         items[#items + 1] = slot(size, alertGlyph(ctx, "memorychip", glyph, look.statusInk(color, ctx), pressure == "critical"),
-            look.statusProps({ key = "memory", h = size, onClick = "toggle-system-stats", help = help }, color, "alert", ctx), ctx)
+            look.statusProps({ key = "memory", h = size, onClick = STATS_TOGGLE, help = help }, color, "alert", ctx), ctx)
     end
 
     -- The meeting tile (meetings.shown): the next calendar event, or else

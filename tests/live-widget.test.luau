@@ -75,6 +75,11 @@ do
     tile = find(live.render(ctx), "cpu")
     check("cpu: amber under the user's 95", tile and tile.fill, host.look.statusFill("warning", "alert", ctx))
     check("cpu: says what a click opens", tile and string.find(tile.help, "Click for System Stats", 1, true) ~= nil, true)
+    -- A clicked "shell toggle" opens the panel beside the alert (OmniWM
+    -- #1592); "toggle-system-stats" opened it at the hidden slot instead.
+    check("cpu: click toggles System Stats beside it", tile and tile.onClick, "shell toggle system-stats")
+    local memory = find(live.render(host.ctx({ vars = FRESH, system = { memory = { pressure = "warning" } } })), "memory")
+    check("memory: click toggles System Stats beside it", memory and memory.onClick, "shell toggle system-stats")
     ctx.data.cpu = 80
     check("cpu: stays above 95 - 20", find(live.render(ctx), "cpu") ~= nil, true)
     ctx.data.cpu = 74
