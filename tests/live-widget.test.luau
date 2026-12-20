@@ -1062,8 +1062,8 @@ do
     check("media trigger: once", #host.calls, 1)
 end
 
--- Two meetings due together share the card: it names the other, Ignore goes
--- on to it in the open panel, and the second Ignore closes the panel.
+-- Two meetings due together share the card: it names the other, Hide goes
+-- on to it in the open panel, and the second Hide closes the panel.
 do
     local t = later(600)
     local function due(name: string, url: string)

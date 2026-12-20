@@ -40,7 +40,7 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 | Microphone | Mute or unmute | — | Input settings |
 | Now Playing | Media panel (middle-click: play or pause) | — | — |
 | Music behind a video or call ([recipe](https://github.com/olujicz/omniwm-mullion/blob/main/docs/players.md)) | Media panel (middle-click: play or pause) | — | — |
-| Meeting countdown | Meeting card: Join, Ignore | — | Open the event |
+| Meeting countdown | Meeting card: Join, Hide | — | Open the event |
 | System alert (CPU, heat, disk, memory) | System Stats panel | — | — |
 | Keep Awake | Turn Keep Awake off | — | OmniWM's menu |
 | Control Center | Its panel | — | — |

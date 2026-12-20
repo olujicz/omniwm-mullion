@@ -426,14 +426,14 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
     local three = eventId ~= nil and a.url ~= nil
     local width = if three then BUTTON_W3 else BUTTON_W
     local dismiss = answer()
-    buttons[1] = cardButton("dismiss", "Ignore", nil, false, width, function(clicked: Context)
+    buttons[1] = cardButton("dismiss", "Hide", nil, false, width, function(clicked: Context)
         meetings.ignore(a)
         local other = if at ~= nil then liveAlert(clicked) else nil
         if other and other.at == at then
             return -- due with it: the open panel goes on to its card
         end
         dismiss(clicked)
-    end, "Ignore this meeting: hides its tile and alert")
+    end, "Hide this meeting: its tile and alert, until it ends")
     if eventId then
         -- The full label does not fit a third of the row.
         buttons[2] = cardButton(

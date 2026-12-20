@@ -10,7 +10,7 @@ Docked or in auto-hide, in Dark and Light Mode.
 
 The bar shows your workspaces, Wi-Fi, Bluetooth, batteries, volume and a clock. When something is happening, such as music, a call or a meeting soon, it shows that too. See [what's on the bar](styles/mullion/README.md).
 
-![A meeting card beside the bar, with Ignore and Join](styles/mullion/previews/meeting-card.png)
+![A meeting card beside the bar, with Hide and Join](styles/mullion/previews/meeting-card.png)
 
 ![The bar across the top, over the menu bar, with the Sound panel open](styles/mullion/previews/menu-bar.png)
 

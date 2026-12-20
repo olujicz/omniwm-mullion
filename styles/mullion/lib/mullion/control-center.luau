@@ -842,9 +842,28 @@ local function footerRow(ctx, outerW: number)
     }
 end
 
--- The Overview's modules, top to bottom: Now Playing is the music widget's
--- own (media-panel.luau), without lyrics, between hairlines, under a title
--- that opens it with lyrics; then the toggles, Display and Sound pills, and
+-- Now Playing in a module card like Display and Sound (it sat bare between
+-- hairlines, its title out of line with theirs): 12 pt padding, a title
+-- that opens it with lyrics, 4 pt, and the music widget's own row
+-- (media-panel.luau) without lyrics.
+local function nowPlayingModule(ctx, outerW: number, nowPlaying)
+    local inner = outerW - 24
+    local props: { [any]: any } = {
+        key = "cc-now-playing",
+        w = outerW,
+        radius = glass.RADIUS.card,
+        pad = 12,
+        gap = 4,
+        center = false,
+        openingTitle(ctx, "Now Playing", inner, "media"),
+    }
+    for _, row in ipairs(media.rows(ctx, nowPlaying, inner, { lyrics = false, title = false })) do
+        props[#props + 1] = row
+    end
+    return ui.column(floatingModule(ctx, props))
+end
+
+-- The Overview's modules, top to bottom: the Now Playing card (above); then the toggles, Display and Sound pills, and
 -- System Stats and Extras side by side as compact buttons at the
 -- bottom (Extras is here because a Mac without a battery may show no battery
 -- tile to reach it from). System Stats opens a detail, not its widget's own
@@ -853,13 +872,8 @@ end
 local function overviewModules(ctx, outerW: number, nowPlaying)
     local items = {
         heroRow(ctx, outerW),
-        glass.divider(ctx, outerW),
-        openingTitle(ctx, "Now Playing", outerW, "media", 12),
+        nowPlayingModule(ctx, outerW, nowPlaying),
     }
-    for _, row in ipairs(media.rows(ctx, nowPlaying, outerW, { lyrics = false, title = false })) do
-        items[#items + 1] = row
-    end
-    items[#items + 1] = glass.divider(ctx, outerW)
     items[#items + 1] = togglesRow(ctx, outerW)
     items[#items + 1] = displayPill(ctx, outerW)
     items[#items + 1] = soundPill(ctx, outerW)
@@ -870,17 +884,17 @@ end
 -- The Overview's height, adapting to whether Now Playing is active so an
 -- idle sheet doesn't carry ~100 pt of empty void below Sound (HIG › Popovers:
 -- make a popover only big enough to display its contents). Exact sum of the
--- 9 items (hero, divider, title, media, divider, toggles, Display, Sound,
--- footer row) and the 8 gaps between them. Details keep the same height
+-- 6 items (hero, the Now Playing card, toggles, Display, Sound, footer row)
+-- and the 5 gaps between them. Details keep the same height
 -- (deducting their pinned Back header + divider from the scroll viewport) so
 -- opening a detail never jumps the sheet.
 local IDLE_MEDIA_H = 16
 local HEADER_H = 22
 local function overviewHeight(ctx, hasMedia: boolean): number
-    local hairline = glass.hairlineFor(ctx)
     local toggles = if ctx.data.battery ~= nil then PILL_H else PILL_H * 2 + GAP
     local mediaH = if hasMedia then media.ART else IDLE_MEDIA_H
-    return PILL_H + hairline + TITLE_H + mediaH + hairline + toggles + 2 * SLIDER_PILL_H + FOOTER_PILL_H + 8 * GAP
+    local nowPlaying = 12 + TITLE_H + 4 + mediaH + 12
+    return PILL_H + nowPlaying + toggles + 2 * SLIDER_PILL_H + FOOTER_PILL_H + 5 * GAP
 end
 
 -- Whether `node` is a glass.divider hairline box, so detail rows that emit a

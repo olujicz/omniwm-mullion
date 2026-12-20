@@ -23,9 +23,9 @@ Click the clock for the calendar. It shows the month, then the next event within
 
 The card has a **Join** button from 30 minutes before a Google Meet, Zoom, Teams or Webex call, also when Outlook wrapped the link (Safe Links). A meeting without an end time keeps it for 15 minutes after it starts. The Mullion helper reads the call links from macOS Calendar, through OmniWM's Full Disk Access. When it cannot, the panel says so under the events.
 
-A minute before each call, the Live Activity capsule opens a card like a Calendar notification, with **Join** and **Ignore**, on the focused display. A click elsewhere closes it, as with any popover, and the capsule's panel is Now Playing again; the meeting tile keeps the countdown. Meetings starting at the same time share the card: it shows one and names the others, and **Ignore** goes on to the next.
+A minute before each call, the Live Activity capsule opens a card like a Calendar notification, with **Join** and **Hide**, on the focused display. A click elsewhere closes it, as with any popover, and the capsule's panel is Now Playing again; the meeting tile keeps the countdown. Meetings starting at the same time share the card: it shows one and names the others, and **Hide** goes on to the next.
 
-Click the meeting tile for its card at any time: **Join** when the meeting has a call, **Calendar** to open the event. **Ignore** hides the meeting: its tile goes away and no alert comes for it, unless it moves to another time. The calendar panel still lists it, with **Join**.
+Click the meeting tile for its card at any time: **Join** when the meeting has a call, **Calendar** to open the event. **Hide** hides the meeting: its tile goes away and no alert comes for it, unless it moves to another time. The calendar panel still lists it, with **Join**.
 
 **Join**, on the card or the calendar panel, opens the call and pauses music or a video playing in Now Playing. It also pauses music playing behind it ([Music behind a video or call](players.md)). When OmniWM can't show the card, a macOS notification comes instead, and with [terminal-notifier](https://github.com/julienXX/terminal-notifier) installed, clicking it joins the call. Cancelled and all-day events and meetings you declined get no alert.
 
@@ -34,7 +34,7 @@ Click the meeting tile for its card at any time: **Join** when the meeting has a
 - **Alert on high CPU, temperature, disk or memory pressure** (`systemAlerts`, on): CPU, temperature and disk from the levels below, and memory pressure as macOS reports it. An alert stays until the value drops a little below its level, so it doesn't flicker.
 - **CPU alert from (%)** (`cpuAlert`, 70), **Temperature alert from (°C)** (`thermalAlert`, 95) and **Disk alert from (% full)** (`diskAlert`, 90): when each alert shows. It turns red at 90 % CPU, 100 °C or 97 % full, or at your level if that is higher.
 - **Countdown tile, minutes before (0: off)** (`meetingMinutes`, 15): the meeting countdown. On a vertical bar it is a ring that empties as the start nears, with the minutes left inside it.
-- **Meeting card a minute before calls (needs Mullion helper)** (`meetingCard`, on): the card with **Join** and **Ignore**. Off, Mullion shows no card and sends no notification (Calendar's own alerts stay); the countdown tile and a card opened from it still work.
+- **Meeting card a minute before calls (needs Mullion helper)** (`meetingCard`, on): the card with **Join** and **Hide**. Off, Mullion shows no card and sends no notification (Calendar's own alerts stay); the countdown tile and a card opened from it still work.
 - **Show when Keep Awake is on** (`keepAwake`, on).
 - **Show when Secure Input pauses shortcuts** (`secureInput`, on).
 - **Remind me to approve Mullion helper** (`helperPrompt`, on): the orb that opens **Extras**, with the way to Settings, until the helper is approved.

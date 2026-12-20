@@ -879,4 +879,15 @@ do
     host.check("history: button never redraws for it", read[1] and read[1][1], nil)
 end
 
+-- Now Playing is a module card like Display and Sound: it sat bare between
+-- hairlines, its title out of line with theirs.
+do
+    local ctx = host.ctx({ volume = 50, mediaState = { title = "Numb" } })
+    -- look.controlCenterPanel, which the fake look only records.
+    local card = host.find(controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0), "cc-now-playing")
+    host.check("now playing: a card", card ~= nil, true)
+    host.check("now playing: card fill", card and card.fill ~= nil, true)
+    host.check("now playing: padded like Display", card and card.pad, 12)
+end
+
 host.done("control-center-widget")
