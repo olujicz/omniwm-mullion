@@ -45,8 +45,12 @@ function detail.memory(memory, format): string?
     if not memory then
         return nil
     end
-    local text = "App " .. format.bytes(memory.app) .. " · Wired " .. format.bytes(memory.wired)
-        .. " · Compressed " .. format.bytes(memory.compressed)
+    local text = "App "
+        .. format.bytes(memory.app)
+        .. " · Wired "
+        .. format.bytes(memory.wired)
+        .. " · Compressed "
+        .. format.bytes(memory.compressed)
     if memory.swap and memory.swap.used > 0 then
         text ..= " · Swap " .. format.bytes(memory.swap.used)
     end

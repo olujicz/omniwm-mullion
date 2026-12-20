@@ -63,8 +63,12 @@ do
     host.check("off: no slider", slider(ctx, PHILIPS), nil)
     host.check("off: no request", count("http"), 0)
     host.check("off: offers to connect", host.find(widget.popout(ctx), "dimmerly-status") ~= nil, true)
-    local settable = displaysCtx({ available = true, mainDisplayId = BUILT_IN, value = 50,
-        displays = { { id = BUILT_IN, name = "Built-in Retina Display", value = 50, available = true } } })
+    local settable = displaysCtx({
+        available = true,
+        mainDisplayId = BUILT_IN,
+        value = 50,
+        displays = { { id = BUILT_IN, name = "Built-in Retina Display", value = 50, available = true } },
+    })
     host.check("all settable: not offered", host.find(widget.popout(settable), "dimmerly-status"), nil)
     host.check("no reading: not offered", host.find(widget.popout(displaysCtx(nil)), "dimmerly-status"), nil)
 end
@@ -127,8 +131,12 @@ do
     host.reset()
     host.clock = 200
     host.store.dimmerlyKey = KEY
-    local brightness = { available = true, mainDisplayId = BUILT_IN, value = 50,
-        displays = { { id = BUILT_IN, name = "Built-in Retina Display", value = 50, available = true } } }
+    local brightness = {
+        available = true,
+        mainDisplayId = BUILT_IN,
+        value = 50,
+        displays = { { id = BUILT_IN, name = "Built-in Retina Display", value = 50, available = true } },
+    }
     local ctx = displaysCtx(brightness)
     widget.popout(ctx)
     answer(1, { { uuid = BUILT_IN, name = "Built-in", brightness = 80, builtIn = true } })
@@ -144,9 +152,15 @@ end
 do
     host.reset()
     host.clock = 250
-    local ctx = displaysCtx({ available = true, mainDisplayId = BUILT_IN, value = 50, displays = {
-        { id = BUILT_IN, name = "Built-in Retina Display", value = 50, available = true },
-        { id = PHILIPS, name = "PHL 276E8V", value = 30, available = true } } })
+    local ctx = displaysCtx({
+        available = true,
+        mainDisplayId = BUILT_IN,
+        value = 50,
+        displays = {
+            { id = BUILT_IN, name = "Built-in Retina Display", value = 50, available = true },
+            { id = PHILIPS, name = "PHL 276E8V", value = 30, available = true },
+        },
+    })
     host.check("drag: at rest", slider(ctx, BUILT_IN).dragging, false)
     local node = slider(ctx, BUILT_IN)
     node.onChange(ctx, { phase = "began", value = 0.6 })
@@ -206,9 +220,17 @@ do
     host.reset()
     host.clock = 310
     host.store.dimmerlyKey = KEY
-    local ctx = host.ctx({ brightness = { available = false, value = 0, mainDisplayId = PHILIPS, displays = {
-        { id = BUILT_IN, name = "Built-in", value = 50, available = true },
-        { id = PHILIPS, name = "PHL 276E8V", value = 0, available = false } } } })
+    local ctx = host.ctx({
+        brightness = {
+            available = false,
+            value = 0,
+            mainDisplayId = PHILIPS,
+            displays = {
+                { id = BUILT_IN, name = "Built-in", value = 50, available = true },
+                { id = PHILIPS, name = "PHL 276E8V", value = 0, available = false },
+            },
+        },
+    })
     local panel = function()
         return controlCenter.panel(ctx, { w = 308 }, 0, 0)
     end
@@ -336,8 +358,16 @@ do
         return { ok = true, status = 200, json = { uuid = PHILIPS, brightness = brightness } }
     end
     local function list(brightness: number)
-        return { ok = true, status = 200, json = { version = 1, displays = {
-            { uuid = PHILIPS, name = "PHL 276E8V", brightness = brightness, builtIn = false } } } }
+        return {
+            ok = true,
+            status = 200,
+            json = {
+                version = 1,
+                displays = {
+                    { uuid = PHILIPS, name = "PHL 276E8V", brightness = brightness, builtIn = false },
+                },
+            },
+        }
     end
     widget.popout(ctx)
     server.serve()
@@ -568,17 +598,27 @@ do
         end
         return nil
     end
-    for _, case in {
-        { detail = "wifi", shows = "oluja", settings = "wifi settings" },
-        { detail = "bluetooth", shows = "Mouse", settings = "bluetooth settings" },
-        { detail = "sound", shows = "Sound", settings = host.lib("audio").openSoundSettings },
-        { detail = "displays", shows = "Brightness", settings = "brightness settings" },
-        { detail = "media", shows = "Now Playing" },
-    } :: { any } do
+    for _, case in
+        {
+            { detail = "wifi", shows = "oluja", settings = "wifi settings" },
+            { detail = "bluetooth", shows = "Mouse", settings = "bluetooth settings" },
+            { detail = "sound", shows = "Sound", settings = host.lib("audio").openSoundSettings },
+            { detail = "displays", shows = "Brightness", settings = "brightness settings" },
+            { detail = "media", shows = "Now Playing" },
+        } :: { any }
+    do
         local name: string = case.detail
-        local ctx = host.ctx({ brightness = clamshell(), volume = 50, mediaState = { title = "Numb" },
+        local ctx = host.ctx({
+            brightness = clamshell(),
+            volume = 50,
+            mediaState = { title = "Numb" },
             wifi = { power = true, connected = true, ssid = "oluja" },
-            bluetooth = { access = "granted", power = true, devices = { { name = "Mouse", kind = "mouse", connected = true } } } })
+            bluetooth = {
+                access = "granted",
+                power = true,
+                devices = { { name = "Mouse", kind = "mouse", connected = true } },
+            },
+        })
         ctx.state.overviewDetail = name
         -- look.controlCenterPanel, which the fake look only records.
         local props = widget.popout(ctx)[1]
@@ -598,7 +638,11 @@ do
             local holder = where(tree, function(node)
                 return row ~= nil and node[1] == row
             end)
-            host.check(name .. ": in a stack of the content's width", holder and holder.kind == "ui.stack" and holder.w, WIDTH)
+            host.check(
+                name .. ": in a stack of the content's width",
+                holder and holder.kind == "ui.stack" and holder.w,
+                WIDTH
+            )
         end
         local back = where(tree, function(node)
             return node.help == "Back" and node.onClick ~= nil
@@ -671,11 +715,21 @@ do
         local statsPill = host.find(overview, "cc-footer-stats")
         local extrasPill = host.find(overview, "cc-footer-extras")
         host.check("overview (media=" .. tostring(hasMedia) .. "): footer row", footerBar ~= nil, true)
-        host.check("overview (media=" .. tostring(hasMedia) .. "): System Stats left, Extras right",
-            footerBar ~= nil and footerBar[1] == statsPill and footerBar[2] == extrasPill, true)
-        host.check("overview (media=" .. tostring(hasMedia) .. "): equal footer pill widths",
-            statsPill ~= nil and extrasPill ~= nil and statsPill.w == extrasPill.w, true)
-        host.check("overview (media=" .. tostring(hasMedia) .. "): no pinned header", host.find(overview, "cc-pinned-header"), nil)
+        host.check(
+            "overview (media=" .. tostring(hasMedia) .. "): System Stats left, Extras right",
+            footerBar ~= nil and footerBar[1] == statsPill and footerBar[2] == extrasPill,
+            true
+        )
+        host.check(
+            "overview (media=" .. tostring(hasMedia) .. "): equal footer pill widths",
+            statsPill ~= nil and extrasPill ~= nil and statsPill.w == extrasPill.w,
+            true
+        )
+        host.check(
+            "overview (media=" .. tostring(hasMedia) .. "): no pinned header",
+            host.find(overview, "cc-pinned-header"),
+            nil
+        )
         local expectedH = panelHeight(overview)
         host.check("System Stats pill: opens in place", type(statsPill and statsPill.onClick), "function")
         if statsPill and type(statsPill.onClick) == "function" then
@@ -692,15 +746,27 @@ do
             local tree = draw(detail)
             local pinned = host.find(tree, "cc-pinned-header")
             local body = host.find(tree, "cc-body-" .. detail)
-            host.check(detail .. " (media=" .. tostring(hasMedia) .. "): pinned header outside scroll body",
-                pinned ~= nil and host.find(body, "cc-pinned-header") == nil, true)
-            host.check(detail .. " (media=" .. tostring(hasMedia) .. "): pinned bleed alignment",
-                pinned and pinned[1] and pinned[1].w, 3)
-            host.check(detail .. " (media=" .. tostring(hasMedia) .. "): equal popover height",
-                panelHeight(tree), expectedH)
+            host.check(
+                detail .. " (media=" .. tostring(hasMedia) .. "): pinned header outside scroll body",
+                pinned ~= nil and host.find(body, "cc-pinned-header") == nil,
+                true
+            )
+            host.check(
+                detail .. " (media=" .. tostring(hasMedia) .. "): pinned bleed alignment",
+                pinned and pinned[1] and pinned[1].w,
+                3
+            )
+            host.check(
+                detail .. " (media=" .. tostring(hasMedia) .. "): equal popover height",
+                panelHeight(tree),
+                expectedH
+            )
             if detail == "sound" then
-                host.check("sound (media=" .. tostring(hasMedia) .. "): slider stays inside scroll body",
-                    host.find(body, "sound-header") ~= nil, true)
+                host.check(
+                    "sound (media=" .. tostring(hasMedia) .. "): slider stays inside scroll body",
+                    host.find(body, "sound-header") ~= nil,
+                    true
+                )
             end
         end
     end
@@ -713,7 +779,9 @@ do
         local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local body = host.find(tree, "cc-body-stats")
         local function shows(text: string): boolean
-            return where(body, function(n) return n.text == text end) ~= nil
+            return where(body, function(n)
+                return n.text == text
+            end) ~= nil
         end
         host.check("stats: CPU", shows("CPU"), true)
         host.check("stats: Download", shows("Download"), true)
@@ -737,43 +805,56 @@ do
         local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local pinned = host.find(tree, "cc-pinned-header")
         local body = host.find(tree, "cc-body-wifi")
-        host.check("ethernet+wifi: Network pinned", where(pinned, function(n) return n[1] == "Network" end) ~= nil, true)
-        host.check("ethernet+wifi: Wi-Fi inside scroll body", where(body, function(n) return n[1] == "Wi-Fi" end) ~= nil, true)
+        host.check("ethernet+wifi: Network pinned", where(pinned, function(n)
+            return n[1] == "Network"
+        end) ~= nil, true)
+        host.check("ethernet+wifi: Wi-Fi inside scroll body", where(body, function(n)
+            return n[1] == "Wi-Fi"
+        end) ~= nil, true)
     end
 
     -- Bluetooth off and populated: no leading divider inside scroll body (pinned header draws the only one).
     for _, btPower in { false, true } do
         local ctx = host.ctx({
-            bluetooth = { access = "granted", power = btPower,
-                devices = if btPower then { { name = "Mouse", kind = "mouse" } } else {} },
+            bluetooth = {
+                access = "granted",
+                power = btPower,
+                devices = if btPower then { { name = "Mouse", kind = "mouse" } } else {},
+            },
         })
         ctx.state.overviewDetail = "bluetooth"
         local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local body = host.find(tree, "cc-body-bluetooth")
         local content = body and body[1] and body[1][2]
         local firstChild = content and content[1]
-        local leadingDivider = type(firstChild) == "table" and firstChild.decorative == true
+        local leadingDivider = type(firstChild) == "table"
+            and firstChild.decorative == true
             and firstChild.fill == host.lib("mullion/glass").SEPARATOR
         host.check("bluetooth (power=" .. tostring(btPower) .. "): no leading double divider", leadingDivider, false)
-        host.check("bluetooth (power=" .. tostring(btPower) .. "): settings reachable",
-            where(body, function(n) return n.onClick == "bluetooth settings" end) ~= nil, true)
+        host.check("bluetooth (power=" .. tostring(btPower) .. "): settings reachable", where(body, function(n)
+            return n.onClick == "bluetooth settings"
+        end) ~= nil, true)
     end
 
     -- Unavailable states for all four hardware details: "Unavailable" + reachable Settings footer.
-    for _, case in {
-        { detail = "wifi", settings = "wifi settings" },
-        { detail = "bluetooth", settings = "bluetooth settings" },
-        { detail = "sound", settings = host.lib("audio").openSoundSettings },
-        { detail = "displays", settings = "brightness settings" },
-    } :: { any } do
+    for _, case in
+        {
+            { detail = "wifi", settings = "wifi settings" },
+            { detail = "bluetooth", settings = "bluetooth settings" },
+            { detail = "sound", settings = host.lib("audio").openSoundSettings },
+            { detail = "displays", settings = "brightness settings" },
+        } :: { any }
+    do
         local ctx = host.ctx({})
         ctx.state.overviewDetail = case.detail
         local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local body = host.find(tree, "cc-body-" .. case.detail)
-        host.check(case.detail .. " unavailable: shows Unavailable",
-            where(body, function(n) return n.text == "Unavailable" end) ~= nil, true)
-        host.check(case.detail .. " unavailable: Settings reachable",
-            where(body, function(n) return n.onClick == case.settings end) ~= nil, true)
+        host.check(case.detail .. " unavailable: shows Unavailable", where(body, function(n)
+            return n.text == "Unavailable"
+        end) ~= nil, true)
+        host.check(case.detail .. " unavailable: Settings reachable", where(body, function(n)
+            return n.onClick == case.settings
+        end) ~= nil, true)
     end
 end
 

@@ -63,11 +63,19 @@ local function miniIcon(item, size: number, hitW: number, hitH: number)
         preview = true,
         drag = true,
         help = item.name,
-        ui.icon{ window = item.id, w = size, h = size, radius = math.max(3, math.round(size * 0.24)),
-            opacity = if hidden then 0.45 else nil, placeholder = "app.dashed" },
+        ui.icon {
+            window = item.id,
+            w = size,
+            h = size,
+            radius = math.max(3, math.round(size * 0.24)),
+            opacity = if hidden then 0.45 else nil,
+            placeholder = "app.dashed",
+        },
     }
     if item.count > 1 then
-        iconProps.onClick = function(nextCtx) nextCtx.state.picker = item.id end
+        iconProps.onClick = function(nextCtx)
+            nextCtx.state.picker = item.id
+        end
         iconProps.popout = true
     else
         iconProps.onClick = "window focus " .. item.id
@@ -81,7 +89,7 @@ end
 -- targets >= 20×20 pt per HIG › Foundations › Controls instead of ~14 pt cells).
 local function previewIcon(item, size: number)
     local hidden = item.count > 0 and item.hidden == item.count
-    return ui.icon{
+    return ui.icon {
         key = "preview-" .. item.id,
         window = item.id,
         w = size,
@@ -103,33 +111,64 @@ local function duoMiniCluster(apps, w: number, m, opacity: number)
     if count == 1 then
         local size = math.round(m.icon * 0.72)
         local hitH = math.max(20, size + 2)
-        return ui.stack{ w = w, h = hitH, opacity = opacity, miniIcon(apps[1], size, math.max(20, size + 6), hitH) }, hitH
+        return ui.stack { w = w, h = hitH, opacity = opacity, miniIcon(apps[1], size, math.max(20, size + 6), hitH) },
+            hitH
     end
     local gap = 2
     local size = math.max(9, math.floor((w - 8 - gap) / 2))
-    local row1 = ui.row{ gap = gap, center = true, decorative = true,
-        previewIcon(apps[1], size), previewIcon(apps[2], size) }
+    local row1 = ui.row {
+        gap = gap,
+        center = true,
+        decorative = true,
+        previewIcon(apps[1], size),
+        previewIcon(apps[2], size),
+    }
     if count == 2 then
-        return ui.stack{ w = w, h = size, opacity = opacity, decorative = true, row1 }, size
+        return ui.stack { w = w, h = size, opacity = opacity, decorative = true, row1 }, size
     end
     local second
     if count == 3 then
-        second = ui.row{ gap = gap, center = true, decorative = true, previewIcon(apps[3], size) }
+        second = ui.row { gap = gap, center = true, decorative = true, previewIcon(apps[3], size) }
     elseif count == 4 then
-        second = ui.row{ gap = gap, center = true, decorative = true,
-            previewIcon(apps[3], size), previewIcon(apps[4], size) }
+        second = ui.row {
+            gap = gap,
+            center = true,
+            decorative = true,
+            previewIcon(apps[3], size),
+            previewIcon(apps[4], size),
+        }
     else
         -- The fourth cell stands for the rest: an ellipsis, not a "+N" that
         -- in a cell this small would sit under the 10 pt text floor.
-        local more = ui.stack{ key = "mini-more", w = size, h = size, radius = math.max(3, math.round(size * 0.25)),
-            fill = "foreground/0.14", decorative = true,
-            ui.symbol{ name = "ellipsis", size = math.max(6, math.round(size * 0.7)), weight = "semibold",
-                color = "foreground/0.7", decorative = true } }
-        second = ui.row{ gap = gap, center = true, decorative = true, previewIcon(apps[3], size), more }
+        local more = ui.stack {
+            key = "mini-more",
+            w = size,
+            h = size,
+            radius = math.max(3, math.round(size * 0.25)),
+            fill = "foreground/0.14",
+            decorative = true,
+            ui.symbol {
+                name = "ellipsis",
+                size = math.max(6, math.round(size * 0.7)),
+                weight = "semibold",
+                color = "foreground/0.7",
+                decorative = true,
+            },
+        }
+        second = ui.row { gap = gap, center = true, decorative = true, previewIcon(apps[3], size), more }
     end
     local totalH = size * 2 + gap
-    return ui.column{ w = w, h = totalH, gap = gap, center = true, opacity = opacity, decorative = true,
-        row1, second }, totalH
+    return ui.column {
+        w = w,
+        h = totalH,
+        gap = gap,
+        center = true,
+        opacity = opacity,
+        decorative = true,
+        row1,
+        second,
+    },
+        totalH
 end
 
 -- Extra top and bottom clearance inside an occupied active capsule so both the
@@ -211,7 +250,8 @@ function duo.group(ctx, pills, cells, m)
             -- its apps still in the help.
             if #apps > 0 and not m.hideInactiveIcons then
                 local markH = if type(mark) == "table" and type(mark.h) == "number"
-                    then mark.h else math.round(m.icon * 0.68)
+                    then mark.h
+                    else math.round(m.icon * 0.68)
                 local cluster, clusterH = duoMiniCluster(apps, w, m, clusterOpacity)
                 local innerGap = if #apps == 1 then 2 else 3
                 local padTop = 5
@@ -219,8 +259,12 @@ function duo.group(ctx, pills, cells, m)
                 -- transparent margin and the group step already space it.
                 local padBottom = if #apps == 1 then 3 else 7
                 tileH = padTop + markH + innerGap + clusterH + padBottom
-                local body: { [any]: any } = { w = w, gap = innerGap, center = true,
-                    dy = if padBottom ~= padTop then (padTop - padBottom) / 2 else nil }
+                local body: { [any]: any } = {
+                    w = w,
+                    gap = innerGap,
+                    center = true,
+                    dy = if padBottom ~= padTop then (padTop - padBottom) / 2 else nil,
+                }
                 if mark ~= nil then
                     body[#body + 1] = mark
                 end

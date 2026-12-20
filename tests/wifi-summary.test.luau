@@ -11,8 +11,11 @@ local wifiSummary = pills.wifiSummary
 local check = test.check
 
 -- Quality, band and security; no dBm reading or channel number.
-check("full", wifiSummary({ rssi = -52, band = "5 GHz", channel = 100, security = "WPA3 Personal" }),
-    "Excellent · 5 GHz · WPA3 Personal")
+check(
+    "full",
+    wifiSummary({ rssi = -52, band = "5 GHz", channel = 100, security = "WPA3 Personal" }),
+    "Excellent · 5 GHz · WPA3 Personal"
+)
 check("good", wifiSummary({ rssi = -65, band = "2.4 GHz" }), "Good · 2.4 GHz")
 check("fair", wifiSummary({ rssi = -75 }), "Fair")
 check("weak", wifiSummary({ rssi = -90, security = "" }), "Weak")

@@ -45,9 +45,9 @@ local IDLE, STACKED = "foreground/0.56", "accent/0.4"
 local function pane(w: number, h: number, color: string): Element
     local radius = math.min(PANE_RADIUS, h / 2)
     if color == IDLE then
-        return ui.box{ w = w, h = h, radius = radius, border = IDLE, borderWidth = 1 }
+        return ui.box { w = w, h = h, radius = radius, border = IDLE, borderWidth = 1 }
     end
-    return ui.box{ w = w, h = h, radius = radius, fill = color }
+    return ui.box { w = w, h = h, radius = radius, fill = color }
 end
 
 -- OmniWM's global Center Focused Column setting (set-center-focused-column,
@@ -130,16 +130,24 @@ local function cell(column: Column, w: number, cellH: number)
     for _, item in column.items do
         names[#names + 1] = item.name
     end
-    local props = look.pressable({ key = "column-" .. tostring(column.index), w = w + SPACE, h = cellH,
-        gap = 1.5, center = true, radius = (w + SPACE) / 2, hover = look.controlHover,
+    local props = look.pressable({
+        key = "column-" .. tostring(column.index),
+        w = w + SPACE,
+        h = cellH,
+        gap = 1.5,
+        center = true,
+        radius = (w + SPACE) / 2,
+        hover = look.controlHover,
         -- The pane covers nearly all of its cell, hiding the hover fill: the
         -- pointed-at column lifts instead.
         hoverScale = 1.15,
-        onClick = "window focus " .. target.id, onRightClick = ui.popout,
-        help = string.format("Column %s: %s", tostring(column.index), table.concat(names, ", ")) })
+        onClick = "window focus " .. target.id,
+        onRightClick = ui.popout,
+        help = string.format("Column %s: %s", tostring(column.index), table.concat(names, ", ")),
+    })
     if tabbed and #column.items > 1 then
         -- Tabbed column: a thin tab bar over the active pane.
-        props[#props + 1] = ui.box{ w = w, h = 2, radius = 1, fill = if focused then STACKED else IDLE }
+        props[#props + 1] = ui.box { w = w, h = 2, radius = 1, fill = if focused then STACKED else IDLE }
         props[#props + 1] = pane(w, cellH - 3.5, fill)
     else
         local h = (cellH - (segments - 1) * 1.5) / segments
@@ -156,8 +164,10 @@ local function cell(column: Column, w: number, cellH: number)
             end
         end
         for segment = 1, segments do
-            local segmentFill = if focusedSegment == 0 then fill
-                elseif segment == focusedSegment then "accent" else STACKED
+            local segmentFill = if focusedSegment == 0
+                then fill
+                elseif segment == focusedSegment then "accent"
+                else STACKED
             props[#props + 1] = pane(w, h, segmentFill)
         end
     end
@@ -167,7 +177,7 @@ end
 function render(ctx: Context)
     local list = columns(ctx)
     if #list < setting(ctx, "minColumns", 2) or #list == 0 then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     local size = look.pillWidth(ctx)
     local help = string.format(HELP, tostring(#list))
@@ -180,8 +190,10 @@ function render(ctx: Context)
         for _, column in list do
             row[#row + 1] = cell(column, BAR, cellH)
         end
-        return look.bar(ctx, { w = math.max(size, #list * (BAR + SPACE) + margin), help = help, onRightClick = ui.popout,
-            ui.row(row) })
+        return look.bar(
+            ctx,
+            { w = math.max(size, #list * (BAR + SPACE) + margin), help = help, onRightClick = ui.popout, ui.row(row) }
+        )
     end
     -- As many columns to a row as fit in the round tile, up to perRow: the
     -- lone row's corners stay RIM_CLEARANCE inside the circle. A wrapped
@@ -205,8 +217,12 @@ function render(ctx: Context)
     -- centred short row put a column under one it doesn't follow.
     local tail = lines[#lines]
     for _ = #tail + 1, if #lines > 1 then perRow else 0 do
-        tail[#tail + 1] = ui.box{ key = "column-pad-" .. tostring(#tail + 1), w = BAR + SPACE, h = cellH,
-            decorative = true }
+        tail[#tail + 1] = ui.box {
+            key = "column-pad-" .. tostring(#tail + 1),
+            w = BAR + SPACE,
+            h = cellH,
+            decorative = true,
+        }
     end
     local rows: { [any]: any } = { gap = ROW_GAP }
     for _, line in lines do
@@ -220,8 +236,11 @@ end
 function popout(ctx: Context)
     local items = {}
     for _, choice in CENTERING do
-        items[#items + 1] = { key = "center-" .. choice.mode, title = choice.title,
-            onClick = "set-center-focused-column " .. choice.mode }
+        items[#items + 1] = {
+            key = "center-" .. choice.mode,
+            title = choice.title,
+            onClick = "set-center-focused-column " .. choice.mode,
+        }
     end
     return glass.menu(ctx, items)
 end

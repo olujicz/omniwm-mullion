@@ -24,7 +24,10 @@ end
 local built = 0
 local function pick(events, now: number, limit: number?)
     return agenda.pick(events, {
-        now = now, today = key(now), tomorrow = key(now + DAY), limit = limit or 6,
+        now = now,
+        today = key(now),
+        tomorrow = key(now + DAY),
+        limit = limit or 6,
         joinBefore = 30 * 60,
         dayKey = key,
         build = function(e, k: string, over: boolean)
@@ -51,8 +54,7 @@ do
         local today = os.date("%Y%m%d", now)
         local hour = (os.date("*t", noon) :: any).hour
         -- A day later than a time of today, yet no longer today: tomorrow.
-        if os.date("%Y%m%d", noon) == today or os.date("%Y%m%d", noon - 86400) ~= today
-            or hour < 11 or hour > 13 then
+        if os.date("%Y%m%d", noon) == today or os.date("%Y%m%d", noon - 86400) ~= today or hour < 11 or hour > 13 then
             wrong += 1
         end
     end

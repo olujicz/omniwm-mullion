@@ -16,7 +16,8 @@ local HOVER = glass.HOVER
 local CAPTION = "foreground/0.82"
 local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
 local TEXT_SHADOW, TEXT_LIFT = glass.TEXT_SHADOW, glass.TEXT_LIFT
-local pressable, presence, capsulePresence, tileHeight = glass.pressable, glass.presence, glass.capsulePresence, glass.tileHeight
+local pressable, presence, capsulePresence, tileHeight =
+    glass.pressable, glass.presence, glass.capsulePresence, glass.tileHeight
 local pillWidth = glass.pillWidth
 
 -- The finished look (glass.look).
@@ -33,15 +34,25 @@ function pills.modeChip(style, w: number, ctx: Context?)
     end
     local tint = if mode == "paused" then "warning" else "success"
     local light = glass.isLight(ctx)
-    local help = if mode == "paused" then "OmniWM shortcuts are paused."
+    local help = if mode == "paused"
+        then "OmniWM shortcuts are paused."
         elseif mode == "prefix" then "Prefix: the next key runs an OmniWM command. Escape cancels."
         elseif mode == "named" then "Key mode: its keys run their commands until you press Escape."
         else "Window mode: keys run OmniWM commands until you press Escape."
-    return ui.stack(presence({ key = "mode", w = w, h = w, radius = w / 2,
+    return ui.stack(presence({
+        key = "mode",
+        w = w,
+        h = w,
+        radius = w / 2,
         fill = if light then tint .. "/0.92" else tint .. "/0.18",
         help = help,
-        ui.symbol{ name = if mode == "paused" then "pause.fill" else "keyboard", size = math.round(w * 0.5),
-            weight = "semibold", color = if light then "accentForeground" else tint } }))
+        ui.symbol {
+            name = if mode == "paused" then "pause.fill" else "keyboard",
+            size = math.round(w * 0.5),
+            weight = "semibold",
+            color = if light then "accentForeground" else tint,
+        },
+    }))
 end
 
 -- Shared capsule for the bar pills (controls, live, AirPods, mic):
@@ -102,8 +113,12 @@ end
 function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, text: string?, color: string?, props)
     local idle = glass.idleSymbol(ctx)
     if not text then
-        return pills.tile(size, L.barGlyph(ctx, { name = symbol, size = glyph * L.captionlessGlyph,
-            color = color or idle }), props, ctx)
+        return pills.tile(
+            size,
+            L.barGlyph(ctx, { name = symbol, size = glyph * L.captionlessGlyph, color = color or idle }),
+            props,
+            ctx
+        )
     end
     props = props or {}
     if props.onClick or props.onRightClick or props.onScroll then
@@ -118,11 +133,15 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
         local gap = 4
         local side = math.max(3, math.round(size * 0.24) - gap)
         props.gap = gap
-        props[1] = ui.box{ w = side, h = 1 }
+        props[1] = ui.box { w = side, h = 1 }
         props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or idle })
-        props[3] = ui.text{ text = text, size = math.max(11, glass.barTextSize(ctx) - 1),
-            weight = "semibold", color = color or "secondaryForeground" }
-        props[4] = ui.box{ w = side, h = 1 }
+        props[3] = ui.text {
+            text = text,
+            size = math.max(11, glass.barTextSize(ctx) - 1),
+            weight = "semibold",
+            color = color or "secondaryForeground",
+        }
+        props[4] = ui.box { w = side, h = 1 }
         return ui.row(props)
     end
 
@@ -130,11 +149,16 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     props.gap = 1
     props.center = true
     props.radius = size / 2
-    props[1] = ui.box{ w = 1, h = 2 }
+    props[1] = ui.box { w = 1, h = 2 }
     props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or idle })
-    props[3] = ui.text{ text = text, size = glass.CAPTION_SIZE, weight = "semibold",
-        color = color or CAPTION, maxWidth = size - 2 }
-    props[4] = ui.box{ w = 1, h = 2 }
+    props[3] = ui.text {
+        text = text,
+        size = glass.CAPTION_SIZE,
+        weight = "semibold",
+        color = color or CAPTION,
+        maxWidth = size - 2,
+    }
+    props[4] = ui.box { w = 1, h = 2 }
     return ui.column(props)
 end
 
@@ -146,7 +170,7 @@ end
 -- Otherwise renders the matched Mullion glass tile.
 local function menuBarTile(ctx, key: string, child)
     if not menubar.shows(ctx, key) then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     return pills.barButton(ctx, { hover = HOVER, child })
 end
@@ -193,8 +217,11 @@ function pills.steadyWifiLevel(ctx, state): number
     end
     local previous = ctx.state.wifiLevel
     local level = pills.wifiBars(rssi)
-    if type(previous) == "number" and previous >= pills.wifiBars(rssi - WIFI_MARGIN)
-        and previous <= pills.wifiBars(rssi + WIFI_MARGIN) then
+    if
+        type(previous) == "number"
+        and previous >= pills.wifiBars(rssi - WIFI_MARGIN)
+        and previous <= pills.wifiBars(rssi + WIFI_MARGIN)
+    then
         level = previous
     end
     -- Set during render, so it asks for no extra redraw.
@@ -215,8 +242,7 @@ function pills.wifiIcon(ctx, state)
     local level = pills.steadyWifiLevel(ctx, state)
     local weak = state.connected and level == 0
     -- 1.05: the full fan outweighed the symbols around it at 1.15.
-    return glass.wifiFan(level, glyph * 1.05, if weak then "warning" else idle,
-        if weak then "warning/0.3" else nil)
+    return glass.wifiFan(level, glyph * 1.05, if weak then "warning" else idle, if weak then "warning/0.3" else nil)
 end
 
 -- Monochrome Bluetooth rune (HIG › Liquid Glass › Color on glass: reserve
@@ -234,23 +260,42 @@ function pills.bluetoothIcon(ctx, state)
     local rune = size * 0.85
     local idle = glass.idleSymbol(ctx)
     local connected = state.power and state.connected > 0
-    local runeColor = if connected then idle
-        elseif state.power then BT_IDLE
-        else IDLE_HINT
-    local stack: { [any]: any } = { w = size, h = size,
-        ui.path{ key = "bt-rune", w = rune, h = rune, viewBox = { 0, 0, 24, 24 },
+    local runeColor = if connected then idle elseif state.power then BT_IDLE else IDLE_HINT
+    local stack: { [any]: any } = {
+        w = size,
+        h = size,
+        ui.path {
+            key = "bt-rune",
+            w = rune,
+            h = rune,
+            viewBox = { 0, 0, 24, 24 },
             d = if state.power then glass.BT_RUNE else glass.BT_RUNE_OFF,
-            border = runeColor, borderWidth = 1.65 } }
+            border = runeColor,
+            borderWidth = 1.65,
+        },
+    }
     if not state.power then
-        stack[#stack + 1] = ui.path{ key = "bt-slash", w = rune, h = rune, viewBox = { 0, 0, 24, 24 },
-            d = glass.BT_SLASH, border = runeColor, borderWidth = 1.65, decorative = true }
+        stack[#stack + 1] = ui.path {
+            key = "bt-slash",
+            w = rune,
+            h = rune,
+            viewBox = { 0, 0, 24, 24 },
+            d = glass.BT_SLASH,
+            border = runeColor,
+            borderWidth = 1.65,
+            decorative = true,
+        }
     end
     return ui.stack(stack)
 end
 
 function pills.controlCenterBar(ctx, state)
     local glyph = L.controlGlyph * L.scale(ctx) * L.captionlessGlyph
-    return menuBarTile(ctx, "controlCenter", L.barGlyph(ctx, { name = state.symbol, size = glyph, color = glass.idleSymbol(ctx) }))
+    return menuBarTile(
+        ctx,
+        "controlCenter",
+        L.barGlyph(ctx, { name = state.symbol, size = glyph, color = glass.idleSymbol(ctx) })
+    )
 end
 
 -- Weather tile: the condition symbol and the temperature, beside each
@@ -265,21 +310,26 @@ function pills.weatherBar(ctx, state)
             hover = HOVER,
             gap = 5,
             L.barGlyph(ctx, { name = state.symbol, size = glyph, color = idle }),
-            ui.text{ text = state.temp, size = glass.barTextSize(ctx), weight = "semibold", color = idle },
+            ui.text { text = state.temp, size = glass.barTextSize(ctx), weight = "semibold", color = idle },
         })
     end
     return pills.barButton(ctx, {
         hover = HOVER,
         L.barGlyph(ctx, { name = state.symbol, size = glyph, color = idle }),
-        ui.text{ text = state.temp, size = glass.CAPTION_SIZE, weight = "semibold",
-            color = IDLE_HINT, maxWidth = w - 2 },
+        ui.text {
+            text = state.temp,
+            size = glass.CAPTION_SIZE,
+            weight = "semibold",
+            color = IDLE_HINT,
+            maxWidth = w - 2,
+        },
     })
 end
 
 -- Hook for a widget the controls or live pill draws: an empty slot that only
 -- anchors the widget's own panel for "shell toggle" keyboard shortcuts.
 function pills.anchor(_ctx, _state)
-    return ui.box{ w = 1, h = 1 }
+    return ui.box { w = 1, h = 1 }
 end
 
 -- A lone app icon or menu bar snapshot (OmniWM's Menu Bar Apps widget, in
@@ -289,8 +339,15 @@ end
 -- true, so the capsule grows around it.
 local function fitLoneImage(ctx, props, vertical: boolean): boolean
     local child = props[1]
-    if #props ~= 1 or type(child) ~= "table" or (child.image == nil and child.app == nil)
-        or type(child.w) ~= "number" or type(child.h) ~= "number" or child.w <= 0 or child.h <= 0 then
+    if
+        #props ~= 1
+        or type(child) ~= "table"
+        or (child.image == nil and child.app == nil)
+        or type(child.w) ~= "number"
+        or type(child.h) ~= "number"
+        or child.w <= 0
+        or child.h <= 0
+    then
         return false
     end
     local box = L.px(ctx, "icon")
@@ -306,13 +363,22 @@ end
 -- click and tooltip on the returned capsule.
 function pills.barButton(ctx, props)
     if props.symbol then
-        table.insert(props, 1, L.barGlyph(ctx, { name = props.symbol, size = L.px(ctx, "symbol"),
-            color = props.tint or glass.idleSymbol(ctx) }))
+        table.insert(
+            props,
+            1,
+            L.barGlyph(
+                ctx,
+                { name = props.symbol, size = L.px(ctx, "symbol"), color = props.tint or glass.idleSymbol(ctx) }
+            )
+        )
     end
     local fit = props.fit == true
     local explicitSide = props.side
     props.symbol, props.tint, props.hue, props.joined, props.fit, props.side = nil, nil, nil, nil, nil, nil
-    local interactive = props.onClick ~= nil or props.onPress ~= nil or props.onRightClick ~= nil or props.onScroll ~= nil
+    local interactive = props.onClick ~= nil
+        or props.onPress ~= nil
+        or props.onRightClick ~= nil
+        or props.onScroll ~= nil
     if interactive then
         props.hover = props.hover or HOVER
     end
@@ -359,8 +425,8 @@ function pills.barButton(ctx, props)
             outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
         else
             local side = explicitSide or math.max(4, math.round(h * 0.28) - props.gap)
-            table.insert(props, 1, ui.box{ w = side, h = 1 })
-            props[#props + 1] = ui.box{ w = side, h = 1 }
+            table.insert(props, 1, ui.box { w = side, h = 1 })
+            props[#props + 1] = ui.box { w = side, h = 1 }
             outer = capsulePresence(glass.props({ ui.row(props) }, ctx), ctx)
         end
         return ui.row(attachOuter(outer))
@@ -380,8 +446,8 @@ function pills.barButton(ctx, props)
         props.h = props.h or size
         outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
     else
-        table.insert(props, 1, ui.box{ w = 1, h = 3 })
-        props[#props + 1] = ui.box{ w = 1, h = 3 }
+        table.insert(props, 1, ui.box { w = 1, h = 3 })
+        props[#props + 1] = ui.box { w = 1, h = 3 }
         outer = capsulePresence(glass.props({ ui.column(props) }, ctx), ctx)
     end
     return ui.column(attachOuter(outer))
@@ -409,21 +475,39 @@ local function rolling(key: string, text: string, label: { [string]: any })
         index += 1
         local place = tostring(count - index)
         if code >= 48 and code <= 57 then
-            local strip = { key = "strip", w = width, gap = 0, align = "topLeading",
-                dy = -(code - 48) * height, animate = ROLL, appear = { animate = "none" } }
+            local strip = {
+                key = "strip",
+                w = width,
+                gap = 0,
+                align = "topLeading",
+                dy = -(code - 48) * height,
+                animate = ROLL,
+                appear = { animate = "none" },
+            }
             for digit = 0, 9 do
                 local props = table.clone(label)
                 props.text = tostring(digit)
-                strip[#strip + 1] = ui.box{ key = tostring(digit), w = width, h = height, ui.text(props) }
+                strip[#strip + 1] = ui.box { key = tostring(digit), w = width, h = height, ui.text(props) }
             end
-            row[#row + 1] = ui.stack{ key = "digit:" .. place, w = width, h = height, decorative = true,
-                ui.path{ key = "clip", d = "M0 0 H1 V1 H0 Z", viewBox = { 0, 0, 1, 1 },
-                    w = width, h = height, mask = true },
-                ui.column(strip) }
+            row[#row + 1] = ui.stack {
+                key = "digit:" .. place,
+                w = width,
+                h = height,
+                decorative = true,
+                ui.path {
+                    key = "clip",
+                    d = "M0 0 H1 V1 H0 Z",
+                    viewBox = { 0, 0, 1, 1 },
+                    w = width,
+                    h = height,
+                    mask = true,
+                },
+                ui.column(strip),
+            }
         else
             local props = table.clone(label)
             props.text = utf8.char(code)
-            row[#row + 1] = ui.box{ key = "literal:" .. place, h = height, ui.text(props) }
+            row[#row + 1] = ui.box { key = "literal:" .. place, h = height, ui.text(props) }
         end
     end
     return ui.row(row)
@@ -467,25 +551,44 @@ function pills.clockBar(ctx, m)
         local props: { [any]: any } = { gap = 0, hover = HOVER }
         if m.showIcon then
             props[#props + 1] = L.barGlyph(ctx, { name = "calendar", size = textSize - 1, color = IDLE_SYMBOL })
-            props[#props + 1] = ui.box{ w = 5, h = 1 }
+            props[#props + 1] = ui.box { w = 5, h = 1 }
         end
         if m.showDate then
             -- ctx.data.date, which OmniWM formats from the same EEEdMMM
             -- template, so the clock reads no time while drawing.
-            props[#props + 1] = ui.text{ text = m.date, size = textSize - 1, weight = "medium",
-                color = IDLE_HINT }
-            props[#props + 1] = ui.box{ w = 7, h = 1 }
+            props[#props + 1] = ui.text { text = m.date, size = textSize - 1, weight = "medium", color = IDLE_HINT }
+            props[#props + 1] = ui.box { w = 7, h = 1 }
         end
-        local digitStyle = { size = textSize, weight = "semibold", style = "rounded",
-            color = "foreground/0.94", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
+        local digitStyle = {
+            size = textSize,
+            weight = "semibold",
+            style = "rounded",
+            color = "foreground/0.94",
+            shadow = shadow,
+            shadowRadius = shadowRadius,
+            shadowOffset = shadowOffset,
+        }
         props[#props + 1] = rolling("hour", m.hour, digitStyle)
-        props[#props + 1] = ui.text{ text = ":", size = textSize, weight = "semibold", style = "rounded",
-            dy = -0.5, color = "foreground/0.72", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset }
+        props[#props + 1] = ui.text {
+            text = ":",
+            size = textSize,
+            weight = "semibold",
+            style = "rounded",
+            dy = -0.5,
+            color = "foreground/0.72",
+            shadow = shadow,
+            shadowRadius = shadowRadius,
+            shadowOffset = shadowOffset,
+        }
         props[#props + 1] = rolling("minute", m.minute, digitStyle)
         if m.meridiem then
-            props[#props + 1] = ui.box{ w = 3, h = 1 }
-            props[#props + 1] = ui.text{ text = m.meridiem, size = math.max(10, textSize - 2), weight = "semibold",
-                color = IDLE_HINT }
+            props[#props + 1] = ui.box { w = 3, h = 1 }
+            props[#props + 1] = ui.text {
+                text = m.meridiem,
+                size = math.max(10, textSize - 2),
+                weight = "semibold",
+                color = IDLE_HINT,
+            }
         end
         props.help = m.date .. " " .. m.time
         return pills.barButton(ctx, props)
@@ -504,35 +607,59 @@ function pills.clockBar(ctx, m)
     local props = { gap = 0, hover = HOVER }
     if m.showIcon then
         props[#props + 1] = L.barGlyph(ctx, { name = "calendar", size = iconSize, color = IDLE_SYMBOL })
-        props[#props + 1] = ui.box{ w = 1, h = 2 }
+        props[#props + 1] = ui.box { w = 1, h = 2 }
     else
         -- Clear the top 21 pt capsule curve evenly with the date at the bottom.
-        props[#props + 1] = ui.box{ w = 1, h = 2.5 }
+        props[#props + 1] = ui.box { w = 1, h = 2.5 }
     end
     -- The hour leads, bold; the minutes sit lighter under it. A subtle 1 pt
     -- shadow keeps white digits crisp over bright wallpaper in Dark Mode,
     -- while Light Mode stays clean without a dark halo behind dark text.
-    props[#props + 1] = rolling("hour", m.hour, { size = hourSize, weight = "bold", style = "rounded",
-        shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset })
-    props[#props + 1] = rolling("minute", m.minute, { size = minuteSize, weight = "medium", style = "rounded",
-        color = "foreground/0.86", shadow = shadow, shadowRadius = shadowRadius, shadowOffset = shadowOffset })
+    props[#props + 1] = rolling("hour", m.hour, {
+        size = hourSize,
+        weight = "bold",
+        style = "rounded",
+        shadow = shadow,
+        shadowRadius = shadowRadius,
+        shadowOffset = shadowOffset,
+    })
+    props[#props + 1] = rolling("minute", m.minute, {
+        size = minuteSize,
+        weight = "medium",
+        style = "rounded",
+        color = "foreground/0.86",
+        shadow = shadow,
+        shadowRadius = shadowRadius,
+        shadowOffset = shadowOffset,
+    })
     if m.meridiem then
-        props[#props + 1] = ui.text{ text = m.meridiem, size = smallSize, weight = "semibold", color = IDLE_HINT,
-            maxWidth = w - 2 }
+        props[#props + 1] = ui.text {
+            text = m.meridiem,
+            size = smallSize,
+            weight = "semibold",
+            color = IDLE_HINT,
+            maxWidth = w - 2,
+        }
     end
     if m.showDate then
         local weekday, monthDay = dayParts(ctx, m.date)
-        props[#props + 1] = ui.box{ w = 1, h = 4 }
+        props[#props + 1] = ui.box { w = 1, h = 4 }
         props[#props + 1] = glass.insetRule(ctx, w)
-        props[#props + 1] = ui.box{ w = 1, h = 4 }
-        props[#props + 1] = ui.text{ text = weekday, size = smallSize, weight = "medium",
-            color = CAPTION, maxWidth = w - 2 }
-        props[#props + 1] = ui.text{ text = monthDay, size = smallSize + 1, weight = "semibold",
-            style = "rounded", color = "foreground/0.9", maxWidth = w - 2 }
-        props[#props + 1] = ui.box{ w = 1, h = 1.5 }
+        props[#props + 1] = ui.box { w = 1, h = 4 }
+        props[#props + 1] =
+            ui.text { text = weekday, size = smallSize, weight = "medium", color = CAPTION, maxWidth = w - 2 }
+        props[#props + 1] = ui.text {
+            text = monthDay,
+            size = smallSize + 1,
+            weight = "semibold",
+            style = "rounded",
+            color = "foreground/0.9",
+            maxWidth = w - 2,
+        }
+        props[#props + 1] = ui.box { w = 1, h = 1.5 }
     elseif not m.showIcon then
         -- Balance the 2.5 pt top spacer when showing time alone.
-        props[#props + 1] = ui.box{ w = 1, h = 2.5 }
+        props[#props + 1] = ui.box { w = 1, h = 2.5 }
     end
     props.help = m.date .. " " .. m.time
     return pills.barButton(ctx, props)

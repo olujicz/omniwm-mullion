@@ -209,22 +209,33 @@ local stubs: { [string]: any } = {
             local charging = ctx.data.charging == true
             return { level = level, charging = charging, symbol = "battery", percent = ctx.format.percent(level / 100) }
         end,
-    }, { __index = function() return function() end end }),
+    }, {
+        __index = function()
+            return function() end
+        end,
+    }),
     -- lib/audio.state: the default output's volume and mute.
     audio = setmetatable({
         state = function(ctx)
             local volume = ctx.data.volume
-            return { volume = volume, muted = ctx.data.muted == true,
-                percent = volume and ctx.format.percent(volume / 100) }
+            return {
+                volume = volume,
+                muted = ctx.data.muted == true,
+                percent = volume and ctx.format.percent(volume / 100),
+            }
         end,
-    }, { __index = function() return function() end end }),
+    }, {
+        __index = function()
+            return function() end
+        end,
+    }),
     ["notification-presentation"] = function()
         return presentation
     end,
     -- Controls' Wi-Fi panel, which Live's Wi-Fi tile opens.
     wifi = setmetatable({
         popout = function()
-            return ui.box{ key = "fake-wifi-panel" }
+            return ui.box { key = "fake-wifi-panel" }
         end,
         -- Controls' Wi-Fi tile: shown while ctx.data.wifi is set.
         state = function(ctx)
@@ -287,9 +298,11 @@ local omniwm = {
         end
         local timer = { callback = callback, cancelled = false }
         table.insert(host.timers, timer)
-        return { cancel = function()
-            timer.cancelled = true
-        end }
+        return {
+            cancel = function()
+                timer.cancelled = true
+            end,
+        }
     end,
     http = function(request, callback)
         record("http", request.method or "GET", request.url, request.body)

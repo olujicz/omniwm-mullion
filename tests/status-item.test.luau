@@ -71,9 +71,12 @@ local function parentOf(node: any, child: any): any
 end
 
 local BARS = {
-    { height = 40, vertical = true }, { height = 44, vertical = true },
-    { height = 48, vertical = true }, { height = 50, vertical = true },
-    { height = 32, vertical = false }, { height = 38, vertical = false },
+    { height = 40, vertical = true },
+    { height = 44, vertical = true },
+    { height = 48, vertical = true },
+    { height = 50, vertical = true },
+    { height = 32, vertical = false },
+    { height = 38, vertical = false },
 }
 
 local EPS = 0.01
@@ -85,21 +88,27 @@ for _, bar in BARS do
     local size = glass.pillWidth(context(bar.height, bar.vertical))
 
     local cases = {
-        { label = "themed icon", child = ui.icon{ app = "com.example.app", w = 18 * scale, h = 18 * scale } },
-        { label = "square mirror", child = ui.image{ image = "img", w = 22 * scale, h = 22 * scale } },
-        { label = "tall mirror", child = ui.image{ image = "img", w = 24 * scale, h = 37 * scale } },
-        { label = "wide mirror", child = ui.image{ image = "img", w = 64 * scale, h = 22 * scale } },
+        { label = "themed icon", child = ui.icon { app = "com.example.app", w = 18 * scale, h = 18 * scale } },
+        { label = "square mirror", child = ui.image { image = "img", w = 22 * scale, h = 22 * scale } },
+        { label = "tall mirror", child = ui.image { image = "img", w = 24 * scale, h = 37 * scale } },
+        { label = "wide mirror", child = ui.image { image = "img", w = 64 * scale, h = 22 * scale } },
     }
     for _, case in cases do
         local what = name .. " " .. case.label
         local child = case.child
         local ratio = child.w / child.h
         local tree = pills.barButton(context(bar.height, bar.vertical), {
-            onClick = "status-item activate x menu 1", help = "App", child })
+            onClick = "status-item activate x menu 1",
+            help = "App",
+            child,
+        })
 
         check(what .. " height", child.h <= box + EPS, string.format("%.2f over %.2f", child.h, box))
-        check(what .. " shape", math.abs(child.w / child.h - ratio) < EPS,
-            string.format("%.3f, was %.3f", child.w / child.h, ratio))
+        check(
+            what .. " shape",
+            math.abs(child.w / child.h - ratio) < EPS,
+            string.format("%.3f, was %.3f", child.w / child.h, ratio)
+        )
         if bar.vertical then
             check(what .. " width", child.w <= box + EPS, string.format("%.2f over %.2f", child.w, box))
         end
@@ -107,12 +116,21 @@ for _, bar in BARS do
         local parent = parentOf(tree, child)
         check(what .. " drawn", parent ~= nil, "not in the tree")
         if parent then
-            check(what .. " fits across", parent.w == nil or parent.w >= child.w - EPS,
-                string.format("%.2f in %s", child.w, tostring(parent.w)))
-            check(what .. " fits along", parent.h == nil or parent.h >= child.h - EPS,
-                string.format("%.2f in %s", child.h, tostring(parent.h)))
-            check(what .. " capsule", (parent.w or size) <= size + EPS or not bar.vertical,
-                string.format("%s across a %.2f bar capsule", tostring(parent.w), size))
+            check(
+                what .. " fits across",
+                parent.w == nil or parent.w >= child.w - EPS,
+                string.format("%.2f in %s", child.w, tostring(parent.w))
+            )
+            check(
+                what .. " fits along",
+                parent.h == nil or parent.h >= child.h - EPS,
+                string.format("%.2f in %s", child.h, tostring(parent.h))
+            )
+            check(
+                what .. " capsule",
+                (parent.w or size) <= size + EPS or not bar.vertical,
+                string.format("%s across a %.2f bar capsule", tostring(parent.w), size)
+            )
         end
     end
 end
@@ -120,7 +138,7 @@ end
 -- A glyph button keeps its sizes (only a lone image or app icon is fitted).
 do
     local ctx = context(48, true)
-    local glyph = ui.symbol{ name = "menubar.rectangle", w = 30, h = 30 }
+    local glyph = ui.symbol { name = "menubar.rectangle", w = 30, h = 30 }
     pills.barButton(ctx, { help = "Select an app", glyph })
     check("symbol untouched", glyph.w == 30 and glyph.h == 30, string.format("%s x %s", glyph.w, glyph.h))
 end

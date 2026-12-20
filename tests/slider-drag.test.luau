@@ -39,9 +39,11 @@ local function slider(live: boolean?)
     local onChange = drag.handler("level", function(level: number)
         applied[#applied + 1] = level
     end, live)
-    return owner, applied, function(phase: string?, value: number?)
-        onChange(owner, { phase = phase, value = value })
-    end
+    return owner,
+        applied,
+        function(phase: string?, value: number?)
+            onChange(owner, { phase = phase, value = value })
+        end
 end
 
 -- Reading the state.

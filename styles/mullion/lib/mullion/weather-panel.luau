@@ -95,29 +95,36 @@ end
 local function rangeBar(day: any, unit: string?, barX: number, barW: number, light: boolean?): Element
     local reading = day.reading
     if type(reading) ~= "table" or type(reading.low) ~= "number" or type(reading.high) ~= "number" then
-        return ui.box{ align = "leading", dx = barX, w = barW, h = 4, radius = 2, fill = "accent", decorative = true }
+        return ui.box { align = "leading", dx = barX, w = barW, h = 4, radius = 2, fill = "accent", decorative = true }
     end
     local lowC = weather.toCelsius(reading.low, unit)
     local highC = weather.toCelsius(reading.high, unit)
     if barW < 12 or math.abs(highC - lowC) < 2 then
-        return ui.box{ align = "leading", dx = barX, w = barW, h = 4, radius = 2,
-            fill = weather.tempColor((lowC + highC) / 2, light), decorative = true }
+        return ui.box {
+            align = "leading",
+            dx = barX,
+            w = barW,
+            h = 4,
+            radius = 2,
+            fill = weather.tempColor((lowC + highC) / 2, light),
+            decorative = true,
+        }
     end
     local slices: { [any]: any } = { w = barW, h = 4, gap = 0, decorative = true }
     local sliceW = barW / RANGE_SLICES
     for index = 1, RANGE_SLICES do
         local frac = (index - 0.5) / RANGE_SLICES
         local c = lowC + (highC - lowC) * frac
-        slices[#slices + 1] = ui.box{ w = sliceW, h = 4, fill = weather.tempColor(c, light), decorative = true }
+        slices[#slices + 1] = ui.box { w = sliceW, h = 4, fill = weather.tempColor(c, light), decorative = true }
     end
     local maskD = string.format("M2 0 H%.2f A2 2 0 0 1 %.2f 4 H2 A2 2 0 0 1 2 0 Z", barW - 2, barW - 2)
-    return ui.stack{
+    return ui.stack {
         align = "leading",
         dx = barX,
         w = barW,
         h = 4,
         decorative = true,
-        ui.path{ d = maskD, viewBox = { 0, 0, barW, 4 }, w = barW, h = 4, mask = true },
+        ui.path { d = maskD, viewBox = { 0, 0, barW, 4 }, w = barW, h = 4, mask = true },
         ui.row(slices),
     }
 end
@@ -128,34 +135,58 @@ function weather.panel(ctx: Context, m: any, width: number)
     if type(m) ~= "table" then
         return nil
     end
-    local titleRow = { gap = 4,
-        L.text{ text = m.place or "Weather", size = 14, weight = "semibold",
-            maxWidth = width - PLACE_ROOM } }
+    local titleRow = {
+        gap = 4,
+        L.text { text = m.place or "Weather", size = 14, weight = "semibold", maxWidth = width - PLACE_ROOM },
+    }
     if m.place then
-        titleRow[#titleRow + 1] = L.glyph{ name = "location.fill", w = 11, h = 11, color = "foreground" }
+        titleRow[#titleRow + 1] = L.glyph { name = "location.fill", w = 11, h = 11, color = "foreground" }
     end
-    local heroLeft = ui.column{ gap = 0, grow = 1, center = false,
+    local heroLeft = ui.column {
+        gap = 0,
+        grow = 1,
+        center = false,
         ui.row(titleRow),
-        L.text{ text = m.temp, size = 34, weight = "regular", color = "foreground" } }
+        L.text { text = m.temp, size = 34, weight = "regular", color = "foreground" },
+    }
 
     local rightW = HERO_RIGHT
-    local heroRight = { w = rightW, gap = 2, center = false,
-        ui.row{ w = rightW, ui.box{ grow = 1 },
-            L.glyph{ name = m.symbol, w = 24, h = 24, color = "foreground" } },
-        ui.row{ w = rightW, ui.box{ grow = 1 },
-            L.rowTitle{ text = m.condition, maxWidth = rightW, lines = 2 } } }
+    local heroRight = {
+        w = rightW,
+        gap = 2,
+        center = false,
+        ui.row {
+            w = rightW,
+            ui.box { grow = 1 },
+            L.glyph { name = m.symbol, w = 24, h = 24, color = "foreground" },
+        },
+        ui.row {
+            w = rightW,
+            ui.box { grow = 1 },
+            L.rowTitle { text = m.condition, maxWidth = rightW, lines = 2 },
+        },
+    }
     local reading = m.reading
-    local hiLo = if reading and type(reading.high) == "number" and type(reading.low) == "number"
-        then string.format("H:%s L:%s", string.format("%d°", math.round(reading.high)), string.format("%d°", math.round(reading.low)))
+    local hiLo = if reading
+            and type(reading.high) == "number"
+            and type(reading.low) == "number"
+        then string.format(
+            "H:%s L:%s",
+            string.format("%d°", math.round(reading.high)),
+            string.format("%d°", math.round(reading.low))
+        )
         elseif m.high and m.low then (m.high .. " " .. m.low)
         else nil
     if hiLo then
-        heroRight[#heroRight + 1] = ui.row{ w = rightW, ui.box{ grow = 1 },
-            L.text{ text = hiLo, size = 12, weight = "semibold", color = "foreground/0.9", maxWidth = rightW } }
+        heroRight[#heroRight + 1] = ui.row {
+            w = rightW,
+            ui.box { grow = 1 },
+            L.text { text = hiLo, size = 12, weight = "semibold", color = "foreground/0.9", maxWidth = rightW },
+        }
     end
 
-    local rows = { w = glass.panelOuter(width), gap = 10,
-        ui.row{ w = width, gap = 8, heroLeft, ui.column(heroRight) } }
+    local rows =
+        { w = glass.panelOuter(width), gap = 10, ui.row { w = width, gap = 8, heroLeft, ui.column(heroRight) } }
 
     local details = {}
     if m.feels then
@@ -172,15 +203,26 @@ function weather.panel(ctx: Context, m: any, width: number)
     end
     if m.stale then
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = ui.row{ w = width, gap = 8,
-            L.glyph{ name = "exclamationmark.triangle.fill", w = 15, h = 15, color = "warning" },
-            L.text{ text = m.stale, size = 12, weight = "medium", maxWidth = width - STALE_ROOM, lines = 2 } }
+        rows[#rows + 1] = ui.row {
+            w = width,
+            gap = 8,
+            L.glyph { name = "exclamationmark.triangle.fill", w = 15, h = 15, color = "warning" },
+            L.text { text = m.stale, size = 12, weight = "medium", maxWidth = width - STALE_ROOM, lines = 2 },
+        }
     elseif #details > 0 then
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = ui.row{ w = width, gap = 8,
-            L.glyph{ name = "thermometer.medium", w = 14, h = 14, color = "foreground/0.8" },
-            L.text{ text = table.concat(details, " · "), size = 12, color = "foreground/0.85",
-                maxWidth = width - DETAILS_ROOM, lines = 2 } }
+        rows[#rows + 1] = ui.row {
+            w = width,
+            gap = 8,
+            L.glyph { name = "thermometer.medium", w = 14, h = 14, color = "foreground/0.8" },
+            L.text {
+                text = table.concat(details, " · "),
+                size = 12,
+                color = "foreground/0.85",
+                maxWidth = width - DETAILS_ROOM,
+                lines = 2,
+            },
+        }
     end
 
     if #m.hours > 0 then
@@ -191,11 +233,21 @@ function weather.panel(ctx: Context, m: any, width: number)
             if index > HOURS then
                 break
             end
-            strip[#strip + 1] = ui.column{ w = colW, gap = 6, center = true, help = hour.condition,
-                L.text{ text = hour.label, size = 11, weight = "semibold",
-                    color = if index == 1 then "foreground" else "secondaryForeground", maxWidth = colW },
-                L.glyph{ name = hour.symbol, w = 20, h = 20, color = "foreground" },
-                L.text{ text = hour.temp, size = 13, weight = "semibold", maxWidth = colW } }
+            strip[#strip + 1] = ui.column {
+                w = colW,
+                gap = 6,
+                center = true,
+                help = hour.condition,
+                L.text {
+                    text = hour.label,
+                    size = 11,
+                    weight = "semibold",
+                    color = if index == 1 then "foreground" else "secondaryForeground",
+                    maxWidth = colW,
+                },
+                L.glyph { name = hour.symbol, w = 20, h = 20, color = "foreground" },
+                L.text { text = hour.temp, size = 13, weight = "semibold", maxWidth = colW },
+            }
         end
         rows[#rows + 1] = ui.row(strip)
     end
@@ -212,8 +264,7 @@ function weather.panel(ctx: Context, m: any, width: number)
             end
         end
         -- Reserve the rain column only when at least one shown day has rain.
-        local fixed = DAY_LABEL + DAY_SYMBOL + (if hasRain then DAY_RAIN + DAY_GAP else 0) + DAY_TEMP * 2
-            + DAY_GAP * 4
+        local fixed = DAY_LABEL + DAY_SYMBOL + (if hasRain then DAY_RAIN + DAY_GAP else 0) + DAY_TEMP * 2 + DAY_GAP * 4
         local track = math.max(MIN_TRACK, width - fixed)
         local unit = if reading and type(reading.unit) == "string" then reading.unit else nil
         local currentTemp = if reading and type(reading.temp) == "number" then reading.temp else nil
@@ -221,33 +272,66 @@ function weather.panel(ctx: Context, m: any, width: number)
         local light = glass.isLight(ctx)
         for index = 1, shown do
             local day = m.days[index]
-            local row = { w = width, gap = DAY_GAP,
-                L.text{ text = day.label, size = 12, weight = "medium", w = DAY_LABEL, maxWidth = DAY_LABEL },
-                L.glyph{ name = day.symbol, w = DAY_SYMBOL, h = DAY_SYMBOL, help = day.condition,
-                    color = "foreground" } }
+            local row = {
+                w = width,
+                gap = DAY_GAP,
+                L.text { text = day.label, size = 12, weight = "medium", w = DAY_LABEL, maxWidth = DAY_LABEL },
+                L.glyph {
+                    name = day.symbol,
+                    w = DAY_SYMBOL,
+                    h = DAY_SYMBOL,
+                    help = day.condition,
+                    color = "foreground",
+                },
+            }
             if hasRain then
-                row[#row + 1] = L.text{ text = day.rain or "", size = 10, weight = "semibold", color = "accent",
-                    w = DAY_RAIN, maxWidth = DAY_RAIN }
+                row[#row + 1] = L.text {
+                    text = day.rain or "",
+                    size = 10,
+                    weight = "semibold",
+                    color = "accent",
+                    w = DAY_RAIN,
+                    maxWidth = DAY_RAIN,
+                }
             end
-            row[#row + 1] = ui.row{ w = DAY_TEMP, ui.box{ grow = 1 },
-                L.text{ text = day.low, size = 12, color = "secondaryForeground", maxWidth = DAY_TEMP } }
+            row[#row + 1] = ui.row {
+                w = DAY_TEMP,
+                ui.box { grow = 1 },
+                L.text { text = day.low, size = 12, color = "secondaryForeground", maxWidth = DAY_TEMP },
+            }
             local barW = math.clamp((day.to - day.from) * track, 4, track)
             local barX = math.clamp(day.from * track, 0, track - barW)
-            local trackStack: { [any]: any } = { w = track, h = 6,
-                ui.box{ w = track, h = 4, radius = 2, fill = glass.emptyTrack(ctx), decorative = true },
-                rangeBar(day, unit, barX, barW, light) }
+            local trackStack: { [any]: any } = {
+                w = track,
+                h = 6,
+                ui.box { w = track, h = 4, radius = 2, fill = glass.emptyTrack(ctx), decorative = true },
+                rangeBar(day, unit, barX, barW, light),
+            }
             if index == 1 then
                 local dotPos = weather.todayDot(day, currentTemp)
                 if dotPos then
                     local dotX = math.clamp(dotPos * track - 3, 0, math.max(0, track - 6))
-                    trackStack[#trackStack + 1] = ui.box{ align = "leading", dx = dotX, w = 6, h = 6, radius = 3,
-                        fill = "#FFFFFFFF", border = "background/0.55", borderWidth = 1,
-                        shadow = "shadow/0.22", shadowRadius = 2, decorative = true }
+                    trackStack[#trackStack + 1] = ui.box {
+                        align = "leading",
+                        dx = dotX,
+                        w = 6,
+                        h = 6,
+                        radius = 3,
+                        fill = "#FFFFFFFF",
+                        border = "background/0.55",
+                        borderWidth = 1,
+                        shadow = "shadow/0.22",
+                        shadowRadius = 2,
+                        decorative = true,
+                    }
                 end
             end
             row[#row + 1] = ui.stack(trackStack)
-            row[#row + 1] = ui.row{ w = DAY_TEMP, ui.box{ grow = 1 },
-                L.text{ text = day.high, size = 12, weight = "semibold", maxWidth = DAY_TEMP } }
+            row[#row + 1] = ui.row {
+                w = DAY_TEMP,
+                ui.box { grow = 1 },
+                L.text { text = day.high, size = 12, weight = "semibold", maxWidth = DAY_TEMP },
+            }
             daily[#daily + 1] = ui.row(row)
         end
         rows[#rows + 1] = ui.column(daily)
@@ -255,7 +339,7 @@ function weather.panel(ctx: Context, m: any, width: number)
 
     if m.attribution and m.attribution ~= "" then
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = L.caption{ text = m.attribution, maxWidth = width }
+        rows[#rows + 1] = L.caption { text = m.attribution, maxWidth = width }
     end
     return L.panel(ctx, rows)
 end

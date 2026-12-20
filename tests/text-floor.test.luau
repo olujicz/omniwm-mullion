@@ -60,7 +60,11 @@ local function context(height: number, vertical: boolean)
             end
             return nil
         end,
-        format = { date = function(_, pattern: string) return if pattern == "d" then "28" else "Wed" end },
+        format = {
+            date = function(_, pattern: string)
+                return if pattern == "d" then "28" else "Wed"
+            end,
+        },
         data = {},
         state = {},
     }
@@ -82,9 +86,12 @@ end
 -- Vertical bars from docs/bar-size.md; horizontal at OmniWM's 32 pt default
 -- and a taller 38 pt.
 local BARS = {
-    { height = 40, vertical = true }, { height = 44, vertical = true },
-    { height = 48, vertical = true }, { height = 50, vertical = true },
-    { height = 32, vertical = false }, { height = 38, vertical = false },
+    { height = 40, vertical = true },
+    { height = 44, vertical = true },
+    { height = 48, vertical = true },
+    { height = 50, vertical = true },
+    { height = 32, vertical = false },
+    { height = 38, vertical = false },
 }
 
 check("caption size", glass.CAPTION_SIZE, FLOOR)
@@ -94,8 +101,10 @@ for _, bar in BARS do
     local name = string.format("%s %d pt", if bar.vertical then "vertical" else "horizontal", bar.height)
     local ctx = context(bar.height, bar.vertical)
 
-    pills.clockBar(ctx, { hour = "10", minute = "42", meridiem = "pm", showDate = true,
-        date = "Wed 28", time = "10:42 pm" })
+    pills.clockBar(
+        ctx,
+        { hour = "10", minute = "42", meridiem = "pm", showDate = true, date = "Wed 28", time = "10:42 pm" }
+    )
     -- The clock keeps its AM/PM and its date (the digits roll, so each
     -- digit 0-9 is drawn per place).
     local clock = " " .. floorHolds(name .. " clock") .. " "
@@ -157,16 +166,20 @@ end
 -- are worked out again only when that changes.
 do
     local calls = 0
-    local counting = setmetatable({ time = function(...)
-        calls += 1
-        return os.time(...)
-    end }, { __index = os })
+    local counting = setmetatable({
+        time = function(...)
+            calls += 1
+            return os.time(...)
+        end,
+    }, { __index = os })
     local env = getfenv(pills.clockBar) :: any
     env.os = counting
     local function draw(vertical: boolean, date: string): number
         calls = 0
-        pills.clockBar(context(48, vertical), { hour = "10", minute = "42", showDate = true, date = date,
-            time = "10:42" })
+        pills.clockBar(
+            context(48, vertical),
+            { hour = "10", minute = "42", showDate = true, date = date, time = "10:42" }
+        )
         table.clear(texts)
         return calls
     end

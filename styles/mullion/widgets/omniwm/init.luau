@@ -30,7 +30,7 @@ end
 
 function render(ctx: Context)
     if not menubar.shows(ctx, "omniwm") then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     local vertical = look.isVertical(ctx)
     local locked = ctx.select("bar", "style", "secureInput") == true
@@ -39,19 +39,26 @@ function render(ctx: Context)
     local props = {
         onClick = "shell menu",
         onRightClick = "shell menu",
-        help = if locked then "Secure Input is on: Option shortcuts are paused"
-            else "Window manager controls",
-        ui.symbol{ name = if locked then "omniwm.lock" else "omniwm", size = size, w = size, h = size,
-            color = if locked then "warning" else iconColor(ctx.select("settings", "iconColor")) },
+        help = if locked then "Secure Input is on: Option shortcuts are paused" else "Window manager controls",
+        ui.symbol {
+            name = if locked then "omniwm.lock" else "omniwm",
+            size = size,
+            w = size,
+            h = size,
+            color = if locked then "warning" else iconColor(ctx.select("settings", "iconColor")),
+        },
     }
     local symbol, name = layoutMark({ layout = ctx.select("bar", "layout") } :: any)
     if symbol and name then
         if vertical then
-            props[#props + 1] = ui.box{ w = 1, h = 2 }
+            props[#props + 1] = ui.box { w = 1, h = 2 }
         end
-        props[#props + 1] = look.glyph{ name = symbol,
+        props[#props + 1] = look.glyph {
+            name = symbol,
             size = math.max(9, math.round(tile * (if vertical then 0.34 else 0.40))),
-            color = "secondaryForeground", help = name }
+            color = "secondaryForeground",
+            help = name,
+        }
     end
     return look.bar(ctx, props)
 end

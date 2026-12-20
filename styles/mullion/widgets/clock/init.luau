@@ -14,15 +14,21 @@ local function parts(ctx)
     local data = ctx.data
     -- data.clock is the locale's short time: "20:05", "8:05 PM", "8:05 p.m.",
     -- "오후 8:05", "下午8:05". Whatever is around the digits is the meridiem.
-    local before, hour, minute, after = string.match(string.gsub(data.clock, "\u{202F}", " "),
-        "^(.-)%s*(%d+)[:.](%d%d)%s*(.-)$")
+    local before, hour, minute, after =
+        string.match(string.gsub(data.clock, "\u{202F}", " "), "^(.-)%s*(%d+)[:.](%d%d)%s*(.-)$")
     local meridiem = if before and before ~= "" then before else after
     if not hour then
         hour, minute, meridiem = os.date("%H"), os.date("%M"), ""
     end
-    return { time = data.clock, date = data.date, hour = string.format("%02d", tonumber(hour)), minute = minute,
+    return {
+        time = data.clock,
+        date = data.date,
+        hour = string.format("%02d", tonumber(hour)),
+        minute = minute,
         meridiem = if meridiem ~= "" then string.lower(meridiem) else nil,
-        showDate = ctx.select("settings", "date") ~= false, showIcon = ctx.select("settings", "icon") == true }
+        showDate = ctx.select("settings", "date") ~= false,
+        showIcon = ctx.select("settings", "icon") == true,
+    }
 end
 
 function render(ctx)

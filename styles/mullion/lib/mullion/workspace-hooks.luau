@@ -47,8 +47,14 @@ function hooks.workspaceMetrics(ctx, _style, _m)
     -- rectangular column and active-tab outlines, which clash with the capsule
     -- selection lens (background tabs still dim via findBackgroundTabs).
     -- markerAlways ensures the workspace symbol is always at pill[2].
-    return { separator = false, indicator = "pills", focusCue = true, tight = true,
-        showColumnGroups = false, markerAlways = true }
+    return {
+        separator = false,
+        indicator = "pills",
+        focusCue = true,
+        tight = true,
+        showColumnGroups = false,
+        markerAlways = true,
+    }
 end
 
 function hooks.workspacePill(pill, workspace, style, m, occupied)
@@ -136,17 +142,26 @@ hooks.hiddenIndicator = badges.hiddenIndicator
 function hooks.floatingGroup(icons, style, m)
     local symbol = math.max(11, math.round(m.icon * 0.46))
     local vertical = style.vertical
-    local pad = if vertical then ui.box{ w = 1, h = 2 } else ui.box{ w = 2, h = 1 }
-    local group: { [any]: any } = { gap = 3,
+    local pad = if vertical then ui.box { w = 1, h = 2 } else ui.box { w = 2, h = 1 }
+    local group: { [any]: any } = {
+        gap = 3,
         w = if vertical then inner(m) else nil,
         h = if vertical then nil else inner(m),
         pad,
-        ui.symbol{ name = "macwindow.on.rectangle", size = symbol, w = symbol, h = symbol, weight = "medium",
-            color = marks.WORKSPACE_IDLE, help = "Floating windows" } }
+        ui.symbol {
+            name = "macwindow.on.rectangle",
+            size = symbol,
+            w = symbol,
+            h = symbol,
+            weight = "medium",
+            color = marks.WORKSPACE_IDLE,
+            help = "Floating windows",
+        },
+    }
     for _, icon in ipairs(icons) do
         group[#group + 1] = icon
     end
-    group[#group + 1] = if vertical then ui.box{ w = 1, h = 2 } else ui.box{ w = 2, h = 1 }
+    group[#group + 1] = if vertical then ui.box { w = 1, h = 2 } else ui.box { w = 2, h = 1 }
     local container = if vertical then ui.column(group) else ui.row(group)
     return container, 4 + symbol + #icons * m.slot + (#icons + 2) * 3
 end
@@ -192,7 +207,9 @@ function hooks.windowIcon(icon, glyph, item, style, m)
         local dark = not glass.isLight(render.ctx)
         local dotShadow = render.displayFocused and dark
         local dot: { [any]: any } = {
-            w = dotSize, h = dotSize, radius = dotSize / 2,
+            w = dotSize,
+            h = dotSize,
+            radius = dotSize / 2,
             fill = dotColor,
             shadow = if dotShadow then glass.BADGE_SHADOW else nil,
             shadowRadius = if dotShadow then 1.5 else nil,

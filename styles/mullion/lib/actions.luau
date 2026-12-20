@@ -20,7 +20,7 @@ function actions.row(_symbol: string, text: string, command: string, width: numb
 end
 
 function actions.notice(text: string, width: number)
-    return look.text{ text = text, size = 13, color = "secondaryForeground", maxWidth = width }
+    return look.text { text = text, size = 13, color = "secondaryForeground", maxWidth = width }
 end
 
 return table.freeze(actions)

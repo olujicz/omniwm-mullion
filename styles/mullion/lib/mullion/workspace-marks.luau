@@ -51,8 +51,13 @@ local function labelNode(ctx, kind: string, props)
     if layers == nil then
         return if kind == "text" then ui.text(props) else ui.symbol(props)
     end
-    local holder: { [any]: any } = { key = props.key, opacity = props.opacity, scale = props.scale,
-        animate = props.animate, decorative = props.decorative }
+    local holder: { [any]: any } = {
+        key = props.key,
+        opacity = props.opacity,
+        scale = props.scale,
+        animate = props.animate,
+        decorative = props.decorative,
+    }
     props.key, props.opacity, props.scale, props.animate = nil, nil, nil, nil
     for _, color in layers do
         local layer = table.clone(props)
@@ -64,7 +69,8 @@ end
 
 local function hintSwap(ctx, frame, show: boolean, symbol, hint)
     local multi = (utf8.len(hint.text) or #hint.text) > 1
-    hint.size = if multi then math.max(10, math.round(symbol.size * 0.78))
+    hint.size = if multi
+        then math.max(10, math.round(symbol.size * 0.78))
         else math.max(10, math.round(symbol.size * 1.04))
     hint.maxWidth = frame.w - 4
     symbol.key, hint.key = "symbol", "hint"
@@ -88,15 +94,20 @@ local function hintsActive(ctx, style): boolean
         return false
     end
     local mode = style.keyboardMode
-    return (hyper ~= nil and hyper.hyper == true)
-        or mode == "prefix" or mode == "window" or mode == "named"
+    return (hyper ~= nil and hyper.hyper == true) or mode == "prefix" or mode == "window" or mode == "named"
 end
 
 -- A label's symbol (or text) tone and its hint's: the accent symbol tone
 -- when `active` on the display with keyboard focus, SOFT_SYMBOL (and
 -- `softHint`) when active on another display, so accent unambiguously marks
 -- where keyboard input goes, and `idle` (and HINT_TONE) otherwise.
-local function labelTone(ctx, active: boolean, displayFocused: boolean, idle: string, softHint: string): (string, string)
+local function labelTone(
+    ctx,
+    active: boolean,
+    displayFocused: boolean,
+    idle: string,
+    softHint: string
+): (string, string)
     if active and displayFocused then
         local accent = glass.sidebarActiveSymbol(ctx)
         return accent, accent
@@ -119,8 +130,15 @@ end
 
 -- A workspace header's frame: as wide as the group on the vertical bar, and
 -- on a horizontal bar as tall, and as wide as a longer text label needs.
-local function markerFrame(ctx, info: nav.Label, m, vertical: boolean, quiet: boolean, size: number,
-    weight: string): (number, number)
+local function markerFrame(
+    ctx,
+    info: nav.Label,
+    m,
+    vertical: boolean,
+    quiet: boolean,
+    size: number,
+    weight: string
+): (number, number)
     local cross = inner(m)
     if vertical then
         return cross, math.round(m.icon * (if quiet then QUIET_LABEL_H else LABEL_H))
@@ -148,10 +166,18 @@ function marks.workspaceMarker(ctx, workspace, style, m, occupied)
     local compact = not occupied and not focused
     local duoQuiet = vertical and not focused and occupied
     -- Refined header scale matching macOS 27's 13 pt sidebar/toolbar symbols.
-    local size = math.round(m.icon * (if compact then (if vertical then 0.50 else QUIET_LABEL_SIZE)
-        elseif duoQuiet then QUIET_LABEL_SIZE else LABEL_SIZE))
+    local size = math.round(
+        m.icon
+            * (
+                if compact
+                    then (if vertical then 0.50 else QUIET_LABEL_SIZE)
+                    elseif duoQuiet then QUIET_LABEL_SIZE
+                    else LABEL_SIZE
+            )
+    )
     local floating = glass.overWindow(ctx)
-    local idle = if style.textColor ~= nil then "foreground"
+    local idle = if style.textColor ~= nil
+        then "foreground"
         elseif duoQuiet then (if floating then OVER_WINDOW_QUIET else QUIET_SYMBOL)
         else (if floating then OVER_WINDOW_IDLE else WORKSPACE_IDLE)
     local color, hintColor = labelTone(ctx, focused, render.displayHasFocus(ctx, workspace), idle, "foreground/0.9")
@@ -166,10 +192,14 @@ function marks.workspaceMarker(ctx, workspace, style, m, occupied)
     if info.text then
         -- Cut to fit. Numeric labels use rounded numerals to match the clock
         -- and badge counts.
-        frame[1] = labelNode(ctx, "text", { text = info.text, weight = weight, color = color,
+        frame[1] = labelNode(ctx, "text", {
+            text = info.text,
+            weight = weight,
+            color = color,
             style = if info.numeric then "rounded" else nil,
             size = labelTextSize(info, size, vertical),
-            maxWidth = frameW - 4 })
+            maxWidth = frameW - 4,
+        })
         return ui.stack(frame)
     end
     local hint = labelHint(info.hint)
@@ -178,10 +208,18 @@ function marks.workspaceMarker(ctx, workspace, style, m, occupied)
         -- in place when Hyper is held (mullion.hyper) or OmniWM enters a
         -- keyboard mode (prefix, window, named), keeping the frame size
         -- fixed so there is zero layout shift.
-        hintSwap(ctx, frame, hintsActive(ctx, style),
+        hintSwap(
+            ctx,
+            frame,
+            hintsActive(ctx, style),
             { name = info.symbol, size = size, weight = weight, color = color },
-            { text = hint, weight = if focused then "bold" else "semibold",
-                style = if string.match(hint, "^%d+$") ~= nil then "rounded" else nil, color = hintColor })
+            {
+                text = hint,
+                weight = if focused then "bold" else "semibold",
+                style = if string.match(hint, "^%d+$") ~= nil then "rounded" else nil,
+                color = hintColor,
+            }
+        )
     else
         frame[1] = labelNode(ctx, "symbol", { name = info.symbol, size = size, weight = weight, color = color })
     end
@@ -197,9 +235,15 @@ function marks.scratchpadLabel(scratchpad, style, m, _text, _width)
     local active = scratchpad.revealed or scratchpad.focused
     local duoQuiet = vertical and not active
     local floating = glass.overWindow(ctx)
-    local color, hintColor = labelTone(ctx, active, render.displayFocused,
-        if duoQuiet then (if floating then OVER_WINDOW_QUIET else QUIET_SYMBOL)
-        else (if floating then OVER_WINDOW_IDLE else WORKSPACE_IDLE), HINT_TONE)
+    local color, hintColor = labelTone(
+        ctx,
+        active,
+        render.displayFocused,
+        if duoQuiet
+            then (if floating then OVER_WINDOW_QUIET else QUIET_SYMBOL)
+            else (if floating then OVER_WINDOW_IDLE else WORKSPACE_IDLE),
+        HINT_TONE
+    )
     local cross = inner(m)
     local w = if vertical then cross else math.max(18, math.round(cross * 0.72))
     local h = if vertical then math.round(m.icon * (if duoQuiet then QUIET_LABEL_H else LABEL_H)) else cross
@@ -210,13 +254,21 @@ function marks.scratchpadLabel(scratchpad, style, m, _text, _width)
     local hint = labelHint(hints and hints[tostring(scratchpad.id)])
         or labelHint(if type(info) == "table" then info.hint else nil)
     if hint then
-        return ui.stack(hintSwap(ctx, { w = w, h = h }, hintsActive(ctx, style),
-            { name = "tray.fill", size = size, weight = weight, color = color },
-            { text = hint, weight = if active then "bold" else "semibold", style = "rounded",
-                color = hintColor }))
+        return ui.stack(
+            hintSwap(
+                ctx,
+                { w = w, h = h },
+                hintsActive(ctx, style),
+                { name = "tray.fill", size = size, weight = weight, color = color },
+                { text = hint, weight = if active then "bold" else "semibold", style = "rounded", color = hintColor }
+            )
+        )
     end
-    return ui.stack{ w = w, h = h,
-        labelNode(ctx, "symbol", { name = "tray.fill", size = size, weight = weight, color = color }) }
+    return ui.stack {
+        w = w,
+        h = h,
+        labelNode(ctx, "symbol", { name = "tray.fill", size = size, weight = weight, color = color }),
+    }
 end
 
 return table.freeze(marks)

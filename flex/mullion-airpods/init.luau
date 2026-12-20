@@ -23,14 +23,18 @@
 -- pods-control from Homebrew, on Apple silicon or Intel, or ~/.local/bin
 -- (the helper's TOOL_DIRS), with --device for the helper's pair when it
 -- wrote one.
-local PODS = { "/bin/sh", "-c", [[PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+local PODS = {
+    "/bin/sh",
+    "-c",
+    [[PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 device=$(cat "$HOME/Library/Caches/mullion/airpods-device" 2>/dev/null)
 if [ -n "$device" ]; then set -- --device "$device" "$@"; fi
-exec pods-control "$@"]], "pods-control" }
+exec pods-control "$@"]],
+    "pods-control",
+}
 
 local function announce(field: string, value: string)
-    omniwm.dispatch("shell", "set", "mullion.airpodsSet",
-        string.format('{"%s":"%s","at":%d}', field, value, os.time()))
+    omniwm.dispatch("shell", "set", "mullion.airpodsSet", string.format('{"%s":"%s","at":%d}', field, value, os.time()))
 end
 
 -- Runs pods-control with args, then announces value when it succeeded.
@@ -56,8 +60,7 @@ for _, state in { "on", "off" } do
 end
 
 local function publish()
-    omniwm.dispatch("shell", "set", "mullion.airpodsCommands",
-        string.format('{"version":2,"at":%d}', os.time()))
+    omniwm.dispatch("shell", "set", "mullion.airpodsCommands", string.format('{"version":2,"at":%d}', os.time()))
 end
 omniwm.timer({ afterSeconds = 1 }, publish)
 omniwm.timer({ everySeconds = 60 }, publish)

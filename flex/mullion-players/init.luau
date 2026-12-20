@@ -30,8 +30,11 @@ local REPUBLISH = 60
 
 -- The AppleScript that sends `action` to `app` while it runs.
 local function script(app: string, action: string): { string }
-    return { "/usr/bin/osascript", "-e",
-        string.format('if application "%s" is running then tell application "%s" to %s', app, app, action) }
+    return {
+        "/usr/bin/osascript",
+        "-e",
+        string.format('if application "%s" is running then tell application "%s" to %s', app, app, action),
+    }
 end
 
 local PLAYERS: { [string]: { [string]: { string } } } = {
@@ -46,7 +49,10 @@ local PLAYERS: { [string]: { [string]: { string } } } = {
 -- hangs is left out instead of holding up the others. Sorted, as they may
 -- finish in any order. Only a player's first line counts: a track's name may
 -- hold a line break, which must not add a player.
-local READ = { "/bin/sh", "-c", [[
+local READ = {
+    "/bin/sh",
+    "-c",
+    [[
 spotifast=/Applications/Spotifast.app/Contents/MacOS/Spotifast
 limit() { /usr/bin/perl -e 'alarm shift; exec @ARGV' 20 "$@"; }
 # Asked only while it runs: a tell would launch one that quit just now.
@@ -66,7 +72,9 @@ runs() { pgrep -U "$(id -u)" -xq "$1"; }
     '{at: $at, players: [inputs | split("\t") | select(length >= 4)
         | {id: .[0], playing: (.[1] == "playing"), title: .[2], artist: .[3]}]
         | sort_by(.id as $id | ["spotifast", "spotify", "music"] | index($id))}'
-]], "mullion-players" }
+]],
+    "mullion-players",
+}
 
 local published = ""
 local publishedAt = 0

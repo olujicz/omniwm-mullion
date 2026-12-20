@@ -52,15 +52,30 @@ end
 
 local function checkbox(item: any, done: boolean)
     if done then
-        return ui.stack{ w = HIT, h = HIT, dy = -1.5,
-            ui.stack{ w = RING, h = RING, radius = RING / 2, fill = item.color,
-                animate = look.spring, pulse = look.bounce("done:" .. item.id),
-                look.glyph{ name = "checkmark", size = 8.5, weight = "bold", color = "accentForeground" } } }
+        return ui.stack {
+            w = HIT,
+            h = HIT,
+            dy = -1.5,
+            ui.stack {
+                w = RING,
+                h = RING,
+                radius = RING / 2,
+                fill = item.color,
+                animate = look.spring,
+                pulse = look.bounce("done:" .. item.id),
+                look.glyph { name = "checkmark", size = 8.5, weight = "bold", color = "accentForeground" },
+            },
+        }
     end
     -- Identifiers carry no spaces, so the id goes in as one word.
-    local props: { [any]: any } = { w = HIT, h = HIT, dy = -1.5, radius = HIT / 2,
+    local props: { [any]: any } = {
+        w = HIT,
+        h = HIT,
+        dy = -1.5,
+        radius = HIT / 2,
         help = if item.canComplete then "Complete" else "This list can't be changed",
-        ui.box{ w = RING, h = RING, radius = RING / 2, border = item.color, borderWidth = 1.5 } }
+        ui.box { w = RING, h = RING, radius = RING / 2, border = item.color, borderWidth = 1.5 },
+    }
     if item.canComplete then
         props.hover = look.hover
         props.onClick = complete(item.id, item.due)
@@ -78,11 +93,13 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
     if mark then
         local markW = ctx.format.measure(mark, { size = 13, weight = "semibold" })
         local titleRoom = math.max(24, room - markW - 4)
-        titleNode = ui.row{ gap = 4,
-            look.text{ text = mark, size = 13, weight = "semibold", color = item.color },
-            look.rowTitle{ text = item.title, maxWidth = titleRoom, lines = 2 } }
+        titleNode = ui.row {
+            gap = 4,
+            look.text { text = mark, size = 13, weight = "semibold", color = item.color },
+            look.rowTitle { text = item.title, maxWidth = titleRoom, lines = 2 },
+        }
     else
-        titleNode = look.rowTitle{ text = item.title, maxWidth = room, lines = 2 }
+        titleNode = look.rowTitle { text = item.title, maxWidth = room, lines = 2 }
     end
     local whenRoom = room
     local listNode = nil
@@ -90,19 +107,36 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         local whenW = ctx.format.measure(when, { size = 11 })
         whenRoom = math.max(24, math.min(room - 24, math.ceil(whenW) + 2))
         local listRoom = math.max(24, room - whenRoom)
-        listNode = look.caption{ text = " · " .. list, maxWidth = listRoom }
+        listNode = look.caption { text = " · " .. list, maxWidth = listRoom }
     end
-    local props: { [any]: any } = { key = "reminder:" .. item.id, w = width, gap = ROW_GAP, pad = ROW_PAD,
-        radius = glass.RADIUS.row, center = false, align = "top",
+    local props: { [any]: any } = {
+        key = "reminder:" .. item.id,
+        w = width,
+        gap = ROW_GAP,
+        pad = ROW_PAD,
+        radius = glass.RADIUS.row,
+        center = false,
+        align = "top",
         opacity = if done then 0.55 else nil,
         exit = { opacity = 0, animate = look.gentle },
         checkbox(item, done),
-        ui.column{ gap = 2, grow = 1, center = false,
+        ui.column {
+            gap = 2,
+            grow = 1,
+            center = false,
             titleNode,
-            ui.row{ gap = 0,
-                look.text{ text = when, size = 11, maxWidth = whenRoom,
-                    color = if overdue then glass.statusText(ctx, "error") else "secondaryForeground" },
-                listNode } } }
+            ui.row {
+                gap = 0,
+                look.text {
+                    text = when,
+                    size = 11,
+                    maxWidth = whenRoom,
+                    color = if overdue then glass.statusText(ctx, "error") else "secondaryForeground",
+                },
+                listNode,
+            },
+        },
+    }
     if not done then
         props.hover = look.hover
         props.onClick = openApp
@@ -114,10 +148,12 @@ end
 
 -- "Reminders" with a plus matching the calendar header's 24×24 add button.
 local function header(width: number)
-    return ui.row{ w = width, gap = 8,
+    return ui.row {
+        w = width,
+        gap = 8,
         look.sectionLabel("Reminders", width - 32, 1),
-        look.button("plus", openApp, look.smallButton(glass.circle(24, { size = 10,
-            help = "New Reminder" }))) }
+        look.button("plus", openApp, look.smallButton(glass.circle(24, { size = 10, help = "New Reminder" }))),
+    }
 end
 
 function reminders.section(ctx: any, width: number): Element?
@@ -180,21 +216,43 @@ function reminders.section(ctx: any, width: number): Element?
         list[#list + 1] = row(ctx, item, when, overdue, name, completing[item.id] == item.due, width)
     end
     if #due == 0 then
-        list[#list + 1] = ui.row{ key = "reminders-none", w = width,
-            look.text{ text = "Nothing due today", size = 13, color = "secondaryForeground", maxWidth = width } }
+        list[#list + 1] = ui.row {
+            key = "reminders-none",
+            w = width,
+            look.text { text = "Nothing due today", size = 13, color = "secondaryForeground", maxWidth = width },
+        }
     elseif #due > shown then
-        list[#list + 1] = ui.box{ w = 1, h = 2 }
-        list[#list + 1] = glass.bleed(look.pressable({ key = "reminders-more", h = 24, gap = 0, pad = 0,
-            radius = glass.RADIUS.row, hover = look.hover, onClick = openApp,
-            ui.box{ w = glass.ROW_BLEED, h = 1 },
-            look.rowTitle{ text = string.format("%d more in Reminders…", #due - shown),
-                color = "secondaryForeground", grow = 1, maxWidth = width - 26 },
-            look.glyph{ name = "chevron.right", size = 10, weight = "semibold", color = "secondaryForeground/0.65",
-                w = 8 },
-            ui.box{ w = glass.ROW_BLEED, h = 1 } }, glass.PRESS_ROW), width)
+        list[#list + 1] = ui.box { w = 1, h = 2 }
+        list[#list + 1] = glass.bleed(
+            look.pressable({
+                key = "reminders-more",
+                h = 24,
+                gap = 0,
+                pad = 0,
+                radius = glass.RADIUS.row,
+                hover = look.hover,
+                onClick = openApp,
+                ui.box { w = glass.ROW_BLEED, h = 1 },
+                look.rowTitle {
+                    text = string.format("%d more in Reminders…", #due - shown),
+                    color = "secondaryForeground",
+                    grow = 1,
+                    maxWidth = width - 26,
+                },
+                look.glyph {
+                    name = "chevron.right",
+                    size = 10,
+                    weight = "semibold",
+                    color = "secondaryForeground/0.65",
+                    w = 8,
+                },
+                ui.box { w = glass.ROW_BLEED, h = 1 },
+            }, glass.PRESS_ROW),
+            width
+        )
     end
     if data.error then
-        list[#list + 1] = look.text{ text = data.error, size = 11, color = "error", maxWidth = width, lines = 2 }
+        list[#list + 1] = look.text { text = data.error, size = 11, color = "error", maxWidth = width, lines = 2 }
     end
     return ui.column(list)
 end

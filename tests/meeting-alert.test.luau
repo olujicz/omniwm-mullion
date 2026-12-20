@@ -14,9 +14,12 @@ local links = require("../styles/mullion/lib/mullion/links")
 
 local DECODED = {}
 -- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
-setfenv(vars.read, setmetatable({
-    json = test.json(DECODED),
-}, { __index = _G }) :: any)
+setfenv(
+    vars.read,
+    setmetatable({
+        json = test.json(DECODED),
+    }, { __index = _G }) :: any
+)
 
 local check = test.check
 
@@ -47,8 +50,13 @@ check("unset", read(nil), nil)
 check("no start", read({ at = NOW, title = "x", finish = NOW }), nil)
 check("no at", read({ title = "x", start = NOW, finish = NOW + MINUTE }), nil)
 check("start not a number", read({ at = NOW, title = "x", start = "soon", finish = NOW }), nil)
-local a = read({ at = NOW, title = "All-Hands", start = NOW + MINUTE, finish = NOW + 46 * MINUTE,
-    url = "https://meet.google.com/abc-defg-hij" }) :: any
+local a = read({
+    at = NOW,
+    title = "All-Hands",
+    start = NOW + MINUTE,
+    finish = NOW + 46 * MINUTE,
+    url = "https://meet.google.com/abc-defg-hij",
+}) :: any
 check("title", a.title, "All-Hands")
 check("url", a.url, "https://meet.google.com/abc-defg-hij")
 check("service", a.service, "Google Meet")
@@ -62,18 +70,34 @@ check("unknown service: no name", odd.service, nil)
 check("no end", (read({ at = NOW, title = "x", start = NOW, finish = NOW }) :: any).finish, NOW + 15 * MINUTE)
 
 -- Meetings due together: the first not left out, and the others' titles.
-local together = { at = NOW, title = "A", start = NOW + MINUTE, finish = NOW + 30 * MINUTE, others = {
-    { title = "B", start = NOW + MINUTE, finish = NOW + 30 * MINUTE, url = "https://zoom.us/j/2" },
-    { title = "broken" }, { title = "C", start = NOW + MINUTE, finish = NOW + 30 * MINUTE } } }
+local together = {
+    at = NOW,
+    title = "A",
+    start = NOW + MINUTE,
+    finish = NOW + 30 * MINUTE,
+    others = {
+        { title = "B", start = NOW + MINUTE, finish = NOW + 30 * MINUTE, url = "https://zoom.us/j/2" },
+        { title = "broken" },
+        { title = "C", start = NOW + MINUTE, finish = NOW + 30 * MINUTE },
+    },
+}
 local lead = read(together) :: any
 check("together: first", lead.title, "A")
 check("together: also", lead.also, "B, C")
-local second = links.alert(context(together), function(m) return m.title == "A" end) :: any
+local second = links.alert(context(together), function(m)
+    return m.title == "A"
+end) :: any
 check("together: first skipped", second.title, "B")
 check("together: same alert", second.at, NOW)
 check("together: its own link", second.url, "https://zoom.us/j/2")
 check("together: also without it", second.also, "C")
-check("together: all skipped", links.alert(context(together), function() return true end), nil)
+check(
+    "together: all skipped",
+    links.alert(context(together), function()
+        return true
+    end),
+    nil
+)
 
 -- The line under the title.
 check("61 s before", links.alertLead(a, NOW - 1), "Starts in 1 min")

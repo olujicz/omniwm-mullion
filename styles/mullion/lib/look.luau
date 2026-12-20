@@ -120,7 +120,8 @@ local hooks = {
         return statusShade("fill", color, kind, ctx)
     end,
     statusInk = function(color: string, ctx: Context?): string
-        return if lightWash(color, ctx) then glass.statusText(ctx, color)
+        return if lightWash(color, ctx)
+            then glass.statusText(ctx, color)
             elseif glass.isLight(ctx) then "accentForeground"
             else color
     end,
@@ -192,8 +193,15 @@ local hooks = {
             glass.pressable(props)
         end
         props.onClick = action
-        props[#props + 1] = L.glyph{ name = name, size = size, weight = "medium", color = color,
-            dx = glyphDx, pulse = pulse, animate = glass.GENTLE }
+        props[#props + 1] = L.glyph {
+            name = name,
+            size = size,
+            weight = "medium",
+            color = color,
+            dx = glyphDx,
+            pulse = pulse,
+            animate = glass.GENTLE,
+        }
         return ui.stack(props)
     end,
     modeChip = pills.modeChip,
@@ -320,14 +328,16 @@ local hooks = {
                     label.weight = "bold"
                     label.color = "secondaryForeground"
                 end
-                row[1] = ui.row{ gap = 0, ui.box{ w = inset, h = 1 }, label, ui.box{ w = inset, h = 1 } }
+                row[1] = ui.row { gap = 0, ui.box { w = inset, h = 1 }, label, ui.box { w = inset, h = 1 } }
             end
         elseif kind == "item" or kind == "back" then
             -- Wrap children in an inner row inside a gap = 0 outer row with
             -- the kit's side spacers so 24 pt menu rows keep exact side insets
             -- regardless of row.gap and full vertical room for 13 pt labels.
             local inner = { gap = row.gap, grow = 1 }
-            local noShortcut = kind == "item" and type(item) == "table" and (item.shortcut == nil or item.shortcut == "")
+            local noShortcut = kind == "item"
+                and type(item) == "table"
+                and (item.shortcut == nil or item.shortcut == "")
             for index, child in ipairs(row) do
                 if type(child) == "table" and child.size == 13 then
                     child.weight = "medium"
@@ -342,9 +352,9 @@ local hooks = {
             end
             row.pad = 0
             row.gap = 0
-            row[1] = ui.box{ w = glass.MENU.inset, h = 1 }
+            row[1] = ui.box { w = glass.MENU.inset, h = 1 }
             row[2] = ui.row(inner)
-            row[3] = ui.box{ w = glass.MENU.inset, h = 1 }
+            row[3] = ui.box { w = glass.MENU.inset, h = 1 }
         end
     end,
     -- Multi-window picker: lead the header with the app's icon and make rows
@@ -358,7 +368,7 @@ local hooks = {
             end
         end
         if item and item.bundle then
-            table.insert(header, 1, ui.icon{ app = item.bundle, w = 20, h = 20, placeholder = "app.fill" })
+            table.insert(header, 1, ui.icon { app = item.bundle, w = 20, h = 20, placeholder = "app.fill" })
         end
     end,
     pickerRow = function(row, window, _item)
@@ -403,7 +413,7 @@ local hooks = {
     -- A panel's title, with an optional status on its right; heading matches
     -- panelTitle so stock widgets (System Stats) share one scale.
     heading = function(text: string, width: number?)
-        return ui.row{ w = width, L.text{ text = text, size = 13, weight = "bold", maxWidth = width } }
+        return ui.row { w = width, L.text { text = text, size = 13, weight = "bold", maxWidth = width } }
     end,
     panelTitle = parts.panelTitle,
     -- A section's grey label in a panel.
@@ -415,9 +425,19 @@ local hooks = {
     promptRow = parts.promptRow,
     -- A panel row's icon on a round badge, accent when on (glass.badge).
     badge = function(ctx: Context?, symbol: string, on: boolean, pulseKey: (string | number)?)
-        return glass.badge(on, L.glyph{ name = symbol, size = 13, w = 15, h = 15,
-            color = if on then "accentForeground" else glass.badgeInk(ctx),
-            animate = glass.GENTLE }, nil, pulseKey)
+        return glass.badge(
+            on,
+            L.glyph {
+                name = symbol,
+                size = 13,
+                w = 15,
+                h = 15,
+                color = if on then "accentForeground" else glass.badgeInk(ctx),
+                animate = glass.GENTLE,
+            },
+            nil,
+            pulseKey
+        )
     end,
     -- A speaker button that mutes and unmutes, red while muted. symbol
     -- replaces the unmuted speaker, as the app mixer's rows show a level.
@@ -466,7 +486,6 @@ local hooks = {
     bluetoothBar = pills.anchor,
     mediaBar = pills.anchor,
     volumeBar = pills.anchor,
-
 }
 
 for name, hook in workspaceHooks do

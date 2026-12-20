@@ -110,17 +110,30 @@ function demo.calendar<T>(ctx: any, given: T): T
     local tomorrow = agenda.tomorrowNoon(now)
     local list: { { title: string, start: number, length: number, color: string, location: string? } } = {
         { title = "Standup", start = halfHour(now, -3), length = HOUR / 2, color = "#0A84FFFF" },
-        { title = "Design review", start = halfHour(now, 2), length = HOUR, color = "#FF9F0AFF",
-            location = "Studio 2" },
+        {
+            title = "Design review",
+            start = halfHour(now, 2),
+            length = HOUR,
+            color = "#FF9F0AFF",
+            location = "Studio 2",
+        },
         { title = "Release planning", start = tomorrow - 2 * HOUR, length = HOUR, color = "#30D158FF" },
     }
     local events = {}
     local marked = {}
     for index, entry in list do
         local start = entry.start
-        events[index] = { id = "demo-" .. index, title = entry.title, start = start, ["end"] = start + entry.length,
-            allDay = false, color = entry.color, location = entry.location, day = dayName(ctx, start, now),
-            time = ctx.format.date(start, "jmm") }
+        events[index] = {
+            id = "demo-" .. index,
+            title = entry.title,
+            start = start,
+            ["end"] = start + entry.length,
+            allDay = false,
+            color = entry.color,
+            location = entry.location,
+            day = dayName(ctx, start, now),
+            time = ctx.format.date(start, "jmm"),
+        }
         local t = os.date("*t", start) :: any
         if data.month and t.month == data.month.month and t.year == data.month.year then
             marked[#marked + 1] = t.day
@@ -145,10 +158,26 @@ function demo.reminders<T>(ctx: any, given: T): T
     local copy = table.clone(data)
     copy.error = nil
     copy.items = {
-        { id = "demo-1", title = "Send the invoices", due = halfHour(now, -2), allDay = false, list = "Work",
-            color = "#FF9F0AFF", priority = 0, canComplete = true },
-        { id = "demo-2", title = "Water the plants", due = halfHour(now, 4), allDay = false, list = "Home",
-            color = "#30D158FF", priority = 0, canComplete = true },
+        {
+            id = "demo-1",
+            title = "Send the invoices",
+            due = halfHour(now, -2),
+            allDay = false,
+            list = "Work",
+            color = "#FF9F0AFF",
+            priority = 0,
+            canComplete = true,
+        },
+        {
+            id = "demo-2",
+            title = "Water the plants",
+            due = halfHour(now, 4),
+            allDay = false,
+            list = "Home",
+            color = "#30D158FF",
+            priority = 0,
+            canComplete = true,
+        },
     }
     return copy :: any
 end

@@ -40,19 +40,26 @@ do
     local missing = find(live.render(ctx), "helper-approval")
     check("no reading: orb", missing ~= nil, true)
     check("no reading: opens its panel", missing and missing.popout, true)
-    check("no reading: approve help", missing and missing.help,
-        "Mullion helper needs your approval. Click for how")
+    check("no reading: approve help", missing and missing.help, "Mullion helper needs your approval. Click for how")
     check("no reading: help fits", missing and #missing.help <= 75, true)
-    local stopped = find(live.render(host.ctx({ vars = menubarVars({ at = NOW - 200, items = {}, modes = {} }) })),
-        "helper-approval")
+    local stopped = find(
+        live.render(host.ctx({ vars = menubarVars({ at = NOW - 200, items = {}, modes = {} }) })),
+        "helper-approval"
+    )
     check("old reading: orb", stopped ~= nil, true)
     check("old reading: stopped help", stopped and stopped.help, "Mullion helper stopped. Click for how to start it")
     check("old reading: help fits", stopped and #stopped.help <= 75, true)
-    check("deliberately off: no orb",
-        find(live.render(host.ctx({ vars = menubarVars({ off = true, at = NOW - 9999 }) })), "helper-approval"), nil)
+    check(
+        "deliberately off: no orb",
+        find(live.render(host.ctx({ vars = menubarVars({ off = true, at = NOW - 9999 }) })), "helper-approval"),
+        nil
+    )
     check("fresh reading: no orb", find(live.render(host.ctx({ vars = FRESH })), "helper-approval"), nil)
-    check("helperPrompt off: no orb",
-        find(live.render(host.ctx({ settings = { helperPrompt = false } })), "helper-approval"), nil)
+    check(
+        "helperPrompt off: no orb",
+        find(live.render(host.ctx({ settings = { helperPrompt = false } })), "helper-approval"),
+        nil
+    )
 end
 
 -- System alerts show from the user's levels, stay until the value drops
@@ -74,20 +81,34 @@ do
     ctx.data.cpu = 92
     tile = find(live.render(ctx), "cpu")
     check("cpu: amber under the user's 95", tile and tile.fill, host.look.statusFill("warning", "alert", ctx))
-    check("cpu: says what a click opens", tile and string.find(tile.help, "Click for System Stats", 1, true) ~= nil, true)
+    check(
+        "cpu: says what a click opens",
+        tile and string.find(tile.help, "Click for System Stats", 1, true) ~= nil,
+        true
+    )
     -- A clicked "shell toggle" opens the panel beside the alert (OmniWM
     -- #1592); "toggle-system-stats" opened it at the hidden slot instead.
     check("cpu: click toggles System Stats beside it", tile and tile.onClick, "shell toggle system-stats")
-    local memory = find(live.render(host.ctx({ vars = FRESH, system = { memory = { pressure = "warning" } } })), "memory")
+    local memory =
+        find(live.render(host.ctx({ vars = FRESH, system = { memory = { pressure = "warning" } } })), "memory")
     check("memory: click toggles System Stats beside it", memory and memory.onClick, "shell toggle system-stats")
     ctx.data.cpu = 80
     check("cpu: stays above 95 - 20", find(live.render(ctx), "cpu") ~= nil, true)
     ctx.data.cpu = 74
     check("cpu: gone below 95 - 20", find(live.render(ctx), "cpu"), nil)
-    check("disk: the user's 80", find(live.render(host.ctx({ disk = 82, vars = FRESH, settings = { diskAlert = 80 } })),
-        "disk") ~= nil, true)
-    check("thermal: the user's 85", find(live.render(host.ctx({ thermal = { cpu = 86 }, vars = FRESH,
-        settings = { thermalAlert = 85 } })), "thermal") ~= nil, true)
+    check(
+        "disk: the user's 80",
+        find(live.render(host.ctx({ disk = 82, vars = FRESH, settings = { diskAlert = 80 } })), "disk") ~= nil,
+        true
+    )
+    check(
+        "thermal: the user's 85",
+        find(
+            live.render(host.ctx({ thermal = { cpu = 86 }, vars = FRESH, settings = { thermalAlert = 85 } })),
+            "thermal"
+        ) ~= nil,
+        true
+    )
     local hot = find(live.render(host.ctx({ thermal = { cpu = 96 }, vars = FRESH })), "thermal")
     check("thermal: the tooltip names the scale", hot and string.find(hot.help, "96°C", 1, true) ~= nil, true)
     -- Severity is never colour alone: the tooltip says it, and a critical
@@ -116,8 +137,14 @@ end
 do
     host.reset()
     local pods = { id = "p", name = "AirPods Pro", kind = "headphones", connected = false, left = 80, right = 60 }
-    local ctx = host.ctx({ vars = FRESH, volume = 40, muted = false, power = { source = "battery" }, battery = 55,
-        bluetooth = { devices = { pods } } })
+    local ctx = host.ctx({
+        vars = FRESH,
+        volume = 40,
+        muted = false,
+        power = { source = "battery" },
+        battery = 55,
+        bluetooth = { devices = { pods } },
+    })
     check("flash: not on the first draw", find(live.render(ctx), "flash"), nil)
     ctx.data.volume = 50
     check("flash: not the volume", find(live.render(ctx), "flash"), nil)
@@ -231,10 +258,12 @@ end
 -- calendar's first, though the helper lists them the other way round.
 local tie = {
     calendar = calendar({ event("A@" .. NOW + 120, "Alpha", NOW + 120), event("B@" .. NOW + 120, "Beta", NOW + 120) }),
-    vars = { ["mullion.meetings"] = helper({
-        { start = NOW + 120, finish = NOW + 1920, title = "Beta", url = URL_B, item = "B" },
-        { start = NOW + 120, finish = NOW + 1920, title = "Alpha", url = URL_A, item = "A" },
-    }) },
+    vars = {
+        ["mullion.meetings"] = helper({
+            { start = NOW + 120, finish = NOW + 1920, title = "Beta", url = URL_B, item = "B" },
+            { start = NOW + 120, finish = NOW + 1920, title = "Alpha", url = URL_A, item = "A" },
+        }),
+    },
 }
 host.reset()
 local tieLive = host.widget("live")
@@ -257,8 +286,16 @@ host.clock += 1
 do
     local tieAlert = {
         calendar = tie.calendar,
-        vars = { ["mullion.meetings"] = tie.vars["mullion.meetings"],
-            ["mullion.alert"] = host.encode({ at = NOW, title = "Beta", start = NOW + 120, finish = NOW + 1920, url = URL_B }) },
+        vars = {
+            ["mullion.meetings"] = tie.vars["mullion.meetings"],
+            ["mullion.alert"] = host.encode({
+                at = NOW,
+                title = "Beta",
+                start = NOW + 120,
+                finish = NOW + 1920,
+                url = URL_B,
+            }),
+        },
     }
     host.reset()
     local alertTieLive = host.widget("live")
@@ -282,7 +319,15 @@ do
     local offAlert = {
         settings = { meetingCard = false },
         calendar = calendar({ event("A@" .. NOW + 120, "Alpha", NOW + 120) }),
-        vars = { ["mullion.alert"] = host.encode({ at = NOW, title = "Alpha", start = NOW + 120, finish = NOW + 1920, url = URL_A }) },
+        vars = {
+            ["mullion.alert"] = host.encode({
+                at = NOW,
+                title = "Alpha",
+                start = NOW + 120,
+                finish = NOW + 1920,
+                url = URL_A,
+            }),
+        },
     }
     local offAlertLive = host.widget("live")
     local offAlertCtx = host.ctx(offAlert)
@@ -296,7 +341,9 @@ host.clock += 1
 -- A tile meeting without a link: join opens its event, never another call.
 local linkless = {
     calendar = calendar({ event("L@" .. NOW + 120, "Lunch", NOW + 120) }),
-    vars = { ["mullion.meetings"] = helper({ { start = NOW - 60, finish = NOW + 1800, title = "Other", url = URL_B } }) },
+    vars = {
+        ["mullion.meetings"] = helper({ { start = NOW - 60, finish = NOW + 1800, title = "Other", url = URL_B } }),
+    },
 }
 host.reset()
 host.widget("live").trigger(host.ctx(linkless), { name = "join" })
@@ -306,8 +353,13 @@ check("linkless: nothing else", #host.calls, 1)
 host.clock += 1
 -- No tile (meetingMinutes 0): join keeps the helper rule, opening first.
 host.reset()
-local noTile = host.ctx({ settings = { meetingMinutes = 0 }, media = { playing = true },
-    vars = { ["mullion.meetings"] = helper({ { start = NOW + 60, finish = NOW + 1800, title = "Standup", url = URL_A } }) } })
+local noTile = host.ctx({
+    settings = { meetingMinutes = 0 },
+    media = { playing = true },
+    vars = {
+        ["mullion.meetings"] = helper({ { start = NOW + 60, finish = NOW + 1800, title = "Standup", url = URL_A } }),
+    },
+})
 host.widget("live").trigger(noTile, { name = "join" })
 check("no tile: opens the call", host.calls[1] and host.calls[1][2], URL_A)
 check("no tile: pauses", host.calls[2] and host.calls[2][2], "media pause")
@@ -342,8 +394,12 @@ local function linked(t: number, title: string?)
     local name = title or "Review"
     return {
         calendar = calendar({ event("R@" .. t + 600, name, t + 600) }),
-        vars = { ["mullion.meetings"] = host.encode({ at = t,
-            meetings = { { start = t + 600, finish = t + 2400, title = name, url = URL_A } } }) },
+        vars = {
+            ["mullion.meetings"] = host.encode({
+                at = t,
+                meetings = { { start = t + 600, finish = t + 2400, title = name, url = URL_A } },
+            }),
+        },
         media = { playing = true },
         mediaState = PLAYING,
     }
@@ -357,7 +413,11 @@ local tile = clickTile(eventCtx)
 check("tile onClick opens the card: a popout tile", tile and tile.popout, true)
 check("tile onClick opens the card: no calls", #host.calls, 0)
 check("tile onClick opens the card: meeting panel", eventCtx.state.panel, "meeting")
-check("tile onClick opens the card: right-click opens the event", tile and tile.onRightClick, "calendar open R@" .. T + 600)
+check(
+    "tile onClick opens the card: right-click opens the event",
+    tile and tile.onRightClick,
+    "calendar open R@" .. T + 600
+)
 local help = tile and tile.help or ""
 check("tile help: says when and what", string.find(help, "In 10 min · Review", 1, true) ~= nil, true)
 check("tile help: says what a click does", string.find(help, "Click for details", 1, true) ~= nil, true)
@@ -390,7 +450,8 @@ do
     check("manual dismiss: only closes", #host.calls == 1 and host.calls[1][2], "shell toggle live")
     check("manual dismiss: no tile", find(live.render(ctx), "meeting"), nil)
     check("manual dismiss: Now Playing", live.popout(ctx).kind, "look.mediaPanel")
-    data.vars["mullion.alert"] = host.encode({ at = t, title = "Review", start = t + 600, finish = t + 2400, url = URL_A })
+    data.vars["mullion.alert"] =
+        host.encode({ at = t, title = "Review", start = t + 600, finish = t + 2400, url = URL_A })
     later(10)
     table.clear(host.calls)
     live.trigger(ctx, { name = "alert" })
@@ -399,8 +460,11 @@ do
     check("manual dismiss: its alert shows no tile", find(live.render(ctx), "meeting"), nil)
     table.insert(data.calendar.events, event("N@" .. t + 660, "Next", t + 660))
     local nextTile = find(live.render(ctx), "meeting")
-    check("manual dismiss: the next meeting shows",
-        nextTile ~= nil and string.find(nextTile.help, "Next", 1, true) ~= nil, true)
+    check(
+        "manual dismiss: the next meeting shows",
+        nextTile ~= nil and string.find(nextTile.help, "Next", 1, true) ~= nil,
+        true
+    )
     host.reset()
 end
 
@@ -408,7 +472,11 @@ end
 local long = clickTile(host.ctx(linked(T, string.rep("Quarterly planning ", 8))))
 local longHelp = long and long.help or ""
 check("tile help: at most 75 characters", (utf8.len(longHelp) or 999) <= 75, true)
-check("tile help: still says what a click does", string.sub(longHelp, -#"Click for details") == "Click for details", true)
+check(
+    "tile help: still says what a click does",
+    string.sub(longHelp, -#"Click for details") == "Click for details",
+    true
+)
 
 -- Bound at the click: once that meeting is over, the panel is Now Playing.
 later(2401)
@@ -427,7 +495,11 @@ host.reset()
 if join then
     join.onClick(alertCtx)
 end
-check("alert tile Join: opens the link first", host.calls[1] and host.calls[1][2], "https://meet.google.com/aaa-bbbb-ccc")
+check(
+    "alert tile Join: opens the link first",
+    host.calls[1] and host.calls[1][2],
+    "https://meet.google.com/aaa-bbbb-ccc"
+)
 check("alert tile Join: then pauses", host.calls[2] and host.calls[2][2], "media pause")
 
 -- A linkless event: Open in Calendar, no Join.
@@ -449,7 +521,8 @@ check("linkless card: then closes", host.calls[2] and host.calls[2][2], "shell t
 -- the manual card answers that alert, so it does not come back.
 T = later(600)
 local alerted = linked(T)
-alerted.vars["mullion.alert"] = host.encode({ at = T, title = "Review", start = T + 600, finish = T + 2400, url = URL_A })
+alerted.vars["mullion.alert"] =
+    host.encode({ at = T, title = "Review", start = T + 600, finish = T + 2400, url = URL_A })
 local alertedCtx = host.ctx(alerted)
 check("alerted: the due card shows", find(live.popout(alertedCtx), "dismiss") ~= nil, true)
 later(10)
@@ -474,7 +547,8 @@ local routedCard = live.popout(routed)
 check("due over manual: the manual card is open first", title(routedCard), "Review")
 check("due over manual: manual, not an alert", find(routedCard, "open-event") ~= nil, true)
 local dueData = linked(T)
-dueData.vars["mullion.alert"] = host.encode({ at = T, title = "Standup", start = T + 120, finish = T + 1800, url = URL_B })
+dueData.vars["mullion.alert"] =
+    host.encode({ at = T, title = "Standup", start = T + 120, finish = T + 1800, url = URL_B })
 local dueCtx = host.ctx(dueData)
 dueCtx.state = routed.state
 host.reset()
@@ -512,8 +586,12 @@ check("orb: a middle click plays or pauses", host.calls[1] and host.calls[1][2],
 do
     local offLive = host.widget("live")
     local T3 = later(3600)
-    local off = { settings = { meetingCard = false }, vars = alertVars(T3), media = { playing = true },
-        mediaState = PLAYING }
+    local off = {
+        settings = { meetingCard = false },
+        vars = alertVars(T3),
+        media = { playing = true },
+        mediaState = PLAYING,
+    }
     local offCtx = host.ctx(off)
     host.reset()
     offLive.trigger(offCtx, { name = "alert" })
@@ -524,11 +602,19 @@ do
     end
     check("card off: no alert-only tile", find(offLive.render(host.ctx(off)), "meeting"), nil)
     local onAlert = { settings = { meetingCard = true }, vars = off.vars, media = off.media, mediaState = PLAYING }
-    check("card on, same fixture: the alert-only tile exists", find(offLive.render(host.ctx(onAlert)), "meeting") ~= nil, true)
+    check(
+        "card on, same fixture: the alert-only tile exists",
+        find(offLive.render(host.ctx(onAlert)), "meeting") ~= nil,
+        true
+    )
 
     T3 = later(3600)
-    local countdown = { settings = { meetingCard = false }, calendar = calendar({ event("C@" .. T3 + 600, "Sync", T3 + 600) }),
-        media = { playing = true }, mediaState = PLAYING }
+    local countdown = {
+        settings = { meetingCard = false },
+        calendar = calendar({ event("C@" .. T3 + 600, "Sync", T3 + 600) }),
+        media = { playing = true },
+        mediaState = PLAYING,
+    }
     local cdCtx = host.ctx(countdown)
     local cdTile = find(offLive.render(cdCtx), "meeting")
     check("card off: countdown tile stays", cdTile ~= nil, true)
@@ -544,9 +630,17 @@ do
     local function ringCtx(offset: number)
         host.reset()
         local t0 = later(3600)
-        return host.ctx({ calendar = calendar({ event("M@" .. t0 + offset, "Sync", t0 + offset) }),
-            vars = { ["mullion.meetings"] = host.encode({ at = t0, meetings = {
-                { start = t0 + offset, finish = t0 + offset + 1800, title = "Sync", url = URL_A } } }) } })
+        return host.ctx({
+            calendar = calendar({ event("M@" .. t0 + offset, "Sync", t0 + offset) }),
+            vars = {
+                ["mullion.meetings"] = host.encode({
+                    at = t0,
+                    meetings = {
+                        { start = t0 + offset, finish = t0 + offset + 1800, title = "Sync", url = URL_A },
+                    },
+                }),
+            },
+        })
     end
     local twelve = host.widget("live").render(ringCtx(12 * 60))
     check("ring: tile", find(twelve, "meeting") ~= nil, true)
@@ -574,14 +668,15 @@ do
     check("awake: help states and offers", awake and awake.help, "Keep Awake is on. Click to turn it off")
     check("awake: help fits", awake and #awake.help <= 75, true)
 
-    local secure = find(live.render(host.ctx({ vars = NEVER, bar = { style = { secureInput = true } } })), "secure-input")
+    local secure =
+        find(live.render(host.ctx({ vars = NEVER, bar = { style = { secureInput = true } } })), "secure-input")
     check("secure input: tile", secure ~= nil, true)
     check("secure input: no click", secure and secure.onClick, nil)
     check("secure input: help fits", secure and #secure.help <= 75, true)
     local omniwmShown = menubarVars({ at = host.now, items = { omniwm = false }, modes = { omniwm = "show" } })
-    local secureDup = find(live.render(host.ctx({ vars = omniwmShown, bar = { style = { secureInput = true } } })), "secure-input")
+    local secureDup =
+        find(live.render(host.ctx({ vars = omniwmShown, bar = { style = { secureInput = true } } })), "secure-input")
     check("secure input: skipped when omniwm tile shows", secureDup, nil)
-
 end
 
 host.clock += 1
@@ -606,7 +701,11 @@ do
     local ctx = host.ctx({ vars = reading({ SONG, MIRROR }), media = VIBER, mediaState = PLAYING })
     local playerOrb = find(w.render(ctx), "background-player")
     check("players: orb behind Viber", playerOrb ~= nil, true)
-    check("players: says it plays", playerOrb and playerOrb.help, "Spotifast: Numb is playing. Click for controls, middle-click to pause")
+    check(
+        "players: says it plays",
+        playerOrb and playerOrb.help,
+        "Spotifast: Numb is playing. Click for controls, middle-click to pause"
+    )
     check("players: the orb opens the panel", playerOrb and playerOrb.popout, true)
     local rows = panelRows(ctx)
     check("players: a panel row", find(rows, "panel-player:spotifast") ~= nil, true)
@@ -623,7 +722,11 @@ do
     check("players: the row pauses Spotifast", host.calls[1] and host.calls[1][2], "mullion-player-spotifast-pause")
     -- Paused at once, before the recipe reads it again: the orb stays, dimmed.
     local dimmed = find(w.render(ctx), "background-player")
-    check("players: the orb stays once paused", dimmed and dimmed.help, "Spotifast: Numb is paused. Click for controls, middle-click to play")
+    check(
+        "players: the orb stays once paused",
+        dimmed and dimmed.help,
+        "Spotifast: Numb is paused. Click for controls, middle-click to play"
+    )
     local row = find(panelRows(ctx), "panel-player:spotifast")
     check("players: paused row", row and row.help, "Play Spotifast")
     host.reset()
@@ -636,29 +739,47 @@ do
     w.render(ctx)
     host.reset()
     meetings.joinCall(ctx, URL_A)
-    check("players: Join pauses it", host.calls[#host.calls] and host.calls[#host.calls][2], "mullion-player-spotifast-pause")
+    check(
+        "players: Join pauses it",
+        host.calls[#host.calls] and host.calls[#host.calls][2],
+        "mullion-player-spotifast-pause"
+    )
 
     -- A later reading (still playing) wins over the click.
     local joined = find(w.render(ctx), "background-player")
-    check("players: paused by Join", joined and joined.help, "Spotifast: Numb is paused. Click for controls, middle-click to play")
+    check(
+        "players: paused by Join",
+        joined and joined.help,
+        "Spotifast: Numb is paused. Click for controls, middle-click to play"
+    )
     host.now = START + 5
     ctx.data.vars = reading({ SONG })
     local reread = find(w.render(ctx), "background-player")
-    check("players: a later reading shows", reread and reread.help, "Spotifast: Numb is playing. Click for controls, middle-click to pause")
+    check(
+        "players: a later reading shows",
+        reread and reread.help,
+        "Spotifast: Numb is playing. Click for controls, middle-click to pause"
+    )
     host.now = START
 
     -- Spotifast in Now Playing itself: nothing besides it.
     local front = host.widget("live")
-    local frontCtx = host.ctx({ vars = reading({ SONG }), media = { bundle = "rocks.spotifast.Spotifast", title = "Numb",
-        playing = true }, mediaState = PLAYING })
+    local frontCtx = host.ctx({
+        vars = reading({ SONG }),
+        media = { bundle = "rocks.spotifast.Spotifast", title = "Numb", playing = true },
+        mediaState = PLAYING,
+    })
     check("players: none when it is Now Playing", find(front.render(frontCtx), "background-player"), nil)
     check("players: no row then", find(panelRows(frontCtx), "panel-player:spotifast"), nil)
 
     -- Spotify in Now Playing and Spotifast with the same session: one song,
     -- so nothing besides it, whichever the reading lists first.
     local mirrored = host.widget("live")
-    local mirroredCtx = host.ctx({ vars = reading({ SONG, MIRROR }), media = { bundle = "com.spotify.client",
-        title = "Numb", artist = "Linkin Park", playing = true }, mediaState = PLAYING })
+    local mirroredCtx = host.ctx({
+        vars = reading({ SONG, MIRROR }),
+        media = { bundle = "com.spotify.client", title = "Numb", artist = "Linkin Park", playing = true },
+        mediaState = PLAYING,
+    })
     check("players: no orb for the song in Now Playing", find(mirrored.render(mirroredCtx), "background-player"), nil)
 
     -- The same song paused in the player listed first: the one that plays is
@@ -667,8 +788,11 @@ do
     local second = host.widget("live")
     local secondCtx = host.ctx({ vars = reading({ PAUSED, MIRROR }), media = VIBER, mediaState = PLAYING })
     local secondOrb = find(second.render(secondCtx), "background-player")
-    check("players: the one playing stands for the song", secondOrb and secondOrb.help,
-        "Spotify: Numb is playing. Click for controls, middle-click to pause")
+    check(
+        "players: the one playing stands for the song",
+        secondOrb and secondOrb.help,
+        "Spotify: Numb is playing. Click for controls, middle-click to pause"
+    )
     check("players: the paused one is not listed", find(panelRows(secondCtx), "panel-player:spotifast"), nil)
     -- Paused from its row, it stays the one listed once the reading has both
     -- paused, so Play starts the player that was paused.
@@ -680,7 +804,11 @@ do
     local MIRROR_PAUSED = { id = "spotify", playing = false, title = "Numb", artist = "Linkin Park" }
     secondCtx.data.vars = reading({ PAUSED, MIRROR_PAUSED })
     secondOrb = find(second.render(secondCtx), "background-player")
-    check("players: the one paused stays", secondOrb and secondOrb.help, "Spotify: Numb is paused. Click for controls, middle-click to play")
+    check(
+        "players: the one paused stays",
+        secondOrb and secondOrb.help,
+        "Spotify: Numb is paused. Click for controls, middle-click to play"
+    )
     secondRow = find(panelRows(secondCtx), "panel-player:spotify")
     host.reset()
     if secondRow then
@@ -691,13 +819,19 @@ do
     host.now = START + 10
     secondCtx.data.vars = reading({ SONG, MIRROR_PAUSED })
     secondOrb = find(second.render(secondCtx), "background-player")
-    check("players: the other one starts", secondOrb and secondOrb.help, "Spotifast: Numb is playing. Click for controls, middle-click to pause")
+    check(
+        "players: the other one starts",
+        secondOrb and secondOrb.help,
+        "Spotifast: Numb is playing. Click for controls, middle-click to pause"
+    )
     host.now = START
 
     -- Paused behind Viber: an orb and a row to play it.
     local paused = host.widget("live")
-    local pausedCtx = host.ctx({ vars = reading({ { id = "spotifast", playing = false, title = "Numb", artist = "" } }),
-        media = VIBER })
+    local pausedCtx = host.ctx({
+        vars = reading({ { id = "spotifast", playing = false, title = "Numb", artist = "" } }),
+        media = VIBER,
+    })
     check("players: paused, a dimmed orb", find(paused.render(pausedCtx), "background-player") ~= nil, true)
     check("players: paused, a row", find(panelRows(pausedCtx), "panel-player:spotifast") ~= nil, true)
 
@@ -716,12 +850,20 @@ do
     find(mid.render(midCtx), "background-player").onClick(midCtx, { button = "middle" })
     check("players: a middle click pauses it", host.calls[1] and host.calls[1][2], "mullion-player-spotifast-pause")
     local midPaused = find(mid.render(midCtx), "background-player")
-    check("players: the orb stays, paused", midPaused and midPaused.help, "Spotifast: Numb is paused. Click for controls, middle-click to play")
+    check(
+        "players: the orb stays, paused",
+        midPaused and midPaused.help,
+        "Spotifast: Numb is paused. Click for controls, middle-click to play"
+    )
     host.reset()
     if midPaused then
         midPaused.onClick(midCtx, { button = "middle" })
     end
-    check("players: a second middle click plays it", host.calls[1] and host.calls[1][2], "mullion-player-spotifast-play")
+    check(
+        "players: a second middle click plays it",
+        host.calls[1] and host.calls[1][2],
+        "mullion-player-spotifast-play"
+    )
 end
 
 -- With a bar per display, the trigger reaches every bar: the one on the
@@ -733,8 +875,11 @@ do
         local vars = alertVars(at)
         local workspaces = { { id = "A", focused = focused == "A" }, { id = "B", focused = focused == "B" } }
         local function bar(id: string)
-            return host.ctx({ vars = vars, workspaces = workspaces,
-                bar = { style = {}, workspaces = { { id = id, focused = true, windows = {} } } } })
+            return host.ctx({
+                vars = vars,
+                workspaces = workspaces,
+                bar = { style = {}, workspaces = { { id = id, focused = true, windows = {} } } },
+            })
         end
         return bar("A"), bar("B")
     end
@@ -771,8 +916,9 @@ end
 do
     local liveOrb = host.widget("live")
     local timed = { duration = 200, elapsed = 50, sampledAt = host.now, rate = 1 }
-    local playingTree = liveOrb.render(host.ctx({ vars = FRESH, media = timed,
-        mediaState = { title = "Song", playing = true, help = "Song" } }))
+    local playingTree = liveOrb.render(
+        host.ctx({ vars = FRESH, media = timed, mediaState = { title = "Song", playing = true, help = "Song" } })
+    )
     local playingArt = find(playingTree, "media-art-frame")
     local playingPause = find(playingTree, "media-paused")
     check("media playing: full art opacity", playingArt ~= nil and (playingArt.opacity or 1) == 1, true)
@@ -781,8 +927,9 @@ do
     local playingScrim = find(playingTree, "media-scrim")
     check("media playing: no scrim", playingScrim and playingScrim.opacity, 0)
 
-    local pausedTree = liveOrb.render(host.ctx({ vars = FRESH, media = timed,
-        mediaState = { title = "Song", playing = false, help = "Song" } }))
+    local pausedTree = liveOrb.render(
+        host.ctx({ vars = FRESH, media = timed, mediaState = { title = "Song", playing = false, help = "Song" } })
+    )
     local pausedArt = find(pausedTree, "media-art-frame")
     local pausedGlyph = find(pausedTree, "media-paused")
     check("media paused: art stays whole", pausedArt ~= nil and (pausedArt.opacity or 1) == 1, true)
@@ -793,11 +940,19 @@ do
     -- A dark disc seats the glyph over bright covers; hidden while playing.
     local pausedDisc = find(pausedTree, "media-paused-disc")
     check("media paused: disc behind the glyph", pausedDisc and pausedDisc.opacity, 1)
-    check("media playing: no disc", find(playingTree, "media-paused-disc") and find(playingTree, "media-paused-disc").opacity, 0)
+    check(
+        "media playing: no disc",
+        find(playingTree, "media-paused-disc") and find(playingTree, "media-paused-disc").opacity,
+        0
+    )
     -- Paused, the ring's track fades so it doesn't read as a second rim.
     local pausedTrack = find(pausedTree, "media-perim-track")
     check("media paused: faint track", pausedTrack and pausedTrack.border, "foreground/0.10")
-    check("media paused: arc", find(pausedTree, "media-perim-fill") and find(pausedTree, "media-perim-fill").fill, "foreground/0.65")
+    check(
+        "media paused: arc",
+        find(pausedTree, "media-perim-fill") and find(pausedTree, "media-perim-fill").fill,
+        "foreground/0.65"
+    )
 end
 
 -- Horizontal meeting tile parity: live call with a link uses success + privacy
@@ -809,8 +964,12 @@ do
         local t0 = later(3600)
         local vars: { [string]: any } = { ["mullion.menubar"] = FRESH["mullion.menubar"] }
         if url then
-            vars["mullion.meetings"] = host.encode({ at = t0, meetings = {
-                { start = t0 + offset, finish = t0 + offset + 1800, title = "Sync", url = url } } })
+            vars["mullion.meetings"] = host.encode({
+                at = t0,
+                meetings = {
+                    { start = t0 + offset, finish = t0 + offset + 1800, title = "Sync", url = url },
+                },
+            })
         end
         local ctx = host.ctx({
             bar = { style = { vertical = false } },
@@ -870,12 +1029,14 @@ do
         end
         return nil
     end
-    local lightMicTree = mic.render(host.ctx({ appearance = "light", privacy = { microphone = true }, microphone = { muted = false } }))
+    local lightMicTree =
+        mic.render(host.ctx({ appearance = "light", privacy = { microphone = true }, microphone = { muted = false } }))
     local lightMic = find(lightMicTree, "mic")
     local lightGlyph = findGlyph(lightMicTree, "mic.fill")
     check("light mode mic: solid warning fill", lightMic and lightMic.fill, "warning/0.92")
     check("light mode mic: white glyph ink", lightGlyph and lightGlyph.color, "accentForeground")
-    local darkMicTree = mic.render(host.ctx({ appearance = "dark", privacy = { microphone = true }, microphone = { muted = false } }))
+    local darkMicTree =
+        mic.render(host.ctx({ appearance = "dark", privacy = { microphone = true }, microphone = { muted = false } }))
     local darkMic = find(darkMicTree, "mic")
     local darkGlyph = findGlyph(darkMicTree, "mic.fill")
     check("dark mode mic: translucent warning fill", darkMic and darkMic.fill, "warning/0.16")
@@ -886,8 +1047,10 @@ end
 -- whichever bar hears of it first.
 do
     local function bar(focused: boolean): any
-        return host.ctx({ bar = { style = {}, workspaces = { { id = "1", focused = true } } },
-            workspaces = { { id = "1", focused = focused } } })
+        return host.ctx({
+            bar = { style = {}, workspaces = { { id = "1", focused = true } } },
+            workspaces = { { id = "1", focused = focused } },
+        })
     end
     host.clock += 10
     host.reset()
@@ -928,8 +1091,14 @@ end
 -- The join shortcut skips an ignored meeting.
 do
     local t = later(600)
-    local ctx = host.ctx({ vars = { ["mullion.meetings"] = host.encode({ at = t,
-        meetings = { { start = t + 60, finish = t + 1800, title = "Standup", url = URL_A } } }) } })
+    local ctx = host.ctx({
+        vars = {
+            ["mullion.meetings"] = host.encode({
+                at = t,
+                meetings = { { start = t + 60, finish = t + 1800, title = "Standup", url = URL_A } },
+            }),
+        },
+    })
     host.reset()
     meetings.ignore({ title = "Standup", start = t + 60, finish = t + 1800, url = URL_A })
     live.trigger(ctx, { name = "join" })
@@ -941,11 +1110,28 @@ end
 -- also when one without a call starts at the same time and is listed first.
 do
     local t = later(600)
-    local ctx = host.ctx({ calendar = calendar({ event("A", "Workshop", t - 900), event("C", "Lunch", t + 60),
-        event("B", "Standup", t + 60) }), vars = {
-        ["mullion.meetings"] = host.encode({ at = t, meetings = {
-            { start = t + 60, finish = t + 1860, title = "Standup", url = URL_B } } }),
-        ["mullion.alert"] = host.encode({ at = t, title = "Standup", start = t + 60, finish = t + 1860, url = URL_B }) } })
+    local ctx = host.ctx({
+        calendar = calendar({
+            event("A", "Workshop", t - 900),
+            event("C", "Lunch", t + 60),
+            event("B", "Standup", t + 60),
+        }),
+        vars = {
+            ["mullion.meetings"] = host.encode({
+                at = t,
+                meetings = {
+                    { start = t + 60, finish = t + 1860, title = "Standup", url = URL_B },
+                },
+            }),
+            ["mullion.alert"] = host.encode({
+                at = t,
+                title = "Standup",
+                start = t + 60,
+                finish = t + 1860,
+                url = URL_B,
+            }),
+        },
+    })
     local shown = meetings.shown(ctx)
     check("overlapping: the alerted meeting", shown and shown.title, "Standup")
     check("overlapping: its alert", shown and shown.alertAt, t)

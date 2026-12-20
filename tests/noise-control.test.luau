@@ -35,7 +35,9 @@ local SPEAKERS = { name = "MacBook Pro Speakers", default = true, transport = "b
 
 local function context(values, output)
     local data = { vars = values, outputs = { output } }
-    return { data = data, state = {},
+    return {
+        data = data,
+        state = {},
         select = function(key: string, ...)
             local found = data[key]
             for _, part in { ... } do
@@ -45,18 +47,24 @@ local function context(values, output)
                 found = found[part]
             end
             return found
-        end }
+        end,
+    }
 end
 
 local commands = value("commands", { version = 2, at = NOW })
-local helper = value("helper", { mode = "transparency", modes = { "off", "transparency", "noise-cancellation" },
-    conversationAwareness = "on", device = "AirPods Pro", at = NOW - 10 })
+local helper = value("helper", {
+    mode = "transparency",
+    modes = { "off", "transparency", "noise-cancellation" },
+    conversationAwareness = "on",
+    device = "AirPods Pro",
+    at = NOW - 10,
+})
 
 -- ---- listening.reading ----
 
 do
-    local reading = listening.reading(context({ ["mullion.airpodsCommands"] = commands,
-        ["mullion.airpods"] = helper }, AIRPODS))
+    local reading =
+        listening.reading(context({ ["mullion.airpodsCommands"] = commands, ["mullion.airpods"] = helper }, AIRPODS))
     check("reading applies", reading ~= nil, true)
     check("modes filtered, in menu order", reading and #reading.modes, 3)
     check("first mode", reading and reading.modes[1].id, "off")
@@ -68,21 +76,55 @@ end
 check("no commands: no band", listening.reading(context({ ["mullion.airpods"] = helper }, AIRPODS)), nil)
 check("in panel without commands", listening.inPanel(context({}, AIRPODS)), false)
 check("in panel with commands", listening.inPanel(context({ ["mullion.airpodsCommands"] = commands }, AIRPODS)), true)
-check("stale commands: no band", listening.reading(context({
-    ["mullion.airpodsCommands"] = value("old commands", { version = 2, at = NOW - 3600 }),
-    ["mullion.airpods"] = helper }, AIRPODS)), nil)
-check("not AirPods: no band", listening.reading(context({ ["mullion.airpodsCommands"] = commands,
-    ["mullion.airpods"] = helper }, SPEAKERS)), nil)
-check("another pair's reading: no band", listening.reading(context({ ["mullion.airpodsCommands"] = commands,
-    ["mullion.airpods"] = helper }, { name = "AirPods Max", default = true, transport = "bluetooth",
-    kind = "airpodsmax" })), nil)
-check("helper off: no band", listening.reading(context({ ["mullion.airpodsCommands"] = commands,
-    ["mullion.airpods"] = value("helper off", { off = true }) }, AIRPODS)), nil)
-check("pods-control error: no band", listening.reading(context({ ["mullion.airpodsCommands"] = commands,
-    ["mullion.airpods"] = value("helper error", { error = "no pods", mode = "off", modes = { "off" }, at = NOW }) },
-    AIRPODS)), nil)
-check("unknown modes only: no band", listening.reading(context({ ["mullion.airpodsCommands"] = commands,
-    ["mullion.airpods"] = value("odd modes", { mode = "x", modes = { "x" }, at = NOW }) }, AIRPODS)), nil)
+check(
+    "stale commands: no band",
+    listening.reading(context({
+        ["mullion.airpodsCommands"] = value("old commands", { version = 2, at = NOW - 3600 }),
+        ["mullion.airpods"] = helper,
+    }, AIRPODS)),
+    nil
+)
+check(
+    "not AirPods: no band",
+    listening.reading(context({ ["mullion.airpodsCommands"] = commands, ["mullion.airpods"] = helper }, SPEAKERS)),
+    nil
+)
+check(
+    "another pair's reading: no band",
+    listening.reading(
+        context(
+            { ["mullion.airpodsCommands"] = commands, ["mullion.airpods"] = helper },
+            { name = "AirPods Max", default = true, transport = "bluetooth", kind = "airpodsmax" }
+        )
+    ),
+    nil
+)
+check(
+    "helper off: no band",
+    listening.reading(
+        context(
+            { ["mullion.airpodsCommands"] = commands, ["mullion.airpods"] = value("helper off", { off = true }) },
+            AIRPODS
+        )
+    ),
+    nil
+)
+check(
+    "pods-control error: no band",
+    listening.reading(context({
+        ["mullion.airpodsCommands"] = commands,
+        ["mullion.airpods"] = value("helper error", { error = "no pods", mode = "off", modes = { "off" }, at = NOW }),
+    }, AIRPODS)),
+    nil
+)
+check(
+    "unknown modes only: no band",
+    listening.reading(context({
+        ["mullion.airpodsCommands"] = commands,
+        ["mullion.airpods"] = value("odd modes", { mode = "x", modes = { "x" }, at = NOW }),
+    }, AIRPODS)),
+    nil
+)
 
 -- ---- listening.shown ----
 

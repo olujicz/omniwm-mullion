@@ -87,7 +87,8 @@ function dimmerly.new(host)
             end
             for _, display in server.displays do
                 if path == "/v1/displays/" .. display.uuid and method == "PUT" then
-                    display.brightness = math.max(10, tonumber(string.match(request.body, '"brightness":(%d+)')) :: number)
+                    display.brightness =
+                        math.max(10, tonumber(string.match(request.body, '"brightness":(%d+)')) :: number)
                     return reply(200, display)
                 end
             end

@@ -105,7 +105,13 @@ end
 
 -- The visible slice starting at `first` inside an overflowing capsule of
 -- length `viewport`, reserving `cueSpan` on each edge that hides workspaces.
-function nav.windowAt(lengths: { number }, stepGap: number, viewport: number, cueSpan: number, first: number): OverflowWindow
+function nav.windowAt(
+    lengths: { number },
+    stepGap: number,
+    viewport: number,
+    cueSpan: number,
+    first: number
+): OverflowWindow
     local n = #lengths
     if n == 0 then
         return {
@@ -160,8 +166,15 @@ end
 -- and when it was in view but no longer fits there (a tile grew, the bar got
 -- shorter). workspaceViewShownAt is the `first` it was last in view at: a
 -- scroll changes `first`, so one that hides the focused tile stands.
-function nav.resolveWindow(lengths: { number }, stepGap: number, viewport: number, cueSpan: number,
-    state: { [string]: any }, focusedIndex: number?, focusedId: string?): OverflowWindow
+function nav.resolveWindow(
+    lengths: { number },
+    stepGap: number,
+    viewport: number,
+    cueSpan: number,
+    state: { [string]: any },
+    focusedIndex: number?,
+    focusedId: string?
+): OverflowWindow
     local limit = nav.maxFirst(lengths, stepGap, viewport, cueSpan)
     local savedFirst = state.workspaceViewFirst
     local isInitial = type(savedFirst) ~= "number"
@@ -197,8 +210,14 @@ end
 -- Steps the overflow viewport by `delta` steps (positive = forward/down/right,
 -- negative = backward/up/left), guaranteeing each forward step advances the
 -- trailing edge until clamped at `maxFirst`.
-function nav.stepWindow(lengths: { number }, stepGap: number, viewport: number, cueSpan: number,
-    currentFirst: number, delta: number): number
+function nav.stepWindow(
+    lengths: { number },
+    stepGap: number,
+    viewport: number,
+    cueSpan: number,
+    currentFirst: number,
+    delta: number
+): number
     local limit = nav.maxFirst(lengths, stepGap, viewport, cueSpan)
     local cur = math.clamp(math.floor(currentFirst), 1, limit)
     if delta == 0 or limit <= 1 then

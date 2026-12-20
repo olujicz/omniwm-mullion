@@ -42,8 +42,12 @@ end
 do
     host.reset()
     local state: { [string]: any }, ran = {}, {}
-    service.rearm(state, "t", 1, function() table.insert(ran, "first") end)
-    service.rearm(state, "t", 1, function() table.insert(ran, "second") end)
+    service.rearm(state, "t", 1, function()
+        table.insert(ran, "first")
+    end)
+    service.rearm(state, "t", 1, function()
+        table.insert(ran, "second")
+    end)
     host.fire()
     check("rearm: only the newest ran", table.concat(ran, ","), "second")
     check("rearm: slot cleared", state.t, nil)
@@ -89,9 +93,12 @@ do
     check("setting: wrong type falls back", util.setting(ctx, "flag", true), true)
     check("setting: unset falls back", util.setting(ctx, "missing", 2), 2)
     -- A context that only answers select, as a widget reading one option sees.
-    local selectOnly = { data = {}, select = function(_, key)
-        return if key == "count" then 4 else nil
-    end }
+    local selectOnly = {
+        data = {},
+        select = function(_, key)
+            return if key == "count" then 4 else nil
+        end,
+    }
     check("setting: reads through select", util.setting(selectOnly, "count", 1), 4)
 end
 

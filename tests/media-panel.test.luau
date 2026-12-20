@@ -32,10 +32,23 @@ do
     local host = require("./host")
     local panel = host.lib("mullion/media-panel")
     local function model(extra)
-        local m = { title = "Song", artist = "Artist", album = "Album", bundle = "com.apple.Music", playing = true,
-            artwork = "", shuffle = false, repeatMode = "off", repeating = false, repeatSymbol = "repeat",
-            toggle = "media toggle", previous = "media previous", next = "media next",
-            shuffleCommand = "media shuffle", repeatCommand = "media repeat" }
+        local m = {
+            title = "Song",
+            artist = "Artist",
+            album = "Album",
+            bundle = "com.apple.Music",
+            playing = true,
+            artwork = "",
+            shuffle = false,
+            repeatMode = "off",
+            repeating = false,
+            repeatSymbol = "repeat",
+            toggle = "media toggle",
+            previous = "media previous",
+            next = "media next",
+            shuffleCommand = "media shuffle",
+            repeatCommand = "media repeat",
+        }
         for k, v in extra do
             m[k] = v
         end
@@ -58,20 +71,40 @@ do
         check("repeat " .. mode .. " action", string.find(help, "Click to", 1, true) ~= nil, true)
     end
 
-    local lyrics = { access = "on", seek = function(t) return "media seek " .. t end,
-        visible = { { text = "la la", current = true, seek = "media seek 12" } } }
+    local lyrics = {
+        access = "on",
+        seek = function(t)
+            return "media seek " .. t
+        end,
+        visible = { { text = "la la", current = true, seek = "media seek 12" } },
+    }
     local body = host.find(rows(model({ lyrics = lyrics })), "panel-lyrics-body")
     check("lyric line help", body[1].help, "Click to play from this line")
     -- No lyrics found: a music player keeps the section, another app (a
     -- video in Viber) has none; found lyrics show for either.
     local none = { access = "ok", status = "none", message = "No lyrics found" }
     check("music app: no lyrics, section", host.find(rows(model({ lyrics = none })), "panel-lyrics") ~= nil, true)
-    check("video app: no lyrics, no section",
-        host.find(rows(model({ bundle = "com.viber.osx", lyrics = none })), "panel-lyrics"), nil)
-    check("video app: loading, no section", host.find(rows(model({ bundle = "com.viber.osx",
-        lyrics = { access = "ok", status = "loading", message = "Loading lyrics…" } })), "panel-lyrics"), nil)
-    check("browser: lyrics found, section",
-        host.find(rows(model({ bundle = "com.apple.Safari", lyrics = lyrics })), "panel-lyrics") ~= nil, true)
+    check(
+        "video app: no lyrics, no section",
+        host.find(rows(model({ bundle = "com.viber.osx", lyrics = none })), "panel-lyrics"),
+        nil
+    )
+    check(
+        "video app: loading, no section",
+        host.find(
+            rows(model({
+                bundle = "com.viber.osx",
+                lyrics = { access = "ok", status = "loading", message = "Loading lyrics…" },
+            })),
+            "panel-lyrics"
+        ),
+        nil
+    )
+    check(
+        "browser: lyrics found, section",
+        host.find(rows(model({ bundle = "com.apple.Safari", lyrics = lyrics })), "panel-lyrics") ~= nil,
+        true
+    )
 
     -- No system Now Playing: "Nothing is playing" shows only when no background
     -- player rows are listed.
@@ -92,8 +125,16 @@ do
     local emptyRows = panel.rows(host.ctx(), nil, 300)
     check("idle without players: shows Nothing is playing", hasText(emptyRows, "Nothing is playing"), true)
     local behindCtx = host.ctx()
-    behindCtx.state.playersBehind = { { id = "spotify", app = "Spotify", bundle = "com.spotify.client",
-        title = "Numb", artist = "Linkin Park", playing = true } }
+    behindCtx.state.playersBehind = {
+        {
+            id = "spotify",
+            app = "Spotify",
+            bundle = "com.spotify.client",
+            title = "Numb",
+            artist = "Linkin Park",
+            playing = true,
+        },
+    }
     local behindRows = panel.rows(behindCtx, nil, 300)
     check("idle with playing app: omits Nothing is playing", hasText(behindRows, "Nothing is playing"), false)
     check("idle with playing app: shows player row", host.find(behindRows, "panel-player:spotify") ~= nil, true)

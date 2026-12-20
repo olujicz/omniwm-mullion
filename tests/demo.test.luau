@@ -11,9 +11,11 @@ local check = host.check
 local demo = host.lib("mullion/vars").demo
 
 local wifi = { power = true, connected = true, ssid = "Home Net", rssi = -50 }
-local calendar = { access = "full", events = { { id = "e", title = "Dentist", start = host.now + 600,
-    ["end"] = host.now + 1800, allDay = false } },
-    month = { title = "December 2026", year = 2026, month = 12, offset = 1, days = 31, today = 18, marked = { 3 } } }
+local calendar = {
+    access = "full",
+    events = { { id = "e", title = "Dentist", start = host.now + 600, ["end"] = host.now + 1800, allDay = false } },
+    month = { title = "December 2026", year = 2026, month = 12, offset = 1, days = 31, today = 18, marked = { 3 } },
+}
 local reminders = { access = "full", items = { { id = "r", title = "Call mum", due = host.now, list = "Home" } } }
 
 local off = host.ctx({})

@@ -45,8 +45,10 @@ function meetings.joinCall(ctx: Context, url: string)
     if ctx.select("media", "playing") == true then
         omniwm.run("media pause")
     end
-    hold.pausePlayers(ctx.state, hold.behind(ctx.state, vars.read(ctx, "mullion.players", hold.PLAYERS_STALE),
-        ctx.select("media", "bundle")))
+    hold.pausePlayers(
+        ctx.state,
+        hold.behind(ctx.state, vars.read(ctx, "mullion.players", hold.PLAYERS_STALE), ctx.select("media", "bundle"))
+    )
 end
 
 -- A click handler that joins the call `url` (meetings.joinCall).
@@ -63,20 +65,33 @@ end
 function meetings.joinButton(url: string, compact: boolean?)
     local serviceName = links.service(url)
     if compact then
-        return ui.stack(glass.raised(glass.circle(24, { fill = "accent",
+        return ui.stack(glass.raised(glass.circle(24, {
+            fill = "accent",
             help = if serviceName then string.format("Join on %s", serviceName) else "Join",
-            hoverAnimate = "smooth", pressScale = glass.PRESS, pressAnimate = look.spring, animate = look.gentle,
+            hoverAnimate = "smooth",
+            pressScale = glass.PRESS,
+            pressAnimate = look.spring,
+            animate = look.gentle,
             onClick = joiner(url),
-            look.glyph{ name = "video.fill", size = 10, color = "accentForeground" } })))
+            look.glyph { name = "video.fill", size = 10, color = "accentForeground" },
+        })))
     end
-    return ui.row(glass.raised{ h = 28, gap = 6, radius = 14, fill = "accent",
+    return ui.row(glass.raised {
+        h = 28,
+        gap = 6,
+        radius = 14,
+        fill = "accent",
         help = if serviceName then string.format("Join on %s", serviceName) else "Join",
-        hoverAnimate = "smooth", pressScale = glass.PRESS, pressAnimate = look.spring, animate = look.gentle,
+        hoverAnimate = "smooth",
+        pressScale = glass.PRESS,
+        pressAnimate = look.spring,
+        animate = look.gentle,
         onClick = joiner(url),
-        ui.box{ w = 10, h = 1 },
-        look.glyph{ name = "video.fill", size = 11, color = "accentForeground" },
-        look.rowTitle{ text = "Join", color = "accentForeground" },
-        ui.box{ w = 10, h = 1 } })
+        ui.box { w = 10, h = 1 },
+        look.glyph { name = "video.fill", size = 11, color = "accentForeground" },
+        look.rowTitle { text = "Join", color = "accentForeground" },
+        ui.box { w = 10, h = 1 },
+    })
 end
 
 -- The meeting card: a minute before a meeting with a call, the Live
@@ -160,18 +175,33 @@ function meetings.timeRange(ctx: Context, m: { start: number, finish: number }):
     return from
 end
 
-local function cardButton(key: string, label: string, symbol: string?, primary: boolean, width: number, onClick: any, help: string?)
+local function cardButton(
+    key: string,
+    label: string,
+    symbol: string?,
+    primary: boolean,
+    width: number,
+    onClick: any,
+    help: string?
+)
     local color = if primary then "accentForeground" else "foreground"
-    local props = { key = key, w = width, h = BUTTON_H, gap = 6, radius = BUTTON_H / 2, help = help,
+    local props = {
+        key = key,
+        w = width,
+        h = BUTTON_H,
+        gap = 6,
+        radius = BUTTON_H / 2,
+        help = help,
         fill = if primary then "accent" else glass.FILL.strong,
-        onClick = onClick, ui.box{ key = "lead", grow = 1, h = 1 } }
+        onClick = onClick,
+        ui.box { key = "lead", grow = 1, h = 1 },
+    }
     if symbol then
-        props[#props + 1] = look.glyph{ name = symbol, size = 11, color = color }
+        props[#props + 1] = look.glyph { name = symbol, size = 11, color = color }
     end
-    props[#props + 1] = look.rowTitle{ text = label, color = color, lines = 1,
-        maxWidth = width - 24 }
+    props[#props + 1] = look.rowTitle { text = label, color = color, lines = 1, maxWidth = width - 24 }
     -- Spacers on both sides centre the label, as in a push button.
-    props[#props + 1] = ui.box{ key = "trail", grow = 1, h = 1 }
+    props[#props + 1] = ui.box { key = "trail", grow = 1, h = 1 }
     return ui.row(look.pressable(glass.raised(props), glass.PRESS_BUTTON))
 end
 
@@ -212,8 +242,14 @@ function meetings.shown(ctx: Context): Shown?
             if candidate then
                 if fresh and sameMeeting(fresh :: any, { title = event.title, start = event.start, url = url }) then
                     -- Events tied at one start: the one the alert is about.
-                    return { title = event.title, start = event.start, finish = event["end"], url = url,
-                        eventId = event.id, alertAt = fresh.at }
+                    return {
+                        title = event.title,
+                        start = event.start,
+                        finish = event["end"],
+                        url = url,
+                        eventId = event.id,
+                        alertAt = fresh.at,
+                    }
                 end
                 if first == nil then
                     first, firstUrl = event, url
@@ -224,13 +260,24 @@ function meetings.shown(ctx: Context): Shown?
             end
         end
         if first then
-            return { title = first.title, start = first.start, finish = first["end"], url = firstUrl,
-                eventId = first.id, alertAt = nil }
+            return {
+                title = first.title,
+                start = first.start,
+                finish = first["end"],
+                url = firstUrl,
+                eventId = first.id,
+                alertAt = nil,
+            }
         end
     end
     if fresh then
-        return { title = fresh.title, start = fresh.start, finish = fresh.finish, url = fresh.url,
-            alertAt = fresh.at }
+        return {
+            title = fresh.title,
+            start = fresh.start,
+            finish = fresh.finish,
+            url = fresh.url,
+            alertAt = fresh.at,
+        }
     end
     return nil
 end
@@ -251,9 +298,15 @@ export type Card = {
 -- The card of the meeting the tile shows. Its `at` is the meeting's fresh
 -- alert, so answering the card by hand answers that alert too.
 function meetings.cardOf(shown: Shown): Card
-    return { title = shown.title, start = shown.start, finish = shown.finish, url = shown.url,
-        service = if shown.url then links.service(shown.url) else nil, at = shown.alertAt,
-        eventId = shown.eventId }
+    return {
+        title = shown.title,
+        start = shown.start,
+        finish = shown.finish,
+        url = shown.url,
+        service = if shown.url then links.service(shown.url) else nil,
+        at = shown.alertAt,
+        eventId = shown.eventId,
+    }
 end
 
 -- The store key that remembers the last alert opened (its `at`), so a
@@ -339,16 +392,33 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
     -- alertLead reads only `start`; a Card's optional `at` keeps it from
     -- passing as an Alert (Luau's tables are invariant).
     local lead = links.alertLead(a :: any, now)
-    local text = { key = "text", w = TEXT, gap = 1, center = false,
-        look.text{ key = "title", text = a.title, size = 13, weight = "bold", lines = 2, maxWidth = TEXT },
-        look.text{ key = "lead", text = lead, size = 13, maxWidth = TEXT } }
+    local text = {
+        key = "text",
+        w = TEXT,
+        gap = 1,
+        center = false,
+        look.text { key = "title", text = a.title, size = 13, weight = "bold", lines = 2, maxWidth = TEXT },
+        look.text { key = "lead", text = lead, size = 13, maxWidth = TEXT },
+    }
     if detail ~= "" then
-        text[#text + 1] = look.text{ key = "detail", text = detail, size = 13, color = "secondaryForeground",
-            lines = 1, maxWidth = TEXT }
+        text[#text + 1] = look.text {
+            key = "detail",
+            text = detail,
+            size = 13,
+            color = "secondaryForeground",
+            lines = 1,
+            maxWidth = TEXT,
+        }
     end
     if a.also then
-        text[#text + 1] = look.text{ key = "also", text = "Also starting: " .. a.also, size = 13,
-            color = "secondaryForeground", lines = 1, maxWidth = TEXT }
+        text[#text + 1] = look.text {
+            key = "also",
+            text = "Also starting: " .. a.also,
+            size = 13,
+            color = "secondaryForeground",
+            lines = 1,
+            maxWidth = TEXT,
+        }
     end
 
     local buttons: { [any]: any } = { key = "buttons", w = WIDTH, gap = BUTTON_GAP }
@@ -366,25 +436,48 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
     end, "Ignore this meeting: hides its tile and alert")
     if eventId then
         -- The full label does not fit a third of the row.
-        buttons[2] = cardButton("open-event", if three then "Calendar" else "Open in Calendar", nil, false, width, function()
-            omniwm.run("calendar open " .. eventId)
-            omniwm.run(close)
-        end, "Open in Calendar")
+        buttons[2] = cardButton(
+            "open-event",
+            if three then "Calendar" else "Open in Calendar",
+            nil,
+            false,
+            width,
+            function()
+                omniwm.run("calendar open " .. eventId)
+                omniwm.run(close)
+            end,
+            "Open in Calendar"
+        )
     end
     if a.url then
-        buttons[#buttons + 1] = cardButton("join", "Join", "video.fill", true, width, answer(a.url),
-            if a.service then string.format("Join on %s", a.service) else "Join")
+        buttons[#buttons + 1] = cardButton(
+            "join",
+            "Join",
+            "video.fill",
+            true,
+            width,
+            answer(a.url),
+            if a.service then string.format("Join on %s", a.service) else "Join"
+        )
     end
     if #buttons == 1 then
         -- One button sits on the right, where the default button would be.
-        table.insert(buttons, 1, ui.box{ key = "space", grow = 1, h = 1 })
+        table.insert(buttons, 1, ui.box { key = "space", grow = 1, h = 1 })
     end
 
-    return look.panel(ctx, { w = WIDTH + 28, gap = 12,
-        ui.row{ key = "body", w = WIDTH, gap = GAP, center = false,
-            ui.icon{ app = "com.apple.iCal", w = ICON, h = ICON, placeholder = "calendar" },
-            ui.column(text) },
-        ui.row(buttons) })
+    return look.panel(ctx, {
+        w = WIDTH + 28,
+        gap = 12,
+        ui.row {
+            key = "body",
+            w = WIDTH,
+            gap = GAP,
+            center = false,
+            ui.icon { app = "com.apple.iCal", w = ICON, h = ICON, placeholder = "calendar" },
+            ui.column(text),
+        },
+        ui.row(buttons),
+    })
 end
 
 return table.freeze(meetings)

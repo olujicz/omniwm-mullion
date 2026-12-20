@@ -38,14 +38,29 @@ local function brightnessSlider(ctx, display)
     local function apply(value: number)
         controlCenter.setBrightness(state, display, value * 100)
     end
-    return ui.row{ w = CONTENT, gap = 8,
-        look.glyph{ name = "sun.max", w = 18, h = 18, color = "secondaryForeground" },
-        look.slider(ctx, { key = "display-brightness-" .. id, value = level, w = CONTENT - 76, h = 28,
-            dragging = sliderDrag.active(state, dragKey), help = display.name .. " brightness",
-            onChange = sliderDrag.handler(dragKey, apply) }),
+    return ui.row {
+        w = CONTENT,
+        gap = 8,
+        look.glyph { name = "sun.max", w = 18, h = 18, color = "secondaryForeground" },
+        look.slider(ctx, {
+            key = "display-brightness-" .. id,
+            value = level,
+            w = CONTENT - 76,
+            h = 28,
+            dragging = sliderDrag.active(state, dragKey),
+            help = display.name .. " brightness",
+            onChange = sliderDrag.handler(dragKey, apply),
+        }),
         -- Monospaced, so dragging never shifts the row.
-        look.text{ text = ctx.format.percent(level), size = 12, w = 42, reserve = ctx.format.percent(1),
-            style = "mono", color = "secondaryForeground" } }
+        look.text {
+            text = ctx.format.percent(level),
+            size = 12,
+            w = 42,
+            reserve = ctx.format.percent(1),
+            style = "mono",
+            color = "secondaryForeground",
+        },
+    }
 end
 
 local function brightnessSection(ctx, unavailable: string)
@@ -53,18 +68,24 @@ local function brightnessSection(ctx, unavailable: string)
     local displays = controlCenter.brightnessDisplays(ctx)
     local rows = { w = CONTENT, gap = 8, center = false }
     for _, display in displays do
-        local control = if display.available then brightnessSlider(ctx, display) else
-            look.text{ text = unavailable, size = 13, color = "secondaryForeground" }
-        rows[#rows + 1] = ui.column{ w = CONTENT, gap = 4, center = false,
-            look.rowTitle{ text = display.name, maxWidth = CONTENT }, control }
+        local control = if display.available
+            then brightnessSlider(ctx, display)
+            else look.text { text = unavailable, size = 13, color = "secondaryForeground" }
+        rows[#rows + 1] = ui.column {
+            w = CONTENT,
+            gap = 4,
+            center = false,
+            look.rowTitle { text = display.name, maxWidth = CONTENT },
+            control,
+        }
     end
     if #displays == 0 then
-        rows[#rows + 1] = look.text{ text = unavailable, size = 13, color = "secondaryForeground" }
+        rows[#rows + 1] = look.text { text = unavailable, size = 13, color = "secondaryForeground" }
     elseif #displays > 5 then
         rows.h = 240
         rows.scroll = true
     end
-    return ui.column{ w = CONTENT, gap = 6, center = false, look.sectionLabel("Brightness", CONTENT), ui.column(rows) }
+    return ui.column { w = CONTENT, gap = 6, center = false, look.sectionLabel("Brightness", CONTENT), ui.column(rows) }
 end
 
 -- Adds Dimmerly connection rows to `sections`: what is going on, and a
@@ -79,21 +100,49 @@ local function addDimmerly(ctx, sections)
     local connect = if status.connect then controlCenter.connectDimmerly else nil
     local textW = CONTENT - 48
     sections[#sections + 1] = look.divider(ctx, CONTENT)
-    sections[#sections + 1] = ui.column(look.pressable({ key = "dimmerly-status", w = CONTENT, pad = 4,
-        radius = glass.RADIUS.row, center = false, hover = if connect then look.hover else nil, onClick = connect,
-        ui.row{ w = CONTENT - 8, gap = 8,
-            look.glyph{ name = "sun.max", w = 22, h = 16, color = "secondaryForeground" },
-            ui.column{ grow = 1, gap = 2, center = false,
-                look.rowTitle{ text = status.title, maxWidth = textW },
-                look.text{ text = status.text, size = 11, lines = 3, color = "secondaryForeground", maxWidth = textW } },
-            if connect then look.glyph{ name = "chevron.right", w = 10, h = 10, color = "secondaryForeground" }
-                else ui.box{ w = 10, h = 10 } } }, 0.98))
+    sections[#sections + 1] = ui.column(look.pressable({
+        key = "dimmerly-status",
+        w = CONTENT,
+        pad = 4,
+        radius = glass.RADIUS.row,
+        center = false,
+        hover = if connect then look.hover else nil,
+        onClick = connect,
+        ui.row {
+            w = CONTENT - 8,
+            gap = 8,
+            look.glyph { name = "sun.max", w = 22, h = 16, color = "secondaryForeground" },
+            ui.column {
+                grow = 1,
+                gap = 2,
+                center = false,
+                look.rowTitle { text = status.title, maxWidth = textW },
+                look.text {
+                    text = status.text,
+                    size = 11,
+                    lines = 3,
+                    color = "secondaryForeground",
+                    maxWidth = textW,
+                },
+            },
+            if connect
+                then look.glyph { name = "chevron.right", w = 10, h = 10, color = "secondaryForeground" }
+                else ui.box { w = 10, h = 10 },
+        },
+    }, 0.98))
     if status.permission then
-        sections[#sections + 1] = ui.row(look.pressable({ key = "dimmerly-permission", w = CONTENT, pad = 4,
-            radius = glass.RADIUS.row, gap = 8, hover = look.hover, onClick = "open-settings",
-            look.glyph{ name = "gearshape", w = 22, h = 16, color = "secondaryForeground" },
-            look.rowTitle{ text = "OmniWM Settings…", grow = 1 },
-            look.glyph{ name = "chevron.right", w = 10, h = 10, color = "secondaryForeground" } }, 0.98))
+        sections[#sections + 1] = ui.row(look.pressable({
+            key = "dimmerly-permission",
+            w = CONTENT,
+            pad = 4,
+            radius = glass.RADIUS.row,
+            gap = 8,
+            hover = look.hover,
+            onClick = "open-settings",
+            look.glyph { name = "gearshape", w = 22, h = 16, color = "secondaryForeground" },
+            look.rowTitle { text = "OmniWM Settings…", grow = 1 },
+            look.glyph { name = "chevron.right", w = 10, h = 10, color = "secondaryForeground" },
+        }, 0.98))
     end
 end
 
@@ -103,19 +152,32 @@ local function displays(ctx)
     local nightShift = ctx.data.nightShift
     local available = nightShift and nightShift.available
     local enabled = available and nightShift.enabled
-    local nightShiftHelp = if not available then "Night Shift: Unavailable"
-        elseif enabled then "Turn off Night Shift" else "Turn on Night Shift"
+    local nightShiftHelp = if not available
+        then "Night Shift: Unavailable"
+        elseif enabled then "Turn off Night Shift"
+        else "Turn on Night Shift"
     local sections = { w = CONTENT, gap = 8, center = false, brightnessSection(ctx, unavailable) }
     addDimmerly(ctx, sections)
     sections[#sections + 1] = look.divider(ctx, CONTENT)
-    sections[#sections + 1] = ui.column(look.pressable({ key = "displays-night-shift", w = CONTENT, pad = 4,
-        radius = glass.RADIUS.row, center = false, hover = if available then look.hover else nil, help = nightShiftHelp,
+    sections[#sections + 1] = ui.column(look.pressable({
+        key = "displays-night-shift",
+        w = CONTENT,
+        pad = 4,
+        radius = glass.RADIUS.row,
+        center = false,
+        hover = if available then look.hover else nil,
+        help = nightShiftHelp,
         onClick = if not available then nil elseif enabled then "night-shift off" else "night-shift on",
-        ui.row{ w = CONTENT - 8, gap = 8,
+        ui.row {
+            w = CONTENT - 8,
+            gap = 8,
             look.badge(ctx, if enabled then "sun.horizon.fill" else "sun.horizon", enabled == true),
-            look.rowTitle{ text = "Night Shift", grow = 1 },
-            if available then look.toggle(ctx, enabled == true)
-                else look.text{ text = unavailable, size = 13, color = "secondaryForeground" } } }, 0.98))
+            look.rowTitle { text = "Night Shift", grow = 1 },
+            if available
+                then look.toggle(ctx, enabled == true)
+                else look.text { text = unavailable, size = 13, color = "secondaryForeground" },
+        },
+    }, 0.98))
     sections[#sections + 1] = actions.row("display", "Displays Settings…", "brightness settings", CONTENT)
     return ui.column(sections)
 end

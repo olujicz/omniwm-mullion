@@ -42,7 +42,9 @@ local check = test.check
 
 local function context(values)
     local data = { vars = values }
-    return { data = data, state = {},
+    return {
+        data = data,
+        state = {},
         select = function(key: string, ...)
             local found = data[key]
             for _, part in { ... } do
@@ -52,7 +54,8 @@ local function context(values)
                 found = found[part]
             end
             return found
-        end }
+        end,
+    }
 end
 
 -- The details a module opens; anything else, an old tab name included,
@@ -161,8 +164,16 @@ do
     local alive = value("menubar fresh", { at = now })
     local dead = value("menubar old", { at = now - controlCenter.DIM_STALE - 10 })
     local dimOn = value("dim on", { enabled = true })
-    check("helper alive", (controlCenter.dimming(context({ ["mullion.dimming"] = dimOn, ["mullion.menubar"] = alive }))), true)
-    check("helper gone: unknown", (controlCenter.dimming(context({ ["mullion.dimming"] = dimOn, ["mullion.menubar"] = dead }))), nil)
+    check(
+        "helper alive",
+        (controlCenter.dimming(context({ ["mullion.dimming"] = dimOn, ["mullion.menubar"] = alive }))),
+        true
+    )
+    check(
+        "helper gone: unknown",
+        (controlCenter.dimming(context({ ["mullion.dimming"] = dimOn, ["mullion.menubar"] = dead }))),
+        nil
+    )
 end
 
 -- Keep Awake tile: off, on until turned off, and a timed run's expiry in
@@ -172,9 +183,11 @@ do
         local ctx = context({})
         ctx.data.awake = awake
         -- A 12-hour user's ctx.format.date: "jmm" gives "9:30 PM".
-        ctx.format = { date = function(seconds: number, template: string)
-            return if template == "jmm" then os.date("!%I:%M %p", seconds) else nil
-        end }
+        ctx.format = {
+            date = function(seconds: number, template: string)
+                return if template == "jmm" then os.date("!%I:%M %p", seconds) else nil
+            end,
+        }
         return ctx
     end
     local asleep = controlCenter.keepAwake(awakeCtx(nil))
@@ -196,13 +209,21 @@ end
 -- report left, right and case, no battery), none while disconnected.
 do
     local ctx = context({})
-    ctx.data.bluetooth = { access = "granted", power = true, devices = {
-        { name = "AirPods Pro", kind = "headphones", connected = true, left = 80, right = 15, case = 60 },
-        { name = "One Bud", kind = "headphones", connected = true, right = 40 },
-        { name = "Magic Mouse", kind = "other", connected = true, battery = 55 },
-        { name = "Keyboard", kind = "keyboard", connected = false, battery = 90 },
-    } }
-    ctx.format = { percent = function(fraction: number) return string.format("%d%%", math.round(fraction * 100)) end }
+    ctx.data.bluetooth = {
+        access = "granted",
+        power = true,
+        devices = {
+            { name = "AirPods Pro", kind = "headphones", connected = true, left = 80, right = 15, case = 60 },
+            { name = "One Bud", kind = "headphones", connected = true, right = 40 },
+            { name = "Magic Mouse", kind = "other", connected = true, battery = 55 },
+            { name = "Keyboard", kind = "keyboard", connected = false, battery = 90 },
+        },
+    }
+    ctx.format = {
+        percent = function(fraction: number)
+            return string.format("%d%%", math.round(fraction * 100))
+        end,
+    }
     local m = controlCenter.bluetoothModel(ctx)
     check("bt devices", #m.devices, 4)
     check("AirPods: lower bud", m.devices[1].battery, 15)
@@ -257,12 +278,13 @@ end
 do
     local host = require("./host")
     local cc = host.lib("mullion/control-center")
-    for _, case in { { 80, false, "success" }, { 20, false, "warning" }, { 10, false, "error" }, { 5, true, "success" } } do
+    for _, case in
+        { { 80, false, "success" }, { 20, false, "warning" }, { 10, false, "error" }, { 5, true, "success" } }
+    do
         local level, charging, want = case[1] :: number, case[2] :: boolean, case[3] :: string
         local tree = cc.panel(host.ctx({ battery = level, charging = charging }), {}, 0, 0)
         local tile = host.find(tree, "cc-battery")
-        check(string.format("battery %d%s", level, if charging then " charging" else ""),
-            tile and tile[1].fill, want)
+        check(string.format("battery %d%s", level, if charging then " charging" else ""), tile and tile[1].fill, want)
     end
 end
 

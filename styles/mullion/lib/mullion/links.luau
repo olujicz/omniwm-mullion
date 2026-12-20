@@ -32,8 +32,14 @@ function links.service(url: string): string?
     if not host or not rest then
         return nil
     end
-    if not (rest == "" or string.find(rest, "^[/?#]") or string.find(rest, "^:%d+[/?#]")
-        or string.find(rest, "^:%d+$")) then
+    if
+        not (
+            rest == ""
+            or string.find(rest, "^[/?#]")
+            or string.find(rest, "^:%d+[/?#]")
+            or string.find(rest, "^:%d+$")
+        )
+    then
         return nil
     end
     host = string.lower(host)
@@ -91,7 +97,8 @@ function links.link(list: { any }?, event: { start: number, title: string?, cale
     end
     local title = trim(event.title or "")
     local found = only(list, function(meeting): boolean
-        return meeting.start == event.start and type(meeting.url) == "string"
+        return meeting.start == event.start
+            and type(meeting.url) == "string"
             and links.service(meeting.url) ~= nil
             and trim(meeting.title or "") == title
     end)
@@ -164,11 +171,18 @@ function links.current(ctx, now: number?, skip: ((any) -> boolean)?): any
     local at = now or os.time()
     local shown, running = nil, nil
     for _, meeting in list do
-        if type(meeting.url) == "string" and type(meeting.start) == "number" and type(meeting.finish) == "number"
+        if
+            type(meeting.url) == "string"
+            and type(meeting.start) == "number"
+            and type(meeting.finish) == "number"
             and links.service(meeting.url) ~= nil
             and not (skip and skip(meeting))
-            and meeting.start - JOIN_BEFORE <= at and at < links.ends(meeting) then
-            if agenda.isNext({ start = meeting.start, ["end"] = links.ends(meeting) }, at, JOIN_BEFORE, JOIN_BEFORE) then
+            and meeting.start - JOIN_BEFORE <= at
+            and at < links.ends(meeting)
+        then
+            if
+                agenda.isNext({ start = meeting.start, ["end"] = links.ends(meeting) }, at, JOIN_BEFORE, JOIN_BEFORE)
+            then
                 if shown == nil or meeting.start < shown.start then
                     shown = meeting
                 end
@@ -304,8 +318,19 @@ links.CARD_CHECK = 5
 -- An Opener; `opened` is the alert opened last, as the store remembers it
 -- across reloads, which is not opened again.
 function links.opener(opened: any): Opener
-    return { at = opened, panelAt = -math.huge, draws = 0, since = 0, drawsThen = 0, checked = true,
-        toggled = -math.huge, shown = nil, dismissed = nil, waiting = nil, waitingSince = 0 }
+    return {
+        at = opened,
+        panelAt = -math.huge,
+        draws = 0,
+        since = 0,
+        drawsThen = 0,
+        checked = true,
+        toggled = -math.huge,
+        shown = nil,
+        dismissed = nil,
+        waiting = nil,
+        waitingSince = 0,
+    }
 end
 
 -- The panel drew at `now`.

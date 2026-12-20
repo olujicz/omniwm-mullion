@@ -41,8 +41,7 @@ local function hostSymbol(host, hasBattery: boolean?): string
     local model = string.lower(host.model or "")
     local name = " " .. string.lower(host.name or "") .. " "
     local function says(word: string): boolean
-        return string.find(model, word, 1, true) ~= nil
-            or string.find(name, "%f[%w]" .. word .. "%f[%W]") ~= nil
+        return string.find(model, word, 1, true) ~= nil or string.find(name, "%f[%w]" .. word .. "%f[%W]") ~= nil
     end
     if says("mini") then
         return "macmini"
@@ -60,13 +59,27 @@ local function header(ctx, m, width: number)
     if not m.host then
         return look.panelTitle("System", width)
     end
-    return ui.row{ w = width, gap = 10,
-        ui.stack(glass.circle(28, { fill = glass.FILL.strong,
-            look.glyph{ name = hostSymbol(m.host, ctx.data.battery ~= nil), w = 14, h = 14, color = "foreground/0.85" } })),
-        ui.column{ gap = 1, center = false, grow = 1,
-            look.text{ text = m.host.name, size = 13, weight = "bold", maxWidth = width - 116 },
-            look.caption{ text = m.host.chip, maxWidth = width - 116 } },
-        look.caption{ text = m.host.uptime, maxWidth = 68 } }
+    return ui.row {
+        w = width,
+        gap = 10,
+        ui.stack(glass.circle(28, {
+            fill = glass.FILL.strong,
+            look.glyph {
+                name = hostSymbol(m.host, ctx.data.battery ~= nil),
+                w = 14,
+                h = 14,
+                color = "foreground/0.85",
+            },
+        })),
+        ui.column {
+            gap = 1,
+            center = false,
+            grow = 1,
+            look.text { text = m.host.name, size = 13, weight = "bold", maxWidth = width - 116 },
+            look.caption { text = m.host.chip, maxWidth = width - 116 },
+        },
+        look.caption { text = m.host.uptime, maxWidth = 68 },
+    }
 end
 
 local function cores(ctx, values: { number }, width: number)
@@ -76,46 +89,75 @@ local function cores(ctx, values: { number }, width: number)
     local row = { w = width, h = CORES_H, gap = CORES_GAP, decorative = true }
     for index, value in values do
         local fill = math.max(value * CORES_H, 1)
-        row[index] = ui.stack{ w = bar, h = CORES_H, radius = math.min(bar / 2, 2), fill = track,
-            ui.box{ align = "bottom", w = bar, h = fill, radius = math.min(bar / 2, 2),
-                fill = if value >= 0.9 then "warning" else "accent" } }
+        row[index] = ui.stack {
+            w = bar,
+            h = CORES_H,
+            radius = math.min(bar / 2, 2),
+            fill = track,
+            ui.box {
+                align = "bottom",
+                w = bar,
+                h = fill,
+                radius = math.min(bar / 2, 2),
+                fill = if value >= 0.9 then "warning" else "accent",
+            },
+        }
     end
     return ui.row(row)
 end
 
 local function meter(ctx, metric, width: number)
-    local title = { w = width, gap = 8,
-        look.glyph{ name = metric.symbol, w = 15, h = 15, color = "secondaryForeground" },
-        look.text{ text = metric.title, size = 13, grow = 1 } }
+    local title = {
+        w = width,
+        gap = 8,
+        look.glyph { name = metric.symbol, w = 15, h = 15, color = "secondaryForeground" },
+        look.text { text = metric.title, size = 13, grow = 1 },
+    }
     if metric.temperatureText then
-        title[#title + 1] = look.text{ text = metric.temperatureText, size = 12, style = "mono",
-            color = if metric.hot then "error" else "secondaryForeground" }
+        title[#title + 1] = look.text {
+            text = metric.temperatureText,
+            size = 12,
+            style = "mono",
+            color = if metric.hot then "error" else "secondaryForeground",
+        }
     end
-    title[#title + 1] = look.rowTitle{ text = metric.percent, style = "mono" }
-    local barColor = if metric.hot or metric.pressure == "critical" then "error"
+    title[#title + 1] = look.rowTitle { text = metric.percent, style = "mono" }
+    local barColor = if metric.hot or metric.pressure == "critical"
+        then "error"
         elseif metric.warn or metric.pressure == "warning" then "warning"
         else "accent"
-    local rows = { w = width, gap = 5, center = false,
+    local rows = {
+        w = width,
+        gap = 5,
+        center = false,
         ui.row(title),
-        ui.progress{ value = metric.value or 0, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
-            color = barColor } }
+        ui.progress {
+            value = metric.value or 0,
+            w = width,
+            h = BAR_H,
+            radius = BAR_H / 2,
+            fill = glass.emptyTrack(ctx),
+            color = barColor,
+        },
+    }
     if metric.cores then
         rows[#rows + 1] = cores(ctx, metric.cores, width)
     end
-    rows[#rows + 1] = look.caption{ text = metric.detail, maxWidth = width,
-        lines = 2 }
+    rows[#rows + 1] = look.caption { text = metric.detail, maxWidth = width, lines = 2 }
     if metric.more then
-        rows[#rows + 1] = look.caption{ text = metric.more, maxWidth = width,
-            lines = 2 }
+        rows[#rows + 1] = look.caption { text = metric.more, maxWidth = width, lines = 2 }
     end
     return ui.column(rows)
 end
 
 local function line(symbol: string, label: string, value: string, width: number, color: string?)
-    return ui.row{ w = width, gap = 8,
-        look.glyph{ name = symbol, w = 15, h = 15, color = color or "secondaryForeground" },
-        look.text{ text = label, size = 13, grow = 1 },
-        look.text{ text = value, size = 12, weight = "medium", style = "mono" } }
+    return ui.row {
+        w = width,
+        gap = 8,
+        look.glyph { name = symbol, w = 15, h = 15, color = color or "secondaryForeground" },
+        look.text { text = label, size = 13, grow = 1 },
+        look.text { text = value, size = 12, weight = "medium", style = "mono" },
+    }
 end
 
 -- The widget's metrics with the detail feeds' lines added. Reading the feeds
@@ -162,36 +204,59 @@ local function network(ctx, m, width: number)
     if m.network.graph then
         local down, up = m.network.graph(width, GRAPH)
         local hairline = look.hairlineFor(ctx)
-        graph[#graph + 1] = ui.box{ align = "top", w = width, h = hairline, fill = "foreground/0.06", decorative = true }
-        graph[#graph + 1] = ui.box{ align = "bottom", w = width, h = hairline, fill = look.separator, decorative = true }
+        graph[#graph + 1] =
+            ui.box { align = "top", w = width, h = hairline, fill = "foreground/0.06", decorative = true }
+        graph[#graph + 1] =
+            ui.box { align = "bottom", w = width, h = hairline, fill = look.separator, decorative = true }
         if down then
-            graph[#graph + 1] = ui.path{ d = down .. string.format(" L%.2f %.2f L0 %.2f Z", width, GRAPH, GRAPH),
-                w = width, h = GRAPH, fill = DOWN_COLOR .. "/0.12" }
+            graph[#graph + 1] = ui.path {
+                d = down .. string.format(" L%.2f %.2f L0 %.2f Z", width, GRAPH, GRAPH),
+                w = width,
+                h = GRAPH,
+                fill = DOWN_COLOR .. "/0.12",
+            }
         end
         if up then
-            graph[#graph + 1] = ui.path{ d = up, w = width, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
+            graph[#graph + 1] = ui.path { d = up, w = width, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
         end
         if down then
-            graph[#graph + 1] = ui.path{ d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
+            graph[#graph + 1] = ui.path { d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
         end
-        graph[#graph + 1] = look.text{ align = "topLeading", dy = 2, text = detail.rate(ctx.format, m.network.peak), size = 10,
-            style = "mono", color = "secondaryForeground", decorative = true }
+        graph[#graph + 1] = look.text {
+            align = "topLeading",
+            dy = 2,
+            text = detail.rate(ctx.format, m.network.peak),
+            size = 10,
+            style = "mono",
+            color = "secondaryForeground",
+            decorative = true,
+        }
     else
-        graph[#graph + 1] = look.caption{ text = "Collecting data…" }
+        graph[#graph + 1] = look.caption { text = "Collecting data…" }
     end
-    return ui.column{ w = width, gap = 7, center = false,
-        ui.row{ w = width, gap = 6,
+    return ui.column {
+        w = width,
+        gap = 7,
+        center = false,
+        ui.row {
+            w = width,
+            gap = 6,
             look.sectionLabel("Network", nil, 1),
-            ui.row{ gap = 4, center = true,
-                ui.box{ w = 10, h = 2, radius = 1, fill = DOWN_COLOR },
-                look.caption{ text = "Down" },
-                ui.box{ w = 4, h = 1 },
-                ui.box{ w = 10, h = 2, radius = 1, fill = UP_COLOR },
-                look.caption{ text = "Up" } } },
+            ui.row {
+                gap = 4,
+                center = true,
+                ui.box { w = 10, h = 2, radius = 1, fill = DOWN_COLOR },
+                look.caption { text = "Down" },
+                ui.box { w = 4, h = 1 },
+                ui.box { w = 10, h = 2, radius = 1, fill = UP_COLOR },
+                look.caption { text = "Up" },
+            },
+        },
         ui.stack(graph),
         line("arrow.down", "Download", detail.rate(ctx.format, rates and rates.down), width, DOWN_COLOR),
         line("arrow.up", "Upload", detail.rate(ctx.format, rates and rates.up), width, UP_COLOR),
-        line("arrow.up.arrow.down", "Total", m.network.total, width) }
+        line("arrow.up.arrow.down", "Total", m.network.total, width),
+    }
 end
 
 local function battery(ctx, m, width: number)
@@ -203,26 +268,45 @@ local function battery(ctx, m, width: number)
             status = "Not charging"
         end
     end
-    return ui.column{ w = width, gap = 5, center = false,
-        ui.row{ w = width, gap = 8,
-            look.glyph{ name = level.symbol, w = 15, h = 15, color = "secondaryForeground" },
-            look.text{ text = "Battery", size = 13, grow = 1 },
-            look.rowTitle{ text = level.percent, style = "mono" } },
-        ui.progress{ value = level.level, w = width, h = BAR_H, radius = BAR_H / 2, fill = glass.emptyTrack(ctx),
-            color = if level.charging then "success" elseif level.level <= 0.10 then "error"
-                elseif level.low then "warning" else "success" },
-        look.caption{ text = status, maxWidth = width } }
+    return ui.column {
+        w = width,
+        gap = 5,
+        center = false,
+        ui.row {
+            w = width,
+            gap = 8,
+            look.glyph { name = level.symbol, w = 15, h = 15, color = "secondaryForeground" },
+            look.text { text = "Battery", size = 13, grow = 1 },
+            look.rowTitle { text = level.percent, style = "mono" },
+        },
+        ui.progress {
+            value = level.level,
+            w = width,
+            h = BAR_H,
+            radius = BAR_H / 2,
+            fill = glass.emptyTrack(ctx),
+            color = if level.charging
+                then "success"
+                elseif level.level <= 0.10 then "error"
+                elseif level.low then "warning"
+                else "success",
+        },
+        look.caption { text = status, maxWidth = width },
+    }
 end
 
 local function details(m, width: number)
     if not m.host then
-        return look.text{ text = "Loading…", size = 13, color = "secondaryForeground" }
+        return look.text { text = "Loading…", size = 13, color = "secondaryForeground" }
     end
-    local rows = { w = width, gap = 2, center = false,
-        look.caption{ text = m.host.model .. " · " .. m.host.os,
-            maxWidth = width, lines = 2 } }
+    local rows = {
+        w = width,
+        gap = 2,
+        center = false,
+        look.caption { text = m.host.model .. " · " .. m.host.os, maxWidth = width, lines = 2 },
+    }
     for _, display in m.displays do
-        rows[#rows + 1] = look.caption{ text = display, maxWidth = width }
+        rows[#rows + 1] = look.caption { text = display, maxWidth = width }
     end
     return ui.column(rows)
 end

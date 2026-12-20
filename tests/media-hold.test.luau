@@ -18,9 +18,11 @@ local hold = require("../styles/mullion/lib/mullion/media-hold")
 
 local now = 1000
 local moduleEnv = getfenv(hold.media) :: any
-moduleEnv.os = setmetatable({ clock = function()
-    return now
-end }, { __index = os })
+moduleEnv.os = setmetatable({
+    clock = function()
+        return now
+    end,
+}, { __index = os })
 moduleEnv.omniwm = {
     after = function(_delay: number, _fn: () -> ())
         return { cancel = function() end }
@@ -30,8 +32,14 @@ moduleEnv.omniwm = {
 local check = test.check
 
 local function media(extra: { [string]: any }?)
-    local data: { [string]: any } = { title = "The Pot", artist = "Tool", album = "10,000 Days",
-        bundle = "com.apple.Music", artwork = "art-a", playing = true }
+    local data: { [string]: any } = {
+        title = "The Pot",
+        artist = "Tool",
+        album = "10,000 Days",
+        bundle = "com.apple.Music",
+        artwork = "art-a",
+        playing = true,
+    }
     if extra then
         for key, value in extra do
             data[key] = value
@@ -116,8 +124,7 @@ do
     local ctx = context()
     hold.media(ctx, "live", media())
     now = 1000.1
-    check("other app no cover", hold.media(ctx, "live", noArt({ bundle = "com.spotify.client" })).artwork,
-        nil)
+    check("other app no cover", hold.media(ctx, "live", noArt({ bundle = "com.spotify.client" })).artwork, nil)
 end
 
 -- A pause without a switch is held only briefly.

@@ -31,9 +31,9 @@ local COUNT_TEXT, COUNT_BADGE = 10, 14
 
 local function countCapsule(size: number, props, label)
     props.h, props.radius = size, size / 2
-    props[1] = ui.box{ w = size, h = 1 }
+    props[1] = ui.box { w = size, h = 1 }
     label.size, label.style = COUNT_TEXT, "rounded"
-    props[2] = ui.row{ ui.box{ w = 3, h = 1 }, ui.text(label), ui.box{ w = 3, h = 1 } }
+    props[2] = ui.row { ui.box { w = 3, h = 1 }, ui.text(label), ui.box { w = 3, h = 1 } }
     return ui.stack(props)
 end
 
@@ -49,8 +49,11 @@ end
 -- never too narrow for its number.
 function badges.scratchpadCount(text, scratchpad, _style, _m)
     local active = (scratchpad.revealed or scratchpad.focused) and render.displayFocused
-    return countCapsule(COUNT_BADGE, { fill = if active then "accent/0.18" else glass.FILL.strong },
-        { text = text, weight = "semibold", color = if active then glass.sidebarActiveSymbol(render.ctx) else "foreground" })
+    return countCapsule(COUNT_BADGE, { fill = if active then "accent/0.18" else glass.FILL.strong }, {
+        text = text,
+        weight = "semibold",
+        color = if active then glass.sidebarActiveSymbol(render.ctx) else "foreground",
+    })
 end
 
 -- App badges (unread etc.) sit at the icon's top-right corner like the Dock,
@@ -66,11 +69,19 @@ function badges.notificationBadge(item, mode, m)
     if mode == "dot" or size == nil then
         local dot = math.max(5, math.round(m.icon * 0.22))
         local narrow = m.slot < 24
-        return glass.badgeDot(dot, { align = "topTrailing", dx = if narrow then -1 else -4, dy = if narrow then 1 else 2 })
+        return glass.badgeDot(
+            dot,
+            { align = "topTrailing", dx = if narrow then -1 else -4, dy = if narrow then 1 else 2 }
+        )
     end
-    return countCapsule(size, { align = "topTrailing", dx = -2, dy = -1, fill = "badge",
-        shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS },
-        { text = item.badge, weight = "bold", color = "accentForeground", maxWidth = inner(m) - 6 })
+    return countCapsule(size, {
+        align = "topTrailing",
+        dx = -2,
+        dy = -1,
+        fill = "badge",
+        shadow = glass.BADGE_SHADOW,
+        shadowRadius = glass.BADGE_SHADOW_RADIUS,
+    }, { text = item.badge, weight = "bold", color = "accentForeground", maxWidth = inner(m) - 6 })
 end
 
 -- Window-count badge as a small neutral disc/capsule: it is information, not
@@ -82,13 +93,17 @@ function badges.countBadge(text, m)
     -- nothing. (nil would bring back OmniWM's own badge, so an empty box.)
     local size = iconBadgeSize(m)
     if size == nil then
-        return ui.box{ w = 1, h = 1, decorative = true }
+        return ui.box { w = 1, h = 1, decorative = true }
     end
     local vertical = render.ctx == nil or glass.isVertical(render.ctx)
-    return countCapsule(size, { align = "bottomTrailing", dx = -2,
-        dy = if vertical then 0 else -2, fill = "background/0.85",
-        shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS },
-        { text = text, weight = "bold", color = "foreground" })
+    return countCapsule(size, {
+        align = "bottomTrailing",
+        dx = -2,
+        dy = if vertical then 0 else -2,
+        fill = "background/0.85",
+        shadow = glass.BADGE_SHADOW,
+        shadowRadius = glass.BADGE_SHADOW_RADIUS,
+    }, { text = text, weight = "bold", color = "foreground" })
 end
 
 -- Hidden-window badge (Cmd+H): sits at bottom-left so it never collides with
@@ -101,12 +116,23 @@ function badges.hiddenIndicator(item, m)
     local narrow = m.slot < 24
     local size = badgeSize(m, 12, 0.50)
     local glyph = math.max(6, math.round(size * 0.56))
-    return ui.stack{ align = "bottomLeading", dx = if narrow then 0 else 2, dy = if vertical then 0 else -2,
-        w = size, h = size, radius = size / 2,
+    return ui.stack {
+        align = "bottomLeading",
+        dx = if narrow then 0 else 2,
+        dy = if vertical then 0 else -2,
+        w = size,
+        h = size,
+        radius = size / 2,
         fill = "background/0.85",
-        shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
-        ui.symbol{ name = if full then "eye.slash.fill" else "eye.slash", size = glyph, weight = "semibold",
-            color = if full then "foreground" else "secondaryForeground" } }
+        shadow = glass.BADGE_SHADOW,
+        shadowRadius = glass.BADGE_SHADOW_RADIUS,
+        ui.symbol {
+            name = if full then "eye.slash.fill" else "eye.slash",
+            size = glyph,
+            weight = "semibold",
+            color = if full then "foreground" else "secondaryForeground",
+        },
+    }
 end
 
 return table.freeze(badges)

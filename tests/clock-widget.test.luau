@@ -15,13 +15,15 @@ local function parts(text: string)
     return button[1]
 end
 
-for _, case in {
-    { "20:05", "20", "05", nil },
-    { "8:05\u{202F}PM", "08", "05", "pm" },
-    { "8:05\u{202F}p.m.", "08", "05", "p.m." },
-    { "오후 8:05", "08", "05", "오후" },
-    { "晚上8:05", "08", "05", "晚上" },
-} do
+for _, case in
+    {
+        { "20:05", "20", "05", nil },
+        { "8:05\u{202F}PM", "08", "05", "pm" },
+        { "8:05\u{202F}p.m.", "08", "05", "p.m." },
+        { "오후 8:05", "08", "05", "오후" },
+        { "晚上8:05", "08", "05", "晚上" },
+    }
+do
     local m = parts(case[1])
     host.check(case[1] .. ": hour", m.hour, case[2])
     host.check(case[1] .. ": minute", m.minute, case[3])

@@ -26,20 +26,31 @@ local ROW_H, WRAP_PAD_Y = 24, 4
 
 -- command: what a click runs, an OmniWM command or a function.
 function footer.row(text: string, command: any, width: number, wrap: boolean?)
-    local label = L.rowTitle{ text = text, maxWidth = width,
-        lines = if wrap then 2 else 1 }
+    local label = L.rowTitle { text = text, maxWidth = width, lines = if wrap then 2 else 1 }
     local content = if wrap
-        then ui.column{ gap = 0, center = false,
-            ui.box{ w = 1, h = WRAP_PAD_Y }, label, ui.box{ w = 1, h = WRAP_PAD_Y } }
+        then ui.column {
+            gap = 0,
+            center = false,
+            ui.box { w = 1, h = WRAP_PAD_Y },
+            label,
+            ui.box { w = 1, h = WRAP_PAD_Y },
+        }
         else label
     -- Leading and trailing spacers start at 0 so standalone rows fit `width`;
     -- footer.layout expands both into the panel's horizontal inset when extracting
     -- the footer so the text stays flush with the header while hover bleeds out.
-    local row = ui.row(L.pressable({ w = width, h = if wrap then nil else ROW_H, gap = 0,
-        pad = 0, radius = glass.RADIUS.row, hover = L.hover, onClick = command,
-        ui.box{ w = 0, h = 1 },
+    local row = ui.row(L.pressable({
+        w = width,
+        h = if wrap then nil else ROW_H,
+        gap = 0,
+        pad = 0,
+        radius = glass.RADIUS.row,
+        hover = L.hover,
+        onClick = command,
+        ui.box { w = 0, h = 1 },
         content,
-        ui.box{ w = 0, h = 1 } }, glass.PRESS_ROW))
+        ui.box { w = 0, h = 1 },
+    }, glass.PRESS_ROW))
     rows[row] = width
     return row
 end
@@ -71,7 +82,7 @@ local function separateActions(column: any, hairline: number, color: string)
     while column[index] ~= nil do
         local width = rows[column[index]]
         if width and not rows[column[index - 1]] and not separators[column[index - 1]] then
-            local line = ui.box{ w = width, h = hairline, fill = color }
+            local line = ui.box { w = width, h = hairline, fill = color }
             separators[line] = true
             table.insert(column, index, line)
             index += 1
@@ -137,7 +148,7 @@ function footer.inline(column: any, hairline: number, color: string)
                 widen(child, glass.ROW_BLEED)
                 -- OmniWM offsets (dx) only a stack's children.
                 child.align, child.dx = "leading", -glass.ROW_BLEED
-                node[index] = ui.stack{ w = width, h = child.h, child }
+                node[index] = ui.stack { w = width, h = child.h, child }
             elseif depth > 1 and type(child) == "table" then
                 widenIn(child, depth - 1)
             end
@@ -179,15 +190,13 @@ function footer.layout(props: any, hairline: number, color: string)
     local aligned: { [any]: any } = { gap = 0, center = false }
     for index, child in ipairs(taken) do
         if separators[child] then
-            aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
-                ui.box{ w = inset, h = 1 }, child }
+            aligned[#aligned + 1] = ui.row { gap = 0, center = false, ui.box { w = inset, h = 1 }, child }
             if index == 1 then
-                aligned[#aligned + 1] = ui.box{ w = 1, h = FOOTER_GAP }
+                aligned[#aligned + 1] = ui.box { w = 1, h = FOOTER_GAP }
             end
         else
             widen(child, bleed)
-            aligned[#aligned + 1] = ui.row{ gap = 0, center = false,
-                ui.box{ w = inset - bleed, h = 1 }, child }
+            aligned[#aligned + 1] = ui.row { gap = 0, center = false, ui.box { w = inset - bleed, h = 1 }, child }
         end
     end
     props.pad, props.gap = FOOTER_BOTTOM, 0

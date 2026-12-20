@@ -19,8 +19,19 @@ local gauges = {}
 local CX, CY, R, PERIM_R = 12, 12, 9.6, 11.2
 
 local function fullCircle(radius: number): string
-    return string.format("M%.2f %.2f A%.2f %.2f 0 1 1 %.2f %.2f A%.2f %.2f 0 1 1 %.2f %.2f",
-        CX, CY - radius, radius, radius, CX, CY + radius, radius, radius, CX, CY - radius)
+    return string.format(
+        "M%.2f %.2f A%.2f %.2f 0 1 1 %.2f %.2f A%.2f %.2f 0 1 1 %.2f %.2f",
+        CX,
+        CY - radius,
+        radius,
+        radius,
+        CX,
+        CY + radius,
+        radius,
+        radius,
+        CX,
+        CY - radius
+    )
 end
 
 local CLOSED_TRACK = fullCircle(R)
@@ -63,10 +74,30 @@ function gauges.closedBand(fraction: number, stroke: number, radius: number?): s
     local ox2, oy2 = ringPoint(span, outer)
     local ix2, iy2 = ringPoint(span, inner)
     local ix1, iy1 = ringPoint(0, inner)
-    return string.format("M%.2f %.2f A%.2f %.2f 0 %d 1 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f "
-        .. "A%.2f %.2f 0 %d 0 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f Z",
-        ox1, oy1, outer, outer, large, ox2, oy2, cap, cap, ix2, iy2,
-        inner, inner, large, ix1, iy1, cap, cap, ox1, oy1)
+    return string.format(
+        "M%.2f %.2f A%.2f %.2f 0 %d 1 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f "
+            .. "A%.2f %.2f 0 %d 0 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f Z",
+        ox1,
+        oy1,
+        outer,
+        outer,
+        large,
+        ox2,
+        oy2,
+        cap,
+        cap,
+        ix2,
+        iy2,
+        inner,
+        inner,
+        large,
+        ix1,
+        iy1,
+        cap,
+        cap,
+        ox1,
+        oy1
+    )
 end
 
 -- Playback progress fraction (0..1) from a media snapshot without reading
@@ -118,15 +149,22 @@ end
 -- "-fill". Returns the stack's props, for the gauge to add its centre to.
 -- (Public so the tests can hand it their stand-in for ui, as they do the
 -- gauges.)
-function gauges.ringStack(ctx: Context?, opts: GaugeOpts, track: string, stroke: number,
-    ringKey: string, part: string, radius: number?): { [any]: any }
+function gauges.ringStack(
+    ctx: Context?,
+    opts: GaugeOpts,
+    track: string,
+    stroke: number,
+    ringKey: string,
+    part: string,
+    radius: number?
+): { [any]: any }
     local ringSize = opts.size
     local stack: { [any]: any } = {
         key = keyed(opts.key, ringKey),
         w = ringSize,
         h = ringSize,
         decorative = true,
-        ui.path{
+        ui.path {
             key = keyed(opts.key, part .. "-track"),
             w = ringSize,
             h = ringSize,
@@ -140,7 +178,7 @@ function gauges.ringStack(ctx: Context?, opts: GaugeOpts, track: string, stroke:
     local full = opts.fraction >= 0.995
     local band = if full then nil else gauges.closedBand(opts.fraction, stroke * 24 / ringSize, radius)
     if full or band then
-        stack[#stack + 1] = ui.path{
+        stack[#stack + 1] = ui.path {
             key = keyed(opts.key, part .. "-fill"),
             w = ringSize,
             h = ringSize,

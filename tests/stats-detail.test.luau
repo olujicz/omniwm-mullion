@@ -33,7 +33,11 @@ local check = test.check
 check("cpu without a reading", detail.cpu(nil), nil)
 local cpu = { cores = { 80, 10, 100, 0 }, user = 12.4, system = 4.6, idle = 83, load = { 2.314, 1.9, 1.5 } }
 check("cpu split and load", detail.cpu(cpu), "User 12% · System 5% · Load 2.31")
-check("cpu without load", detail.cpu({ cores = {}, user = 1, system = 2, idle = 97, load = {} }), "User 1% · System 2%")
+check(
+    "cpu without load",
+    detail.cpu({ cores = {}, user = 1, system = 2, idle = 97, load = {} }),
+    "User 1% · System 2%"
+)
 local cores = detail.cores(cpu)
 check("cores count", cores and #cores, 4)
 check("core fraction", cores and cores[1], 0.8)
@@ -46,13 +50,19 @@ local memory = { app = 9 * GB, wired = 2.3 * GB, compressed = 1.2 * GB, swap = {
 check("memory split", detail.memory(memory, format), "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB")
 memory.swap = { used = GB, total = 2 * GB }
 check("memory with swap", detail.memory(memory, format), "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB · Swap 1 GB")
-check("memory without swap info",
+check(
+    "memory without swap info",
     detail.memory({ app = 9 * GB, wired = 2.3 * GB, compressed = 1.2 * GB }, format),
-    "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB")
+    "App 9 GB · Wired 2.3 GB · Compressed 1.2 GB"
+)
 
 -- Disk
 check("disk without a reading", detail.disk(nil, format), nil)
-check("disk speeds", detail.disk({ read = 12e6, write = 300e3, devices = {} }, format), "Read 12 MB/s · Write 300 KB/s")
+check(
+    "disk speeds",
+    detail.disk({ read = 12e6, write = 300e3, devices = {} }, format),
+    "Read 12 MB/s · Write 300 KB/s"
+)
 check("disk idle", detail.disk({ read = 0, write = 500, devices = {} }, format), "Read 0 KB/s · Write < 1 KB/s")
 
 -- Fans

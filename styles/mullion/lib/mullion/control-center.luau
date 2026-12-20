@@ -107,8 +107,10 @@ local function inlineWifiModel(ctx)
         -- Steadied with the same thresholds and margin as the bar's fan
         -- (pills.steadyWifiLevel); each keeps its own history, so near a
         -- threshold the two can differ.
-        level = pills.steadyWifiLevel(ctx, { rssi = if data then data.rssi else nil, connected = connected,
-            level = if connected then 0 else -1 }),
+        level = pills.steadyWifiLevel(
+            ctx,
+            { rssi = if data then data.rssi else nil, connected = connected, level = if connected then 0 else -1 }
+        ),
         details = {},
         actions = {},
     }
@@ -126,7 +128,8 @@ local function inlineWifiModel(ctx)
             }
         end
     end
-    m.actions[#m.actions + 1] = { symbol = "gearshape", text = "Wi-Fi Settings…", command = "wifi settings", wrap = true }
+    m.actions[#m.actions + 1] =
+        { symbol = "gearshape", text = "Wi-Fi Settings…", command = "wifi settings", wrap = true }
     return m
 end
 
@@ -192,9 +195,13 @@ function controlCenter.brightnessDisplays(ctx)
         rows[1] = { id = "main", name = "Main Display", value = b.value, available = true, command = "brightness" }
     end
     for _, display in (b and b.displays) or {} do
-        rows[#rows + 1] = { id = display.id, name = display.name, value = display.value,
+        rows[#rows + 1] = {
+            id = display.id,
+            name = display.name,
+            value = display.value,
             available = display.available == true,
-            command = if display.available then "brightness display " .. display.id else nil }
+            command = if display.available then "brightness display " .. display.id else nil,
+        }
     end
     local known = dimmerly.displays(ctx.state)
     if not known then
@@ -220,8 +227,13 @@ function controlCenter.brightnessDisplays(ctx)
     table.sort(rest)
     for _, key in rest do
         local display = known[key]
-        rows[#rows + 1] = { id = display.uuid, name = display.name, value = display.value, available = true,
-            dimmerly = display.uuid }
+        rows[#rows + 1] = {
+            id = display.uuid,
+            name = display.name,
+            value = display.value,
+            available = true,
+            dimmerly = display.uuid,
+        }
     end
     return rows
 end
@@ -288,18 +300,34 @@ local function moduleTile(ctx, opts)
     local textW = math.max(40, w - 58)
     local badgeFill, iconColor = activeBadgeColors(ctx, opts.active, opts.tint)
     local icon = if opts.rune
-        then ui.path{ w = 17, h = 17, viewBox = { 0, 0, 24, 24 }, d = glass.BT_RUNE,
-            border = iconColor, borderWidth = 1.8 }
-        else L.glyph{ name = opts.symbol, w = 16, h = 16, color = iconColor, pulse = opts.pulse }
+        then ui.path {
+            w = 17,
+            h = 17,
+            viewBox = { 0, 0, 24, 24 },
+            d = glass.BT_RUNE,
+            border = iconColor,
+            borderWidth = 1.8,
+        }
+        else L.glyph { name = opts.symbol, w = 16, h = 16, color = iconColor, pulse = opts.pulse }
     return ui.row(floatingModule(ctx, {
         key = opts.key,
-        w = w, h = h, radius = glass.RADIUS.card, pad = 8, gap = 8,
-        onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
+        w = w,
+        h = h,
+        radius = glass.RADIUS.card,
+        pad = 8,
+        gap = 8,
+        onClick = opts.onClick,
+        onRightClick = opts.onRightClick,
+        help = opts.help,
         opacity = if opts.disabled then 0.55 else nil,
         badgeDisc(badgeFill, icon),
-        ui.column{ gap = 1, grow = 1, center = false,
-            L.text{ text = opts.title, size = 13, weight = "semibold", maxWidth = textW },
-            L.caption{ text = opts.subtitle, maxWidth = textW } },
+        ui.column {
+            gap = 1,
+            grow = 1,
+            center = false,
+            L.text { text = opts.title, size = 13, weight = "semibold", maxWidth = textW },
+            L.caption { text = opts.subtitle, maxWidth = textW },
+        },
     }))
 end
 
@@ -311,11 +339,23 @@ local function circleToggle(ctx, opts)
     local badgeFill, iconColor = activeBadgeColors(ctx, on, opts.tint)
     local props = {
         key = opts.key,
-        w = size, h = size, radius = size / 2,
-        onClick = opts.onClick, onRightClick = opts.onRightClick, help = opts.help,
+        w = size,
+        h = size,
+        radius = size / 2,
+        onClick = opts.onClick,
+        onRightClick = opts.onRightClick,
+        help = opts.help,
         opacity = if opts.disabled then 0.55 else nil,
-        badgeDisc(badgeFill, L.glyph{ name = opts.symbol, w = opts.iconSize or 17, h = opts.iconSize or 17,
-            color = iconColor, pulse = opts.pulse }),
+        badgeDisc(
+            badgeFill,
+            L.glyph {
+                name = opts.symbol,
+                w = opts.iconSize or 17,
+                h = opts.iconSize or 17,
+                color = iconColor,
+                pulse = opts.pulse,
+            }
+        ),
     }
     floatingModule(ctx, props)
     return ui.stack(props)
@@ -355,15 +395,14 @@ local function heroRow(ctx, outerW: number)
     local wired = conn ~= nil and conn.kind == "ethernet"
     local wifiActive = wired or (wifiData ~= nil and wifiData.power and wifiData.connected)
     local wifiTitle = if wired then "Ethernet" else "Wi-Fi"
-    local wifiSub = if wired then "Connected"
+    local wifiSub = if wired
+        then "Connected"
         elseif not wifiData then "Unavailable"
         elseif not wifiData.power then "Off"
         elseif wifiData.ssid and wifiData.ssid ~= "" then wifiData.ssid
         elseif wifiData.connected then "Connected"
         else "Not Connected"
-    local wifiSymbol = if wired then "network"
-        elseif wifiData and wifiData.power then "wifi"
-        else "wifi.slash"
+    local wifiSymbol = if wired then "network" elseif wifiData and wifiData.power then "wifi" else "wifi.slash"
 
     -- Bluetooth state
     local bt = ctx.data.bluetooth
@@ -377,29 +416,41 @@ local function heroRow(ctx, outerW: number)
     end
     local btGranted = bt ~= nil and bt.access == "granted"
     local btActive = bt ~= nil and bt.power
-    local btSub = if not bt then "Unavailable"
+    local btSub = if not bt
+        then "Unavailable"
         elseif not btGranted then "Allow Access"
         elseif not bt.power then "Off"
         elseif btConnected > 0 then (tostring(btConnected) .. " Connected")
         else "On"
 
-    return ui.row{ w = outerW, gap = GAP,
+    return ui.row {
+        w = outerW,
+        gap = GAP,
         moduleTile(ctx, {
-            w = halfW, h = PILL_H, active = wifiActive, symbol = wifiSymbol,
-            title = wifiTitle, subtitle = wifiSub,
+            w = halfW,
+            h = PILL_H,
+            active = wifiActive,
+            symbol = wifiSymbol,
+            title = wifiTitle,
+            subtitle = wifiSub,
             onClick = opener("wifi"),
             onRightClick = "wifi settings",
             help = "Show Wi-Fi details (right-click for Settings)",
         }),
         moduleTile(ctx, {
-            w = halfW, h = PILL_H, active = btActive, rune = true,
-            title = "Bluetooth", subtitle = btSub,
-            onClick = if bt and not btGranted then "bluetooth authorize"
-                else opener("bluetooth"),
+            w = halfW,
+            h = PILL_H,
+            active = btActive,
+            rune = true,
+            title = "Bluetooth",
+            subtitle = btSub,
+            onClick = if bt and not btGranted then "bluetooth authorize" else opener("bluetooth"),
             onRightClick = "bluetooth settings",
-            help = if bt and not btGranted then "Allow Bluetooth Access"
+            help = if bt and not btGranted
+                then "Allow Bluetooth Access"
                 else "Show Bluetooth details (right-click for Settings)",
-        }) }
+        }),
+    }
 end
 
 -- OmniWM's Dim Inactive Windows: whether it is on, and the tile's click.
@@ -443,7 +494,8 @@ controlCenter.dimming = dimming
 local function keepAwake(ctx)
     local on = ctx.select("awake", "on") == true
     local expiry = if on then ctx.select("awake", "until") else nil
-    local subtitle = if not on then "Off"
+    local subtitle = if not on
+        then "Off"
         elseif type(expiry) == "number" then "Until " .. (ctx.format.date(expiry, "jmm") or "")
         else "On"
     return {
@@ -474,33 +526,49 @@ local function togglesRow(ctx, outerW: number)
     -- Tooltips: the state, then what a click does.
     local toggles = {
         {
-            key = "dark-mode", active = isDark, symbol = "circle.lefthalf.filled",
-            title = "Dark Mode", subtitle = if isDark then "On" else "Off",
+            key = "dark-mode",
+            active = isDark,
+            symbol = "circle.lefthalf.filled",
+            title = "Dark Mode",
+            subtitle = if isDark then "On" else "Off",
             onClick = "appearance toggle",
             help = "Dark Mode: " .. (if isDark then "On. Click to turn off" else "Off. Click to turn on"),
             pulse = glass.bounce(if isDark then "cc-dark" else "cc-light"),
         },
         {
-            key = "night-shift", active = nightOn, disabled = not nightAvail, symbol = "sun.horizon.fill",
+            key = "night-shift",
+            active = nightOn,
+            disabled = not nightAvail,
+            symbol = "sun.horizon.fill",
             title = "Night Shift",
             subtitle = if not nightAvail then "Unavailable" elseif nightOn then "On" else "Off",
             onClick = if not nightAvail then nil elseif nightOn then "night-shift off" else "night-shift on",
             onRightClick = "brightness settings",
-            help = if not nightAvail then "Night Shift: Unavailable"
-                elseif nightOn then "Night Shift: On. Click to turn off" else "Night Shift: Off. Click to turn on",
+            help = if not nightAvail
+                then "Night Shift: Unavailable"
+                elseif nightOn then "Night Shift: On. Click to turn off"
+                else "Night Shift: Off. Click to turn on",
             pulse = if nightAvail then glass.bounce(if nightOn then "cc-night-on" else "cc-night-off") else nil,
         },
         {
-            active = dimOn == true, symbol = "macwindow.on.rectangle",
-            title = "Dim Inactive", subtitle = dimState,
+            active = dimOn == true,
+            symbol = "macwindow.on.rectangle",
+            title = "Dim Inactive",
+            subtitle = dimState,
             onClick = dimToggle,
-            help = "Dim Inactive Windows: " .. dimState .. (if dimOn == nil then " (the Mullion helper shows it)" else ""),
+            help = "Dim Inactive Windows: " .. dimState .. (if dimOn == nil
+                then " (the Mullion helper shows it)"
+                else ""),
             pulse = if dimOn == nil then nil else glass.bounce(if dimOn then "cc-dim-on" else "cc-dim-off"),
         },
         {
-            key = "keep-awake", active = awake.on, symbol = "cup.and.saucer.fill",
-            title = "Keep Awake", subtitle = awake.subtitle,
-            onClick = awake.command, help = awake.help,
+            key = "keep-awake",
+            active = awake.on,
+            symbol = "cup.and.saucer.fill",
+            title = "Keep Awake",
+            subtitle = awake.subtitle,
+            onClick = awake.command,
+            help = awake.help,
             pulse = glass.bounce(if awake.on then "cc-awake-on" else "cc-awake-off"),
         },
     }
@@ -513,13 +581,21 @@ local function togglesRow(ctx, outerW: number)
             spec.size = PILL_H
             table.insert(row, circleToggle(ctx, spec))
         end
-        table.insert(row, moduleTile(ctx, {
-            key = "cc-battery",
-            w = outerW - PILL_H * 4 - GAP * 4, h = PILL_H, active = true,
-            tint = power.tint(level, charging) or "success",
-            symbol = L.batterySymbol(level, charging), title = ctx.format.percent(level / 100),
-            subtitle = "Battery", onClick = "battery settings", help = "Open Battery Settings",
-        }))
+        table.insert(
+            row,
+            moduleTile(ctx, {
+                key = "cc-battery",
+                w = outerW - PILL_H * 4 - GAP * 4,
+                h = PILL_H,
+                active = true,
+                tint = power.tint(level, charging) or "success",
+                symbol = L.batterySymbol(level, charging),
+                title = ctx.format.percent(level / 100),
+                subtitle = "Battery",
+                onClick = "battery settings",
+                help = "Open Battery Settings",
+            })
+        )
         return ui.row(row)
     end
 
@@ -528,9 +604,13 @@ local function togglesRow(ctx, outerW: number)
         spec.w, spec.h = halfW, PILL_H
         return moduleTile(ctx, spec)
     end
-    return ui.column{ w = outerW, gap = GAP, center = false,
-        ui.row{ w = outerW, gap = GAP, tile(toggles[1]), tile(toggles[2]) },
-        ui.row{ w = outerW, gap = GAP, tile(toggles[3]), tile(toggles[4]) } }
+    return ui.column {
+        w = outerW,
+        gap = GAP,
+        center = false,
+        ui.row { w = outerW, gap = GAP, tile(toggles[1]), tile(toggles[2]) },
+        ui.row { w = outerW, gap = GAP, tile(toggles[3]), tile(toggles[4]) },
+    }
 end
 
 -- A module's title that opens its detail: the title and a chevron, 22 pt
@@ -542,7 +622,12 @@ local TITLE_H = 22
 -- the chevrons inside the padded pills below.
 local function openingTitle(ctx, title: string, width: number, detail: string, inset: number?)
     local hovered = ctx.state.ccTitleHover == detail
-    return ui.row(glass.pressable({ w = width, h = TITLE_H, gap = 4, radius = glass.RADIUS.chip, help = "Show " .. title,
+    return ui.row(glass.pressable({
+        w = width,
+        h = TITLE_H,
+        gap = 4,
+        radius = glass.RADIUS.chip,
+        help = "Show " .. title,
         onHover = function(owner, event)
             if event.phase == "began" then
                 owner.state.ccTitleHover = detail
@@ -555,11 +640,18 @@ local function openingTitle(ctx, title: string, width: number, detail: string, i
             owner.state.overviewDetail = detail
         end,
         L.panelTitle(title, width - 14),
-        ui.box{ grow = 1 },
-        L.glyph{ key = "cc-open-" .. detail, name = "chevron.right", w = 10, h = 10,
+        ui.box { grow = 1 },
+        L.glyph {
+            key = "cc-open-" .. detail,
+            name = "chevron.right",
+            w = 10,
+            h = 10,
             color = if hovered then "foreground" else "secondaryForeground",
-            dx = if hovered then 2 else 0, animate = glass.GENTLE },
-        ui.box{ w = inset or 0, h = 1 } }, glass.PRESS_ROW))
+            dx = if hovered then 2 else 0,
+            animate = glass.GENTLE,
+        },
+        ui.box { w = inset or 0, h = 1 },
+    }, glass.PRESS_ROW))
 end
 
 -- A floating pill with a title over a slider row: 12 pt padding, a 16 pt
@@ -568,7 +660,12 @@ end
 local SLIDER_PILL_H = 12 + TITLE_H + 4 + controls.SLIDER_H + 12
 local function sliderPill(ctx, outerW: number, title: string, detail: string, row)
     return ui.column(floatingModule(ctx, {
-        w = outerW, h = SLIDER_PILL_H, radius = glass.RADIUS.card, pad = 12, gap = 4, center = false,
+        w = outerW,
+        h = SLIDER_PILL_H,
+        radius = glass.RADIUS.card,
+        pad = 12,
+        gap = 4,
+        center = false,
         openingTitle(ctx, title, outerW - 24, detail),
         row,
     }))
@@ -577,8 +674,11 @@ end
 -- A slider pill's row when there is nothing to set: the title still opens
 -- the detail (output devices, Night Shift, Displays Settings).
 local function unavailableRow(inner: number)
-    return ui.row{ w = inner, h = controls.SLIDER_H,
-        L.text{ text = "Unavailable", size = 13, color = "secondaryForeground", maxWidth = inner } }
+    return ui.row {
+        w = inner,
+        h = controls.SLIDER_H,
+        L.text { text = "Unavailable", size = 13, color = "secondaryForeground", maxWidth = inner },
+    }
 end
 
 -- The main display's brightness, or "Unavailable" when none can be set.
@@ -591,10 +691,21 @@ local function displayPill(ctx, outerW: number)
     if not disp then
         local status = controlCenter.dimmerlyStatus(ctx)
         -- Dimmerly may help: say so, and open Displays, where Connect is.
-        local row = if not status then unavailableRow(inner) else glass.bleed(glass.pressable({
-            key = "cc-dimmerly", h = controls.SLIDER_H, pad = glass.ROW_BLEED, radius = glass.RADIUS.row,
-            hover = glass.HOVER, onClick = opener("displays"), help = status.text,
-            L.text{ text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner } }, glass.PRESS_ROW), inner)
+        local row = if not status
+            then unavailableRow(inner)
+            else glass.bleed(
+                glass.pressable({
+                    key = "cc-dimmerly",
+                    h = controls.SLIDER_H,
+                    pad = glass.ROW_BLEED,
+                    radius = glass.RADIUS.row,
+                    hover = glass.HOVER,
+                    onClick = opener("displays"),
+                    help = status.text,
+                    L.text { text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner },
+                }, glass.PRESS_ROW),
+                inner
+            )
         return sliderPill(ctx, outerW, "Display", "displays", row)
     end
     local dragKey = controlCenter.brightnessDragKey(disp.id)
@@ -610,8 +721,14 @@ local function displayPill(ctx, outerW: number)
         local steps = util.scrollSteps(owner, "ccBrightnessScroll-" .. disp.id, event, SCROLL_POINTS)
         if steps ~= 0 then
             local shown = drag.level(owner.state, dragKey, math.clamp(disp.value / 100, 0, 1))
-            local value = scrollHud.step(owner.state, hudKey, math.round(shown * 100),
-                steps * BRIGHTNESS_STEP, nil, BRIGHTNESS_HOLD)
+            local value = scrollHud.step(
+                owner.state,
+                hudKey,
+                math.round(shown * 100),
+                steps * BRIGHTNESS_STEP,
+                nil,
+                BRIGHTNESS_HOLD
+            )
             controlCenter.setBrightness(owner.state, disp, value)
         end
     end
@@ -621,18 +738,34 @@ local function displayPill(ctx, outerW: number)
         state[hudKey .. "Target"] = nil
         controlCenter.setBrightness(state, disp, value * 100)
     end
-    return sliderPill(ctx, outerW, "Display", "displays", ui.row{ w = inner, gap = 8,
-        ui.stack{ w = 22, h = 22, L.glyph{ name = "sun.min", size = 14, color = "secondaryForeground" } },
-        ui.row{ onScroll = scroll, controls.slider(ctx, {
-            key = "cc-display-brightness-" .. disp.id, w = inner - 66, h = controls.SLIDER_H,
-            color = "accent",
-            value = level,
-            dragging = dragging,
-            help = "Display brightness",
-            onChange = drag.handler(dragKey, apply),
-        }) },
-        controls.trailingValue(ctx, { key = "cc-display", symbol = "sun.max", size = 16,
-            level = level, dragging = dragging }) })
+    return sliderPill(
+        ctx,
+        outerW,
+        "Display",
+        "displays",
+        ui.row {
+            w = inner,
+            gap = 8,
+            ui.stack { w = 22, h = 22, L.glyph { name = "sun.min", size = 14, color = "secondaryForeground" } },
+            ui.row {
+                onScroll = scroll,
+                controls.slider(ctx, {
+                    key = "cc-display-brightness-" .. disp.id,
+                    w = inner - 66,
+                    h = controls.SLIDER_H,
+                    color = "accent",
+                    value = level,
+                    dragging = dragging,
+                    help = "Display brightness",
+                    onChange = drag.handler(dragKey, apply),
+                }),
+            },
+            controls.trailingValue(
+                ctx,
+                { key = "cc-display", symbol = "sun.max", size = 16, level = level, dragging = dragging }
+            ),
+        }
+    )
 end
 
 -- The output volume, with a mute button, or "Unavailable".
@@ -643,9 +776,21 @@ local function soundPill(ctx, outerW: number)
         return sliderPill(ctx, outerW, "Sound", "sound", unavailableRow(inner))
     end
     local muted = ctx.data.muted == true
-    return sliderPill(ctx, outerW, "Sound", "sound", controls.volumeRow(ctx, { key = "cc-sound",
-        w = inner, sliderW = inner - 66, muteH = 22, muted = muted, mute = "volume mute",
-        level = math.clamp(vol / 100, 0, 1) }))
+    return sliderPill(
+        ctx,
+        outerW,
+        "Sound",
+        "sound",
+        controls.volumeRow(ctx, {
+            key = "cc-sound",
+            w = inner,
+            sliderW = inner - 66,
+            muteH = 22,
+            muted = muted,
+            mute = "volume mute",
+            level = math.clamp(vol / 100, 0, 1),
+        })
+    )
 end
 
 local FOOTER_PILL_H = 34
@@ -656,12 +801,16 @@ local function footerPill(ctx, opts)
     local w: number = opts.w
     return ui.row(floatingModule(ctx, {
         key = opts.key,
-        w = w, h = FOOTER_PILL_H, radius = glass.RADIUS.card, gap = 6,
-        onClick = opts.onClick, help = opts.help,
-        ui.box{ grow = 1, h = 1 },
-        L.glyph{ name = opts.symbol, size = 13, w = 15, h = 15, color = "secondaryForeground" },
-        L.rowTitle{ text = opts.title, maxWidth = w - 40 },
-        ui.box{ grow = 1, h = 1 },
+        w = w,
+        h = FOOTER_PILL_H,
+        radius = glass.RADIUS.card,
+        gap = 6,
+        onClick = opts.onClick,
+        help = opts.help,
+        ui.box { grow = 1, h = 1 },
+        L.glyph { name = opts.symbol, size = 13, w = 15, h = 15, color = "secondaryForeground" },
+        L.rowTitle { text = opts.title, maxWidth = w - 40 },
+        ui.box { grow = 1, h = 1 },
     }))
 end
 
@@ -669,17 +818,28 @@ end
 -- Overview, matching the two-column rhythm of heroRow above.
 local function footerRow(ctx, outerW: number)
     local halfW = (outerW - GAP) / 2
-    return ui.row{ key = "cc-footer", w = outerW, h = FOOTER_PILL_H, gap = GAP,
+    return ui.row {
+        key = "cc-footer",
+        w = outerW,
+        h = FOOTER_PILL_H,
+        gap = GAP,
         footerPill(ctx, {
             key = "cc-footer-stats",
-            w = halfW, symbol = "gauge.with.needle", title = "System Stats",
-            onClick = opener("stats"), help = "Show System Stats",
+            w = halfW,
+            symbol = "gauge.with.needle",
+            title = "System Stats",
+            onClick = opener("stats"),
+            help = "Show System Stats",
         }),
         footerPill(ctx, {
             key = "cc-footer-extras",
-            w = halfW, symbol = "puzzlepiece.extension", title = "Extras",
-            onClick = opener("extras"), help = "Show Extras",
-        }) }
+            w = halfW,
+            symbol = "puzzlepiece.extension",
+            title = "Extras",
+            onClick = opener("extras"),
+            help = "Show Extras",
+        }),
+    }
 end
 
 -- The Overview's modules, top to bottom: Now Playing is the music widget's
@@ -691,8 +851,11 @@ end
 -- popover: with another widget's popover open, a click on the bar's Control
 -- Center button would open Control Center again instead of closing it.
 local function overviewModules(ctx, outerW: number, nowPlaying)
-    local items = { heroRow(ctx, outerW), glass.divider(ctx, outerW),
-        openingTitle(ctx, "Now Playing", outerW, "media", 12) }
+    local items = {
+        heroRow(ctx, outerW),
+        glass.divider(ctx, outerW),
+        openingTitle(ctx, "Now Playing", outerW, "media", 12),
+    }
     for _, row in ipairs(media.rows(ctx, nowPlaying, outerW, { lyrics = false, title = false })) do
         items[#items + 1] = row
     end
@@ -717,14 +880,15 @@ local function overviewHeight(ctx, hasMedia: boolean): number
     local hairline = glass.hairlineFor(ctx)
     local toggles = if ctx.data.battery ~= nil then PILL_H else PILL_H * 2 + GAP
     local mediaH = if hasMedia then media.ART else IDLE_MEDIA_H
-    return PILL_H + hairline + TITLE_H + mediaH + hairline + toggles + 2 * SLIDER_PILL_H
-        + FOOTER_PILL_H + 8 * GAP
+    return PILL_H + hairline + TITLE_H + mediaH + hairline + toggles + 2 * SLIDER_PILL_H + FOOTER_PILL_H + 8 * GAP
 end
 
 -- Whether `node` is a glass.divider hairline box, so detail rows that emit a
 -- divider right after their title don't double the pinned header's hairline.
 local function isDivider(node: any): boolean
-    return type(node) == "table" and (node.fill == glass.SEPARATOR or node.fill == glass.LIGHT_SEPARATOR) and node.decorative == true
+    return type(node) == "table"
+        and (node.fill == glass.SEPARATOR or node.fill == glass.LIGHT_SEPARATOR)
+        and node.decorative == true
 end
 
 -- Splits a detail's rows into its leading Back header and the scrolling body
@@ -781,22 +945,47 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
         -- sides, so it doesn't clip a settings row's highlight there.
         local bleed = glass.ROW_BLEED
         local scrollH = if pinnedHeader then totalH - (HEADER_H + GAP + hairline + GAP) else totalH
-        local body = { key = "cc-body-" .. (detail or "overview"), w = innerW + 2 * bleed, h = scrollH,
-            gap = 0, center = false, scroll = true,
-            ui.row{ gap = 0, center = false, ui.box{ w = bleed, h = 1 }, ui.column(content) } }
-        local panelProps: { [any]: any } = { w = outerW, pad = glass.PANEL_PAD - bleed, gap = 0,
-            open = panelOpen, close = panelClose,
-            ui.box{ w = 1, h = bleed } }
+        local body = {
+            key = "cc-body-" .. (detail or "overview"),
+            w = innerW + 2 * bleed,
+            h = scrollH,
+            gap = 0,
+            center = false,
+            scroll = true,
+            ui.row { gap = 0, center = false, ui.box { w = bleed, h = 1 }, ui.column(content) },
+        }
+        local panelProps: { [any]: any } = {
+            w = outerW,
+            pad = glass.PANEL_PAD - bleed,
+            gap = 0,
+            open = panelOpen,
+            close = panelClose,
+            ui.box { w = 1, h = bleed },
+        }
         if pinnedHeader then
-            panelProps[#panelProps + 1] = ui.row{ key = "cc-pinned-header", w = innerW + 2 * bleed, h = HEADER_H,
-                gap = 0, center = false, ui.box{ w = bleed, h = 1 }, pinnedHeader }
-            panelProps[#panelProps + 1] = ui.box{ w = 1, h = GAP }
-            panelProps[#panelProps + 1] = ui.row{ key = "cc-pinned-divider", w = innerW + 2 * bleed, h = hairline,
-                gap = 0, center = false, ui.box{ w = bleed, h = 1 }, glass.divider(ctx, innerW) }
-            panelProps[#panelProps + 1] = ui.box{ w = 1, h = GAP }
+            panelProps[#panelProps + 1] = ui.row {
+                key = "cc-pinned-header",
+                w = innerW + 2 * bleed,
+                h = HEADER_H,
+                gap = 0,
+                center = false,
+                ui.box { w = bleed, h = 1 },
+                pinnedHeader,
+            }
+            panelProps[#panelProps + 1] = ui.box { w = 1, h = GAP }
+            panelProps[#panelProps + 1] = ui.row {
+                key = "cc-pinned-divider",
+                w = innerW + 2 * bleed,
+                h = hairline,
+                gap = 0,
+                center = false,
+                ui.box { w = bleed, h = 1 },
+                glass.divider(ctx, innerW),
+            }
+            panelProps[#panelProps + 1] = ui.box { w = 1, h = GAP }
         end
         panelProps[#panelProps + 1] = ui.column(body)
-        panelProps[#panelProps + 1] = ui.box{ w = 1, h = bleed }
+        panelProps[#panelProps + 1] = ui.box { w = 1, h = bleed }
         return L.panel(ctx, panelProps)
     end
     if detail == nil then
@@ -826,8 +1015,12 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
         return sheet(statsRows(ctx, innerW), hasMedia, header)
     end
     local content = props.body
-    if detail == "sound" and type(content) == "table" and type(content[1]) == "table"
-        and content[1].key == "sound-header" then
+    if
+        detail == "sound"
+        and type(content) == "table"
+        and type(content[1]) == "table"
+        and content[1].key == "sound-header"
+    then
         -- Lift only audio.content's "Sound" title into the pinned Back header,
         -- keeping soundSliderRow inside the scrolling body.
         table.remove(content[1], 1)

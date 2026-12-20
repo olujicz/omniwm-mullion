@@ -10,17 +10,26 @@ local seek = require("../styles/mullion/lib/mullion/media-hold").seek
 local runs = {}
 -- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
-    omniwm = { run = function(command: string)
-        runs[#runs + 1] = command
-    end },
+    omniwm = {
+        run = function(command: string)
+            runs[#runs + 1] = command
+        end,
+    },
 }, { __index = _G })
 setfenv(seek.run, env)
 
 local check = test.check
 
 local function media(extra: { [string]: any }?)
-    local data = { title = "The Pot", artist = "Tool", playing = false, elapsed = 0.71, sampledAt = 1000,
-        rate = 1, duration = 381 }
+    local data = {
+        title = "The Pot",
+        artist = "Tool",
+        playing = false,
+        elapsed = 0.71,
+        sampledAt = 1000,
+        rate = 1,
+        duration = 381,
+    }
     if extra then
         for key, value in extra do
             data[key] = value

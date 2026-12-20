@@ -99,7 +99,10 @@ function hud.step(
     local from
     if hold ~= nil then
         local last, at = state[key .. "Target"], state[key .. "At"]
-        from = if type(last) == "number" and type(at) == "number" and current - at <= hold then last
+        from = if type(last) == "number"
+                and type(at) == "number"
+                and current - at <= hold
+            then last
             elseif type(live) == "number" then live
             else 0
     else

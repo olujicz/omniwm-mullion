@@ -38,24 +38,37 @@ function power.tint(level: number, charging: boolean?): string?
     return nil
 end
 
-local SYMBOLS: { [string]: string } = table.freeze({ keyboard = "keyboard", mouse = "computermouse",
-    gamepad = "gamecontroller", headphones = "headphones", phone = "iphone", computer = "laptopcomputer",
-    speaker = "hifispeaker" }) :: any
+local SYMBOLS: { [string]: string } = table.freeze({
+    keyboard = "keyboard",
+    mouse = "computermouse",
+    gamepad = "gamecontroller",
+    headphones = "headphones",
+    phone = "iphone",
+    computer = "laptopcomputer",
+    speaker = "hifispeaker",
+}) :: any
 
 -- Optional providers that hand on devices as shell values (JSON), with the
 -- symbol for each device they list.
 local SOURCES: { { key: string, symbol: (any) -> string } } = {
-    { key = "mullion.idevices", symbol = function(device: any): string
-        return if device.kind == "ipad" then "ipad" elseif device.kind == "watch" then "applewatch" else "iphone"
-    end },
-    { key = "mullion.logitech", symbol = function(device: any): string
-        return SYMBOLS[device.kind] or "computermouse"
-    end },
+    {
+        key = "mullion.idevices",
+        symbol = function(device: any): string
+            return if device.kind == "ipad" then "ipad" elseif device.kind == "watch" then "applewatch" else "iphone"
+        end,
+    },
+    {
+        key = "mullion.logitech",
+        symbol = function(device: any): string
+            return SYMBOLS[device.kind] or "computermouse"
+        end,
+    },
 }
 
 -- Whether an audio output is a pair of AirPods (any model), by the kind
 -- macOS reports, so renamed AirPods count too.
-local AIRPODS_KINDS: { [string]: boolean } = table.freeze({ airpods = true, airpodspro = true, airpodsmax = true }) :: any
+local AIRPODS_KINDS: { [string]: boolean } =
+    table.freeze({ airpods = true, airpodspro = true, airpodsmax = true }) :: any
 
 function power.isAirPodsOutput(output: any): boolean
     return output ~= nil and output.transport == "bluetooth" and AIRPODS_KINDS[output.kind] == true
@@ -100,11 +113,20 @@ end
 -- (Magic and MX mice, iPhone, Apple Watch, Macs) leave empty, so they arrive
 -- as "other"; their names still say what they are, as in Apple's own menu.
 local NAME_SYMBOLS: { { string } } = {
-    { "airpods max", "airpodsmax" }, { "airpods pro", "airpodspro" }, { "airpods", "airpods" },
-    { "trackpad", "rectangle.and.hand.point.up.left" }, { "mouse", "computermouse" },
-    { "mx master", "computermouse" }, { "mx anywhere", "computermouse" }, { "keyboard", "keyboard" },
-    { "watch", "applewatch" }, { "iphone", "iphone" }, { "ipad", "ipad" },
-    { "macbook", "laptopcomputer" }, { "imac", "desktopcomputer" }, { "mac mini", "macmini" },
+    { "airpods max", "airpodsmax" },
+    { "airpods pro", "airpodspro" },
+    { "airpods", "airpods" },
+    { "trackpad", "rectangle.and.hand.point.up.left" },
+    { "mouse", "computermouse" },
+    { "mx master", "computermouse" },
+    { "mx anywhere", "computermouse" },
+    { "keyboard", "keyboard" },
+    { "watch", "applewatch" },
+    { "iphone", "iphone" },
+    { "ipad", "ipad" },
+    { "macbook", "laptopcomputer" },
+    { "imac", "desktopcomputer" },
+    { "mac mini", "macmini" },
 }
 
 -- The SF Symbol for a Bluetooth device: by its name first (see NAME_SYMBOLS),
@@ -161,8 +183,15 @@ function power.devices(ctx): { Battery }
             if level then
                 -- AirPods by their audio output's kind, else by name.
                 local airpods = airpodsOutputKind(ctx, device.name) or airpodsSymbol(string.lower(device.name))
-                result[#result + 1] = { id = nil, name = device.name :: string, symbol = symbol(device, airpods), level = level,
-                    detail = detail, charging = false, airpods = airpods ~= nil }
+                result[#result + 1] = {
+                    id = nil,
+                    name = device.name :: string,
+                    symbol = symbol(device, airpods),
+                    level = level,
+                    detail = detail,
+                    charging = false,
+                    airpods = airpods ~= nil,
+                }
             end
         end
     end
@@ -181,16 +210,26 @@ function power.devices(ctx): { Battery }
         if type(reading) == "table" and type(reading.devices) == "table" then
             for _, device in reading.devices do
                 local id = if type(device.id) == "string" and device.id ~= ""
-                    then source.key .. ":" .. device.id else nil
-                if type(device.level) == "number" and type(device.name) == "string"
-                    and not bluetoothNames[device.name] and not (id and seen[id]) then
+                    then source.key .. ":" .. device.id
+                    else nil
+                if
+                    type(device.level) == "number"
+                    and type(device.name) == "string"
+                    and not bluetoothNames[device.name]
+                    and not (id and seen[id])
+                then
                     if id then
                         seen[id] = true
                     end
-                    result[#result + 1] = { id = id, name = device.name, level = device.level,
+                    result[#result + 1] = {
+                        id = id,
+                        name = device.name,
+                        level = device.level,
                         symbol = source.symbol(device),
                         detail = if device.charging == true then "Charging" else nil,
-                        charging = device.charging == true, airpods = false }
+                        charging = device.charging == true,
+                        airpods = false,
+                    }
                 end
             end
         end
@@ -243,16 +282,24 @@ local function deviceFlash(device: BluetoothDevice): Flash
     if device.left or device.right then
         level = math.min(device.left or 100, device.right or 100)
     end
-    return { kind = "bluetooth", symbol = power.deviceSymbol(device.name, device.kind),
+    return {
+        kind = "bluetooth",
+        symbol = power.deviceSymbol(device.name, device.kind),
         text = if level then percent(level) else "Connected",
-        help = device.name .. " connected" .. (if level then ", " .. percent(level) else "") }
+        help = device.name .. " connected" .. (if level then ", " .. percent(level) else ""),
+    }
 end
 
 -- "Charging" only when the battery says so: a full or paused battery on AC
 -- is just "Power connected".
 local function chargerFlash(battery: number?, charging: boolean): Flash
-    return { kind = "power", symbol = "bolt.fill", text = if battery then percent(battery) else "Connected",
-        help = (if charging then "Charging" else "Power connected") .. (if battery then ", " .. percent(battery) else "") }
+    return {
+        kind = "power",
+        symbol = "bolt.fill",
+        text = if battery then percent(battery) else "Connected",
+        help = (if charging then "Charging" else "Power connected")
+            .. (if battery then ", " .. percent(battery) else ""),
+    }
 end
 
 -- Shows `flash` for its kind's dwell, unless a higher one shows. The timer
@@ -304,6 +351,5 @@ function power.flash(ctx: Context): Flash?
     end
     return s.shown
 end
-
 
 return table.freeze(power)

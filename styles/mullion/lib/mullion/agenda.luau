@@ -47,9 +47,13 @@ end
 -- began no more than `joinBefore` seconds ago (links.JOIN_BEFORE), so a
 -- working day or a trip still on from yesterday does not read "Now" all day
 -- and hide the call after it.
-function agenda.isNext(event: { read allDay: boolean?, read start: number, read ["end"]: number }, now: number, soon: number, joinBefore: number): boolean
-    return not event.allDay and event["end"] > now and event.start - now < soon
-        and now - event.start <= joinBefore
+function agenda.isNext(
+    event: { read allDay: boolean?, read start: number, read ["end"]: number },
+    now: number,
+    soon: number,
+    joinBefore: number
+): boolean
+    return not event.allDay and event["end"] > now and event.start - now < soon and now - event.start <= joinBefore
 end
 
 export type Options = {

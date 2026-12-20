@@ -15,7 +15,7 @@ local menubar = require("./mullion/menubar")
 local function bar(ctx, props)
     if not menubar.shows(ctx, "notifications") then
         -- No room, so no gap; "shell toggle" opens the panel at the screen's corner.
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     local vertical = look.isVertical(ctx)
     -- The count is the child whose text is a number, wherever the Default
@@ -26,10 +26,13 @@ local function bar(ctx, props)
         local n = if type(child) == "table" and type(child.text) == "string" then tonumber(child.text) else nil
         if n then
             hasCount = true
-            props[index] = ui.text{ text = if n > 99 then "99+" else child.text,
+            props[index] = ui.text {
+                text = if n > 99 then "99+" else child.text,
                 size = if vertical then look.CAPTION_SIZE else look.barTextSize(ctx) - 1,
-                weight = "semibold", color = "secondaryForeground",
-                maxWidth = if vertical then w - 2 else nil }
+                weight = "semibold",
+                color = "secondaryForeground",
+                maxWidth = if vertical then w - 2 else nil,
+            }
             break
         end
     end
@@ -53,20 +56,27 @@ end
 local function button(title: string, action, enabled: boolean?)
     local active = enabled ~= false
     if title == "×" then
-        local props = glass.circle(22, { fill = glass.FILL.control,
-            opacity = if active then 1 else 0.35, onClick = if active then action else nil,
+        local props = glass.circle(22, {
+            fill = glass.FILL.control,
+            opacity = if active then 1 else 0.35,
+            onClick = if active then action else nil,
             help = "Close",
-            look.glyph{ name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" } })
+            look.glyph { name = "xmark", size = 10, weight = "semibold", color = "secondaryForeground" },
+        })
         return ui.stack(if active then look.pressable(glass.raised(props)) else props)
     end
     local prominent = title == "Send"
-    local props = { h = 24, radius = 12, gap = 0,
+    local props = {
+        h = 24,
+        radius = 12,
+        gap = 0,
         fill = if prominent then "accent" else "foreground/0.17",
-        opacity = if active then 1 else 0.4, onClick = if active then action else nil,
-        ui.box{ w = 12, h = 1 },
-        look.rowTitle{ text = title,
-            color = if prominent then "accentForeground" else "foreground" },
-        ui.box{ w = 12, h = 1 } }
+        opacity = if active then 1 else 0.4,
+        onClick = if active then action else nil,
+        ui.box { w = 12, h = 1 },
+        look.rowTitle { text = title, color = if prominent then "accentForeground" else "foreground" },
+        ui.box { w = 12, h = 1 },
+    }
     return ui.row(if active then look.pressable(glass.raised(props), glass.PRESS_BUTTON) else props)
 end
 
@@ -82,9 +92,11 @@ return require("./notification-presentation")({
     scale = look.scale,
     bar = bar,
     icon = function(issue, _size, ctx)
-        return look.barGlyph(ctx, { name = if issue then "bell.badge" else "bell",
+        return look.barGlyph(ctx, {
+            name = if issue then "bell.badge" else "bell",
             size = look.controlGlyph * look.scale(ctx),
-            color = look.controlTint })
+            color = look.controlTint,
+        })
     end,
     button = button,
     hover = look.hover,

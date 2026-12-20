@@ -28,7 +28,17 @@ local ui = setmetatable({}, {
         end
     end,
 })
-for _, fn in { glass.panel, capsule.slidingSelection, overflow.wrap, duo.group, badges.countBadge, hooks.windowIcon, marks.workspaceMarker } do
+for _, fn in
+    {
+        glass.panel,
+        capsule.slidingSelection,
+        overflow.wrap,
+        duo.group,
+        badges.countBadge,
+        hooks.windowIcon,
+        marks.workspaceMarker,
+    }
+do
     (getfenv(fn) :: any).ui = ui
 end
 
@@ -145,12 +155,26 @@ do
     check("light away lens rim", lightAwayLens and lightAwayLens.border, "foreground/0.08")
     -- Scratchpads and scratchpad count share the same lens and active symbol tokens.
     local activeWs = workspace("1", true)
-    for _, mode in {
-        { name = "dark", appearance = "dark", fill = "foreground/0.12", rim = "foreground/0.16",
-            awayFill = "foreground/0.06", awayRim = "foreground/0.07" },
-        { name = "light", appearance = "light", fill = "foreground/0.09", rim = "foreground/0.14",
-            awayFill = "foreground/0.07", awayRim = "foreground/0.08" },
-    } do
+    for _, mode in
+        {
+            {
+                name = "dark",
+                appearance = "dark",
+                fill = "foreground/0.12",
+                rim = "foreground/0.16",
+                awayFill = "foreground/0.06",
+                awayRim = "foreground/0.07",
+            },
+            {
+                name = "light",
+                appearance = "light",
+                fill = "foreground/0.09",
+                rim = "foreground/0.14",
+                awayFill = "foreground/0.07",
+                awayRim = "foreground/0.08",
+            },
+        }
+    do
         local spFocused = context({ activeWs }, "1")
         spFocused.data.appearance = mode.appearance
         hooks.scratchpadMetrics(spFocused, {}, M)
@@ -188,8 +212,13 @@ do
     local empty = workspace("3")
     local ctx = context({ active, quiet, empty }, "1")
     local function pill(id: string)
-        return { key = "ws-" .. id, onClick = "switch " .. id, target = "workspace " .. id,
-            { h = 4 }, { _kind = "stack", h = 16, help = "Workspace " .. id } }
+        return {
+            key = "ws-" .. id,
+            onClick = "switch " .. id,
+            target = "workspace " .. id,
+            { h = 4 },
+            { _kind = "stack", h = 16, help = "Workspace " .. id },
+        }
     end
     local pills = { pill("1"), pill("2"), pill("3") }
     local cells = {
@@ -229,8 +258,13 @@ end
 do
     local quiet = workspace("2", false, { window("b", "3"), window("c") })
     local ctx = context({ quiet }, "9")
-    local pill = { key = "ws-2", onClick = "switch 2", target = "workspace 2",
-        { h = 4 }, { _kind = "stack", h = 16, help = "Workspace 2" } }
+    local pill = {
+        key = "ws-2",
+        onClick = "switch 2",
+        target = "workspace 2",
+        { h = 4 },
+        { _kind = "stack", h = 16, help = "Workspace 2" },
+    }
     local m: { [string]: any } = table.clone(M)
     m.hideInactiveIcons = true
     local group = duo.group(ctx, { pill }, { { workspace = quiet, occupied = true, length = 30 } }, m)
@@ -257,11 +291,17 @@ do
         local quiet = workspace("2", false, windows)
         local ctx = context({ active, quiet }, "1")
         local function pill(id: string)
-            return { key = "ws-" .. id, onClick = "switch " .. id,
-                { h = 4 }, { _kind = "stack", h = 16, help = "Workspace " .. id } }
+            return {
+                key = "ws-" .. id,
+                onClick = "switch " .. id,
+                { h = 4 },
+                { _kind = "stack", h = 16, help = "Workspace " .. id },
+            }
         end
-        local cells = { { workspace = active, occupied = true, length = 80 },
-            { workspace = quiet, occupied = true, length = 80 } }
+        local cells = {
+            { workspace = active, occupied = true, length = 80 },
+            { workspace = quiet, occupied = true, length = 80 },
+        }
         return duo.group(ctx, { pill("1"), pill("2") }, cells, M)
     end
     local five = cluster(5)
@@ -357,7 +397,8 @@ do
     local active = workspace("1", true, { window("a") })
     local ctx = context({ active }, "9", nil, false)
     ctx.data.bar.workspaces[1].windows = {
-        { id = "t1", column = 1, activeTab = true }, { id = "t2", column = 1, activeTab = false },
+        { id = "t1", column = 1, activeTab = true },
+        { id = "t2", column = 1, activeTab = false },
         { id = "s1", column = 2 },
     }
     hooks.workspaceMetrics(ctx, {}, M)
@@ -389,8 +430,13 @@ do
     local quiet = workspace("2", false, { window("b") })
     local empty = workspace("3")
     local function pill(id: string)
-        return { key = "ws-" .. id, onClick = "switch " .. id, target = "workspace " .. id,
-            { h = 4 }, { _kind = "stack", h = 16, help = "Workspace " .. id } }
+        return {
+            key = "ws-" .. id,
+            onClick = "switch " .. id,
+            target = "workspace " .. id,
+            { h = 4 },
+            { _kind = "stack", h = 16, help = "Workspace " .. id },
+        }
     end
     local cells = {
         { workspace = active, occupied = true, length = 80 },
@@ -466,7 +512,9 @@ do
     for name, fill in { capsule = capsuleFill, column = column } do
         check("bright wallpaper: " .. name .. " keeps 4.5:1", whiteContrast(over(fill, 244)) >= 4.5, true)
     end
-    local alpha = function(fill: string): number return tonumber(fill:sub(8, 9), 16) :: number end
+    local alpha = function(fill: string): number
+        return tonumber(fill:sub(8, 9), 16) :: number
+    end
     check("column at least as dense as capsule", alpha(column) >= alpha(capsuleFill), true)
 end
 
@@ -480,8 +528,13 @@ do
     local single = workspace("2", false, { window("b") })
     local ctx = context({ active, single }, "1")
     local function pill(id: string)
-        return { key = "ws-" .. id, onClick = "switch " .. id, target = "workspace " .. id,
-            { h = 4 }, { _kind = "stack", h = 16, help = "Workspace " .. id } }
+        return {
+            key = "ws-" .. id,
+            onClick = "switch " .. id,
+            target = "workspace " .. id,
+            { h = 4 },
+            { _kind = "stack", h = 16, help = "Workspace " .. id },
+        }
     end
     local group = duo.group(ctx, { pill("1"), pill("2") }, {
         { workspace = active, occupied = true, length = 80 },

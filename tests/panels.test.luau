@@ -24,8 +24,13 @@ local function texts(tree: any): string
         for _, child in node do
             if type(child) == "table" then
                 walk(child)
-            elseif type(child) == "string" and child ~= node.kind and child ~= node.text
-                and child ~= node.title and child ~= node.subtitle then
+            elseif
+                type(child) == "string"
+                and child ~= node.kind
+                and child ~= node.text
+                and child ~= node.title
+                and child ~= node.subtitle
+            then
                 -- look.promptRow(text, command, …) and look.panelTitle(text, …)
                 table.insert(found, child)
             end
@@ -82,8 +87,16 @@ local function context(data: { [string]: any }): any
         date = function(t: number, format: string?): string
             -- As OmniWM: local time, and a template it puts in the locale's
             -- own order (here German), never the order it was written in.
-            return (os.date(if format == "yyyyMMdd" then "%d.%m.%Y" elseif format == "jmm" then "%H:%M"
-                elseif format == "EEEdMMM" then "%d.%m" else "%d.%m %H:%M", t)) :: string
+            return (
+                os.date(
+                    if format == "yyyyMMdd"
+                        then "%d.%m.%Y"
+                        elseif format == "jmm" then "%H:%M"
+                        elseif format == "EEEdMMM" then "%d.%m"
+                        else "%d.%m %H:%M",
+                    t
+                )
+            ) :: string
         end,
         percent = function(v: number): string
             return string.format("%d%%", math.round(v * 100))
@@ -114,8 +127,16 @@ do
     local real = host.now
     host.now = noon
     local function item(id: string, due: number?, more: { [string]: any }?): any
-        local made: { [string]: any } = { id = id, title = "Task " .. id, due = due, allDay = false, list = "Home",
-            color = "#FF0000FF", priority = 0, canComplete = true }
+        local made: { [string]: any } = {
+            id = id,
+            title = "Task " .. id,
+            due = due,
+            allDay = false,
+            list = "Home",
+            color = "#FF0000FF",
+            priority = 0,
+            canComplete = true,
+        }
         for key, value in more or ({} :: { [string]: any }) do
             made[key] = value
         end
@@ -131,14 +152,22 @@ do
     end
 
     check("reminders: no data, no section", reminders.section(context({}), 300), nil)
-    check("reminders: turned off", reminders.section(context({ reminders = { access = "full", items = {} },
-        settings = { reminders = 0 } }), 300), nil)
+    check(
+        "reminders: turned off",
+        reminders.section(context({ reminders = { access = "full", items = {} }, settings = { reminders = 0 } }), 300),
+        nil
+    )
     has("reminders: asks for access", draw({}, { access = "notDetermined" }), "reminders authorize")
     has("reminders: refused, opens settings", draw({}, { access = "denied" }), "reminders settings")
     has("reminders: none due", draw({ item("z", noon + DAY), item("u", nil) }), "Nothing due today")
 
-    local tree = draw({ item("old", noon - DAY), item("late", noon - 60), item("soon", noon + 60),
-        item("tomorrow", noon + DAY), item("undated", nil) })
+    local tree = draw({
+        item("old", noon - DAY),
+        item("late", noon - 60),
+        item("soon", noon + 60),
+        item("tomorrow", noon + DAY),
+        item("undated", nil),
+    })
     check("reminders: overdue from before", host.find(tree, "reminder:old") ~= nil, true)
     check("reminders: later today", host.find(tree, "reminder:soon") ~= nil, true)
     check("reminders: not tomorrow's", host.find(tree, "reminder:tomorrow"), nil)
@@ -147,14 +176,21 @@ do
         local node = textNode(host.find(tree, "reminder:" .. id), when)
         return node and node.color
     end
-    check("reminders: overdue in red, with its day", whenColor("old", os.date("%d.%m %H:%M", noon - DAY) :: string), "error")
+    check(
+        "reminders: overdue in red, with its day",
+        whenColor("old", os.date("%d.%m %H:%M", noon - DAY) :: string),
+        "error"
+    )
     check("reminders: overdue today in red", whenColor("late", "11:59"), "error")
     check("reminders: not yet due in grey", whenColor("soon", "12:01"), "secondaryForeground")
     has("reminders: one list, not named", tree, "Home", false)
 
     tree = draw({ item("a", midnight, { allDay = true, priority = 1 }), item("b", noon, { list = "Work" }) })
-    check("reminders: all day today is not overdue",
-        color(host.find(tree, "reminder:a"), "Today"), "secondaryForeground")
+    check(
+        "reminders: all day today is not overdue",
+        color(host.find(tree, "reminder:a"), "Today"),
+        "secondaryForeground"
+    )
     has("reminders: priority", host.find(tree, "reminder:a"), "!!!")
     has("reminders: two lists, named", host.find(tree, "reminder:b"), " · Work")
 
@@ -192,16 +228,23 @@ do
     has("reminders: and says why", tree, "Not allowed")
 
     -- Across a month's and a year's end the days still sort.
-    for name, days in { month = { at(2027, 1, 31, 12), at(2027, 2, 1, 12) },
-        year = { at(2026, 12, 31, 12), at(2027, 1, 1, 12) } } do
+    for name, days in
+        {
+            month = { at(2027, 1, 31, 12), at(2027, 2, 1, 12) },
+            year = { at(2026, 12, 31, 12), at(2027, 1, 1, 12) },
+        }
+    do
         host.now = days[1]
         tree = draw({ item("last", days[1] + 60), item("next", days[2]) })
         check("reminders: " .. name .. " end, today's", host.find(tree, "reminder:last") ~= nil, true)
         check("reminders: " .. name .. " end, not tomorrow's", host.find(tree, "reminder:next"), nil)
         host.now = days[2]
         tree = draw({ item("last", days[1], { allDay = true }) })
-        check("reminders: " .. name .. " end, yesterday's is overdue",
-            color(host.find(tree, "reminder:last"), os.date("%d.%m", days[1]) :: string), "error")
+        check(
+            "reminders: " .. name .. " end, yesterday's is overdue",
+            color(host.find(tree, "reminder:last"), os.date("%d.%m", days[1]) :: string),
+            "error"
+        )
     end
     host.now = real
 end
@@ -212,8 +255,14 @@ do
     local panel = host.lib("mullion/batteries-panel").panel
     -- OmniWM's battery.model: nil without a battery.
     host.lib("battery").model = function(ctx: any): any
-        return if ctx.data.battery then { level = ctx.data.battery, charging = ctx.data.charging == true,
-            status = "Status", settings = "battery settings" } else nil
+        return if ctx.data.battery
+            then {
+                level = ctx.data.battery,
+                charging = ctx.data.charging == true,
+                status = "Status",
+                settings = "battery settings",
+            }
+            else nil
     end
 
     has("batteries: nothing to show", panel(context({})), "No connected device reports its battery.")
@@ -221,8 +270,19 @@ do
     has("batteries: asks for Bluetooth", tree, "bluetooth authorize")
     has("batteries: asking, not empty", tree, "No connected device", false)
 
-    tree = panel(context({ battery = 18, power = { source = "battery", remaining = 125, full = 30, health = 75,
-        cycles = 312, temperature = 30.4, watts = -7.25, lowPower = true } }))
+    tree = panel(context({
+        battery = 18,
+        power = {
+            source = "battery",
+            remaining = 125,
+            full = 30,
+            health = 75,
+            cycles = 312,
+            temperature = 30.4,
+            watts = -7.25,
+            lowPower = true,
+        },
+    }))
     check("batteries: low in orange", color(tree, "18%"), "warning")
     has("batteries: time left", tree, "Time Remaining 2h 5m")
     has("batteries: cycles", tree, "312")
@@ -233,25 +293,40 @@ do
     check("batteries: opens settings", (button(tree, "Open Battery Settings") or {} :: any).onClick, "battery settings")
     has("batteries: with a Mac, no empty text", tree, "No connected device", false)
 
-    tree = panel(context({ battery = 80, charging = true, power = { source = "ac", full = 61, adapter = 96,
-        watts = 0 } }))
+    tree =
+        panel(context({ battery = 80, charging = true, power = { source = "ac", full = 61, adapter = 96, watts = 0 } }))
     has("batteries: time to full", tree, "Time to Full 1h 1m")
     has("batteries: no watts, the adapter's", tree, "96 W")
     tree = panel(context({ battery = 100, charging = true, power = { source = "ac", full = 0, charged = true } }))
     has("batteries: full, no time", tree, "Time to Full", false)
 
     -- Devices, lowest first, AirPods by their lower bud; not disconnected ones.
-    tree = panel(context({ bluetooth = { access = "granted", devices = {
-        { name = "Keys", kind = "keyboard", connected = true, battery = 60 },
-        { name = "Pods", kind = "headphones", connected = true, left = 9, right = 50, case = 70 },
-        { name = "Away", kind = "mouse", connected = false, battery = 5 },
-    } }, vars = { ["mullion.idevices"] = host.encode({ at = host.now, devices = {
-        { id = "p", name = "Phone", kind = "iphone", level = 42, charging = true } } }) } }))
+    tree = panel(context({
+        bluetooth = {
+            access = "granted",
+            devices = {
+                { name = "Keys", kind = "keyboard", connected = true, battery = 60 },
+                { name = "Pods", kind = "headphones", connected = true, left = 9, right = 50, case = 70 },
+                { name = "Away", kind = "mouse", connected = false, battery = 5 },
+            },
+        },
+        vars = {
+            ["mullion.idevices"] = host.encode({
+                at = host.now,
+                devices = {
+                    { id = "p", name = "Phone", kind = "iphone", level = 42, charging = true },
+                },
+            }),
+        },
+    }))
     local drawn = texts(tree)
-    local pods, phone, keys = string.find(drawn, "Pods", 1, true), string.find(drawn, "Phone", 1, true),
-        string.find(drawn, "Keys", 1, true)
-    check("batteries: every source, lowest first", pods ~= nil and phone ~= nil and keys ~= nil
-        and pods < phone and phone < keys, true)
+    local pods, phone, keys =
+        string.find(drawn, "Pods", 1, true), string.find(drawn, "Phone", 1, true), string.find(drawn, "Keys", 1, true)
+    check(
+        "batteries: every source, lowest first",
+        pods ~= nil and phone ~= nil and keys ~= nil and pods < phone and phone < keys,
+        true
+    )
     check("batteries: critical in red", color(tree, "9%"), "error")
     has("batteries: both buds", tree, "L 9%")
     has("batteries: not a disconnected one", tree, "Away", false)
@@ -272,8 +347,16 @@ do
                 walk(child)
             end
         end
-        walk(panel(context({ vars = { ["mullion.idevices"] = host.encode({ at = host.now, devices = {
-            { id = "d", name = "Long Device Name", kind = "iphone", level = 50, charging = charging } } }) } })))
+        walk(panel(context({
+            vars = {
+                ["mullion.idevices"] = host.encode({
+                    at = host.now,
+                    devices = {
+                        { id = "d", name = "Long Device Name", kind = "iphone", level = 50, charging = charging },
+                    },
+                }),
+            },
+        })))
         return found
     end
     local idle, charging = nameRoom(false), nameRoom(true)
@@ -298,26 +381,46 @@ do
     has("bluetooth: on, no devices", bluetooth({ power = true }), "No Devices")
     has("bluetooth: off, says nothing of devices", bluetooth({ power = false }), "No Devices", false)
     local rows = bluetooth({ power = true, actions = { settings[1], ask } })
-    has("bluetooth: no access, not \"No Devices\"", rows, "No Devices", false)
+    has('bluetooth: no access, not "No Devices"', rows, "No Devices", false)
     has("bluetooth: asks for access", rows, "x authorize")
     local drawn = texts(rows)
-    check("bluetooth: the prompt above settings", (string.find(drawn, "Allow access", 1, true) or math.huge)
-        < (string.find(drawn, "Settings…", 1, true) or 0), true)
-    rows = bluetooth({ power = true, devices = {
-        { id = "sp-1", name = "Speaker", kind = "speaker", connected = false },
-        { id = "mm-1", name = "Magic Mouse", kind = "other", connected = true, battery = 15, batteryText = "15%", lowBattery = true },
-    } })
+    check(
+        "bluetooth: the prompt above settings",
+        (string.find(drawn, "Allow access", 1, true) or math.huge) < (string.find(drawn, "Settings…", 1, true) or 0),
+        true
+    )
+    rows = bluetooth({
+        power = true,
+        devices = {
+            { id = "sp-1", name = "Speaker", kind = "speaker", connected = false },
+            {
+                id = "mm-1",
+                name = "Magic Mouse",
+                kind = "other",
+                connected = true,
+                battery = 15,
+                batteryText = "15%",
+                lowBattery = true,
+            },
+        },
+    })
     has("bluetooth: device", rows, "Magic Mouse")
     has("bluetooth: its battery", rows, "15%")
     -- Paired but not connected devices are listed too, after the connected ones.
     has("bluetooth: not connected listed", rows, "Speaker")
     drawn = texts(rows)
-    check("bluetooth: connected first", (string.find(drawn, "Magic Mouse", 1, true) or math.huge)
-        < (string.find(drawn, "Speaker", 1, true) or 0), true)
+    check(
+        "bluetooth: connected first",
+        (string.find(drawn, "Magic Mouse", 1, true) or math.huge) < (string.find(drawn, "Speaker", 1, true) or 0),
+        true
+    )
     -- A click connects or disconnects the device by its id.
     has("bluetooth: click connects", rows, "bluetooth connect sp-1")
     has("bluetooth: click disconnects", rows, "bluetooth disconnect mm-1")
-    rows = bluetooth({ power = true, devices = { { id = "sp-1", name = "Speaker", kind = "speaker", connected = false } } })
+    rows = bluetooth({
+        power = true,
+        devices = { { id = "sp-1", name = "Speaker", kind = "speaker", connected = false } },
+    })
     has("bluetooth: none connected, still listed", rows, "Speaker")
     has("bluetooth: none connected, no empty note", rows, "No Devices", false)
     -- As Wi-Fi's, the header names the state only when it is not On.
@@ -328,7 +431,7 @@ do
         end
         return set
     end
-    check("bluetooth: on, no \"On\" in the header", words(bluetooth({ power = true, status = "On" })).On, nil)
+    check('bluetooth: on, no "On" in the header', words(bluetooth({ power = true, status = "On" })).On, nil)
     check("bluetooth: off, says so", words(bluetooth({ power = false, status = "Off" })).Off, true)
 
     has("wifi: no model", panels.wifiRows(context({}), nil, 300), "Unavailable")
@@ -362,15 +465,29 @@ do
 
     -- Networks to join, once Location is allowed; not the connected one.
     local function net(id: string, ssid: string, secured: boolean?): any
-        return { id = id, ssid = ssid, rssi = -65, secured = secured == true, enterprise = false,
-            known = false, opensSettings = false }
+        return {
+            id = id,
+            ssid = ssid,
+            rssi = -65,
+            secured = secured == true,
+            enterprise = false,
+            known = false,
+            opensSettings = false,
+        }
     end
-    local networks = { known = { net("a", "Attic", true), net("h", "Home") }, other = { net("c", "Cafe") },
-        scanning = false }
+    local networks =
+        { known = { net("a", "Attic", true), net("h", "Home") }, other = { net("c", "Cafe") }, scanning = false }
     local on = { power = true, connected = true, ssid = "Attic", location = "authorized" }
     local function listed(status: any, nets: any?): any
-        local m = { available = true, power = status.power, connected = status.connected, name = status.ssid,
-            actions = settings, details = {}, level = 2 }
+        local m = {
+            available = true,
+            power = status.power,
+            connected = status.connected,
+            name = status.ssid,
+            actions = settings,
+            details = {},
+            level = 2,
+        }
         local c = context({ wifi = status, wifiNetworks = nets or networks })
         -- Other Networks open, as most checks read its rows.
         c.state.wifiOthers = true
@@ -380,8 +497,15 @@ do
     -- and shows while there is none; a click on its chevron flips it.
     do
         local function folded(status: any, nets: any, open: boolean?): any
-            local m = { available = true, power = status.power, connected = status.connected, name = status.ssid,
-                actions = settings, details = {}, level = 2 }
+            local m = {
+                available = true,
+                power = status.power,
+                connected = status.connected,
+                name = status.ssid,
+                actions = settings,
+                details = {},
+                level = 2,
+            }
             local c = context({ wifi = status, wifiNetworks = nets })
             c.state.wifiOthers = open
             return panels.wifiRows(c, m, 300), c
@@ -415,7 +539,11 @@ do
         check("wifi: the click opens them", c.state.wifiOthers, true)
         has("wifi: open, others listed", folded(on, nets, true), "Cafe")
         local away = { power = true, connected = false, location = "authorized" }
-        has("wifi: others show with nothing known", folded(away, { known = {}, other = { net("o", "Cafe") }, scanning = false }), "Cafe")
+        has(
+            "wifi: others show with nothing known",
+            folded(away, { known = {}, other = { net("o", "Cafe") }, scanning = false }),
+            "Cafe"
+        )
     end
     rows = listed(on)
     has("wifi: known networks", rows, "Home")
@@ -425,8 +553,12 @@ do
     drawn = texts(rows)
     local _, attics = string.gsub(drawn, "Attic", "")
     check("wifi: the connected one once", attics, 1)
-    has("wifi: no list without Location", listed({ power = true, connected = false, location = "denied" }),
-        "Other Networks", false)
+    has(
+        "wifi: no list without Location",
+        listed({ power = true, connected = false, location = "denied" }),
+        "Other Networks",
+        false
+    )
     has("wifi: no list when off", listed({ power = false, location = "authorized" }), "Other Networks", false)
     rows = listed(on, { known = {}, other = { net("c", "Cafe") }, scanning = false, joining = "c" })
     has("wifi: joining", rows, "Joining…")
@@ -438,9 +570,15 @@ do
     check("wifi: the others dim while joining", deli and deli.opacity, 0.5)
     rows = listed(on, { known = {}, other = {}, scanning = false, failure = { id = "x", message = "Wrong" } })
     has("wifi: nothing else found while connected", rows, "No Other Networks")
-    rows = listed({ power = true, connected = false, location = "authorized" }, { known = {}, other = {}, scanning = false })
+    rows = listed(
+        { power = true, connected = false, location = "authorized" },
+        { known = {}, other = {}, scanning = false }
+    )
     has("wifi: nothing found", rows, "No Networks Found")
-    rows = listed(on, { known = {}, other = { net("c", "Cafe") }, scanning = false, failure = { id = "c", message = "Wrong" } })
+    rows = listed(
+        on,
+        { known = {}, other = { net("c", "Cafe") }, scanning = false, failure = { id = "c", message = "Wrong" } }
+    )
     has("wifi: a failure reads as an error", host.find(rows, "wifi-network-c"), "error")
     rows = listed(on, { known = { net("a", "Attic") }, other = {}, scanning = false })
     has("wifi: no empty known heading", rows, "Known Networks", false)
@@ -471,13 +609,19 @@ do
         return false
     end
     check("wifi: space before Other Networks", gapIn(both), true)
-    check("wifi: no space without Known Networks", gapIn(listed(on, { known = {}, other = { net("o", "Cafe") }, scanning = false })), false)
+    check(
+        "wifi: no space without Known Networks",
+        gapIn(listed(on, { known = {}, other = { net("o", "Cafe") }, scanning = false })),
+        false
+    )
     -- "On" says nothing the panel doesn't show; "Off" does.
     local shown
-    local spy = setmetatable({ panelTitle = function(_, _, status)
-        shown = status
-        return {}
-    end }, { __index = L })
+    local spy = setmetatable({
+        panelTitle = function(_, _, status)
+            shown = status
+            return {}
+        end,
+    }, { __index = L })
     local function headed(m: { [string]: any }): string?
         shown = nil
         m.actions, m.details, m.level = settings, {}, 2
@@ -537,12 +681,18 @@ do
     -- Trailing reserve shrinks room: 142 - 42 - 30 = 70, so 11 * 7 = 77 > 70.
     local medium = string.rep("b", 11)
     check("listRow: fits without reserve", parts.listRow(ctx, { w = 142, badge = {}, title = medium }).help, nil)
-    check("listRow: truncated with reserve",
-        parts.listRow(ctx, { w = 142, badge = {}, title = medium, reserve = 30 }).help, medium)
+    check(
+        "listRow: truncated with reserve",
+        parts.listRow(ctx, { w = 142, badge = {}, title = medium, reserve = 30 }).help,
+        medium
+    )
 
     -- Explicit help is preserved.
-    check("listRow: explicit help kept",
-        parts.listRow(ctx, { w = 142, badge = {}, title = over, help = "Custom" }).help, "Custom")
+    check(
+        "listRow: explicit help kept",
+        parts.listRow(ctx, { w = 142, badge = {}, title = over, help = "Custom" }).help,
+        "Custom"
+    )
 end
 
 -- ---- Calendar header button ----
@@ -553,8 +703,16 @@ do
         seconds = host.now,
         calendar = {
             access = "full",
-            month = { title = "December 2026", year = 2026, month = 12,
-                weekdays = { "M", "T", "W", "T", "F", "S", "S" }, offset = 1, days = 31, today = 16, marked = {} },
+            month = {
+                title = "December 2026",
+                year = 2026,
+                month = 12,
+                weekdays = { "M", "T", "W", "T", "F", "S", "S" },
+                offset = 1,
+                days = 31,
+                today = 16,
+                marked = {},
+            },
             events = {},
         },
     })
@@ -589,13 +747,30 @@ end
 do
     local calendar = host.lib("calendar")
     local function event(title: string, start: number): any
-        return { id = title, title = title, start = start, ["end"] = start + 3600, allDay = false, day = "Day",
-            time = "", color = "#FF0000FF" }
+        return {
+            id = title,
+            title = title,
+            start = start,
+            ["end"] = start + 3600,
+            allDay = false,
+            day = "Day",
+            time = "",
+            color = "#FF0000FF",
+        }
     end
-    for name, days in { month = { at(2027, 1, 31, 8), at(2027, 2, 1, 8), at(2027, 2, 3, 8) },
-        year = { at(2026, 12, 31, 8), at(2027, 1, 1, 8), at(2027, 1, 3, 8) } } do
-        local model = calendar.model(context({ seconds = days[1], calendar = { access = "full",
-            events = { event("today", days[1] + 60), event("tomorrow", days[2]), event("later", days[3]) } } }))
+    for name, days in
+        {
+            month = { at(2027, 1, 31, 8), at(2027, 2, 1, 8), at(2027, 2, 3, 8) },
+            year = { at(2026, 12, 31, 8), at(2027, 1, 1, 8), at(2027, 1, 3, 8) },
+        }
+    do
+        local model = calendar.model(context({
+            seconds = days[1],
+            calendar = {
+                access = "full",
+                events = { event("today", days[1] + 60), event("tomorrow", days[2]), event("later", days[3]) },
+            },
+        }))
         local titles = {}
         for index, entry in model.agenda do
             titles[index] = entry.title
@@ -617,9 +792,26 @@ do
         for column = 0, 6 do
             weekdays[column + 1] = symbols[(first - 1 + column) % 7 + 1]
         end
-        local tree = calendar.content(context({ seconds = host.now, calendar = { access = "denied", events = {},
-            month = { title = "Month", year = year or 2026, month = 12, weekdays = weekdays,
-                offset = (3 - first) % 7, days = 31, today = 16, marked = {} } } }), 280)
+        local tree = calendar.content(
+            context({
+                seconds = host.now,
+                calendar = {
+                    access = "denied",
+                    events = {},
+                    month = {
+                        title = "Month",
+                        year = year or 2026,
+                        month = 12,
+                        weekdays = weekdays,
+                        offset = (3 - first) % 7,
+                        days = 31,
+                        today = 16,
+                        marked = {},
+                    },
+                },
+            }),
+            280
+        )
         local days = {}
         for day = 1, 7 do
             if color(tree, tostring(day)) == "secondaryForeground" then

@@ -32,10 +32,10 @@ function render(ctx: Context)
     local bar = ctx.data.bar
     local style = bar.style
     if not style.statsButton or (bar.island ~= "all" and (bar.island == "secondary") ~= secondaryHasContent(bar)) then
-        return ui.row{}
+        return ui.row {}
     end
     -- An invisible 1x1 anchor: no clicks or tooltip.
-    return ui.stack{ w = 1, h = 1, opacity = 0 }
+    return ui.stack { w = 1, h = 1, opacity = 0 }
 end
 
 -- The panel's sections (lib/mullion/system-stats.luau), top to bottom.

@@ -59,7 +59,7 @@ end
 function airpods.ancPill(ctx)
     local options = (ctx.instance and ctx.instance.options) or {}
     if options.noiseControl == false then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     local instance = assert(ctx.instance)
     local provider = instance.provider
@@ -69,7 +69,7 @@ function airpods.ancPill(ctx)
         instance.state.failed = nil
         instance.state.pending = nil
         ctx.state.airpodsOpen = false
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     if provider.status == "running" then
         local seen = output.id .. ":default"
@@ -83,14 +83,16 @@ function airpods.ancPill(ctx)
     -- pair the helper read last.
     if listening.inPanel(ctx) then
         ctx.state.airpodsOpen = false
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
 
     local state = provider.state.mode
-    local hasModes = provider.status == "running" and type(state) == "table"
-        and type(state.error) ~= "string" and type(state.mode) == "string"
+    local hasModes = provider.status == "running"
+        and type(state) == "table"
+        and type(state.error) ~= "string"
+        and type(state.mode) == "string"
     if not hasModes then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
 
     local supported: { [string]: boolean } = {}
@@ -116,29 +118,39 @@ function airpods.ancPill(ctx)
         if supported[mode.id] and (shown or open) then
             local selected = open and shown
             local activePill = not open and shown and mode.id ~= "off"
-            local fill = if selected then look.selectionFill(ctx)
-                elseif activePill then glass.sidebarSelectionFill(ctx) else nil
+            local fill = if selected
+                then look.selectionFill(ctx)
+                elseif activePill then glass.sidebarSelectionFill(ctx)
+                else nil
             local border = if activePill then glass.sidebarSelectionRim(ctx) else nil
             local hover, pressFill = glass.raise(fill)
-            local glyphColor = if selected then "accentForeground"
+            local glyphColor = if selected
+                then "accentForeground"
                 elseif pending then "accent"
                 elseif activePill then glass.sidebarActiveSymbol(ctx)
-                elseif current then look.controlTint else "secondaryForeground"
+                elseif current then look.controlTint
+                else "secondaryForeground"
             local delay = 0
             if not shown then
                 revealIndex += 1
                 delay = revealIndex * 0.025
             end
-            items[#items + 1] = look.tile(size,
-                look.barGlyph(ctx, { key = "glyph:" .. mode.id, name = mode.symbol, size = iconSize,
+            items[#items + 1] = look.tile(
+                size,
+                look.barGlyph(ctx, {
+                    key = "glyph:" .. mode.id,
+                    name = mode.symbol,
+                    size = iconSize,
                     color = glyphColor,
                     scale = if open then 0.91 else 1,
                     animate = glass.SPRING,
                     -- Keep pulse keyed continuously on the confirmed mode so
                     -- closing without switching doesn't re-fire a bounce, and
                     -- switching fires a single confirmation bounce once settled.
-                    pulse = if current and not pending then look.bounce(state.mode) else nil }),
-                { key = mode.id,
+                    pulse = if current and not pending then look.bounce(state.mode) else nil,
+                }),
+                {
+                    key = mode.id,
                     h = size,
                     fill = fill,
                     border = border,
@@ -146,31 +158,49 @@ function airpods.ancPill(ctx)
                     hover = hover,
                     pressFill = pressFill,
                     opacity = if pending then 0.62 else nil,
-                    appear = { opacity = 0, scale = 0.85,
-                        dx = if vertical then nil else -5, dy = if vertical then -5 else nil,
-                        delay = delay, animate = glass.SPRING },
-                    exit = { opacity = 0, scale = 0.85,
-                        dx = if vertical then nil else -4, dy = if vertical then -4 else nil,
-                        animate = glass.GENTLE },
+                    appear = {
+                        opacity = 0,
+                        scale = 0.85,
+                        dx = if vertical then nil else -5,
+                        dy = if vertical then -5 else nil,
+                        delay = delay,
+                        animate = glass.SPRING,
+                    },
+                    exit = {
+                        opacity = 0,
+                        scale = 0.85,
+                        dx = if vertical then nil else -4,
+                        dy = if vertical then -4 else nil,
+                        animate = glass.GENTLE,
+                    },
                     help = if shown and not open then string.format("%s (click to change)", mode.name) else mode.name,
                     onClick = function(next)
                         if next.state.airpodsOpen and not shown then
                             send(instance, "airpods-set", { mode = mode.id, device = output.name })
                         end
                         toggleModes(next)
-                    end }, ctx)
+                    end,
+                },
+                ctx
+            )
         end
     end
 
     if instance.state.failed then
-        items[#items + 1] = look.tile(size,
+        items[#items + 1] = look.tile(
+            size,
             look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }),
-            look.presence({ key = "airpods-error", h = size,
+            look.presence({
+                key = "airpods-error",
+                h = size,
                 help = string.format("Could not change the mode: %s (click to retry)", tostring(instance.state.failed)),
                 onClick = function()
                     instance.state.failed = nil
                     send(instance, "airpods-refresh", { device = output.name })
-                end }), ctx)
+                end,
+            }),
+            ctx
+        )
     end
 
     return util.pill(items, size, ctx)

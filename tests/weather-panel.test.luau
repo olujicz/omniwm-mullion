@@ -40,7 +40,11 @@ do
     checkNear("at daily high", weather.todayDot(day, 22), 0.8)
     checkNear("below low clamped to from", weather.todayDot(day, 4), 0.2)
     checkNear("above high clamped to to", weather.todayDot(day, 30), 0.8)
-    checkNear("flat day centered", weather.todayDot({ from = 0.4, to = 0.6, reading = { low = 10, high = 10 } }, 10), 0.5)
+    checkNear(
+        "flat day centered",
+        weather.todayDot({ from = 0.4, to = 0.6, reading = { low = 10, high = 10 } }, 10),
+        0.5
+    )
     check("missing temp is nil", weather.todayDot(day, nil), nil)
     check("missing reading is nil", weather.todayDot({ from = 0.2, to = 0.8 }, 15), nil)
 end
@@ -71,12 +75,29 @@ do
     local hours, days = {}, {}
     for index = 1, 7 do
         hours[index] = { label = "h" .. index, symbol = "sun.max", temp = index .. "°", condition = "Clear" }
-        days[index] = { label = "d" .. index, symbol = "sun.max", condition = "Clear", rain = if index == 2 then "40%" else nil,
-            low = "-3°", high = "9°", from = 0, to = 1, reading = { low = -3, high = 9 } }
+        days[index] = {
+            label = "d" .. index,
+            symbol = "sun.max",
+            condition = "Clear",
+            rain = if index == 2 then "40%" else nil,
+            low = "-3°",
+            high = "9°",
+            from = 0,
+            to = 1,
+            reading = { low = -3, high = 9 },
+        }
     end
-    local m: { [string]: any } = { place = "Belgrade", temp = "2°", symbol = "cloud", condition = "Cloudy",
-        rain = "40% chance of rain", reading = { temp = 2, low = -3, high = 9, unit = "°C" },
-        hours = hours, days = days, attribution = "Weather by Open-Meteo.com" }
+    local m: { [string]: any } = {
+        place = "Belgrade",
+        temp = "2°",
+        symbol = "cloud",
+        condition = "Cloudy",
+        rain = "40% chance of rain",
+        reading = { temp = 2, low = -3, high = 9, unit = "°C" },
+        hours = hours,
+        days = days,
+        attribution = "Weather by Open-Meteo.com",
+    }
     local drawn = texts(panel(host.ctx(), m, 280))
     for _, text in { "Belgrade", "2°", "H:9° L:-3°", "40% rain", "40%", "h5", "d5", "Weather by Open-Meteo.com" } do
         check("panel shows " .. text, has(drawn, text), true)

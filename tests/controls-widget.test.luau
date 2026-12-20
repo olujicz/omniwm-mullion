@@ -38,18 +38,28 @@ local ACTION = "Scroll to change, right-click for outputs"
 host.check("volume known", help({ volume = 40 }, "volume"), "Volume " .. pct40 .. ". " .. ACTION)
 host.check("volume unknown", help({}, "volume"), "Volume. " .. ACTION)
 host.check("volume muted", help({ volume = 40, muted = true }, "volume"), "Muted. " .. ACTION)
-host.check("volume bluetooth", help({ volume = 40,
-    outputs = { { id = "1", name = "Beats", default = true, transport = "bluetooth" } } }, "volume"),
-    "Beats · Volume " .. pct40 .. ". " .. ACTION)
-host.check("volume bluetooth muted", help({ volume = 40, muted = true,
-    outputs = { { id = "1", name = "Beats", default = true, transport = "bluetooth" } } }, "volume"),
-    "Beats · Muted. " .. ACTION)
+host.check(
+    "volume bluetooth",
+    help({ volume = 40, outputs = { { id = "1", name = "Beats", default = true, transport = "bluetooth" } } }, "volume"),
+    "Beats · Volume " .. pct40 .. ". " .. ACTION
+)
+host.check(
+    "volume bluetooth muted",
+    help({
+        volume = 40,
+        muted = true,
+        outputs = { { id = "1", name = "Beats", default = true, transport = "bluetooth" } },
+    }, "volume"),
+    "Beats · Muted. " .. ACTION
+)
 
 -- A long device name is cut, not the action.
 do
     local long = string.rep("Zoran's very long headphones ", 3)
-    local text = help({ volume = 40,
-        outputs = { { id = "1", name = long, default = true, transport = "bluetooth" } } }, "volume")
+    local text = help(
+        { volume = 40, outputs = { { id = "1", name = long, default = true, transport = "bluetooth" } } },
+        "volume"
+    )
     host.check("long name: action kept", string.find(text, ACTION, 1, true) ~= nil, true)
     local batt = help({ bluetooth = { devices = { { name = long, connected = true, battery = 60 } } } }, "battery")
     host.check("long battery name: cut", string.find(batt, "…", 1, true) ~= nil, true)
@@ -59,8 +69,10 @@ end
 -- cut by bytes, not an error.
 do
     local bad = "\x80" .. string.rep("Headphones ", 8)
-    local ok, tree = pcall(controls.render, host.ctx({ bluetooth = { devices = { { name = bad, connected = true,
-        battery = 60 } } } }))
+    local ok, tree = pcall(
+        controls.render,
+        host.ctx({ bluetooth = { devices = { { name = bad, connected = true, battery = 60 } } } })
+    )
     host.check("bad UTF-8 name: renders", ok, true)
     local tile = ok and host.find(tree, "battery")
     host.check("bad UTF-8 name: cut", tile and string.find(tile.help, "…", 1, true) ~= nil, true)
@@ -106,7 +118,8 @@ end
 -- bottom (it was shorter, and hugged the top).
 do
     local sources = { { id = "us", name = "U.S.", short = "US" }, { id = "de", name = "German", short = "DE" } }
-    local tree = controls.render(host.ctx({ inputSource = { id = "us", name = "U.S.", short = "US", sources = sources } }))
+    local tree =
+        controls.render(host.ctx({ inputSource = { id = "us", name = "U.S.", short = "US", sources = sources } }))
     local layout, volume = host.find(tree, "layout"), host.find(tree, "volume")
     assert(layout and volume, "no layout or volume tile")
     host.check("layout tile: as tall as volume", layout.h, volume.h)
@@ -153,8 +166,10 @@ end
 -- hears of the shortcut first; with none focused, on one of them.
 do
     local function bar(focused: boolean): any
-        return host.ctx({ bar = { style = {}, workspaces = { { id = "1", focused = true } } },
-            workspaces = { { id = "1", focused = focused } } })
+        return host.ctx({
+            bar = { style = {}, workspaces = { { id = "1", focused = true } } },
+            workspaces = { { id = "1", focused = focused } },
+        })
     end
     host.clock += 10
     host.reset()
@@ -256,11 +271,20 @@ do
     host.reset()
     local noise = host.lib("mullion/noise-control")
     local listening = host.lib("mullion/listening")
-    local pods = host.ctx({ outputs = { { id = "1", name = "AirPods Pro", default = true, transport = "bluetooth",
-        kind = "airpodspro" } }, vars = {
-        ["mullion.airpods"] = host.encode({ device = "AirPods Pro", mode = "off", modes = { "off", "transparency" },
-            at = host.now }),
-        ["mullion.airpodsCommands"] = host.encode({ version = 2, at = host.now }) } })
+    local pods = host.ctx({
+        outputs = {
+            { id = "1", name = "AirPods Pro", default = true, transport = "bluetooth", kind = "airpodspro" },
+        },
+        vars = {
+            ["mullion.airpods"] = host.encode({
+                device = "AirPods Pro",
+                mode = "off",
+                modes = { "off", "transparency" },
+                at = host.now,
+            }),
+            ["mullion.airpodsCommands"] = host.encode({ version = 2, at = host.now }),
+        },
+    })
     pods.state.listeningOpen = true
     local row = host.find(noise.section(pods, 300), "mode:transparency")
     host.flexLeft = 0
@@ -275,10 +299,12 @@ end
 -- over app windows (auto-hide).
 do
     local glass = host.lib("mullion/glass")
-    local bar = host.ctx({ clock = "09:41", date = "Thu 17 Dec", bar = { style = { vertical = true, autoHide = true } } })
+    local bar =
+        host.ctx({ clock = "09:41", date = "Thu 17 Dec", bar = { style = { vertical = true, autoHide = true } } })
     local pills = host.lib("mullion/pills")
     local rule = nil
-    local shown = pills.clockBar(bar, { time = "09:41", date = "Thu 17 Dec", hour = "09", minute = "41", showDate = true })
+    local shown =
+        pills.clockBar(bar, { time = "09:41", date = "Thu 17 Dec", hour = "09", minute = "41", showDate = true })
     local function walk(node)
         if type(node) ~= "table" then
             return
@@ -307,8 +333,11 @@ end
 -- the keycap 17 pt tall with 4 pt corners, and the battery ring's symbol half
 -- the ring (visual review 2026-12-18).
 do
-    local data = { volume = 40, battery = 80,
-        inputSource = { short = "US", name = "U.S.", sources = { { id = "us" }, { id = "de" } } } }
+    local data = {
+        volume = 40,
+        battery = 80,
+        inputSource = { short = "US", name = "U.S.", sources = { { id = "us" }, { id = "de" } } },
+    }
     local tree = controls.render(host.ctx(data))
     local size = host.look.pillWidth()
     local volume, battery, layout = host.find(tree, "volume"), host.find(tree, "battery"), host.find(tree, "layout")
@@ -330,23 +359,34 @@ do
         end
         return nil
     end
-    local keycap = first(layout, function(n) return n.border == "foreground/0.28" end)
+    local keycap = first(layout, function(n)
+        return n.border == "foreground/0.28"
+    end)
     host.check("keycap height", keycap and keycap.h, math.round(15 * size / 32))
     host.check("keycap radius", keycap and keycap.radius, 4)
     -- The label is nudged to the keycap's optical centre.
     local label = host.find(layout, "layout-label")
     host.check("keycap label centred", label and label.dx == 0.5 and label.dy == -0.5, true)
     -- A three-letter layout widens the keycap to fit, within the tile.
-    local wide = host.find(controls.render(host.ctx({ inputSource = { short = "ABC", name = "ABC",
-        sources = { { id = "abc" }, { id = "de" } } } })), "layout")
-    local wideCap = first(wide, function(n) return n.border == "foreground/0.28" end)
+    local wide = host.find(
+        controls.render(
+            host.ctx({ inputSource = { short = "ABC", name = "ABC", sources = { { id = "abc" }, { id = "de" } } } })
+        ),
+        "layout"
+    )
+    local wideCap = first(wide, function(n)
+        return n.border == "foreground/0.28"
+    end)
     local wideLabel = host.find(wide, "layout-label")
-    local need = host.lib("mullion/glass").textWidth(host.ctx({}), "ABC", wideLabel.size, "semibold", wideLabel.size * 0.62) + 6
+    local need = host.lib("mullion/glass")
+        .textWidth(host.ctx({}), "ABC", wideLabel.size, "semibold", wideLabel.size * 0.62) + 6
     host.check("keycap fits three letters", wideCap and wideCap.w >= math.min(size - 2, need), true)
     host.check("keycap stays in the tile", wideCap and wideCap.w <= size - 2, true)
     host.check("keycap three letters wider", wideCap and keycap and wideCap.w > keycap.w, true)
     local gauges = host.lib("mullion/gauges")
-    local glyph = first(battery, function(n) return type(n.name) == "string" and type(n.size) == "number" end)
+    local glyph = first(battery, function(n)
+        return type(n.name) == "string" and type(n.size) == "number"
+    end)
     host.check("battery glyph", glyph and glyph.size, math.round(gauges.compactRingSize(size) * 0.5))
 end
 
@@ -378,11 +418,13 @@ do
         end
         return nil
     end
-    local upright = controls.render(host.ctx({ volume = 40, battery = 80, settings = { volume = "more" },
-        bar = { style = { vertical = true } } }))
+    local upright = controls.render(
+        host.ctx({ volume = 40, battery = 80, settings = { volume = "more" }, bar = { style = { vertical = true } } })
+    )
     host.check("more: 2 pt lower when closed on a vertical bar", dyIn(host.find(upright, "more")), 2)
-    local level = controls.render(host.ctx({ volume = 40, battery = 80, settings = { volume = "more" },
-        bar = { style = { vertical = false } } }))
+    local level = controls.render(
+        host.ctx({ volume = 40, battery = 80, settings = { volume = "more" }, bar = { style = { vertical = false } } })
+    )
     host.check("more: not nudged on a horizontal bar", dyIn(host.find(level, "more")), nil)
     moreCtx.state.more = true
     local openTree = controls.render(moreCtx)
@@ -418,8 +460,12 @@ do
     host.check("more: no plate when closed", chevron.fill, nil)
     host.check("more: no press plate", chevron.pressFill, nil)
     -- Hovered, the chevron brightens and steps 1 pt up, the way it points.
-    local hoverCtx = host.ctx({ volume = 40, battery = 80, settings = { volume = "more" },
-        bar = { style = { vertical = true } } })
+    local hoverCtx = host.ctx({
+        volume = 40,
+        battery = 80,
+        settings = { volume = "more" },
+        bar = { style = { vertical = true } },
+    })
     local idle = host.find(controls.render(hoverCtx), "more")
     assert(idle and idle.onHover, "no hover handler")
     idle.onHover(hoverCtx, { phase = "began" })
@@ -444,15 +490,22 @@ do
     end
     host.check("more: quieter ink than the tiles", inkIn(chevron), "foreground/0.62")
     -- Alone, the round orb stays centred.
-    local lone = controls.render(host.ctx({ volume = 40, settings = { volume = "more", battery = "hide" },
-        bar = { style = { vertical = true } } }))
+    local lone = controls.render(host.ctx({
+        volume = 40,
+        settings = { volume = "more", battery = "hide" },
+        bar = { style = { vertical = true } },
+    }))
     host.check("more: a lone orb is not nudged", dyIn(host.find(lone, "more")), nil)
     -- The capsule's rule is a crisp 1 pt, not a hairline that reads as a gap.
     -- The divider parts the input tiles from the battery and volume (the
     -- list's gap and center fields were counted as tiles, so it went missing).
     local sources = { { id = "us", name = "U.S.", short = "US" }, { id = "de", name = "German", short = "DE" } }
-    local split = controls.render(host.ctx({ volume = 40, battery = 80,
-        inputSource = { id = "us", name = "U.S.", short = "US", sources = sources }, bar = { style = { vertical = true } } }))
+    local split = controls.render(host.ctx({
+        volume = 40,
+        battery = 80,
+        inputSource = { id = "us", name = "U.S.", short = "US", sources = sources },
+        bar = { style = { vertical = true } },
+    }))
     local sequence = {}
     for _, item in ipairs(split) do
         sequence[#sequence + 1] = type(item) == "table" and item.key or "?"
@@ -520,9 +573,22 @@ do
         end
     end
     host.check("more: opens before the chevron", table.concat(tiles, ","), "volume,more,battery")
-    local both = host.ctx({ volume = 40, battery = 80, settings = { volume = "more", layout = "more", batteries = "more" },
-        inputSource = { id = "us", name = "U.S.", short = "US", sources = { { id = "us", name = "U.S.", short = "US" }, { id = "de", name = "German", short = "DE" } } } })
-    host.check("more: names them", host.find(controls.render(both), "more").help, "Show keyboard layout, batteries and volume")
+    local both = host.ctx({
+        volume = 40,
+        battery = 80,
+        settings = { volume = "more", layout = "more", batteries = "more" },
+        inputSource = {
+            id = "us",
+            name = "U.S.",
+            short = "US",
+            sources = { { id = "us", name = "U.S.", short = "US" }, { id = "de", name = "German", short = "DE" } },
+        },
+    })
+    host.check(
+        "more: names them",
+        host.find(controls.render(both), "more").help,
+        "Show keyboard layout, batteries and volume"
+    )
     local alone = host.find(controls.render(host.ctx({ volume = 40, settings = { volume = "more" } })), "more")
     host.check("more: alone is round", alone.w == alone.h, true)
     local aloneCtx = host.ctx({ volume = 40, settings = { volume = "more" } })
@@ -557,19 +623,28 @@ do
 
     -- Low devices come out from behind More; the Mac's battery, not low, stays.
     local low = { { name = "Mouse", connected = true, battery = 5 } }
-    local lowTree = controls.render(host.ctx({ battery = 80, bluetooth = { devices = low },
-        settings = { batteries = "more" } }))
+    local lowTree =
+        controls.render(host.ctx({ battery = 80, bluetooth = { devices = low }, settings = { batteries = "more" } }))
     host.check("more: low device out", host.find(lowTree, "battery-low-Mouse") ~= nil, true)
     host.check("more: mac battery hidden", host.find(lowTree, "battery"), nil)
     local lowMac = controls.render(host.ctx({ battery = 5, settings = { batteries = "more" } }))
     host.check("more: low mac battery out", host.find(lowMac, "battery") ~= nil, true)
-    local lowHidden = controls.render(host.ctx({ battery = 80, bluetooth = { devices = low },
-        settings = { batteries = "hide" } }))
+    local lowHidden =
+        controls.render(host.ctx({ battery = 80, bluetooth = { devices = low }, settings = { batteries = "hide" } }))
     host.check("hide: low device stays out", host.find(lowHidden, "battery-low-Mouse"), nil)
     local function phone(charging: boolean): any
-        return controls.render(host.ctx({ battery = 80, settings = { batteries = "more" },
-            vars = { ["mullion.idevices"] = host.encode({ at = host.now, devices = {
-                { name = "iPhone", kind = "iphone", level = 5, charging = charging } } }) } }))
+        return controls.render(host.ctx({
+            battery = 80,
+            settings = { batteries = "more" },
+            vars = {
+                ["mullion.idevices"] = host.encode({
+                    at = host.now,
+                    devices = {
+                        { name = "iPhone", kind = "iphone", level = 5, charging = charging },
+                    },
+                }),
+            },
+        }))
     end
     host.check("more: low phone out", host.find(phone(false), "battery-low-iPhone") ~= nil, true)
     host.check("more: charging phone stays in", host.find(phone(true), "battery-low-iPhone"), nil)
@@ -582,15 +657,20 @@ do
     local menu = host.encode({ at = host.now, items = { wifi = true, bluetooth = false }, modes = {} })
     local wifiData = { power = true, connected = true, ssid = "Home", rssi = -50 }
     local function tree(settings, data)
-        return controls.render(host.ctx({ wifi = data or wifiData, vars = { ["mullion.menubar"] = menu },
-            settings = settings }))
+        return controls.render(
+            host.ctx({ wifi = data or wifiData, vars = { ["mullion.menubar"] = menu }, settings = settings })
+        )
     end
     host.check("show: in menu bar, under More", host.find(tree({}), "wifi"), nil)
     host.check("show: chevron", host.find(tree({}), "more") ~= nil, true)
     host.check("bogus choice: show", host.find(tree({ wifi = "always" }), "wifi"), nil)
     host.check("no reading: kept", host.find(controls.render(host.ctx({ wifi = wifiData })), "wifi") ~= nil, true)
     host.check("off: out from under More", host.find(tree({}, { power = false }), "wifi") ~= nil, true)
-    host.check("not connected: out", host.find(tree({ wifi = "more" }, { power = true, connected = false }), "wifi") ~= nil, true)
+    host.check(
+        "not connected: out",
+        host.find(tree({ wifi = "more" }, { power = true, connected = false }), "wifi") ~= nil,
+        true
+    )
     host.check("off, hidden: stays out", host.find(tree({ wifi = "hide" }, { power = false }), "wifi"), nil)
     host.reset()
 end
@@ -616,9 +696,15 @@ end
 -- jumps to its new place while the capsule and the other tiles spring, and
 -- slides across them.
 do
-    local divider = host.find(controls.render(host.ctx({ volume = 40, battery = 80,
-        inputSource = { short = "US", name = "U.S.", sources = { { id = "us" }, { id = "de" } } },
-        bar = { style = { vertical = true } } })), "controls-divider")
+    local divider = host.find(
+        controls.render(host.ctx({
+            volume = 40,
+            battery = 80,
+            inputSource = { short = "US", name = "U.S.", sources = { { id = "us" }, { id = "de" } } },
+            bar = { style = { vertical = true } },
+        })),
+        "controls-divider"
+    )
     host.check("divider animates", divider and divider.animate ~= nil and divider.animate ~= "none", true)
 end
 

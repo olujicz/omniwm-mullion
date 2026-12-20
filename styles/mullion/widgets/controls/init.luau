@@ -64,7 +64,9 @@ end
 -- the tile. `settings`, when given, is the command right-click runs (the
 -- System Settings pane, as Control Center's tiles do).
 local function opens(props: { [any]: any }, panel: string, settings: string?): { [any]: any }
-    props.onClick = function(next) next.state.panel = panel end
+    props.onClick = function(next)
+        next.state.panel = panel
+    end
     props.popout = true
     props.onRightClick = settings
     return props
@@ -93,14 +95,22 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
     local tileH = if vertical then rowHeight(ctx, size) else nil
     local wifiState = wifi.state(ctx)
     if wifiState then
-        items[#items + 1] = slot(size, look.wifiIcon(ctx, wifiState),
-            opens({ key = "wifi", h = tileH, help = wifiState.help }, "wifi"), ctx)
+        items[#items + 1] = slot(
+            size,
+            look.wifiIcon(ctx, wifiState),
+            opens({ key = "wifi", h = tileH, help = wifiState.help }, "wifi"),
+            ctx
+        )
     end
 
     local bluetoothState = bluetooth.state(ctx)
     if bluetoothState then
-        items[#items + 1] = slot(size, look.bluetoothIcon(ctx, bluetoothState),
-            opens({ key = "bluetooth", h = tileH, help = bluetoothState.help }, "bluetooth"), ctx)
+        items[#items + 1] = slot(
+            size,
+            look.bluetoothIcon(ctx, bluetoothState),
+            opens({ key = "bluetooth", h = tileH, help = bluetoothState.help }, "bluetooth"),
+            ctx
+        )
     end
 
     local layout = ctx.data.inputSource
@@ -123,17 +133,32 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         -- Softer corners and outline, so the keycap weighs no more than the
         -- round symbols beside it.
         local radius = math.min(4, math.round(pillH * 0.28))
-        items[#items + 1] = slot(size,
-            ui.stack{ w = pillW, h = pillH, radius = radius,
+        items[#items + 1] = slot(
+            size,
+            ui.stack {
+                w = pillW,
+                h = pillH,
+                radius = radius,
                 border = "foreground/0.28",
                 borderWidth = 1,
                 -- Optical centring: the font leaves room after the last
                 -- letter and capitals sit low in the line, so the label
                 -- read left of and below the keycap's centre.
-                ui.text{ key = "layout-label", text = layout.short, size = fontSize, weight = "semibold",
-                    style = "rounded", color = glass.idleSymbol(ctx), maxWidth = pillW - 2,
-                    dx = 0.5, dy = -0.5 } },
-            opens({ key = "layout", w = if vertical then nil else pillW + 4, h = tileH, help = layout.name }, "layout"), ctx)
+                ui.text {
+                    key = "layout-label",
+                    text = layout.short,
+                    size = fontSize,
+                    weight = "semibold",
+                    style = "rounded",
+                    color = glass.idleSymbol(ctx),
+                    maxWidth = pillW - 2,
+                    dx = 0.5,
+                    dy = -0.5,
+                },
+            },
+            opens({ key = "layout", w = if vertical then nil else pillW + 4, h = tileH, help = layout.name }, "layout"),
+            ctx
+        )
     end
 end
 
@@ -143,14 +168,18 @@ end
 -- charge monochrome on Liquid Glass and tints only for charging or low levels.
 -- `settings` is the tile's right-click command: Battery settings for the
 -- Mac's own battery, none for a peripheral's.
-local function batteryGaugeTile(ctx: Context, size: number, opts: {
-    key: string,
-    level: number,
-    charging: boolean?,
-    symbol: string,
-    help: string,
-    settings: string?,
-})
+local function batteryGaugeTile(
+    ctx: Context,
+    size: number,
+    opts: {
+        key: string,
+        level: number,
+        charging: boolean?,
+        symbol: string,
+        help: string,
+        settings: string?,
+    }
+)
     local ringSize = gauges.compactRingSize(size)
     local tint = power.tint(opts.level, opts.charging)
     local ringColor = tint or glass.idleSymbol(ctx)
@@ -172,21 +201,32 @@ end
 -- A battery tile that opens the Batteries panel: the ring on a vertical bar,
 -- the symbol over the level on a horizontal one. `barSymbol` replaces the
 -- level's own symbol there (the Mac's shows the plug).
-local function batteryTile(ctx: Context, size: number, glyph: number, opts: {
-    key: string,
-    level: number,
-    charging: boolean?,
-    symbol: string,
-    help: string,
-    settings: string?,
-    barSymbol: string?,
-})
+local function batteryTile(
+    ctx: Context,
+    size: number,
+    glyph: number,
+    opts: {
+        key: string,
+        level: number,
+        charging: boolean?,
+        symbol: string,
+        help: string,
+        settings: string?,
+        barSymbol: string?,
+    }
+)
     if look.isVertical(ctx) then
         return batteryGaugeTile(ctx, size, opts)
     end
-    return captioned(ctx, size, glyph, opts.barSymbol or look.batterySymbol(opts.level, opts.charging),
-        ctx.format.percent(opts.level / 100), power.tint(opts.level, opts.charging),
-        opens({ key = opts.key, help = opts.help }, "batteries", opts.settings))
+    return captioned(
+        ctx,
+        size,
+        glyph,
+        opts.barSymbol or look.batterySymbol(opts.level, opts.charging),
+        ctx.format.percent(opts.level / 100),
+        power.tint(opts.level, opts.charging),
+        opens({ key = opts.key, help = opts.help }, "batteries", opts.settings)
+    )
 end
 
 -- Batteries: the Mac's own, or the lowest connected device on a Mac without
@@ -252,7 +292,9 @@ end
 -- the layered vector speaker so waves ripple smoothly across levels.
 local function addVolume(ctx: Context, items: { any }, size: number, glyph: number, output: any, volume: any)
     local volumeProps = menuOnRightClick(
-        audio.volumeControls({ key = "volume", help = volumeHelp("Volume") }, true, "volumeHud"), "outputs")
+        audio.volumeControls({ key = "volume", help = volumeHelp("Volume") }, true, "volumeHud"),
+        "outputs"
+    )
     if look.isVertical(ctx) then
         volumeProps.h = rowHeight(ctx, size)
     end
@@ -267,19 +309,31 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
         -- centred over it: `reserve` alone draws a shorter one from the
         -- left of the reserved width.
         local hudSize = math.max(10, math.min(math.round(size * 0.36), math.floor((size - 2) / 1.8)))
-        icon = ui.stack{ key = "volume-hud", decorative = true,
-            ui.text{ text = "100", size = hudSize, weight = "semibold", style = "rounded", opacity = 0 },
-            ui.text{ text = tostring(rounded), size = hudSize, weight = "semibold", style = "rounded",
-                color = if rounded == 0 then "secondaryForeground" else glass.idleSymbol(ctx) } }
+        icon = ui.stack {
+            key = "volume-hud",
+            decorative = true,
+            ui.text { text = "100", size = hudSize, weight = "semibold", style = "rounded", opacity = 0 },
+            ui.text {
+                text = tostring(rounded),
+                size = hudSize,
+                weight = "semibold",
+                style = "rounded",
+                color = if rounded == 0 then "secondaryForeground" else glass.idleSymbol(ctx),
+            },
+        }
     elseif volume.muted then
         volumeProps.help = if isBluetooth then volumeHelp("Muted", output.name) else volumeHelp("Muted")
         look.statusProps(volumeProps, "error", "muted", ctx)
         icon = look.speakerIcon(0, true, volumeGlyph, glass.idleSymbol(ctx), look.statusInk("error", ctx))
     elseif isBluetooth then
         volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume", output.name)
-        icon = look.barGlyph(ctx, { key = "bt-volume-glyph",
+        icon = look.barGlyph(ctx, {
+            key = "bt-volume-glyph",
             name = (audio.HEADPHONES :: any)[output.kind] or "headphones",
-            size = volumeGlyph, color = glass.idleSymbol(ctx), pulse = look.mutePulse(false, "bt-volume") })
+            size = volumeGlyph,
+            color = glass.idleSymbol(ctx),
+            pulse = look.mutePulse(false, "bt-volume"),
+        })
     else
         volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume")
         icon = look.speakerIcon(volume.volume, false, volumeGlyph, glass.idleSymbol(ctx), "secondaryForeground")
@@ -407,8 +461,7 @@ end
 -- Light glass washes a fainter ink out next to the other glyphs.
 local MORE_INK = table.freeze({ light = "foreground/0.72", dark = "foreground/0.62" })
 
-local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean, hidden: { any },
-    alone: boolean)
+local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean, hidden: { any }, alone: boolean)
     local vertical = look.isVertical(ctx)
     local name = if vertical
         then (if expanded then "chevron.compact.down" else "chevron.compact.up")
@@ -424,38 +477,48 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
     local step = if hovered then (if expanded then 1 else -1) else 0
     local nudge = (if expanded or alone then 0 else 2) + step
     local ink = if hovered then "foreground" elseif glass.isLight(ctx) then MORE_INK.light else MORE_INK.dark
-    return slot(size, look.barGlyph(ctx, { name = name, size = glyph * 0.8, color = ink, animate = glass.GENTLE,
-        dx = if not vertical and step ~= 0 then step else nil,
-        dy = if vertical and nudge ~= 0 then nudge else nil }), {
-        key = "more",
-        hover = false,
-        onHover = function(next: any, event: any)
-            -- After a click OmniWM ends this hover once by itself (the stale
-            -- pointer below): that end is ignored. The hover that follows
-            -- comes from the mouse moving, and its end lets go.
-            if event.phase == "began" then
-                next.state.moreHover = true
-                if next.state.moreHeld then
-                    next.state.moreHeld = "moved"
+    return slot(
+        size,
+        look.barGlyph(ctx, {
+            name = name,
+            size = glyph * 0.8,
+            color = ink,
+            animate = glass.GENTLE,
+            dx = if not vertical and step ~= 0 then step else nil,
+            dy = if vertical and nudge ~= 0 then nudge else nil,
+        }),
+        {
+            key = "more",
+            hover = false,
+            onHover = function(next: any, event: any)
+                -- After a click OmniWM ends this hover once by itself (the stale
+                -- pointer below): that end is ignored. The hover that follows
+                -- comes from the mouse moving, and its end lets go.
+                if event.phase == "began" then
+                    next.state.moreHover = true
+                    if next.state.moreHeld then
+                        next.state.moreHeld = "moved"
+                    end
+                elseif event.phase == "ended" then
+                    if next.state.moreHeld == true then
+                        next.state.moreHeld = "stale"
+                    else
+                        next.state.moreHover = nil
+                        next.state.moreHeld = nil
+                    end
                 end
-            elseif event.phase == "ended" then
-                if next.state.moreHeld == true then
-                    next.state.moreHeld = "stale"
-                else
-                    next.state.moreHover = nil
-                    next.state.moreHeld = nil
-                end
-            end
-        end,
-        w = if vertical then nil else short,
-        h = if vertical then short else nil,
-        help = (if expanded then "Hide " else "Show ") .. hiddenNames(hidden),
-        onClick = function(next: any)
-            next.state.more = not next.state.more
-            next.state.moreMoved = true
-            next.state.moreHeld = true
-        end,
-    }, ctx)
+            end,
+            w = if vertical then nil else short,
+            h = if vertical then short else nil,
+            help = (if expanded then "Hide " else "Show ") .. hiddenNames(hidden),
+            onClick = function(next: any)
+                next.state.more = not next.state.more
+                next.state.moreMoved = true
+                next.state.moreHeld = true
+            end,
+        },
+        ctx
+    )
 end
 
 function render(ctx: Context)
@@ -506,7 +569,7 @@ function render(ctx: Context)
         chevron.w, chevron.h, chevron.radius = size, size, size / 2
     end
     if #items == 0 then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     if moved then
         presence(hidden)
@@ -545,9 +608,19 @@ local function layoutMenu(ctx: Context): Element?
             checked = entry.id == layout.id,
             onClick = "input-source select " .. entry.id,
             iconW = 28,
-            icon = ui.stack{ w = 28, h = 16, radius = 4, fill = if hovered then "#FFFFFFFF" else keyFill,
-                ui.text{ text = entry.short, size = 10, weight = "bold", maxWidth = 26,
-                    color = if hovered and light then "accent" elseif hovered then "#000000E6" else keyInk } },
+            icon = ui.stack {
+                w = 28,
+                h = 16,
+                radius = 4,
+                fill = if hovered then "#FFFFFFFF" else keyFill,
+                ui.text {
+                    text = entry.short,
+                    size = 10,
+                    weight = "bold",
+                    maxWidth = 26,
+                    color = if hovered and light then "accent" elseif hovered then "#000000E6" else keyInk,
+                },
+            },
         }
     end
     return glass.menu(ctx, items)
@@ -563,12 +636,21 @@ local function outputMenu(ctx: Context): Element?
     end
     local items: { any } = {}
     for _, output in m.outputs do
-        items[#items + 1] = { key = "output:" .. output.select, title = output.name, checked = output.default,
-            symbol = output.symbol, onClick = output.select }
+        items[#items + 1] = {
+            key = "output:" .. output.select,
+            title = output.name,
+            checked = output.default,
+            symbol = output.symbol,
+            onClick = output.select,
+        }
     end
     items[#items + 1] = "separator"
-    items[#items + 1] = { key = "sound-settings", title = "Sound Settings…", checked = false,
-        onClick = audio.openSoundSettings }
+    items[#items + 1] = {
+        key = "sound-settings",
+        title = "Sound Settings…",
+        checked = false,
+        onClick = audio.openSoundSettings,
+    }
     return glass.menu(ctx, items)
 end
 

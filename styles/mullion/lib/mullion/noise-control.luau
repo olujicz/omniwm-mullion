@@ -54,10 +54,20 @@ end
 function noise.chevron(ctx)
     -- One chevron that turns, as a disclosure triangle does, instead of
     -- swapping symbols.
-    return ui.box{ w = 22, h = 22, center = true,
-        ui.box{ key = "listening-chevron", w = 12, h = 12, center = true,
-            rotate = if isOpen(ctx) then 90 else 0, animate = MOTION,
-            look.glyph{ name = "chevron.right", w = 12, h = 12, color = "secondaryForeground" } } }
+    return ui.box {
+        w = 22,
+        h = 22,
+        center = true,
+        ui.box {
+            key = "listening-chevron",
+            w = 12,
+            h = 12,
+            center = true,
+            rotate = if isOpen(ctx) then 90 else 0,
+            animate = MOTION,
+            look.glyph { name = "chevron.right", w = 12, h = 12, color = "secondaryForeground" },
+        },
+    }
 end
 
 -- The AirPods row's subtitle: the listening mode in use while the band is
@@ -87,15 +97,33 @@ local function entrance(n: number): Presence
 end
 
 -- One block of the band: its label and a menu row per entry.
-local function block(band: { [any]: any }, inner: number, title: string, field: string,
-    command: string, entries: { any }, current: string?)
-    band[#band + 1] = ui.row{ key = field .. ":label", w = inner, pad = 3, appear = entrance(#band),
-        look.sectionLabel(title, inner - 6) }
+local function block(
+    band: { [any]: any },
+    inner: number,
+    title: string,
+    field: string,
+    command: string,
+    entries: { any },
+    current: string?
+)
+    band[#band + 1] = ui.row {
+        key = field .. ":label",
+        w = inner,
+        pad = 3,
+        appear = entrance(#band),
+        look.sectionLabel(title, inner - 6),
+    }
     for _, entry in entries do
         local on = entry.id == current
         local key = field .. ":" .. entry.id
-        band[#band + 1] = ui.row(glass.pressable({ key = key, w = inner, h = glass.MENU.rowH, gap = 0, pad = 0,
-            radius = glass.MENU.rowRadius, hover = glass.HOVER,
+        band[#band + 1] = ui.row(glass.pressable({
+            key = key,
+            w = inner,
+            h = glass.MENU.rowH,
+            gap = 0,
+            pad = 0,
+            radius = glass.MENU.rowRadius,
+            hover = glass.HOVER,
             appear = entrance(#band),
             onClick = function(next)
                 -- First, as OmniWM may refuse it with an error: then no tick
@@ -113,13 +141,24 @@ local function block(band: { [any]: any }, inner: number, title: string, field: 
                     state.listeningPendingWoke = os.clock()
                 end)
             end,
-            ui.box{ w = 6, h = 1 },
-            ui.row{ gap = 6, grow = 1,
-                look.glyph{ name = "checkmark", size = 11, weight = "semibold", w = 12, h = 12,
-                    color = "foreground", opacity = if on then 1 else 0 },
-                look.glyph{ name = entry.symbol, w = 16, h = 14, color = "secondaryForeground" },
-                look.rowTitle{ text = entry.name, grow = 1, maxWidth = inner - 56 } },
-            ui.box{ w = 6, h = 1 } }, glass.PRESS_ROW))
+            ui.box { w = 6, h = 1 },
+            ui.row {
+                gap = 6,
+                grow = 1,
+                look.glyph {
+                    name = "checkmark",
+                    size = 11,
+                    weight = "semibold",
+                    w = 12,
+                    h = 12,
+                    color = "foreground",
+                    opacity = if on then 1 else 0,
+                },
+                look.glyph { name = entry.symbol, w = 16, h = 14, color = "secondaryForeground" },
+                look.rowTitle { text = entry.name, grow = 1, maxWidth = inner - 56 },
+            },
+            ui.box { w = 6, h = 1 },
+        }, glass.PRESS_ROW))
     end
 end
 
@@ -131,17 +170,32 @@ function noise.section(ctx, width: number): any?
     end
     local inner = width - 2 * BAND_PAD
     -- It grows down from the AirPods row and folds back up into it.
-    local band: { [any]: any } = { key = "listening-mode", w = width, gap = 0, pad = BAND_PAD, center = false,
-        radius = glass.RADIUS.card, fill = glass.cardFill(ctx), animate = MOTION,
+    local band: { [any]: any } = {
+        key = "listening-mode",
+        w = width,
+        gap = 0,
+        pad = BAND_PAD,
+        center = false,
+        radius = glass.RADIUS.card,
+        fill = glass.cardFill(ctx),
+        animate = MOTION,
         appear = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
-        exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION } }
+        exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
+    }
     block(band, inner, "Listening Mode", "mode", "mullion-airpods-", reading.modes, shown(ctx, reading, "mode"))
     -- Conversation Awareness, on AirPods that report it.
     local awareness = shown(ctx, reading, "conversationAwareness")
     if awareness == "on" or awareness == "off" then
-        band[#band + 1] = ui.box{ key = "awareness:gap", w = inner, h = 6 }
-        block(band, inner, "Conversation Awareness", "conversationAwareness", "mullion-airpods-ca-",
-            AWARENESS, awareness)
+        band[#band + 1] = ui.box { key = "awareness:gap", w = inner, h = 6 }
+        block(
+            band,
+            inner,
+            "Conversation Awareness",
+            "conversationAwareness",
+            "mullion-airpods-ca-",
+            AWARENESS,
+            awareness
+        )
     end
     return ui.column(band)
 end

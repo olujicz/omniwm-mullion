@@ -92,25 +92,54 @@ local function cover(m)
         shadow = "shadow/0.25",
         shadowRadius = 7,
         shadowOffset = { x = 0, y = 2 },
-        ui.stack{ key = "panel-art-fallback", w = ART, h = ART, radius = glass.RADIUS.card, fill = glass.FILL.control,
-            ui.icon{ app = m.bundle, w = 48, h = 48, placeholder = "music.note" } },
+        ui.stack {
+            key = "panel-art-fallback",
+            w = ART,
+            h = ART,
+            radius = glass.RADIUS.card,
+            fill = glass.FILL.control,
+            ui.icon { app = m.bundle, w = 48, h = 48, placeholder = "music.note" },
+        },
     }
     if artwork then
-        artStack[#artStack + 1] = ui.image{ key = "panel-art", image = artwork, w = ART, h = ART, radius = glass.RADIUS.card,
-            animate = hold.ART_FADE, appear = hold.ART_PRESENCE, exit = hold.ART_PRESENCE,
-            pulse = hold.breath("panel-art-breath:", artwork, 0.03) }
+        artStack[#artStack + 1] = ui.image {
+            key = "panel-art",
+            image = artwork,
+            w = ART,
+            h = ART,
+            radius = glass.RADIUS.card,
+            animate = hold.ART_FADE,
+            appear = hold.ART_PRESENCE,
+            exit = hold.ART_PRESENCE,
+            pulse = hold.breath("panel-art-breath:", artwork, 0.03),
+        }
     end
     local inner: { [any]: any } = { w = ART, h = ART, ui.stack(artStack) }
     if artwork and m.bundle and m.bundle ~= "" then
         -- Concentric with the cover's card radius, inset 4 pt.
-        inner[#inner + 1] = ui.stack{ key = "panel-app-badge",
-            align = "bottomTrailing", dx = -4, dy = -4, w = 20, h = 20, radius = glass.RADIUS.card - 4,
-            fill = "background/0.88", shadow = glass.BADGE_SHADOW, shadowRadius = glass.BADGE_SHADOW_RADIUS,
-            ui.icon{ app = m.bundle, w = 14, h = 14, placeholder = "music.note" } }
+        inner[#inner + 1] = ui.stack {
+            key = "panel-app-badge",
+            align = "bottomTrailing",
+            dx = -4,
+            dy = -4,
+            w = 20,
+            h = 20,
+            radius = glass.RADIUS.card - 4,
+            fill = "background/0.88",
+            shadow = glass.BADGE_SHADOW,
+            shadowRadius = glass.BADGE_SHADOW_RADIUS,
+            ui.icon { app = m.bundle, w = 14, h = 14, placeholder = "music.note" },
+        }
     end
     local openHelp = if m.app and m.app ~= "" then "Open " .. m.app else "Open media player"
-    return ui.stack(glass.pressable({ w = ART, h = ART, radius = glass.RADIUS.card,
-        onClick = openPlayer(m.bundle, m.open), help = openHelp, ui.stack(inner) }, glass.PRESS_BUTTON))
+    return ui.stack(glass.pressable({
+        w = ART,
+        h = ART,
+        radius = glass.RADIUS.card,
+        onClick = openPlayer(m.bundle, m.open),
+        help = openHelp,
+        ui.stack(inner),
+    }, glass.PRESS_BUTTON))
 end
 
 -- Mini 3-bar equalizer button in the title row: reacts to live system audio
@@ -148,7 +177,7 @@ local function equalizerButton(ctx, m)
         else
             dy = spec.rest
         end
-        row[#row + 1] = ui.box{
+        row[#row + 1] = ui.box {
             key = "eq-bar-" .. tostring(index),
             w = barW,
             h = barH,
@@ -160,12 +189,12 @@ local function equalizerButton(ctx, m)
             decorative = true,
         }
     end
-    local eq = ui.stack{
+    local eq = ui.stack {
         key = "eq-clip",
         w = eqW,
         h = barH,
         decorative = true,
-        ui.path{ key = "eq-mask", d = EQ_MASK, viewBox = { 0, 0, 1, 1 }, w = eqW, h = barH, mask = true },
+        ui.path { key = "eq-mask", d = EQ_MASK, viewBox = { 0, 0, 1, 1 }, w = eqW, h = barH, mask = true },
         ui.row(row),
     }
     return ui.stack(glass.pressable(glass.circle(22, {
@@ -182,13 +211,34 @@ end
 -- pinned at the same vertical position even when a track has no subtitle.
 local function titleRow(ctx, m, rightW: number)
     local textW = rightW - 28
-    return ui.row{ w = rightW, h = RIGHT_SLOT_H, gap = 6,
-        ui.column{ key = "panel-meta", gap = 1, grow = 1, center = false,
-            L.text{ key = "panel-title", text = m.title, size = 14, weight = "semibold",
-                maxWidth = textW, animate = TEXT_FADE },
-            L.text{ key = "panel-subtitle", text = media.subtitle(m), size = 12,
-                color = "secondaryForeground", maxWidth = textW, animate = TEXT_FADE } },
-        equalizerButton(ctx, m) }
+    return ui.row {
+        w = rightW,
+        h = RIGHT_SLOT_H,
+        gap = 6,
+        ui.column {
+            key = "panel-meta",
+            gap = 1,
+            grow = 1,
+            center = false,
+            L.text {
+                key = "panel-title",
+                text = m.title,
+                size = 14,
+                weight = "semibold",
+                maxWidth = textW,
+                animate = TEXT_FADE,
+            },
+            L.text {
+                key = "panel-subtitle",
+                text = media.subtitle(m),
+                size = 12,
+                color = "secondaryForeground",
+                maxWidth = textW,
+                animate = TEXT_FADE,
+            },
+        },
+        equalizerButton(ctx, m),
+    }
 end
 
 -- The Repeat button's tooltip by the player's repeat mode ("one", "all", else
@@ -208,50 +258,74 @@ local function transportRow(ctx, m, rightW: number)
     if m.shuffle ~= nil then
         transport[#transport + 1] = L.button("shuffle", m.shuffleCommand, {
             key = "shuffle",
-            active = m.shuffle, w = 24, h = 24, size = 11,
+            active = m.shuffle,
+            w = 24,
+            h = 24,
+            size = 11,
             color = if m.shuffle then "accent" else "secondaryForeground/0.75",
             help = if m.shuffle then "Shuffle: On. Click to turn off" else "Shuffle: Off. Click to turn on",
         })
     elseif m.repeatMode ~= nil then
-        transport[#transport + 1] = ui.box{ w = 24, h = 1 }
+        transport[#transport + 1] = ui.box { w = 24, h = 1 }
     end
     local skipDir = ctx.state.skipDir
     local skipSeq = ctx.state.skipSeq
-    transport[#transport + 1] = ui.box{ grow = 1 }
+    transport[#transport + 1] = ui.box { grow = 1 }
     transport[#transport + 1] = L.button("backward.fill", function(next)
         next.state.skipDir = -1
         next.state.skipSeq = (next.state.skipSeq or 0) + 1
         omniwm.run(m.previous)
     end, {
-        key = "media-prev", w = 30, h = 30, size = 16, color = "foreground/0.88", help = "Previous",
+        key = "media-prev",
+        w = 30,
+        h = 30,
+        size = 16,
+        color = "foreground/0.88",
+        help = "Previous",
         pulse = if skipDir == -1 and skipSeq
-            then { key = "prev:" .. tostring(skipSeq), duration = 0.22, dx = { 0, -3.5, 0.5, 0 } } else nil,
+            then { key = "prev:" .. tostring(skipSeq), duration = 0.22, dx = { 0, -3.5, 0.5, 0 } }
+            else nil,
     })
-    transport[#transport + 1] = L.button(m.playSymbol, hold.toggle(m, m.toggle), glass.circle(34, {
-        key = "media-play", size = 20, color = "foreground",
-        glyphDx = if m.playSymbol == "play.fill" then 1 else nil,
-        pulse = glass.bounce(if m.playing then "play" else "pause"),
-        help = if m.playing then "Pause" else "Play",
-    }))
+    transport[#transport + 1] = L.button(
+        m.playSymbol,
+        hold.toggle(m, m.toggle),
+        glass.circle(34, {
+            key = "media-play",
+            size = 20,
+            color = "foreground",
+            glyphDx = if m.playSymbol == "play.fill" then 1 else nil,
+            pulse = glass.bounce(if m.playing then "play" else "pause"),
+            help = if m.playing then "Pause" else "Play",
+        })
+    )
     transport[#transport + 1] = L.button("forward.fill", function(next)
         next.state.skipDir = 1
         next.state.skipSeq = (next.state.skipSeq or 0) + 1
         omniwm.run(m.next)
     end, {
-        key = "media-next", w = 30, h = 30, size = 16, color = "foreground/0.88", help = "Next",
+        key = "media-next",
+        w = 30,
+        h = 30,
+        size = 16,
+        color = "foreground/0.88",
+        help = "Next",
         pulse = if skipDir == 1 and skipSeq
-            then { key = "next:" .. tostring(skipSeq), duration = 0.22, dx = { 0, 3.5, -0.5, 0 } } else nil,
+            then { key = "next:" .. tostring(skipSeq), duration = 0.22, dx = { 0, 3.5, -0.5, 0 } }
+            else nil,
     })
-    transport[#transport + 1] = ui.box{ grow = 1 }
+    transport[#transport + 1] = ui.box { grow = 1 }
     if m.repeatMode ~= nil then
         transport[#transport + 1] = L.button(m.repeatSymbol, m.repeatCommand, {
             key = "repeat",
-            active = m.repeating, w = 24, h = 24, size = 11,
+            active = m.repeating,
+            w = 24,
+            h = 24,
+            size = 11,
             color = if m.repeating then "accent" else "secondaryForeground/0.75",
             help = REPEAT_HELP[m.repeatMode] or REPEAT_HELP.off,
         })
     elseif m.shuffle ~= nil then
-        transport[#transport + 1] = ui.box{ w = 24, h = 1 }
+        transport[#transport + 1] = ui.box { w = 24, h = 1 }
     end
     return ui.row(transport)
 end
@@ -268,15 +342,43 @@ local function scrubRow(ctx, m, rightW: number)
     end)
     local timeColor = if dragging then "foreground" else "secondaryForeground"
     local timeWeight = if dragging then "semibold" else "regular"
-    return ui.column{ key = "panel-scrub", w = rightW, h = RIGHT_SLOT_H, gap = 1, center = false,
-        controls.scrubBar(ctx, { key = "media-scrub", w = rightW, h = 20, trackH = 4,
-            value = fraction, dragging = dragging, help = "Playback position", onChange = onSeek }),
-        ui.row{ w = rightW,
-            L.text{ text = media.formatClock(position), size = 11, weight = timeWeight, style = "mono",
-                color = timeColor, animate = glass.GENTLE },
-            ui.box{ grow = 1 },
-            L.text{ text = "-" .. media.formatClock(math.max(0, duration - position)), size = 11, weight = timeWeight,
-                style = "mono", color = timeColor, animate = glass.GENTLE } } }
+    return ui.column {
+        key = "panel-scrub",
+        w = rightW,
+        h = RIGHT_SLOT_H,
+        gap = 1,
+        center = false,
+        controls.scrubBar(ctx, {
+            key = "media-scrub",
+            w = rightW,
+            h = 20,
+            trackH = 4,
+            value = fraction,
+            dragging = dragging,
+            help = "Playback position",
+            onChange = onSeek,
+        }),
+        ui.row {
+            w = rightW,
+            L.text {
+                text = media.formatClock(position),
+                size = 11,
+                weight = timeWeight,
+                style = "mono",
+                color = timeColor,
+                animate = glass.GENTLE,
+            },
+            ui.box { grow = 1 },
+            L.text {
+                text = "-" .. media.formatClock(math.max(0, duration - position)),
+                size = 11,
+                weight = timeWeight,
+                style = "mono",
+                color = timeColor,
+                animate = glass.GENTLE,
+            },
+        },
+    }
 end
 
 -- A lyric line's click: its "media seek <seconds>" command, remembered
@@ -299,18 +401,37 @@ end
 local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
     local disabled = lyric.access == "off" or lyric.access == "blocked"
     if disabled then
-        return ui.column{ key = "panel-lyrics", w = contentW, gap = 3, center = false,
+        return ui.column {
+            key = "panel-lyrics",
+            w = contentW,
+            gap = 3,
+            center = false,
             L.sectionLabel("Lyrics", contentW),
-            L.text{ key = "lyrics-msg", text = lyric.message, size = 12, color = "secondaryForeground",
-                maxWidth = contentW, lines = 2 } }
+            L.text {
+                key = "lyrics-msg",
+                text = lyric.message,
+                size = 12,
+                color = "secondaryForeground",
+                maxWidth = contentW,
+                lines = 2,
+            },
+        }
     end
     local body
     if lyric.visible then
         -- The list reaches glass.ROW_BLEED into the margin, so the scroll
         -- doesn't clip the rows' highlights, which bleed as other rows do.
         local bleed = glass.ROW_BLEED
-        local list: { [any]: any } = { key = "panel-lyrics-body", w = contentW + 2 * bleed, h = LYRICS_BODY_H, gap = 3,
-            center = false, scroll = true, align = "leading", dx = -bleed }
+        local list: { [any]: any } = {
+            key = "panel-lyrics-body",
+            w = contentW + 2 * bleed,
+            h = LYRICS_BODY_H,
+            gap = 3,
+            center = false,
+            scroll = true,
+            align = "leading",
+            dx = -bleed,
+        }
         -- Lines before the current one are already sung and recede further,
         -- as in Music; with no current line yet, none are.
         local sung = false
@@ -325,8 +446,11 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
             if line.current then
                 sung = false
             end
-            list[#list + 1] = ui.row(glass.pressable({ key = trackKey .. ":" .. line.seek,
-                w = contentW + 2 * bleed, pad = 5, radius = glass.RADIUS.row,
+            list[#list + 1] = ui.row(glass.pressable({
+                key = trackKey .. ":" .. line.seek,
+                w = contentW + 2 * bleed,
+                pad = 5,
+                radius = glass.RADIUS.row,
                 hover = glass.HOVER,
                 fill = if line.current then glass.cardFill(ctx) else nil,
                 animate = glass.GENTLE,
@@ -336,21 +460,39 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
                 help = "Click to play from this line",
                 -- Only the current line wraps: five lines then always fit
                 -- LYRICS_BODY_H whole, none cut through its letters.
-                L.text{ text = line.text, size = 12, maxWidth = contentW - 10, lines = if line.current then 2 else 1,
+                L.text {
+                    text = line.text,
+                    size = 12,
+                    maxWidth = contentW - 10,
+                    lines = if line.current then 2 else 1,
                     weight = if line.current then "semibold" else "regular",
-                    color = if line.current then "foreground"
-                        elseif sung then sungColor else comingColor,
-                    animate = glass.GENTLE } }, glass.PRESS_ROW))
+                    color = if line.current then "foreground" elseif sung then sungColor else comingColor,
+                    animate = glass.GENTLE,
+                },
+            }, glass.PRESS_ROW))
         end
-        body = ui.stack{ w = contentW, h = LYRICS_BODY_H, ui.column(list) }
+        body = ui.stack { w = contentW, h = LYRICS_BODY_H, ui.column(list) }
     else
-        body = ui.stack{ key = "panel-lyrics-body", w = contentW, h = LYRICS_BODY_H,
-            L.text{ key = "lyrics-msg", text = lyric.message or "Loading lyrics…",
-                size = 12, color = "secondaryForeground" } }
+        body = ui.stack {
+            key = "panel-lyrics-body",
+            w = contentW,
+            h = LYRICS_BODY_H,
+            L.text {
+                key = "lyrics-msg",
+                text = lyric.message or "Loading lyrics…",
+                size = 12,
+                color = "secondaryForeground",
+            },
+        }
     end
-    return ui.column{ key = "panel-lyrics", w = contentW, gap = 3, center = false,
+    return ui.column {
+        key = "panel-lyrics",
+        w = contentW,
+        gap = 3,
+        center = false,
         L.sectionLabel("Lyrics", contentW),
-        body }
+        body,
+    }
 end
 
 -- The lyrics at `position`: lib/media's current line and the lines around
@@ -369,8 +511,11 @@ local function lyricsAt(lyric, position: number)
     result.visible = {}
     for index = math.max(1, current - LYRIC_LINES), math.min(#lines, current + LYRIC_LINES) do
         local entry = lines[index]
-        result.visible[#result.visible + 1] = { text = if entry.text ~= "" then entry.text else "…",
-            current = index == current, seek = lyric.seek(entry.time) }
+        result.visible[#result.visible + 1] = {
+            text = if entry.text ~= "" then entry.text else "…",
+            current = index == current,
+            seek = lyric.seek(entry.time),
+        }
     end
     return result
 end
@@ -409,17 +554,37 @@ local function playerRows(ctx, contentW: number): { any }
         if p.artist and p.artist ~= "" then
             song ..= " — " .. p.artist
         end
-        rows[#rows + 1] = ui.row(glass.pressable({ key = "panel-player:" .. p.id, w = contentW, h = 40, gap = 10,
-            pad = 6, radius = glass.RADIUS.row, hover = glass.HOVER, pressFill = glass.PRESS_FILL,
+        rows[#rows + 1] = ui.row(glass.pressable({
+            key = "panel-player:" .. p.id,
+            w = contentW,
+            h = 40,
+            gap = 10,
+            pad = 6,
+            radius = glass.RADIUS.row,
+            hover = glass.HOVER,
+            pressFill = glass.PRESS_FILL,
             onClick = hold.playerToggle(p),
             help = (if p.playing then "Pause " else "Play ") .. p.app,
-            ui.icon{ app = p.bundle, w = 26, h = 26, placeholder = "music.note" },
-            ui.column{ grow = 1, gap = 0, center = false,
-                L.text{ text = p.app .. (if p.playing then " · Playing" else " · Paused"), size = 11,
-                    color = "secondaryForeground" },
-                L.rowTitle{ text = song, maxWidth = contentW - 84 } },
-            L.glyph{ name = if p.playing then "pause.fill" else "play.fill", size = 15, w = 24, h = 24,
-                color = "foreground" } }, glass.PRESS_ROW))
+            ui.icon { app = p.bundle, w = 26, h = 26, placeholder = "music.note" },
+            ui.column {
+                grow = 1,
+                gap = 0,
+                center = false,
+                L.text {
+                    text = p.app .. (if p.playing then " · Playing" else " · Paused"),
+                    size = 11,
+                    color = "secondaryForeground",
+                },
+                L.rowTitle { text = song, maxWidth = contentW - 84 },
+            },
+            L.glyph {
+                name = if p.playing then "pause.fill" else "play.fill",
+                size = 15,
+                w = 24,
+                h = 24,
+                color = "foreground",
+            },
+        }, glass.PRESS_ROW))
     end
     return rows
 end
@@ -447,15 +612,18 @@ function media.rows(ctx, fresh, contentW: number, opts: { lyrics: boolean?, titl
         local players = playerRows(ctx, contentW)
         local rows: { [any]: any } = if opts and opts.title == false
             then { w = glass.panelOuter(contentW), gap = 10 }
-            else { w = glass.panelOuter(contentW), gap = 10,
+            else {
+                w = glass.panelOuter(contentW),
+                gap = 10,
                 L.panelTitle("Media", contentW),
-                glass.divider(ctx, contentW) }
+                glass.divider(ctx, contentW),
+            }
         if #players > 0 then
             for _, row in players do
                 rows[#rows + 1] = row
             end
         else
-            rows[#rows + 1] = L.text{ text = "Nothing is playing", size = 13, color = "secondaryForeground" }
+            rows[#rows + 1] = L.text { text = "Nothing is playing", size = 13, color = "secondaryForeground" }
         end
         return rows
     end
@@ -472,15 +640,22 @@ function media.rows(ctx, fresh, contentW: number, opts: { lyrics: boolean?, titl
 
     local gap = 14
     local rightW = contentW - ART - gap
-    local rightCol = { w = rightW, h = ART, gap = 0, center = false,
+    local rightCol = {
+        w = rightW,
+        h = ART,
+        gap = 0,
+        center = false,
         titleRow(ctx, m, rightW),
-        ui.box{ w = 1, h = 2 },
+        ui.box { w = 1, h = 2 },
         transportRow(ctx, m, rightW),
-        if m.duration and m.duration > 0 then scrubRow(ctx, m, rightW)
-            else ui.box{ w = rightW, h = RIGHT_SLOT_H } }
+        if m.duration and m.duration > 0 then scrubRow(ctx, m, rightW) else ui.box { w = rightW, h = RIGHT_SLOT_H },
+    }
 
-    local panelRows = { w = glass.panelOuter(contentW), gap = 10,
-        ui.row{ w = contentW, gap = gap, cover(m), ui.column(rightCol) } }
+    local panelRows = {
+        w = glass.panelOuter(contentW),
+        gap = 10,
+        ui.row { w = contentW, gap = gap, cover(m), ui.column(rightCol) },
+    }
     local players = playerRows(ctx, contentW)
     if #players > 0 then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)
@@ -500,7 +675,12 @@ function media.rows(ctx, fresh, contentW: number, opts: { lyrics: boolean?, titl
         state.panelHasLyrics = nil
     elseif lyric and lyric.access ~= "off" and lyric.access ~= "blocked" then
         state.panelHasLyrics = true
-    elseif not lyric and state.panelHasLyrics and type(state.panelTrackAt) == "number" and os.clock() - state.panelTrackAt <= 2.5 then
+    elseif
+        not lyric
+        and state.panelHasLyrics
+        and type(state.panelTrackAt) == "number"
+        and os.clock() - state.panelTrackAt <= 2.5
+    then
         lyric = { status = "loading" }
     else
         state.panelHasLyrics = nil

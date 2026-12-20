@@ -146,7 +146,8 @@ end
 glass.LIGHT_SEPARATOR = LIGHT_SEPARATOR
 
 function glass.separatorFor(ctx: Context?): string
-    return if glass.overWindow(ctx) then OVER_WINDOW_SEPARATOR
+    return if glass.overWindow(ctx)
+        then OVER_WINDOW_SEPARATOR
         elseif glass.isLight(ctx) then LIGHT_SEPARATOR
         else glass.SEPARATOR
 end
@@ -190,14 +191,17 @@ end
 -- orange fall under 3:1 on light glass, so Light Mode takes Apple's darker
 -- accessible variants; larger shapes keep the bright ones.
 local LIGHT_STATUS_TEXT: { [string]: string } = table.freeze({
-    success = "#248A3D", error = "#D70015", warning = "#C93400" }) :: any
+    success = "#248A3D",
+    error = "#D70015",
+    warning = "#C93400",
+}) :: any
 function glass.statusText(ctx: Context?, color: string): string
     return if glass.isLight(ctx) then (LIGHT_STATUS_TEXT[color] or color) else color
 end
 
 -- A divider across a panel section: one hairline, as wide as the bar allows.
 function glass.divider(ctx: Context?, width: number)
-    return ui.box{ w = width, h = glass.hairlineFor(ctx), fill = glass.panelSeparator(ctx), decorative = true }
+    return ui.box { w = width, h = glass.hairlineFor(ctx), fill = glass.panelSeparator(ctx), decorative = true }
 end
 
 -- A hairline inside a capsule: firmer than a panel's, as a capsule's glass
@@ -205,9 +209,7 @@ end
 local RULE, LIGHT_RULE, OVER_WINDOW_RULE = "foreground/0.28", "foreground/0.30", "foreground/0.34"
 
 function glass.ruleFor(ctx: Context?): string
-    return if glass.overWindow(ctx) then OVER_WINDOW_RULE
-        elseif glass.isLight(ctx) then LIGHT_RULE
-        else RULE
+    return if glass.overWindow(ctx) then OVER_WINDOW_RULE elseif glass.isLight(ctx) then LIGHT_RULE else RULE
 end
 
 -- A capsule rule's thickness: a crisp 1 pt, the macOS 27 Dock separator's;
@@ -238,7 +240,8 @@ function glass.badge(on: boolean, child: Element, onFill: string?, pulseKey: (st
         fill = if on then (onFill or "accent") else glass.FILL.strong,
         animate = glass.GENTLE,
         pulse = if on and pulseKey ~= nil then glass.bounce(pulseKey) else nil,
-        child }))
+        child,
+    }))
 end
 
 -- The Bluetooth rune, a stroked path in a 24 x 24 view box.
@@ -256,16 +259,33 @@ local WIFI_BANDS = { { 0, 2.8 }, { 5.2, 7.8 }, { 10, 12.6 }, { 14.8, 17.4 } }
 
 local function wifiSector(inner: number, outer: number): string
     local x, y = math.sin(WIFI_SPREAD), math.cos(WIFI_SPREAD)
-    return string.format("M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f Z",
-        12 - outer * x, 20.5 - outer * y, outer, outer, 12 + outer * x, 20.5 - outer * y,
-        12 + inner * x, 20.5 - inner * y, inner, inner, 12 - inner * x, 20.5 - inner * y)
+    return string.format(
+        "M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f Z",
+        12 - outer * x,
+        20.5 - outer * y,
+        outer,
+        outer,
+        12 + outer * x,
+        20.5 - outer * y,
+        12 + inner * x,
+        20.5 - inner * y,
+        inner,
+        inner,
+        12 - inner * x,
+        20.5 - inner * y
+    )
 end
 
 function glass.wifiFan(level: number, size: number, color: string, dim: string?)
     local stack = { w = size, h = size }
     for index, band in WIFI_BANDS do
-        stack[#stack + 1] = ui.path{ w = size, h = size, viewBox = { 0, 0, 24, 24 },
-            d = wifiSector(band[1], band[2]), fill = if index - 1 <= level then color else (dim or "foreground/0.2") }
+        stack[#stack + 1] = ui.path {
+            w = size,
+            h = size,
+            viewBox = { 0, 0, 24, 24 },
+            d = wifiSector(band[1], band[2]),
+            fill = if index - 1 <= level then color else (dim or "foreground/0.2"),
+        }
     end
     return ui.stack(stack)
 end
@@ -275,7 +295,8 @@ end
 -- springs across volume thresholds (1%, 34%, 67%), while dim ghost arcs keep
 -- the silhouette balanced; muting or hitting 0% collapses the waves, centers
 -- the speaker cone, and springs the diagonal slash across it.
-local SPEAKER_BODY = "M2.0 10.0 Q2.0 8.8 3.2 8.8 L5.5 8.8 L9.8 5.2 Q11.0 4.3 11.0 5.8 L11.0 18.2 Q11.0 19.7 9.8 18.8 L5.5 15.2 L3.2 15.2 Q2.0 15.2 2.0 14.0 Z"
+local SPEAKER_BODY =
+    "M2.0 10.0 Q2.0 8.8 3.2 8.8 L5.5 8.8 L9.8 5.2 Q11.0 4.3 11.0 5.8 L11.0 18.2 Q11.0 19.7 9.8 18.8 L5.5 15.2 L3.2 15.2 Q2.0 15.2 2.0 14.0 Z"
 local SPEAKER_WAVES = {
     { r = 3.8, spread = math.rad(38), lo = 0, hi = 34 },
     { r = 7.0, spread = math.rad(43), lo = 33, hi = 67 },
@@ -292,14 +313,46 @@ local function speakerWavePath(r: number, spread: number, half: number): string
     local itx, ity = cx + ri * cosA, cy - ri * sinA
     return string.format(
         "M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f Z",
-        otx, oty, ro, ro, obx, oby, half, half, ibx, iby, ri, ri, itx, ity, half, half, otx, oty)
+        otx,
+        oty,
+        ro,
+        ro,
+        obx,
+        oby,
+        half,
+        half,
+        ibx,
+        iby,
+        ri,
+        ri,
+        itx,
+        ity,
+        half,
+        half,
+        otx,
+        oty
+    )
 end
 
 local function speakerSlashPath(x1: number, y1: number, x2: number, y2: number, half: number): string
     local d = half / math.sqrt(2)
     return string.format(
         "M%.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f Z",
-        x1 + d, y1 - d, x2 + d, y2 - d, half, half, x2 - d, y2 + d, x1 - d, y1 + d, half, half, x1 + d, y1 - d)
+        x1 + d,
+        y1 - d,
+        x2 + d,
+        y2 - d,
+        half,
+        half,
+        x2 - d,
+        y2 + d,
+        x1 - d,
+        y1 + d,
+        half,
+        half,
+        x1 + d,
+        y1 - d
+    )
 end
 
 local SPEAKER_WAVE_PATHS = {
@@ -321,15 +374,14 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
     -- Optically center the speaker: the solid cone sits on the left half of
     -- the 24x24 viewBox, so when muted or at low volume (dim outer waves) shift
     -- right so the visible silhouette stays aligned with the capsule centerline.
-    local shift = if silent or volume == nil then size * 0.17
-        else size * (0.14 - 0.10 * math.clamp(level / 100, 0, 1))
+    local shift = if silent or volume == nil then size * 0.17 else size * (0.14 - 0.10 * math.clamp(level / 100, 0, 1))
     local stack: { [any]: any } = {
         key = "speaker-icon",
         w = size,
         h = size,
         pulse = glass.mutePulse(silent, "speaker"),
         decorative = true,
-        ui.path{
+        ui.path {
             key = "speaker-body",
             w = size,
             h = size,
@@ -344,7 +396,7 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
     for index, wave in SPEAKER_WAVES do
         local visible = not silent and volume ~= nil
         local fill = if visible then math.clamp((level - wave.lo) / (wave.hi - wave.lo), 0, 1) else 0
-        stack[#stack + 1] = ui.path{
+        stack[#stack + 1] = ui.path {
             key = "speaker-wave-" .. tostring(index),
             w = size,
             h = size,
@@ -358,7 +410,7 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
             decorative = true,
         }
     end
-    stack[#stack + 1] = ui.path{
+    stack[#stack + 1] = ui.path {
         key = "speaker-slash",
         w = size,
         h = size,
@@ -452,7 +504,8 @@ function glass.props(items: any, ctx: Context?)
     local opaqueBar = ctx ~= nil and ctx.select("bar", "style", "transparent") == false
     local floating = glass.overWindow(ctx)
     items.material = if floating then "ultraThick" else "glass"
-    items.fill = if opaqueBar then tint(ctx, BAR_CAPSULE_FILL)
+    items.fill = if opaqueBar
+        then tint(ctx, BAR_CAPSULE_FILL)
         elseif floating then tint(ctx, OVER_WINDOW_TINT)
         else tint(ctx, TINT)
     if floating then
@@ -594,7 +647,14 @@ function glass.bleed(props: any, width: number): any
     props.w = width + 2 * bleed
     -- OmniWM offsets (dx) only a stack's children.
     props.align, props.dx = "leading", -bleed
-    return ui.stack{ key = if key then key .. ":bleed" else nil, appear = appear, exit = exit, w = width, h = props.h, ui.row(props) }
+    return ui.stack {
+        key = if key then key .. ":bleed" else nil,
+        appear = appear,
+        exit = exit,
+        w = width,
+        h = props.h,
+        ui.row(props),
+    }
 end
 
 function glass.pressable(props: any, scale: number?): any
@@ -677,7 +737,8 @@ local CAPSULE_TOP, CAPSULE_BOTTOM = verticalEdgeMotion(-1), verticalEdgeMotion(1
 
 function glass.capsulePresence(props: any, ctx: Context?)
     local edge = barEdge(ctx)
-    local motion = if edge == "right" then CAPSULE_RIGHT
+    local motion = if edge == "right"
+        then CAPSULE_RIGHT
         elseif edge == "bottom" then CAPSULE_BOTTOM
         elseif edge == "top" then CAPSULE_TOP
         else CAPSULE_LEFT
@@ -732,20 +793,40 @@ end
 -- 8 + 5 = 13), 13 pt medium labels 11 pt inside the highlight (16 pt from
 -- the menu's edge), and 1 pt white 8% separators inset to the labels. The
 -- hovered row is solid accent with white text.
-glass.MENU = table.freeze({ rowH = 24, rowRadius = glass.RADIUS.row, pad = 5, radius = 12, separatorH = 11,
-    inset = 11, separator = "foreground/0.08", symbolW = 13, symbolGap = 6 })
+glass.MENU = table.freeze({
+    rowH = 24,
+    rowRadius = glass.RADIUS.row,
+    pad = 5,
+    radius = 12,
+    separatorH = 11,
+    inset = 11,
+    separator = "foreground/0.08",
+    symbolW = 13,
+    symbolGap = 6,
+})
 
 -- A menu separator across a menu `width` wide (its rows' width): one 1 pt
 -- line, inset to the labels.
 function glass.menuSeparator(width: number)
-    return ui.stack{ w = width, h = glass.MENU.separatorH,
-        ui.box{ w = math.max(1, width - glass.MENU.inset * 2), h = 1, fill = glass.MENU.separator,
-            decorative = true } }
+    return ui.stack {
+        w = width,
+        h = glass.MENU.separatorH,
+        ui.box {
+            w = math.max(1, width - glass.MENU.inset * 2),
+            h = 1,
+            fill = glass.MENU.separator,
+            decorative = true,
+        },
+    }
 end
 
 -- The SF Symbols for a menu's keyboard shortcut text such as "⌃⌘Q".
 local SHORTCUT_SYMBOLS: { [string]: string } = table.freeze({
-    ["⌃"] = "control", ["⌥"] = "option", ["⇧"] = "shift", ["⌘"] = "command" }) :: any
+    ["⌃"] = "control",
+    ["⌥"] = "option",
+    ["⇧"] = "shift",
+    ["⌘"] = "command",
+}) :: any
 
 -- A menu item's keyboard shortcut drawn as the kit draws it: modifier
 -- symbols and the key in 12 x 16 pt cells at a 13.5 pt pitch, Medium 13.
@@ -755,10 +836,16 @@ function glass.menuShortcut(shortcut: string)
         local char = utf8.char(code)
         local name = SHORTCUT_SYMBOLS[char]
         cells[#cells + 1] = if name
-            then ui.stack{ w = 12, h = 16, ui.symbol{ name = name, size = 11, weight = "medium",
-                color = "secondaryForeground" } }
-            else ui.stack{ w = 12, h = 16, ui.text{ text = char, size = 13, weight = "medium",
-                color = "secondaryForeground" } }
+            then ui.stack {
+                w = 12,
+                h = 16,
+                ui.symbol { name = name, size = 11, weight = "medium", color = "secondaryForeground" },
+            }
+            else ui.stack {
+                w = 12,
+                h = 16,
+                ui.text { text = char, size = 13, weight = "medium", color = "secondaryForeground" },
+            }
     end
     return ui.row(cells)
 end
@@ -888,25 +975,45 @@ function glass.menu(ctx: Context, items: { any }, minWidth: number?)
         end
         local row: { [any]: any } = { key = item.key, w = width, gap = 0, pad = 0, onClick = item.onClick }
         if checks then
-            row[#row + 1] = ui.box{ w = MENU_CHECK_X, h = 1 }
-            row[#row + 1] = ui.stack{ w = MENU_CHECK_W, h = 16,
-                ui.symbol{ name = "checkmark", size = 12, weight = "bold", color = "foreground",
-                    opacity = if item.checked then 1 else 0 } }
-            row[#row + 1] = ui.box{ w = lead - MENU_CHECK_X - MENU_CHECK_W, h = 1 }
+            row[#row + 1] = ui.box { w = MENU_CHECK_X, h = 1 }
+            row[#row + 1] = ui.stack {
+                w = MENU_CHECK_W,
+                h = 16,
+                ui.symbol {
+                    name = "checkmark",
+                    size = 12,
+                    weight = "bold",
+                    color = "foreground",
+                    opacity = if item.checked then 1 else 0,
+                },
+            }
+            row[#row + 1] = ui.box { w = lead - MENU_CHECK_X - MENU_CHECK_W, h = 1 }
         else
-            row[#row + 1] = ui.box{ w = lead, h = 1 }
+            row[#row + 1] = ui.box { w = lead, h = 1 }
         end
         if iconW > 0 then
             local w = item.iconW or menu.symbolW
-            row[#row + 1] = ui.stack{ w = w, h = 16,
-                item.icon or (if item.symbol
-                    then ui.symbol{ name = item.symbol, size = 12, weight = "medium", color = "foreground" }
-                    else ui.box{ w = 1, h = 1 }) }
-            row[#row + 1] = ui.box{ w = labelX - lead - w, h = 1 }
+            row[#row + 1] = ui.stack {
+                w = w,
+                h = 16,
+                item.icon
+                    or (
+                        if item.symbol
+                            then ui.symbol { name = item.symbol, size = 12, weight = "medium", color = "foreground" }
+                            else ui.box { w = 1, h = 1 }
+                    ),
+            }
+            row[#row + 1] = ui.box { w = labelX - lead - w, h = 1 }
         end
-        row[#row + 1] = ui.text{ text = item.title, size = 13, weight = "medium", color = "foreground", grow = 1,
-            maxWidth = width - labelX - menu.inset }
-        row[#row + 1] = ui.box{ w = menu.inset, h = 1 }
+        row[#row + 1] = ui.text {
+            text = item.title,
+            size = 13,
+            weight = "medium",
+            color = "foreground",
+            grow = 1,
+            maxWidth = width - labelX - menu.inset,
+        }
+        row[#row + 1] = ui.box { w = menu.inset, h = 1 }
         rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, item.key))
     end
     return glass.menuPanel(ctx, { ui.column(rows) })

@@ -91,14 +91,18 @@ end
 function listening.shown(ctx: Context, reading: any, field: string): string?
     local set = vars.read(ctx, "mullion.airpodsSet")
     local value = reading[field]
-    if type(set) == "table" and type(set[field]) == "string" and type(set.at) == "number"
-        and type(reading.at) == "number" and set.at >= reading.at then
+    if
+        type(set) == "table"
+        and type(set[field]) == "string"
+        and type(set.at) == "number"
+        and type(reading.at) == "number"
+        and set.at >= reading.at
+    then
         value = set[field]
     end
     local pendingMap = ctx.state.listeningPending
     local pending = if type(pendingMap) == "table" then pendingMap[field] else nil
-    if type(pending) == "table" and pending.value ~= value
-        and os.clock() - pending.at <= PENDING then
+    if type(pending) == "table" and pending.value ~= value and os.clock() - pending.at <= PENDING then
         return pending.value
     end
     return value

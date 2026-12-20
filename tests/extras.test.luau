@@ -39,12 +39,16 @@ end
 
 -- Until the helper runs, only how to approve it: its readings would be old.
 do
-    for name, vars in {
-        missing = {},
-        stopped = { ["mullion.menubar"] = host.encode({ at = NOW - 200 }),
-            ["mullion.logitech"] = host.encode({ error = "not-installed", devices = {} }) },
-        off = { ["mullion.menubar"] = host.encode({ off = true }) },
-    } do
+    for name, vars in
+        {
+            missing = {},
+            stopped = {
+                ["mullion.menubar"] = host.encode({ at = NOW - 200 }),
+                ["mullion.logitech"] = host.encode({ error = "not-installed", devices = {} }),
+            },
+            off = { ["mullion.menubar"] = host.encode({ off = true }) },
+        }
+    do
         local rows = extras.model(host.ctx({ vars = vars }))
         check(name .. ": one row", #rows, 1)
         check(name .. ": the helper", rows[1].key, "helper")
@@ -59,30 +63,57 @@ do
     check("pods: not read yet", said("idevices", {}, "pods-control"), "checking | nil")
     check("pods: missing", said("airpods", { error = "not-installed" }, "pods-control"), "missing | " .. PODS)
     check("pods: no AirPods is fine", said("airpods", { error = "no-device" }, "pods-control"), "ready | nil")
-    check("pods: no answer", said("airpods", { error = "bad-output" }, "pods-control"),
-        "attention | brew upgrade raulgg/tap/pods-control")
+    check(
+        "pods: no answer",
+        said("airpods", { error = "bad-output" }, "pods-control"),
+        "attention | brew upgrade raulgg/tap/pods-control"
+    )
     check("pods: off in the options", said("airpods", { off = true }, "pods-control"), "no row")
 
     check("helper: not read yet", said("airpods", {}, "mullion-helper"), "checking | nil")
-    check("helper: missing", said("idevices", { error = "not-installed", devices = {} }, "mullion-helper"),
-        "missing | " .. HELPER)
-    check("helper: outdated", said("idevices", { error = "outdated", devices = {} }, "mullion-helper"),
-        "attention | brew upgrade olujicz/tap/mullion-helper")
+    check(
+        "helper: missing",
+        said("idevices", { error = "not-installed", devices = {} }, "mullion-helper"),
+        "missing | " .. HELPER
+    )
+    check(
+        "helper: outdated",
+        said("idevices", { error = "outdated", devices = {} }, "mullion-helper"),
+        "attention | brew upgrade olujicz/tap/mullion-helper"
+    )
     -- Refused or incomplete: reinstall, not upgrade or libimobiledevice.
-    check("helper: unsigned", said("idevices", { error = "unsigned", devices = {} }, "mullion-helper"),
-        "attention | brew reinstall olujicz/tap/mullion-helper")
-    check("helper: incomplete", said("idevices", { error = "broken", devices = {} }, "mullion-helper"),
-        "attention | brew reinstall olujicz/tap/mullion-helper")
-    check("helper: no library", said("idevices", { error = "no-library", devices = {} }, "mullion-helper"),
-        "attention | brew install libimobiledevice")
-    check("helper: untrusted", said("idevices", { untrusted = true, devices = {} }, "mullion-helper"),
-        "attention | nil")
+    check(
+        "helper: unsigned",
+        said("idevices", { error = "unsigned", devices = {} }, "mullion-helper"),
+        "attention | brew reinstall olujicz/tap/mullion-helper"
+    )
+    check(
+        "helper: incomplete",
+        said("idevices", { error = "broken", devices = {} }, "mullion-helper"),
+        "attention | brew reinstall olujicz/tap/mullion-helper"
+    )
+    check(
+        "helper: no library",
+        said("idevices", { error = "no-library", devices = {} }, "mullion-helper"),
+        "attention | brew install libimobiledevice"
+    )
+    check(
+        "helper: untrusted",
+        said("idevices", { untrusted = true, devices = {} }, "mullion-helper"),
+        "attention | nil"
+    )
     check("helper: no device yet", said("idevices", { devices = {} }, "mullion-helper"), "ready | nil")
 
-    check("openlogi: missing", said("logitech", { error = "not-installed", devices = {} }, "openlogi"),
-        "missing | brew install --cask openlogi")
-    check("openlogi: closed", said("logitech", { error = "not-running", devices = {} }, "openlogi"),
-        "attention | open -a OpenLogi")
+    check(
+        "openlogi: missing",
+        said("logitech", { error = "not-installed", devices = {} }, "openlogi"),
+        "missing | brew install --cask openlogi"
+    )
+    check(
+        "openlogi: closed",
+        said("logitech", { error = "not-running", devices = {} }, "openlogi"),
+        "attention | open -a OpenLogi"
+    )
     check("openlogi: ready", said("logitech", { devices = { { name = "MX" } } }, "openlogi"), "ready | nil")
 end
 

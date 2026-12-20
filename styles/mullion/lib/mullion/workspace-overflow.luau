@@ -66,8 +66,16 @@ end
 -- at the leading or trailing end of an overflowing workspace capsule. Tints
 -- with the unread badge color and adds a crisp unread dot whenever an
 -- off-screen workspace on that side has an unread badge.
-local function overflowCue(ctx, m, horizontal: boolean, leading: boolean, count: number,
-    nearestUnread, unreadNames: { string }, onStep)
+local function overflowCue(
+    ctx,
+    m,
+    horizontal: boolean,
+    leading: boolean,
+    count: number,
+    nearestUnread,
+    unreadNames: { string },
+    onStep
+)
     local cross = inner(m)
     local hasUnread = nearestUnread ~= nil
     local key = if leading then "ws-overflow-lead" else "ws-overflow-trail"
@@ -75,11 +83,11 @@ local function overflowCue(ctx, m, horizontal: boolean, leading: boolean, count:
         then (if leading then "chevron.compact.left" else "chevron.compact.right")
         else (if leading then "chevron.compact.up" else "chevron.compact.down")
     local symbolSize = if cross < 28 then 10 else 11
-    local dir = if horizontal then (if leading then "left" else "right")
-        else (if leading then "above" else "below")
+    local dir = if horizontal then (if leading then "left" else "right") else (if leading then "above" else "below")
     local help = string.format("%d %s %s", count, if count == 1 then "workspace" else "workspaces", dir)
     if #unreadNames > 0 then
-        local listed = if #unreadNames <= 2 then table.concat(unreadNames, ", ")
+        local listed = if #unreadNames <= 2
+            then table.concat(unreadNames, ", ")
             else string.format("%s, %s +%d", unreadNames[1], unreadNames[2], #unreadNames - 2)
         help ..= " · Unread in " .. listed
     end
@@ -106,7 +114,7 @@ local function overflowCue(ctx, m, horizontal: boolean, leading: boolean, count:
         hover = glass.HOVER,
         help = help,
         onClick = onStep,
-        ui.symbol{
+        ui.symbol {
             key = key .. "-glyph",
             name = symbolName,
             size = symbolSize,
@@ -119,9 +127,13 @@ local function overflowCue(ctx, m, horizontal: boolean, leading: boolean, count:
     }
     local button = ui.stack(glass.pressable(btnProps))
 
-    local rule = glass.insetRule(ctx, cross, horizontal,
-        { fill = if hasUnread then "badge/0.35" else glass.separatorFor(ctx), animate = glass.GENTLE })
-    local sepSlot = ui.stack{
+    local rule = glass.insetRule(
+        ctx,
+        cross,
+        horizontal,
+        { fill = if hasUnread then "badge/0.35" else glass.separatorFor(ctx), animate = glass.GENTLE }
+    )
+    local sepSlot = ui.stack {
         key = key .. "-sep",
         w = if horizontal then CUE_SEP_SLOT else cross,
         h = if horizontal then cross else CUE_SEP_SLOT,
@@ -131,9 +143,9 @@ local function overflowCue(ctx, m, horizontal: boolean, leading: boolean, count:
 
     local line = if horizontal then ui.row else ui.column
     if leading then
-        return line{ key = key, gap = 0, button, sepSlot }
+        return line { key = key, gap = 0, button, sepSlot }
     end
-    return line{ key = key, gap = 0, sepSlot, button }
+    return line { key = key, gap = 0, sepSlot, button }
 end
 
 -- The spaced groups of an overflowing capsule with the sliding selection
@@ -145,7 +157,7 @@ local function scrollBody(ctx, cells, nodes, m, horizontal: boolean, length: num
     spaced.onScroll = nil
     local selection = slidingSelection(ctx, cells, nodes, m, GROUP_STEP, horizontal)
     local body = if selection
-        then ui.stack{ align = if horizontal then "leading" else "top", selection, line(spaced) }
+        then ui.stack { align = if horizontal then "leading" else "top", selection, line(spaced) }
         else line(spaced)
     if length then
         local scroller: { [any]: any } = { scroll = true, body }
@@ -171,8 +183,13 @@ function overflow.wrap(ctx, cells, nodes, m, horizontal: boolean)
     local room = ctx.data.bar and ctx.data.bar.workspacesRoom
     local contentLength, lengths = groupLengths(cells, GROUP_STEP)
     local capsulePad = glass.capsulePad(ctx) * 2
-    if type(room) == "number" and room > 0 and contentLength ~= nil and lengths ~= nil
-        and contentLength + capsulePad > room then
+    if
+        type(room) == "number"
+        and room > 0
+        and contentLength ~= nil
+        and lengths ~= nil
+        and contentLength + capsulePad > room
+    then
         local innerLength = math.max(MIN_SCROLL_LENGTH, room - capsulePad)
         if innerLength < MIN_CUED_LENGTH then
             -- Tiny room fallback: native scroll without edge caps.
@@ -195,12 +212,19 @@ function overflow.wrap(ctx, cells, nodes, m, horizontal: boolean)
             visibleCells[#visibleCells + 1] = cells[index]
         end
 
-        local body = scrollBody(ctx, visibleCells, visibleNodes, m, horizontal,
-            if win.overflowsSingle then math.max(16, win.bodyBudget) else nil)
+        local body = scrollBody(
+            ctx,
+            visibleCells,
+            visibleNodes,
+            m,
+            horizontal,
+            if win.overflowsSingle then math.max(16, win.bodyBudget) else nil
+        )
 
         local function stepViewport(nextCtx, delta: number)
             local cur = if type(nextCtx.state.workspaceViewFirst) == "number"
-                then nextCtx.state.workspaceViewFirst else win.first
+                then nextCtx.state.workspaceViewFirst
+                else win.first
             nextCtx.state.workspaceViewFirst = nav.stepWindow(lengths, GROUP_STEP, innerLength, CUE_SPAN, cur, delta)
         end
 
@@ -214,14 +238,34 @@ function overflow.wrap(ctx, cells, nodes, m, horizontal: boolean)
         local viewport: { [any]: any } = { gap = 0, onScroll = scrollViewport, animate = glass.SPRING }
         if win.hiddenBefore > 0 then
             local count, nearestUnread, unreadNames = offscreenSummary(ctx, cells, win.first - 1, 1, -1)
-            viewport[#viewport + 1] = overflowCue(ctx, m, horizontal, true, count, nearestUnread, unreadNames,
-                function(nextCtx) stepViewport(nextCtx, -1) end)
+            viewport[#viewport + 1] = overflowCue(
+                ctx,
+                m,
+                horizontal,
+                true,
+                count,
+                nearestUnread,
+                unreadNames,
+                function(nextCtx)
+                    stepViewport(nextCtx, -1)
+                end
+            )
         end
         viewport[#viewport + 1] = body
         if win.hiddenAfter > 0 then
             local count, nearestUnread, unreadNames = offscreenSummary(ctx, cells, win.last + 1, #cells, 1)
-            viewport[#viewport + 1] = overflowCue(ctx, m, horizontal, false, count, nearestUnread, unreadNames,
-                function(nextCtx) stepViewport(nextCtx, 1) end)
+            viewport[#viewport + 1] = overflowCue(
+                ctx,
+                m,
+                horizontal,
+                false,
+                count,
+                nearestUnread,
+                unreadNames,
+                function(nextCtx)
+                    stepViewport(nextCtx, 1)
+                end
+            )
         end
         return panel({ animate = glass.SPRING, line(viewport) }, ctx, horizontal)
     end
@@ -234,7 +278,7 @@ function overflow.wrap(ctx, cells, nodes, m, horizontal: boolean)
     if not selection then
         return panel(spaced, ctx, horizontal)
     end
-    return panel({ ui.stack{ align = align, selection, line(spaced) } }, ctx, horizontal)
+    return panel({ ui.stack { align = align, selection, line(spaced) } }, ctx, horizontal)
 end
 
 return table.freeze(overflow)

@@ -67,11 +67,17 @@ local function parse(list): { [string]: Display }?
         if index > MAX_DISPLAYS then
             break
         end
-        if type(display) == "table" and type(display.uuid) == "string" and type(display.brightness) == "number"
-            and string.find(display.uuid, "^%x+%-%x+%-%x+%-%x+%-%x+$") then
-            displays[string.upper(display.uuid)] = { uuid = display.uuid,
+        if
+            type(display) == "table"
+            and type(display.uuid) == "string"
+            and type(display.brightness) == "number"
+            and string.find(display.uuid, "^%x+%-%x+%-%x+%-%x+%-%x+$")
+        then
+            displays[string.upper(display.uuid)] = {
+                uuid = display.uuid,
                 name = if type(display.name) == "string" then display.name else "Display",
-                value = math.clamp(display.brightness, 0, 100) }
+                value = math.clamp(display.brightness, 0, 100),
+            }
         end
     end
     return displays
@@ -105,8 +111,13 @@ end
 
 local function pollDisplays(state, key: string)
     local request = nextRequest(state)
-    state.dimmerlyRequest = omniwm.http({ url = URL .. "displays", headers = { Authorization = "Bearer " .. key },
-        response = "json", timeout = 2, maxBytes = 65536 }, function(result)
+    state.dimmerlyRequest = omniwm.http({
+        url = URL .. "displays",
+        headers = { Authorization = "Bearer " .. key },
+        response = "json",
+        timeout = 2,
+        maxBytes = 65536,
+    }, function(result)
         state.dimmerlyRequest = nil
         if refused(state, result, key) or savedKey() ~= key then
             return
@@ -139,30 +150,32 @@ local function pollPairing(state, pairing)
         finish("expired")
         return
     end
-    state.dimmerlyRequest = omniwm.http({ url = URL .. "pairings/" .. pairing.id, response = "json",
-        timeout = 2, maxBytes = 4096 }, function(result)
-        state.dimmerlyRequest = nil
-        local current = state.dimmerlyPairing
-        if not current or current.id ~= pairing.id then
-            return
+    state.dimmerlyRequest = omniwm.http(
+        { url = URL .. "pairings/" .. pairing.id, response = "json", timeout = 2, maxBytes = 4096 },
+        function(result)
+            state.dimmerlyRequest = nil
+            local current = state.dimmerlyPairing
+            if not current or current.id ~= pairing.id then
+                return
+            end
+            local answer = if type(result.json) == "table" then result.json else {}
+            if result.ok and answer.status == "approved" then
+                -- The key is sent only this once. Unsaved, it is lost: connect again.
+                finish(if isToken(answer.key) and omniwm.store.set(STORE_KEY, answer.key) then nil else "error")
+            elseif result.ok and (answer.status == "denied" or answer.status == "expired") then
+                finish(answer.status)
+            elseif result.status == 404 then
+                finish("expired")
+            elseif result.status == 503 then
+                -- Dimmerly couldn't check OmniWM's signature (program_not_checked):
+                -- the request is still there, so keep asking until it runs out.
+                return
+            elseif result.error ~= "timeout" and not (result.ok and answer.status == "pending") then
+                -- Switching Local Control off or quitting Dimmerly drops the request.
+                finish(unanswered(result) or "error")
+            end
         end
-        local answer = if type(result.json) == "table" then result.json else {}
-        if result.ok and answer.status == "approved" then
-            -- The key is sent only this once. Unsaved, it is lost: connect again.
-            finish(if isToken(answer.key) and omniwm.store.set(STORE_KEY, answer.key) then nil else "error")
-        elseif result.ok and (answer.status == "denied" or answer.status == "expired") then
-            finish(answer.status)
-        elseif result.status == 404 then
-            finish("expired")
-        elseif result.status == 503 then
-            -- Dimmerly couldn't check OmniWM's signature (program_not_checked):
-            -- the request is still there, so keep asking until it runs out.
-            return
-        elseif result.error ~= "timeout" and not (result.ok and answer.status == "pending") then
-            -- Switching Local Control off or quitting Dimmerly drops the request.
-            finish(unanswered(result) or "error")
-        end
-    end)
+    )
 end
 
 -- One request when one is due: how the user's answer is coming along, or
@@ -203,9 +216,15 @@ function dimmerly.connect(state)
         return
     end
     state.dimmerlyNote = nil
-    local request = omniwm.http({ url = URL .. "pairings", method = "POST",
-        headers = { ["Content-Type"] = "application/json" }, body = '{"name":"Mullion"}',
-        response = "json", timeout = 2, maxBytes = 4096 }, function(result)
+    local request = omniwm.http({
+        url = URL .. "pairings",
+        method = "POST",
+        headers = { ["Content-Type"] = "application/json" },
+        body = '{"name":"Mullion"}',
+        response = "json",
+        timeout = 2,
+        maxBytes = 4096,
+    }, function(result)
         state.dimmerlyAsking = nil
         local answer = if type(result.json) == "table" then result.json else {}
         if result.status == 201 and isToken(answer.id) then
@@ -235,22 +254,27 @@ function dimmerly.set(state, uuid: string, value: number)
         return
     end
     local request = nextRequest(state)
-    omniwm.http({ url = URL .. "displays/" .. uuid, method = "PUT",
+    omniwm.http({
+        url = URL .. "displays/" .. uuid,
+        method = "PUT",
         headers = { ["Content-Type"] = "application/json", Authorization = "Bearer " .. key },
-        body = string.format('{"brightness":%d}', value), response = "json", timeout = 2, maxBytes = 4096 },
-        function(result)
-            if refused(state, result, key) or savedKey() ~= key then
-                return
-            end
-            local shown = type(state.dimmerlyDisplays) == "table" and state.dimmerlyDisplays[string.upper(uuid)]
-            if not shown or shown.request > request then
-                return
-            end
-            if result.ok and type(result.json) == "table" and type(result.json.brightness) == "number" then
-                shown.value = math.clamp(result.json.brightness, 0, 100)
-                shown.request = request
-            end
-        end)
+        body = string.format('{"brightness":%d}', value),
+        response = "json",
+        timeout = 2,
+        maxBytes = 4096,
+    }, function(result)
+        if refused(state, result, key) or savedKey() ~= key then
+            return
+        end
+        local shown = type(state.dimmerlyDisplays) == "table" and state.dimmerlyDisplays[string.upper(uuid)]
+        if not shown or shown.request > request then
+            return
+        end
+        if result.ok and type(result.json) == "table" and type(result.json.brightness) == "number" then
+            shown.value = math.clamp(result.json.brightness, 0, 100)
+            shown.request = request
+        end
+    end)
 end
 
 local NOTES = table.freeze({
@@ -269,8 +293,12 @@ export type Status = { title: string, text: string, connect: boolean, permission
 -- when there is nothing to say. `connect`: a click asks for approval.
 function dimmerly.status(state): Status?
     local function status(title: string, text: string, connect: boolean?): Status
-        return { title = title, text = text, connect = connect == true,
-            permission = state.dimmerlyNote == "permission" }
+        return {
+            title = title,
+            text = text,
+            connect = connect == true,
+            permission = state.dimmerlyNote == "permission",
+        }
     end
     local note = state.dimmerlyNote
     if savedKey() then
@@ -285,9 +313,15 @@ function dimmerly.status(state): Status?
         local left = (state.dimmerlyRetryAt or 0) - os.clock()
         if left > 0 then
             local minutes = math.ceil(left / 60)
-            return status("Dimmerly", (if note == "busy" then "Dimmerly is asking about another request."
-                else "Dimmerly takes no new requests right now.")
-                .. (if minutes == 1 then " Try again in a minute." else " Try again in " .. minutes .. " minutes."))
+            return status(
+                "Dimmerly",
+                (
+                    if note == "busy"
+                        then "Dimmerly is asking about another request."
+                        else "Dimmerly takes no new requests right now."
+                )
+                    .. (if minutes == 1 then " Try again in a minute." else " Try again in " .. minutes .. " minutes.")
+            )
         end
     end
     return status("Connect Dimmerly…", NOTES[note] or "Dimmerly asks you to allow Mullion.", true)

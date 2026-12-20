@@ -114,9 +114,9 @@ function capsule.withSeparators(ctx, nodes, cells, m, horizontal: boolean?)
         if index < #nodes then
             local hide = (cells[index] and cells[index].workspace.focused)
                 or (cells[index + 1] and cells[index + 1].workspace.focused)
-            local rule = glass.insetRule(ctx, cross, horizontal,
-                { opacity = if hide then 0 else 1, animate = glass.GENTLE })
-            spaced[#spaced + 1] = ui.stack{
+            local rule =
+                glass.insetRule(ctx, cross, horizontal, { opacity = if hide then 0 else 1, animate = glass.GENTLE })
+            spaced[#spaced + 1] = ui.stack {
                 key = "sep-" .. tostring(index),
                 w = if horizontal then DIVIDER_SLOT else cross,
                 h = if horizontal then cross else DIVIDER_SLOT,

@@ -35,7 +35,8 @@ local NOW = os.time()
 
 local function context(values, bluetooth)
     local data = { vars = values, seconds = NOW, bluetooth = bluetooth }
-    return { data = data,
+    return {
+        data = data,
         select = function(key: string, ...)
             local found = data[key]
             for _, part in { ... } do
@@ -46,9 +47,12 @@ local function context(values, bluetooth)
             end
             return found
         end,
-        format = { percent = function(fraction: number)
-            return tostring(math.round(fraction * 100)) .. "%"
-        end } }
+        format = {
+            percent = function(fraction: number)
+                return tostring(math.round(fraction * 100)) .. "%"
+            end,
+        },
+    }
 end
 
 -- ---- vars.read ----
@@ -87,12 +91,15 @@ local bluetooth = {
         { name = "Speaker", kind = "headphones", connected = true },
     },
 }
-local phones = value("phones", { at = NOW - 30, devices = {
-    { name = "iPhone", kind = "iphone", level = 90, charging = true },
-    { name = "Watch", kind = "watch", level = 15 },
-    { name = "Magic Trackpad", kind = "iphone", level = 1 }, -- Bluetooth lists it already
-    { name = "No level", kind = "ipad" },
-} })
+local phones = value("phones", {
+    at = NOW - 30,
+    devices = {
+        { name = "iPhone", kind = "iphone", level = 90, charging = true },
+        { name = "Watch", kind = "watch", level = 15 },
+        { name = "Magic Trackpad", kind = "iphone", level = 1 }, -- Bluetooth lists it already
+        { name = "No level", kind = "ipad" },
+    },
+})
 local mice = value("mice", { at = NOW - 30, devices = { { name = "MX Master", kind = "mouse", level = 60 } } })
 
 do
@@ -116,9 +123,11 @@ end
 
 -- Renamed AirPods count by their audio output's kind.
 do
-    local ctx = context({}, { devices = {
-        { name = "Test Buds", kind = "headphones", connected = true, left = 50, right = 60 },
-    } })
+    local ctx = context({}, {
+        devices = {
+            { name = "Test Buds", kind = "headphones", connected = true, left = 50, right = 60 },
+        },
+    })
     ctx.data.outputs = { { name = "Test Buds", transport = "bluetooth", kind = "airpodsmax" } }
     local devices = power.devices(ctx)
     check("renamed airpods flagged", devices[1].airpods, true)
@@ -128,11 +137,14 @@ end
 -- Two helper devices with the same name but different ids each get an
 -- entry; the same id twice is listed once.
 do
-    local twins = value("twins", { at = NOW - 30, devices = {
-        { id = "a", name = "iPhone", kind = "iphone", level = 40 },
-        { id = "b", name = "iPhone", kind = "iphone", level = 8 },
-        { id = "b", name = "iPhone", kind = "iphone", level = 8 },
-    } })
+    local twins = value("twins", {
+        at = NOW - 30,
+        devices = {
+            { id = "a", name = "iPhone", kind = "iphone", level = 40 },
+            { id = "b", name = "iPhone", kind = "iphone", level = 8 },
+            { id = "b", name = "iPhone", kind = "iphone", level = 8 },
+        },
+    })
     local devices = power.devices(context({ ["mullion.idevices"] = twins }))
     check("same name, two ids: two entries", #devices, 2)
     check("low twin first", devices[1].level, 8)
@@ -140,7 +152,8 @@ do
 end
 
 do
-    local stale = value("stale phones", { at = NOW - 3600, devices = { { name = "iPhone", kind = "iphone", level = 5 } } })
+    local stale =
+        value("stale phones", { at = NOW - 3600, devices = { { name = "iPhone", kind = "iphone", level = 5 } } })
     local devices = power.devices(context({ ["mullion.idevices"] = stale, ["mullion.logitech"] = "{oops" }))
     check("stale and malformed readings dropped", #devices, 0)
     check("no vars at all", #power.devices(context(nil)), 0)
@@ -156,11 +169,11 @@ end
 
 local wifiShown = value("wifi shown", { at = NOW, items = { wifi = true, bluetooth = false }, modes = {} })
 local autohide = value("autohide", { at = NOW, autohide = true, items = { wifi = true }, modes = {} })
-local modes = value("modes", { at = NOW, items = { wifi = true }, modes = { power = "show", clock = "hide",
-    omniwm = "always" } })
+local modes =
+    value("modes", { at = NOW, items = { wifi = true }, modes = { power = "show", clock = "hide", omniwm = "always" } })
 local off = value("off", { off = true, modes = { clock = "hide" } })
-local stale = value("stale menubar", { at = NOW - 1000, items = { wifi = true }, modes = { clock = "hide",
-    wifi = "hide" } })
+local stale =
+    value("stale menubar", { at = NOW - 1000, items = { wifi = true }, modes = { clock = "hide", wifi = "hide" } })
 
 check("no reading: clock shows", shows(nil, "clock"), true)
 local function listed(reading, key: string, hiddenBar): boolean
@@ -188,10 +201,12 @@ check("stale reading: all show", shows(stale, "wifi"), true)
 check("stale reading: clock keeps its choice", shows(stale, "clock"), false)
 do
     local calls = 0
-    env.os = setmetatable({ time = function(...)
-        calls += 1
-        return os.time(...)
-    end }, { __index = os })
+    env.os = setmetatable({
+        time = function(...)
+            calls += 1
+            return os.time(...)
+        end,
+    }, { __index = os })
     shows(wifiShown, "clock")
     check("clock: no time read", calls, 0)
     shows(wifiShown, "wifi")
@@ -228,7 +243,6 @@ do
     check("helperState: off", state(value("hs off", { off = true })), "off")
     check("helperState: off, however old", state(value("hs off old", { off = true, at = NOW - 99999 })), "off")
 end
-
 
 -- The defaults repeat the helper's options; they must not drift apart.
 do

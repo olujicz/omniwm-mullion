@@ -21,17 +21,28 @@ local published = 0
 
 -- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
 local env = setmetatable({
-    os = setmetatable({ time = function() return now end }, { __index = os }),
+    os = setmetatable({
+        time = function()
+            return now
+        end,
+    }, { __index = os }),
     omniwm = {
         launch = function(argv, callback)
             table.insert(if argv[4] == "mullion-players" then reads else launches, callback)
         end,
-        command = function(name, callback) commands[name] = callback end,
-        timer = function(interval, callback)
-            table.insert(timers, { at = now + (interval.afterSeconds or interval.everySeconds),
-                every = interval.everySeconds, run = callback })
+        command = function(name, callback)
+            commands[name] = callback
         end,
-        dispatch = function() published += 1 end,
+        timer = function(interval, callback)
+            table.insert(timers, {
+                at = now + (interval.afterSeconds or interval.everySeconds),
+                every = interval.everySeconds,
+                run = callback,
+            })
+        end,
+        dispatch = function()
+            published += 1
+        end,
     },
 }, { __index = _G })
 local chunk = assert(loadstring(sources["flex/mullion-players/init"], "@mullion-players"))
@@ -57,8 +68,15 @@ local function pass(seconds: number)
 end
 
 local function answer(index: number, playing: boolean)
-    reads[index]({ status = "exited", code = 0, stdout = string.format(
-        '{"at":%d,"players":[{"id":"spotify","playing":%s,"title":"T","artist":"A"}]}\n', now, tostring(playing)) })
+    reads[index]({
+        status = "exited",
+        code = 0,
+        stdout = string.format(
+            '{"at":%d,"players":[{"id":"spotify","playing":%s,"title":"T","artist":"A"}]}\n',
+            now,
+            tostring(playing)
+        ),
+    })
 end
 
 pass(1)

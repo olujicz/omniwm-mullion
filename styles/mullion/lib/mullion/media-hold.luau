@@ -221,8 +221,11 @@ function hold.behind(state: { [string]: any }, reading: any, bundle: string?): {
     -- player just paused stays the one Play starts), else the first listed.
     local last = state.playerStands or {}
     local function rank(entry: any): number
-        return if BUNDLES[entry.id].bundle == bundle then 3 elseif entry.playing == true then 2
-            elseif last[songKey(entry)] == entry.id then 1 else 0
+        return if BUNDLES[entry.id].bundle == bundle
+            then 3
+            elseif entry.playing == true then 2
+            elseif last[songKey(entry)] == entry.id then 1
+            else 0
     end
     local stands: { [string]: any } = {}
     for _, entry in reading.players do
@@ -249,8 +252,14 @@ function hold.behind(state: { [string]: any }, reading: any, bundle: string?): {
                 end
             end
             if playing or not musicFront then
-                list[#list + 1] = { id = entry.id, bundle = info.bundle, app = info.app,
-                    title = entry.title, artist = entry.artist, playing = playing }
+                list[#list + 1] = {
+                    id = entry.id,
+                    bundle = info.bundle,
+                    app = info.app,
+                    title = entry.title,
+                    artist = entry.artist,
+                    playing = playing,
+                }
             end
         end
     end
@@ -310,8 +319,13 @@ function seek.remember(state: { [string]: any }, data: any, target: number)
     if type(data) ~= "table" or type(target) ~= "number" or target ~= target then
         return
     end
-    state.mediaSeek = { track = songKey(data), target = math.max(0, target), at = os.clock(),
-        elapsed = data.elapsed, sampledAt = data.sampledAt }
+    state.mediaSeek = {
+        track = songKey(data),
+        target = math.max(0, target),
+        at = os.clock(),
+        elapsed = data.elapsed,
+        sampledAt = data.sampledAt,
+    }
 end
 
 -- The seek remembered over `data`, or nil (forgetting one the player has
@@ -321,8 +335,12 @@ local function current(state: { [string]: any }, data: any): any
     if s == nil then
         return nil
     end
-    if type(data) ~= "table" or s.track ~= songKey(data) or data.elapsed ~= s.elapsed
-        or data.sampledAt ~= s.sampledAt then
+    if
+        type(data) ~= "table"
+        or s.track ~= songKey(data)
+        or data.elapsed ~= s.elapsed
+        or data.sampledAt ~= s.sampledAt
+    then
         state.mediaSeek = nil
         return nil
     end

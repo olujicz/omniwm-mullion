@@ -39,10 +39,16 @@ interval = 5
 -- or at the setting, whichever is higher.
 local ALERTS: { { [string]: any } } = {
     { key = "cpu", symbol = "cpu", show = 70, margin = 20, hot = 90, unit = "%", label = "CPU" },
-    { key = "thermal", symbol = "thermometer.medium", show = 95, margin = 7, hot = 100,
-      unit = "°", label = "CPU temperature" },
-    { key = "disk", symbol = "internaldrive", show = 90, margin = 3, hot = 97, unit = "%",
-      label = "Disk" },
+    {
+        key = "thermal",
+        symbol = "thermometer.medium",
+        show = 95,
+        margin = 7,
+        hot = 100,
+        unit = "°",
+        label = "CPU temperature",
+    },
+    { key = "disk", symbol = "internaldrive", show = 90, margin = 3, hot = 97, unit = "%", label = "Disk" },
 }
 
 local SOON = 15
@@ -75,18 +81,41 @@ local function alertGlyph(ctx: Context, symbol: string, glyph: number, ink: stri
         return mark
     end
     local badge = math.max(7, math.round(glyph * 0.5))
-    return ui.stack{ w = glyph, h = glyph, decorative = true, mark,
-        ui.box{ key = "alert-critical", align = "bottomTrailing", w = badge, h = badge, radius = badge / 2,
-            dx = math.round(badge / 3), dy = math.round(badge / 3), fill = ink, decorative = true,
-            ui.symbol{ name = "exclamationmark", size = badge * 0.68, weight = "heavy", color = "background" } } }
+    return ui.stack {
+        w = glyph,
+        h = glyph,
+        decorative = true,
+        mark,
+        ui.box {
+            key = "alert-critical",
+            align = "bottomTrailing",
+            w = badge,
+            h = badge,
+            radius = badge / 2,
+            dx = math.round(badge / 3),
+            dy = math.round(badge / 3),
+            fill = ink,
+            decorative = true,
+            ui.symbol { name = "exclamationmark", size = badge * 0.68, weight = "heavy", color = "background" },
+        },
+    }
 end
 
-local function statsAlert(ctx: Context, items, size: number, glyph: number, key: string, symbol: string, color: string,
-    text: string, help: string)
+local function statsAlert(
+    ctx: Context,
+    items,
+    size: number,
+    glyph: number,
+    key: string,
+    symbol: string,
+    color: string,
+    text: string,
+    help: string
+)
     local ink = look.statusInk(color, ctx)
     local props = look.statusProps({ key = key, onClick = STATS_TOGGLE, help = help }, color, "alert", ctx)
-    items[#items + 1] = statusTile(ctx, size, glyph, symbol, text, ink, props,
-        alertGlyph(ctx, symbol, glyph, ink, color == "error"))
+    items[#items + 1] =
+        statusTile(ctx, size, glyph, symbol, text, ink, props, alertGlyph(ctx, symbol, glyph, ink, color == "error"))
 end
 
 -- The meeting tile's tooltip: "In 12 min · Standup · 14:00–14:30. Click for
@@ -117,13 +146,23 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
         if shown[alert.key] and value then
             local color = if value >= math.max(alert.hot, from) then "error" else "warning"
             local percent = alert.unit == "%"
-            local text = if percent then ctx.format.percent(value / 100)
+            local text = if percent
+                then ctx.format.percent(value / 100)
                 else ctx.format.number(math.round(value), 0) .. alert.unit
             -- The tile says "96°"; its tooltip names the scale.
             local spoken = if alert.unit == "°" then text .. "C" else text
             local severity = if color == "error" then "critical" else "high"
-            statsAlert(ctx, items, size, glyph, alert.key, alert.symbol, color, text,
-                alert.label .. " " .. spoken .. ", " .. severity .. ". Click for System Stats")
+            statsAlert(
+                ctx,
+                items,
+                size,
+                glyph,
+                alert.key,
+                alert.symbol,
+                color,
+                text,
+                alert.label .. " " .. spoken .. ", " .. severity .. ". Click for System Stats"
+            )
         end
     end
 
@@ -132,9 +171,16 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
     local pressure = systemAlerts and ctx.select("system", "memory", "pressure")
     if pressure == "warning" or pressure == "critical" then
         local color = if pressure == "critical" then "error" else "warning"
-        local help = string.format("Memory pressure: %s. Click for System Stats", if pressure == "critical" then "Critical" else "Warning")
-        items[#items + 1] = slot(size, alertGlyph(ctx, "memorychip", glyph, look.statusInk(color, ctx), pressure == "critical"),
-            look.statusProps({ key = "memory", h = size, onClick = STATS_TOGGLE, help = help }, color, "alert", ctx), ctx)
+        local help = string.format(
+            "Memory pressure: %s. Click for System Stats",
+            if pressure == "critical" then "Critical" else "Warning"
+        )
+        items[#items + 1] = slot(
+            size,
+            alertGlyph(ctx, "memorychip", glyph, look.statusInk(color, ctx), pressure == "critical"),
+            look.statusProps({ key = "memory", h = size, onClick = STATS_TOGGLE, help = help }, color, "alert", ctx),
+            ctx
+        )
     end
 
     -- The meeting tile (meetings.shown): the next calendar event, or else
@@ -159,15 +205,12 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
         end
         local onRightClick = if meeting.eventId then "calendar open " .. meeting.eventId else nil
         local liveCall = minutes <= 0 and callUrl ~= nil
-        local tileColor = if liveCall then "success"
-            elseif hot then "warning"
-            elseif callUrl then "accent"
-            else nil
+        local tileColor = if liveCall then "success" elseif hot then "warning" elseif callUrl then "accent" else nil
         local statusKind = if liveCall then "privacy" elseif hot then "alert" else nil
         local glyphColor = if tileColor and statusKind then look.statusInk(tileColor, ctx) else tileColor
         local symbol = if callUrl then "video.fill" else "calendar"
-        local props: { [any]: any } = { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick,
-            help = help }
+        local props: { [any]: any } =
+            { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick, help = help }
         if tileColor and statusKind then
             look.statusProps(props, tileColor, statusKind, ctx)
         end
@@ -181,11 +224,18 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
                 -- left, or the event's symbol.
                 local ringSize = gauges.compactRingSize(size)
                 local center = if minutes <= 99
-                    then ui.text{ key = "meeting-minutes", text = tostring(minutes),
-                        size = math.max(11, math.round(ringSize * 0.42)), weight = "semibold", style = "rounded",
-                        color = ringColor }
-                    else look.barGlyph(ctx, { name = symbol, size = math.max(10, math.round(ringSize * 0.44)),
-                        color = ringColor })
+                    then ui.text {
+                        key = "meeting-minutes",
+                        text = tostring(minutes),
+                        size = math.max(11, math.round(ringSize * 0.42)),
+                        weight = "semibold",
+                        style = "rounded",
+                        color = ringColor,
+                    }
+                    else look.barGlyph(
+                        ctx,
+                        { name = symbol, size = math.max(10, math.round(ringSize * 0.44)), color = ringColor }
+                    )
                 child = gauges.closed(ctx, {
                     key = "meeting",
                     size = ringSize,
@@ -200,8 +250,13 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
     end
 
     if setting(ctx, "meetingMinutes", SOON) > 0 and ctx.select("calendar", "access") == "notDetermined" then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }),
-            { key = "calendar-access", h = size, onClick = "calendar authorize", help = "Allow calendar access for meeting reminders" }, ctx)
+        items[#items + 1] =
+            slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }), {
+                key = "calendar-access",
+                h = size,
+                onClick = "calendar authorize",
+                help = "Allow calendar access for meeting reminders",
+            }, ctx)
     end
 end
 
@@ -214,26 +269,56 @@ end
 local function addLiveStatus(ctx: Context, items, size: number, glyph: number)
     local warnInk = look.statusInk("warning", ctx)
     if setting(ctx, "helperPrompt", true) and helperWaits(ctx) then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "puzzlepiece.extension", size = glyph, color = warnInk }),
-            look.statusProps({ key = "helper-approval", h = size, popout = true,
+        items[#items + 1] = slot(
+            size,
+            look.barGlyph(ctx, { name = "puzzlepiece.extension", size = glyph, color = warnInk }),
+            look.statusProps({
+                key = "helper-approval",
+                h = size,
+                popout = true,
                 -- The panel shows Extras (see popout): what to approve, and Settings for it.
-                onClick = function(next) next.state.panel = "extras" end,
-                help = if menubar.helperState(ctx) == "missing" then "Mullion helper needs your approval. Click for how"
-                    else "Mullion helper stopped. Click for how to start it" }, "warning", "alert", ctx), ctx)
+                onClick = function(next)
+                    next.state.panel = "extras"
+                end,
+                help = if menubar.helperState(ctx) == "missing"
+                    then "Mullion helper needs your approval. Click for how"
+                    else "Mullion helper stopped. Click for how to start it",
+            }, "warning", "alert", ctx),
+            ctx
+        )
     end
 
     if setting(ctx, "keepAwake", true) and ctx.select("awake", "on") == true then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = warnInk }),
-            look.statusProps({ key = "awake", h = size, onClick = "session awake off",
-                onRightClick = "shell menu", help = "Keep Awake is on. Click to turn it off" }, "warning", "alert", ctx), ctx)
+        items[#items + 1] = slot(
+            size,
+            look.barGlyph(ctx, { name = "cup.and.saucer.fill", size = glyph, color = warnInk }),
+            look.statusProps({
+                key = "awake",
+                h = size,
+                onClick = "session awake off",
+                onRightClick = "shell menu",
+                help = "Keep Awake is on. Click to turn it off",
+            }, "warning", "alert", ctx),
+            ctx
+        )
     end
 
     -- Skipped when the OmniWM button already shows the Secure Input lock.
-    if setting(ctx, "secureInput", true) and not menubar.shows(ctx, "omniwm")
-        and ctx.select("bar", "style", "secureInput") then
-        items[#items + 1] = slot(size, look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = warnInk }),
-            look.statusProps({ key = "secure-input", h = size,
-                help = "Secure Input is on: a password field has it. Option shortcuts are paused" }, "warning", "alert", ctx), ctx)
+    if
+        setting(ctx, "secureInput", true)
+        and not menubar.shows(ctx, "omniwm")
+        and ctx.select("bar", "style", "secureInput")
+    then
+        items[#items + 1] = slot(
+            size,
+            look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = warnInk }),
+            look.statusProps({
+                key = "secure-input",
+                h = size,
+                help = "Secure Input is on: a password field has it. Option shortcuts are paused",
+            }, "warning", "alert", ctx),
+            ctx
+        )
     end
 end
 
@@ -246,8 +331,16 @@ local function addFlash(ctx: Context, items, size: number, glyph: number)
     if not flash or not setting(ctx, "flashes", true) then
         return
     end
-    items[#items + 1] = statusTile(ctx, size, glyph, flash.symbol, flash.text, nil, { key = "flash", help = flash.help },
-        look.barGlyph(ctx, { name = flash.symbol, size = glyph }))
+    items[#items + 1] = statusTile(
+        ctx,
+        size,
+        glyph,
+        flash.symbol,
+        flash.text,
+        nil,
+        { key = "flash", help = flash.help },
+        look.barGlyph(ctx, { name = flash.symbol, size = glyph })
+    )
 end
 
 -- The media to draw, steadied across song switches (lib/mullion/media-hold).
@@ -306,18 +399,35 @@ local function addMedia(ctx: Context, items, size: number)
         h = cover,
         radius = artRadius,
         animate = look.gentle,
-        ui.stack{ key = "media-art-fallback", w = cover, h = cover, radius = artRadius, fill = "foreground/0.06",
-            ui.icon{ app = playing.bundle, w = math.round(cover * 0.62), h = math.round(cover * 0.62),
-                placeholder = "music.note" } },
+        ui.stack {
+            key = "media-art-fallback",
+            w = cover,
+            h = cover,
+            radius = artRadius,
+            fill = "foreground/0.06",
+            ui.icon {
+                app = playing.bundle,
+                w = math.round(cover * 0.62),
+                h = math.round(cover * 0.62),
+                placeholder = "music.note",
+            },
+        },
     }
     if playing.artwork then
-        artStack[#artStack + 1] = ui.image{ key = "media-art", image = playing.artwork,
-            w = cover, h = cover, radius = artRadius,
-            animate = hold.ART_FADE, appear = hold.ART_PRESENCE, exit = hold.ART_PRESENCE,
-            pulse = hold.breath("art-breath:", playing.artwork, 0.04) }
+        artStack[#artStack + 1] = ui.image {
+            key = "media-art",
+            image = playing.artwork,
+            w = cover,
+            h = cover,
+            radius = artRadius,
+            animate = hold.ART_FADE,
+            appear = hold.ART_PRESENCE,
+            exit = hold.ART_PRESENCE,
+            pulse = hold.breath("art-breath:", playing.artwork, 0.04),
+        }
     end
     local artFrame = ui.stack(artStack)
-    local pausedGlyph = ui.symbol{
+    local pausedGlyph = ui.symbol {
         key = "media-paused",
         name = "pause.fill",
         size = math.max(10, math.round(cover * 0.38)),
@@ -329,13 +439,28 @@ local function addMedia(ctx: Context, items, size: number)
     }
     -- A dark disc seats the glyph, so it doesn't fuse with a bright cover.
     local discSize = math.round(cover * 0.6)
-    local pauseDisc = ui.box{ key = "media-paused-disc", w = discSize, h = discSize, radius = discSize / 2,
-        fill = "#0000008C", opacity = if playing.playing then 0 else 1, animate = look.gentle,
-        decorative = true }
+    local pauseDisc = ui.box {
+        key = "media-paused-disc",
+        w = discSize,
+        h = discSize,
+        radius = discSize / 2,
+        fill = "#0000008C",
+        opacity = if playing.playing then 0 else 1,
+        animate = look.gentle,
+        decorative = true,
+    }
     -- Paused, a dark scrim dims the cover instead of fading it, which washed
     -- bright covers into light glass and lost the pause glyph.
-    local scrim = ui.box{ key = "media-scrim", w = cover, h = cover, radius = artRadius, fill = "scrim/0.875",
-        opacity = if playing.playing then 0 else 1, animate = look.gentle, decorative = true }
+    local scrim = ui.box {
+        key = "media-scrim",
+        w = cover,
+        h = cover,
+        radius = artRadius,
+        fill = "scrim/0.875",
+        opacity = if playing.playing then 0 else 1,
+        animate = look.gentle,
+        decorative = true,
+    }
     local orb: { [any]: any } = { w = size, h = size, artFrame, scrim, pauseDisc, pausedGlyph }
     if fraction ~= nil then
         -- Paused, a fainter track keeps the ring from reading as a second rim.
@@ -345,7 +470,8 @@ local function addMedia(ctx: Context, items, size: number)
             size = size,
             fraction = fraction,
             color = ringColor,
-            trackColor = if playing.playing then nil
+            trackColor = if playing.playing
+                then nil
                 elseif glass.isLight(ctx) then "foreground/0.20"
                 else "foreground/0.10",
         })
@@ -360,25 +486,44 @@ local function addMedia(ctx: Context, items, size: number)
     end
     if not look.isVertical(ctx) then
         local titleSize = math.max(11, look.barTextSize(ctx) - 1)
-        local row: { [any]: any } = { key = "media", h = size, gap = 6,
-            radius = size / 2, hover = look.controlHover,
-            onClick = click, popout = true, help = playing.help,
-            artOrb }
+        local row: { [any]: any } = {
+            key = "media",
+            h = size,
+            gap = 6,
+            radius = size / 2,
+            hover = look.controlHover,
+            onClick = click,
+            popout = true,
+            help = playing.help,
+            artOrb,
+        }
         if playing.title ~= nil and playing.title ~= "" then
-            row[#row + 1] = look.text{ text = playing.title, size = titleSize, weight = "medium",
+            row[#row + 1] = look.text {
+                text = playing.title,
+                size = titleSize,
+                weight = "medium",
                 color = if playing.playing then "foreground/0.92" else "secondaryForeground",
-                maxWidth = math.round(120 * look.scale(ctx)) }
-            row[#row + 1] = ui.box{ w = 3, h = 1 }
+                maxWidth = math.round(120 * look.scale(ctx)),
+            }
+            row[#row + 1] = ui.box { w = 3, h = 1 }
         end
         items[#items + 1] = ui.row(look.presence(look.pressable(row)))
         return
     end
     -- The artwork covers the hover fill: the orb lifts a little instead,
     -- as app icons do.
-    items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "media", w = size, h = size,
-        radius = size / 2, hover = look.controlHover, hoverScale = ORB_HOVER_SCALE,
-        onClick = click, popout = true, help = playing.help,
-        artOrb })))
+    items[#items + 1] = ui.stack(look.presence(look.pressable({
+        key = "media",
+        w = size,
+        h = size,
+        radius = size / 2,
+        hover = look.controlHover,
+        hoverScale = ORB_HOVER_SCALE,
+        onClick = click,
+        popout = true,
+        help = playing.help,
+        artOrb,
+    })))
 end
 
 -- Music players besides the one in Now Playing, which media commands no
@@ -391,8 +536,8 @@ end
 -- it is, and what a click does is written on the button. A middle click
 -- pauses or plays it from the bar, as it does on the media orb.
 local function addPlayers(ctx: Context, items, size: number)
-    local list = hold.behind(ctx.state, vars.read(ctx, "mullion.players", hold.PLAYERS_STALE),
-        ctx.select("media", "bundle"))
+    local list =
+        hold.behind(ctx.state, vars.read(ctx, "mullion.players", hold.PLAYERS_STALE), ctx.select("media", "bundle"))
     ctx.state.playersBehind = list
     -- A paused one only while another app is in Now Playing: with none, a
     -- paused player has nothing to make way for.
@@ -408,8 +553,14 @@ local function addPlayers(ctx: Context, items, size: number)
     end
     local about = if p.title and p.title ~= "" then p.app .. ": " .. p.title else p.app
     local icon = math.round(size * 0.62)
-    items[#items + 1] = ui.stack(look.presence(look.pressable({ key = "background-player", w = size, h = size,
-        radius = size / 2, hover = look.controlHover, hoverScale = ORB_HOVER_SCALE, popout = true,
+    items[#items + 1] = ui.stack(look.presence(look.pressable({
+        key = "background-player",
+        w = size,
+        h = size,
+        radius = size / 2,
+        hover = look.controlHover,
+        hoverScale = ORB_HOVER_SCALE,
+        popout = true,
         onClick = function(next: any, event: any)
             if middleClick(event) then
                 -- OmniWM runs a recipe command only on a mouse click.
@@ -418,11 +569,20 @@ local function addPlayers(ctx: Context, items, size: number)
                 showPlaying(next)
             end
         end,
-        help = about .. (if p.playing then " is playing. Click for controls, middle-click to pause"
+        help = about .. (if p.playing
+            then " is playing. Click for controls, middle-click to pause"
             else " is paused. Click for controls, middle-click to play"),
-        ui.stack{ key = "background-player-icon", w = size, h = size, radius = size / 2,
-            fill = "foreground/0.06", opacity = if p.playing then 1 else 0.5, animate = look.gentle,
-            ui.icon{ app = p.bundle, w = icon, h = icon, placeholder = "music.note" } } })))
+        ui.stack {
+            key = "background-player-icon",
+            w = size,
+            h = size,
+            radius = size / 2,
+            fill = "foreground/0.06",
+            opacity = if p.playing then 1 else 0.5,
+            animate = look.gentle,
+            ui.icon { app = p.bundle, w = icon, h = icon, placeholder = "music.note" },
+        },
+    })))
 end
 
 -- The gap between two bar capsules (OmniWM's lane spacing).
@@ -464,7 +624,7 @@ function render(ctx: Context)
         capsules[#capsules + 1] = capsule(ctx, playing, size, "live-media")
     end
     if #capsules == 0 then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     return if look.isVertical(ctx) then ui.column(capsules) else ui.row(capsules)
 end

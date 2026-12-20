@@ -60,7 +60,8 @@ local function batteryStatus(ctx: Context): string
     if not remaining then
         return "…"
     end
-    return if remaining >= 60 then string.format("%dh %dm", remaining // 60, remaining % 60)
+    return if remaining >= 60
+        then string.format("%dh %dm", remaining // 60, remaining % 60)
         else string.format("%dm", remaining)
 end
 
@@ -85,17 +86,22 @@ function statsModel.read(ctx: Context)
     local gpu = data.gpu and data.gpu / 100
     local loading = "Loading…"
     local m = {}
-    m.cpu = { title = "CPU", symbol = "cpu", value = cpu,
+    m.cpu = {
+        title = "CPU",
+        symbol = "cpu",
+        value = cpu,
         detail = cpu and "Total processor" or "Waiting for delta",
-        temperature = thermal and thermal.cpu }
-    m.gpu = { title = "GPU", symbol = "cube", value = gpu,
-        detail = thermal and thermal.gpuName
-            or (gpu and "Device utilization" or "Unavailable"),
-        temperature = thermal and thermal.gpu }
-    m.memory = { title = "Memory", symbol = "memorychip",
-        value = data.memory and data.memory / 100, detail = loading }
-    m.disk = { title = "Disk", symbol = "internaldrive",
-        value = data.disk and data.disk / 100, detail = loading }
+        temperature = thermal and thermal.cpu,
+    }
+    m.gpu = {
+        title = "GPU",
+        symbol = "cube",
+        value = gpu,
+        detail = thermal and thermal.gpuName or (gpu and "Device utilization" or "Unavailable"),
+        temperature = thermal and thermal.gpu,
+    }
+    m.memory = { title = "Memory", symbol = "memorychip", value = data.memory and data.memory / 100, detail = loading }
+    m.disk = { title = "Disk", symbol = "internaldrive", value = data.disk and data.disk / 100, detail = loading }
     if system then
         local memory = system.memory
         m.memory.value = fraction(memory.used, memory.total)
@@ -106,10 +112,19 @@ function statsModel.read(ctx: Context)
         end
         local disk = system.disk
         m.disk.value = fraction(disk.used, disk.total)
-        m.disk.detail = ctx.format.bytes(disk.used, "file") .. " / " .. ctx.format.bytes(disk.total, "file")
-            .. " · " .. ctx.format.bytes(rounded(math.max(disk.total - disk.used, 0)), "file") .. " free"
-        m.host = { name = demo.hostName(ctx, system.host.name), chip = system.host.chip, model = system.host.model, os = system.host.os,
-            uptime = uptime(system.uptime) }
+        m.disk.detail = ctx.format.bytes(disk.used, "file")
+            .. " / "
+            .. ctx.format.bytes(disk.total, "file")
+            .. " · "
+            .. ctx.format.bytes(rounded(math.max(disk.total - disk.used, 0)), "file")
+            .. " free"
+        m.host = {
+            name = demo.hostName(ctx, system.host.name),
+            chip = system.host.chip,
+            model = system.host.model,
+            os = system.host.os,
+            uptime = uptime(system.uptime),
+        }
         m.displays = {}
         for _, display in ipairs(system.displays) do
             m.displays[#m.displays + 1] = string.format("%d×%d @ %d Hz", display.w, display.h, display.hz)
@@ -123,12 +138,17 @@ function statsModel.read(ctx: Context)
         metric.percent = metric.value and ctx.format.percent(metric.value) or "—"
         metric.warn = metric.value ~= nil and metric.value >= 0.9
         metric.hot = metric.temperature ~= nil and metric.temperature > 90
-        metric.temperatureText = metric.temperature
-            and string.format("%s°C", ctx.format.number(metric.temperature, 0)) or nil
+        metric.temperatureText = metric.temperature and string.format("%s°C", ctx.format.number(metric.temperature, 0))
+            or nil
     end
     local history = data.networkHistory
-    m.network = { total = history and string.format("↓%s ↑%s", ctx.format.bytes(history.received, "file"),
-        ctx.format.bytes(history.sent, "file")) or "…" }
+    m.network = {
+        total = history and string.format(
+            "↓%s ↑%s",
+            ctx.format.bytes(history.received, "file"),
+            ctx.format.bytes(history.sent, "file")
+        ) or "…",
+    }
     if history and #history.down >= 2 then
         -- The top of the graph's scale: the highest rate, never under 1 KB/s.
         local top = 1024
@@ -146,9 +166,14 @@ function statsModel.read(ctx: Context)
     if data.battery then
         local level = math.clamp(data.battery / 100, 0, 1)
         local plugged = data.power ~= nil and data.power.source == "ac"
-        m.battery = { level = level, percent = ctx.format.percent(level), charging = data.charging,
-            status = batteryStatus(ctx), low = level <= 0.2 and not data.charging,
-            symbol = look.batterySymbol(level * 100, data.charging or plugged) }
+        m.battery = {
+            level = level,
+            percent = ctx.format.percent(level),
+            charging = data.charging,
+            status = batteryStatus(ctx),
+            low = level <= 0.2 and not data.charging,
+            symbol = look.batterySymbol(level * 100, data.charging or plugged),
+        }
     end
     return m
 end

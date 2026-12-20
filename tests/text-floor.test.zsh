@@ -122,7 +122,7 @@ check "props text calls" "$(print -r -- $found | grep $'\t(' | sort)" "$(print -
 
 # The shortcut hint (hintSwap) sets its size on the props: that expression
 # is held to the same rules as a text node's size.
-hint=$(sed -E 's/--.*$//' $STYLE/lib/mullion/workspace-marks.luau | grep -E -A1 '^\s*hint\.size = ')
+hint=$(sed -E 's/--.*$//' $STYLE/lib/mullion/workspace-marks.luau | grep -E -A2 '^\s*hint\.size = ')
 check "hint size line" "$(print -r -- $hint | grep -c 'hint\.size = ')" "1"
 hintExpr=$(print -r -- $hint | tr '\n' ' ' | sed -E 's/^ *hint\.size = //; s/ +/ /g; s/ $//')
 probe=$(mktemp -d)

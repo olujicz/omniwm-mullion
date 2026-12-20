@@ -22,7 +22,9 @@ end
 
 local ok, err = pcall(audio.openSoundSettings, ctx, event)
 check("Sound Settings… as a click handler", ok, true)
-if not ok then print(err) end
+if not ok then
+    print(err)
+end
 check("opens Output", opened(), SOUND .. "output")
 
 ok, err = pcall(audio.openInputSettings, ctx, event)

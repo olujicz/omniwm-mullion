@@ -120,16 +120,31 @@ end
 
 -- A symbol with a caption in a bar pill (look.captionedTile), gliding in and
 -- out like util.slot.
-function util.captioned(ctx: any, size: number, glyph: number, symbol: string, text: string?, color: string?,
-    props: any)
+function util.captioned(
+    ctx: any,
+    size: number,
+    glyph: number,
+    symbol: string,
+    text: string?,
+    color: string?,
+    props: any
+)
     return pills.captionedTile(ctx, size, glyph, symbol, text, color, glass.presence(props))
 end
 
 -- A status tile (alerts, the meeting, flashes): on a vertical bar `child`
 -- (the symbol, or a ring) in a tile as tall as it is wide; on a horizontal
 -- bar the symbol beside `text` (util.captioned).
-function util.statusTile(ctx: any, size: number, glyph: number, symbol: string, text: string?, color: string?,
-    props: any, child: any)
+function util.statusTile(
+    ctx: any,
+    size: number,
+    glyph: number,
+    symbol: string,
+    text: string?,
+    color: string?,
+    props: any,
+    child: any
+)
     if glass.isVertical(ctx) then
         props.h = size
         return util.slot(size, child, props, ctx)
@@ -143,8 +158,14 @@ end
 function util.insertDivider(ctx, items, count: number, size: number, key: string)
     if count > 0 and #items > count then
         local vertical = glass.isVertical(ctx)
-        local divider = ui.stack{ key = key, w = if vertical then size else 5, h = if vertical then 5 else size,
-            decorative = true, animate = glass.GENTLE, glass.insetRule(ctx, size, not vertical) }
+        local divider = ui.stack {
+            key = key,
+            w = if vertical then size else 5,
+            h = if vertical then 5 else size,
+            decorative = true,
+            animate = glass.GENTLE,
+            glass.insetRule(ctx, size, not vertical),
+        }
         table.insert(items, count + 1, divider)
     end
 end
@@ -162,7 +183,7 @@ end
 -- drawn as an orb (util.loneOrb); nothing when there are no items.
 function util.pill(items, size: number, ctx: any)
     if #items == 0 then
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
     util.loneOrb(items, size)
     return glass.look.pill(items, ctx)

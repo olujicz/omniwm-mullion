@@ -53,15 +53,32 @@ check("meeting window 0 safe", gauges.meetingFraction(300, 0), 0)
 -- ---- mediaFraction ----
 
 check("mediaFraction nil input", gauges.mediaFraction(nil, 100), nil)
-check("mediaFraction live stream (duration 0)", gauges.mediaFraction({ duration = 0, elapsed = 10, playing = true }, 100), nil)
+check(
+    "mediaFraction live stream (duration 0)",
+    gauges.mediaFraction({ duration = 0, elapsed = 10, playing = true }, 100),
+    nil
+)
 check("mediaFraction missing elapsed", gauges.mediaFraction({ duration = 200, playing = true }, 100), nil)
-check("mediaFraction paused holds elapsed", gauges.mediaFraction({ duration = 200, elapsed = 50, sampledAt = 90, playing = false }, 100), 0.25)
-check("mediaFraction playing advances by sampledAt",
-    gauges.mediaFraction({ duration = 200, elapsed = 50, sampledAt = 90, rate = 1, playing = true }, 140), 0.5)
-check("mediaFraction playing respects rate",
-    gauges.mediaFraction({ duration = 100, elapsed = 10, sampledAt = 90, rate = 2, playing = true }, 110), 0.5)
-check("mediaFraction clamped to 1",
-    gauges.mediaFraction({ duration = 100, elapsed = 95, sampledAt = 90, rate = 1, playing = true }, 120), 1)
+check(
+    "mediaFraction paused holds elapsed",
+    gauges.mediaFraction({ duration = 200, elapsed = 50, sampledAt = 90, playing = false }, 100),
+    0.25
+)
+check(
+    "mediaFraction playing advances by sampledAt",
+    gauges.mediaFraction({ duration = 200, elapsed = 50, sampledAt = 90, rate = 1, playing = true }, 140),
+    0.5
+)
+check(
+    "mediaFraction playing respects rate",
+    gauges.mediaFraction({ duration = 100, elapsed = 10, sampledAt = 90, rate = 2, playing = true }, 110),
+    0.5
+)
+check(
+    "mediaFraction clamped to 1",
+    gauges.mediaFraction({ duration = 100, elapsed = 95, sampledAt = 90, rate = 1, playing = true }, 120),
+    1
+)
 
 -- ---- element builders ----
 
@@ -95,17 +112,22 @@ do
     local _, arcs = string.gsub(gauges.closedBand(0.5, 2) or "", "A", "")
     check("band: two sides and two round ends", arcs, 4)
 
-    local perimEmpty = gauges.perimeterRing(darkCtx, { key = "media", size = 36, fraction = 0, color = "foreground/0.86" })
+    local perimEmpty =
+        gauges.perimeterRing(darkCtx, { key = "media", size = 36, fraction = 0, color = "foreground/0.86" })
     check("empty perimeterRing has track only", #perimEmpty, 1)
     check("perimeterRing stroke thin", perimEmpty[1].borderWidth, 1.6)
 
-    local perimHalf = gauges.perimeterRing(darkCtx, { key = "media", size = 36, fraction = 0.5, color = "foreground/0.86" })
+    local perimHalf =
+        gauges.perimeterRing(darkCtx, { key = "media", size = 36, fraction = 0.5, color = "foreground/0.86" })
     check("half perimeterRing has track + fill", #perimHalf, 2)
     -- The arc has round ends, as the closed rings do.
     check("perimeterRing fill color", perimHalf[2].fill, "foreground/0.86")
     check("perimeterRing arc unstroked", perimHalf[2].border, nil)
-    test.ok("perimeterRing band on radius 11.2",
-        string.find(perimHalf[2].d, "A11.%d%d 11.%d%d") ~= nil and string.find(perimHalf[2].d, "A10.%d%d 10.%d%d") ~= nil)
+    test.ok(
+        "perimeterRing band on radius 11.2",
+        string.find(perimHalf[2].d, "A11.%d%d 11.%d%d") ~= nil
+            and string.find(perimHalf[2].d, "A10.%d%d 10.%d%d") ~= nil
+    )
 
     -- Keys stay as they were before the rings shared one builder, so a
     -- tile's ring animates across renders.
@@ -116,13 +138,23 @@ do
     check("perimeter track key", perimHalf[1].key, "media-perim-track")
     check("perimeter fill key", perimHalf[2].key, "media-perim-fill")
     check("unkeyed ring", gauges.closed(darkCtx, { size = 30, fraction = 0.5, color = "accent" }).key, nil)
-
 end
 
 -- ---- no numerals or open rings ----
 
-for _, name in { "valueRing", "valueLabel", "badgeSymbol", "open", "openArc", "ringSize", "thermalFraction",
-    "closedArc", "perimeterArc" } do
+for _, name in
+    {
+        "valueRing",
+        "valueLabel",
+        "badgeSymbol",
+        "open",
+        "openArc",
+        "ringSize",
+        "thermalFraction",
+        "closedArc",
+        "perimeterArc",
+    }
+do
     check("no gauges." .. name, (gauges :: any)[name], nil)
 end
 check("no open track", (gauges :: any).OPEN_TRACK, nil)

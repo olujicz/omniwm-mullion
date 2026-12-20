@@ -55,8 +55,8 @@ end
 
 -- mic: a tile per device in use, the microphone's muting it.
 do
-    local tree = host.widget("mic").render(context({ privacy = { microphone = true, camera = true },
-        microphone = { muted = false } }))
+    local tree = host.widget("mic")
+        .render(context({ privacy = { microphone = true, camera = true }, microphone = { muted = false } }))
     check("mic: camera", host.find(tree, "camera") ~= nil, true)
     local tile = host.find(tree, "mic")
     check("mic: click mutes", tile and tile.onClick, "microphone mute")
@@ -64,8 +64,11 @@ do
     -- omniwm.open ("files_denied") unless its manifest asks for files.
     host.reset()
     tile.onRightClick(context({}), { button = "right", phase = "up" })
-    check("mic: right-click opens Input", host.calls[1] and host.calls[1][2],
-        "x-apple.systempreferences:com.apple.Sound-Settings.extension?input")
+    check(
+        "mic: right-click opens Input",
+        host.calls[1] and host.calls[1][2],
+        "x-apple.systempreferences:com.apple.Sound-Settings.extension?input"
+    )
     local capabilities = host.manifest("mic").capabilities
     check("mic: may open links", capabilities and capabilities.files, true)
 
@@ -92,17 +95,21 @@ do
         { id = "b", name = "B", column = 2 },
         { id = "c", name = "C", column = 2, focused = true },
     }
-    local tree = host.widget("columns").render(context({ barWindowLayout = true,
-        bar = { style = {}, workspaces = { { focused = true, windows = windows } } } }))
+    local tree = host.widget("columns").render(context({
+        barWindowLayout = true,
+        bar = { style = {}, workspaces = { { focused = true, windows = windows } } },
+    }))
     local first, second = host.find(tree, "column-1"), host.find(tree, "column-2")
     check("columns: first", first and first.onClick, "window focus a")
     check("columns: stacked", second and second.onClick, "window focus c")
     check("columns: names", second and second.help, "Column 2: B, C")
     check("columns: right-click opens the menu", second and second.onRightClick, "ui.popout")
     local menu = host.widget("columns").popout(context({}))
-    check("columns: menu sets the centering",
+    check(
+        "columns: menu sets the centering",
         host.find(menu, "center-on-overflow") and host.find(menu, "center-on-overflow").onClick,
-        "set-center-focused-column on-overflow")
+        "set-center-focused-column on-overflow"
+    )
     -- Panes are small windows, not the filled round-ended bars of a pause
     -- glyph: window corners, wider than a bar, outlined when idle.
     local pane = first and first[1]
@@ -117,11 +124,16 @@ do
     for index = 1, 5 do
         four[index] = { id = "w" .. index, name = "W" .. index, focused = index == 4 }
     end
-    local wrapped = host.widget("columns").render(context({ barWindowLayout = true,
-        bar = { style = {}, workspaces = { { focused = true, windows = four } } } }))
+    local wrapped = host.widget("columns").render(
+        context({ barWindowLayout = true, bar = { style = {}, workspaces = { { focused = true, windows = four } } } })
+    )
     check("columns: short row padded", host.find(wrapped, "column-pad-3") ~= nil, true)
     check("columns: three a row on a 32 pt tile", host.find(wrapped, "column-pad-2"), nil)
-    check("columns: one row unpadded", host.find(tree, "column-pad-3") == nil and host.find(tree, "column-pad-2") == nil, true)
+    check(
+        "columns: one row unpadded",
+        host.find(tree, "column-pad-3") == nil and host.find(tree, "column-pad-2") == nil,
+        true
+    )
 end
 
 -- columns: how many columns a row holds follows the round tile's width, not
@@ -137,8 +149,10 @@ do
         host.look.pillWidth = function()
             return width
         end
-        local tree = host.widget("columns").render(context({ barWindowLayout = true,
-            bar = { style = {}, workspaces = { { focused = true, windows = three } } } }))
+        local tree = host.widget("columns").render(context({
+            barWindowLayout = true,
+            bar = { style = {}, workspaces = { { focused = true, windows = three } } },
+        }))
         return host.find(tree, "column-pad-2") ~= nil
     end
     check("columns: three a row on a 34 pt tile", wraps(34), false)
@@ -151,15 +165,26 @@ end
 -- in its column is still a column, after the one before it.
 do
     local function render(windows)
-        return host.widget("columns").render(context({ barWindowLayout = true,
-            bar = { style = {}, workspaces = { { focused = true, windows = windows } } } }))
+        return host.widget("columns").render(context({
+            barWindowLayout = true,
+            bar = { style = {}, workspaces = { { focused = true, windows = windows } } },
+        }))
     end
     local single = render({ { id = "a", name = "A" }, { id = "b", name = "B", focused = true } })
-    check("columns: lone windows", single and host.find(single, "column-2") and host.find(single, "column-2").onClick,
-        "window focus b")
-    local mixed = render({ { id = "a", name = "A" }, { id = "b", name = "B", column = 2 },
-        { id = "c", name = "C", column = 2 }, { id = "d", name = "D" }, { id = "e", name = "E", column = 4 },
-        { id = "f", name = "F", column = 4 }, { id = "g", name = "G", floating = true } })
+    check(
+        "columns: lone windows",
+        single and host.find(single, "column-2") and host.find(single, "column-2").onClick,
+        "window focus b"
+    )
+    local mixed = render({
+        { id = "a", name = "A" },
+        { id = "b", name = "B", column = 2 },
+        { id = "c", name = "C", column = 2 },
+        { id = "d", name = "D" },
+        { id = "e", name = "E", column = 4 },
+        { id = "f", name = "F", column = 4 },
+        { id = "g", name = "G", floating = true },
+    })
     local third, fourth = host.find(mixed, "column-3"), host.find(mixed, "column-4")
     check("columns: lone after a stack", third and third.help, "Column 3: D")
     check("columns: stack after a lone one", fourth and fourth.help, "Column 4: E, F")
@@ -168,8 +193,8 @@ end
 
 -- tray: opens the Hidden Bar, with how many items it hides.
 do
-    local tree = host.widget("tray").render(context({ hiddenBar = { available = true, enabled = true,
-        items = { {}, {}, {} } } }))
+    local tree = host.widget("tray")
+        .render(context({ hiddenBar = { available = true, enabled = true, items = { {}, {}, {} } } }))
     local tile = tree[1]
     check("tray: click", tile and tile.onClick, "hidden-bar panel")
     check("tray: count", tile and tile[2] and tile[2].text, "3")
@@ -178,8 +203,15 @@ end
 -- A tile the macOS menu bar replaces takes no room: OmniWM leaves no gap for
 -- a 0×0 widget, where a 1×1 anchor added a gap beside the clock.
 do
-    local hidden = host.ctx({ vars = { ["mullion.menubar"] = host.encode({ at = host.now, items = {},
-        modes = { power = "hide", controlCenter = "hide" } }) } })
+    local hidden = host.ctx({
+        vars = {
+            ["mullion.menubar"] = host.encode({
+                at = host.now,
+                items = {},
+                modes = { power = "hide", controlCenter = "hide" },
+            }),
+        },
+    })
     local power = host.widget("power").render(hidden)
     check("power hidden: no room", power and power.w == 0 and power.h == 0, true)
     local cc = host.lib("mullion/pills").controlCenterBar(hidden, { symbol = "switch.2" })

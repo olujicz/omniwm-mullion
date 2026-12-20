@@ -21,10 +21,17 @@ local BATTERY_ROOM = 72
 local function batteryPill(ctx, level: number, low: boolean)
     local fillW = math.max(2, math.round(20 * math.clamp(level, 0, 100) / 100))
     local fill = if level <= power.CRITICAL then "error" elseif low then "warning" else "foreground/0.55"
-    return ui.row{ gap = 1.5,
-        ui.stack{ w = 20, h = 10, radius = 3, fill = glass.emptyTrack(ctx),
-            ui.box{ align = "leading", w = fillW, h = 10, radius = 3, fill = fill } },
-        ui.box{ w = 1.5, h = 4, radius = 0.75, fill = "foreground/0.35" } }
+    return ui.row {
+        gap = 1.5,
+        ui.stack {
+            w = 20,
+            h = 10,
+            radius = 3,
+            fill = glass.emptyTrack(ctx),
+            ui.box { align = "leading", w = fillW, h = 10, radius = 3, fill = fill },
+        },
+        ui.box { w = 1.5, h = 4, radius = 0.75, fill = "foreground/0.35" },
+    }
 end
 
 -- Permission prompts sit in their own separated section above the settings
@@ -51,15 +58,24 @@ end
 -- A detail view's title in Control Center, after a Back button running
 -- `backAction` (also Control Center's Sound, Displays and Now Playing). The
 -- whole row goes back, title included, not just the 22 pt button.
-local function backHeader(key: string, backAction: (any) -> (), title: string, width: number,
-    status: string?)
+local function backHeader(key: string, backAction: (any) -> (), title: string, width: number, status: string?)
     -- The whole header goes back, so the whole header hovers: a capsule
     -- concentric with the back circle, which is no button of its own.
-    return ui.row(glass.pressable({ w = width, h = 22, gap = 6, radius = 11, hover = glass.HOVER,
-        onClick = backAction :: any, help = "Back",
-        ui.stack(glass.circle(22, { key = key, fill = glass.FILL.control,
-            L.glyph{ name = "chevron.left", size = 11, weight = "medium" } })),
-        L.panelTitle(title, width - 28, status) }, glass.PRESS_ROW))
+    return ui.row(glass.pressable({
+        w = width,
+        h = 22,
+        gap = 6,
+        radius = 11,
+        hover = glass.HOVER,
+        onClick = backAction :: any,
+        help = "Back",
+        ui.stack(glass.circle(22, {
+            key = key,
+            fill = glass.FILL.control,
+            L.glyph { name = "chevron.left", size = 11, weight = "medium" },
+        })),
+        L.panelTitle(title, width - 28, status),
+    }, glass.PRESS_ROW))
 end
 
 -- Native macOS 27 Bluetooth rows (shared by the standalone Bluetooth popover
@@ -71,11 +87,14 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
         then backHeader("cc-bt-back", backAction, "Bluetooth", width, status)
         else L.panelTitle("Bluetooth", width, status)
     if not m then
-        return { w = glass.panelOuter(width), gap = 10,
+        return {
+            w = glass.panelOuter(width),
+            gap = 10,
             title,
             glass.divider(ctx, width),
-            L.text{ text = "Unavailable", size = 13, color = "secondaryForeground" },
-            footer.row("Bluetooth Settings…", "bluetooth settings", width) }
+            L.text { text = "Unavailable", size = 13, color = "secondaryForeground" },
+            footer.row("Bluetooth Settings…", "bluetooth settings", width),
+        }
     end
     local rows: { [any]: any } = { w = glass.panelOuter(width), gap = 10, title }
     local hasPrompt = false
@@ -104,22 +123,33 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
         local list = { w = width, gap = 2, center = false }
         for _, entry in devices do
             local verb = if entry.connected then "disconnect" else "connect"
-            list[#list + 1] = L.listRow(ctx, { w = width,
+            list[#list + 1] = L.listRow(ctx, {
+                w = width,
                 onClick = if entry.id then "bluetooth " .. verb .. " " .. entry.id else nil,
                 help = if entry.id then (if entry.connected then "Disconnect " else "Connect ") .. entry.name else nil,
-                badge = L.badge(ctx, if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
-                    entry.connected),
-                title = entry.name, selected = entry.connected,
-                trailing = if entry.battery then {
-                    ui.row{ gap = 5,
-                        L.text{ text = entry.batteryText, size = 12, color = "secondaryForeground" },
-                        batteryPill(ctx, entry.battery, entry.lowBattery == true) } } else nil,
-                reserve = if entry.battery then BATTERY_ROOM else nil })
+                badge = L.badge(
+                    ctx,
+                    if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
+                    entry.connected
+                ),
+                title = entry.name,
+                selected = entry.connected,
+                trailing = if entry.battery
+                    then {
+                        ui.row {
+                            gap = 5,
+                            L.text { text = entry.batteryText, size = 12, color = "secondaryForeground" },
+                            batteryPill(ctx, entry.battery, entry.lowBattery == true),
+                        },
+                    }
+                    else nil,
+                reserve = if entry.battery then BATTERY_ROOM else nil,
+            })
         end
         rows[#rows + 1] = ui.column(list)
     elseif m.power and not hasPrompt then
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = L.text{ text = "No Devices", size = 13, color = "secondaryForeground" }
+        rows[#rows + 1] = L.text { text = "No Devices", size = 13, color = "secondaryForeground" }
     end
     addActions(ctx, rows, m.actions, width)
     return rows
@@ -149,18 +179,26 @@ local SECTION_GAP = 6
 -- their clicks wait.
 local function networkRow(ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, width: number)
     local failed = data.failure ~= nil and data.failure.id == entry.id
-    local note = if data.joining == entry.id then "Joining…"
+    local note = if data.joining == entry.id
+        then "Joining…"
         elseif failed and data.failure then data.failure.message
         else nil
-    return L.listRow(ctx, { key = "wifi-network-" .. entry.id, w = width,
+    return L.listRow(ctx, {
+        key = "wifi-network-" .. entry.id,
+        w = width,
         badge = glass.badge(false, glass.wifiFan(pills.wifiBars(entry.rssi), 15, "foreground", "foreground/0.25")),
-        title = entry.ssid, subtitle = note, subtitleLines = 2, subtitleColor = if failed then "error" else nil,
+        title = entry.ssid,
+        subtitle = note,
+        subtitleLines = 2,
+        subtitleColor = if failed then "error" else nil,
         help = if entry.opensSettings then entry.ssid .. ": opens Wi-Fi Settings" else nil,
-        trailing = if entry.secured then { L.glyph{ name = "lock.fill", w = 11, h = 11, color = "secondaryForeground" } }
+        trailing = if entry.secured
+            then { L.glyph { name = "lock.fill", w = 11, h = 11, color = "secondaryForeground" } }
             else nil,
         reserve = if entry.secured then 19 else nil,
         opacity = if data.joining and data.joining ~= entry.id then 0.5 else nil,
-        onClick = if data.joining then nil else "wifi join " .. entry.id })
+        onClick = if data.joining then nil else "wifi join " .. entry.id,
+    })
 end
 
 -- Known Networks and Other Networks under the connected one, as in macOS
@@ -213,17 +251,16 @@ local function addNetworks(ctx: Context, rows: { [any]: any }, width: number, sc
     -- While a network joins, a scan waits like the rows do.
     local refresh
     if data.scanning then
-        refresh = L.caption{ text = "Scanning…" }
+        refresh = L.caption { text = "Scanning…" }
     else
-        local props = L.smallButton(glass.circle(22, { key = "wifi-scan", size = 11,
-            help = "Scan for Networks" }))
+        local props = L.smallButton(glass.circle(22, { key = "wifi-scan", size = 11, help = "Scan for Networks" }))
         if data.joining then
             props.opacity, props.hover, props.pressFill = 0.5, nil, nil
         end
         refresh = L.button("arrow.clockwise", if data.joining then nil else "wifi scan", props)
     end
     if #known > 0 then
-        list[#list + 1] = ui.box{ w = width, h = SECTION_GAP, decorative = true }
+        list[#list + 1] = ui.box { w = width, h = SECTION_GAP, decorative = true }
         heights[#heights + 1] = SECTION_GAP
     end
     -- As in macOS, Other Networks folds away once a known network is at hand
@@ -232,14 +269,21 @@ local function addNetworks(ctx: Context, rows: { [any]: any }, width: number, sc
     if opened == nil then
         opened = #known == 0 and current == nil
     end
-    local fold = L.button(if opened then "chevron.down" else "chevron.right", function(next: any)
-        next.state.wifiOthers = not opened
-    end, L.smallButton(glass.circle(22, { key = "wifi-others", size = 10,
-        help = if opened then "Hide Other Networks" else "Show Other Networks" })))
-    section("Other Networks", other, ui.row{ gap = 2, refresh, fold }, not opened)
+    local fold = L.button(
+        if opened then "chevron.down" else "chevron.right",
+        function(next: any)
+            next.state.wifiOthers = not opened
+        end,
+        L.smallButton(glass.circle(22, {
+            key = "wifi-others",
+            size = 10,
+            help = if opened then "Hide Other Networks" else "Show Other Networks",
+        }))
+    )
+    section("Other Networks", other, ui.row { gap = 2, refresh, fold }, not opened)
     if opened and #other == 0 and not data.scanning then
         local text = if #known > 0 or current then "No Other Networks" else "No Networks Found"
-        list[#list + 1] = L.text{ text = text, size = 13, color = "secondaryForeground" }
+        list[#list + 1] = L.text { text = text, size = 13, color = "secondaryForeground" }
     end
     rows[#rows + 1] = glass.divider(ctx, width)
     if scrolls and count > SCROLL_AFTER then
@@ -254,12 +298,19 @@ local function addNetworks(ctx: Context, rows: { [any]: any }, width: number, sc
             height = next
         end
         local bleed = glass.ROW_BLEED
-        local wide: { [any]: any } = { w = width + 2 * bleed, h = height, scroll = true, gap = LIST_GAP,
-            center = false, align = "leading", dx = -bleed }
+        local wide: { [any]: any } = {
+            w = width + 2 * bleed,
+            h = height,
+            scroll = true,
+            gap = LIST_GAP,
+            center = false,
+            align = "leading",
+            dx = -bleed,
+        }
         for index, item in ipairs(list) do
-            wide[index] = ui.stack{ w = width + 2 * bleed, ui.stack{ w = width, align = "center", item } }
+            wide[index] = ui.stack { w = width + 2 * bleed, ui.stack { w = width, align = "center", item } }
         end
-        rows[#rows + 1] = ui.stack{ w = width, h = height, ui.column(wide) }
+        rows[#rows + 1] = ui.stack { w = width, h = height, ui.column(wide) }
     else
         rows[#rows + 1] = ui.column(list)
     end
@@ -278,18 +329,26 @@ function panels.wifiRows(ctx: Context, m: any, width: number, backAction: ((any)
         return header
     end
     if not m or (not m.wired and not m.available) then
-        return { w = glass.panelOuter(width), gap = 10,
+        return {
+            w = glass.panelOuter(width),
+            gap = 10,
             headerRow("Wi-Fi"),
             glass.divider(ctx, width),
-            L.text{ text = "Unavailable", size = 13, color = "secondaryForeground" },
-            footer.row("Wi-Fi Settings…", "wifi settings", width) }
+            L.text { text = "Unavailable", size = 13, color = "secondaryForeground" },
+            footer.row("Wi-Fi Settings…", "wifi settings", width),
+        }
     end
     local rows: { [any]: any } = { w = glass.panelOuter(width), gap = 10 }
     if m.wired then
         rows[#rows + 1] = headerRow("Network")
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = L.listRow(ctx, { w = width, badge = L.badge(ctx, "network", true),
-            title = "Ethernet", selected = true, subtitle = "Connected" })
+        rows[#rows + 1] = L.listRow(ctx, {
+            w = width,
+            badge = L.badge(ctx, "network", true),
+            title = "Ethernet",
+            selected = true,
+            subtitle = "Connected",
+        })
         if m.available then
             rows[#rows + 1] = glass.divider(ctx, width)
         end
@@ -309,13 +368,16 @@ function panels.wifiRows(ctx: Context, m: any, width: number, backAction: ((any)
                     end
                     summary = if #summaryParts > 0 then table.concat(summaryParts, " · ") else nil
                 end
-                rows[#rows + 1] = L.listRow(ctx, { w = width,
+                rows[#rows + 1] = L.listRow(ctx, {
+                    w = width,
                     badge = glass.badge(true, glass.wifiFan(m.level, 15, "accentForeground", "accentForeground/0.32")),
-                    title = m.name, selected = true,
+                    title = m.name,
+                    selected = true,
                     subtitle = summary,
-                    subtitleLines = 2 })
+                    subtitleLines = 2,
+                })
             else
-                rows[#rows + 1] = L.text{ text = "Not Connected", size = 13, color = "secondaryForeground" }
+                rows[#rows + 1] = L.text { text = "Not Connected", size = 13, color = "secondaryForeground" }
             end
             addNetworks(ctx, rows, width, not inline)
         end

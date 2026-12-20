@@ -47,15 +47,25 @@ export type Row = {
 local function airpodsRow(ctx): Row?
     local reading = vars.read(ctx, "mullion.airpods")
     if not reading then
-        return { key = "pods-control", title = "AirPods noise control", symbol = "airpods", state = "checking",
-            text = "Looking for pods-control." }
+        return {
+            key = "pods-control",
+            title = "AirPods noise control",
+            symbol = "airpods",
+            state = "checking",
+            text = "Looking for pods-control.",
+        }
     end
     -- Off in the helper's options: nothing to set up.
     if reading.off then
         return nil
     end
-    local row: Row = { key = "pods-control", title = "AirPods noise control", symbol = "airpods", state = "ready",
-        text = "Shows while AirPods are the sound output." }
+    local row: Row = {
+        key = "pods-control",
+        title = "AirPods noise control",
+        symbol = "airpods",
+        state = "ready",
+        text = "Shows while AirPods are the sound output.",
+    }
     if reading.error == "not-installed" then
         row.state, row.text, row.copy = "missing", "Needs pods-control.", tapped("raulgg/tap/pods-control")
     elseif reading.error == "bad-output" then
@@ -66,17 +76,24 @@ local function airpodsRow(ctx): Row?
 end
 
 local function idevicesRow(ctx): Row
-    local row: Row = { key = "mullion-helper", title = "iPhone, iPad & Apple Watch", symbol = "iphone", state = "checking",
-        text = "Looking for mullion-helper." }
+    local row: Row = {
+        key = "mullion-helper",
+        title = "iPhone, iPad & Apple Watch",
+        symbol = "iphone",
+        state = "checking",
+        text = "Looking for mullion-helper.",
+    }
     local reading = vars.read(ctx, "mullion.idevices")
     if not reading then
         return row
     end
     if reading.error == "not-installed" then
-        row.state, row.text = "missing", "Shows device batteries, and workspace keys while holding Hyper. Needs mullion-helper."
+        row.state, row.text =
+            "missing", "Shows device batteries, and workspace keys while holding Hyper. Needs mullion-helper."
         row.copy = tapped("olujicz/tap/mullion-helper")
     elseif reading.error == "unsigned" then
-        row.state, row.text = "attention", "This mullion-helper isn't signed by Mullion, so it isn't used. Reinstall it."
+        row.state, row.text =
+            "attention", "This mullion-helper isn't signed by Mullion, so it isn't used. Reinstall it."
         row.copy = "brew reinstall olujicz/tap/mullion-helper"
     elseif reading.error == "broken" then
         row.state, row.text = "attention", "mullion-helper is missing part of its install. Reinstall it."
@@ -99,8 +116,13 @@ local function idevicesRow(ctx): Row
 end
 
 local function logitechRow(ctx): Row
-    local row: Row = { key = "openlogi", title = "Logitech batteries", symbol = "computermouse", state = "checking",
-        text = "Looking for OpenLogi." }
+    local row: Row = {
+        key = "openlogi",
+        title = "Logitech batteries",
+        symbol = "computermouse",
+        state = "checking",
+        text = "Looking for OpenLogi.",
+    }
     local reading = vars.read(ctx, "mullion.logitech")
     if not reading then
         return row
@@ -126,10 +148,17 @@ local function dimmerlyRow(ctx: any, displays: { any }?): Row?
     for _, display in displays or (brightness and brightness.displays) or {} do
         local name = display.name or "this display"
         if display.available ~= true then
-            local hint = if displays ~= nil then ". Install it, then connect it in Displays."
+            local hint = if displays ~= nil
+                then ". Install it, then connect it in Displays."
                 else ". Connect or check it in Control Center > Displays."
-            return { key = "dimmerly", title = "External display brightness", symbol = "sun.max", state = "optional",
-                text = "Dimmerly can dim " .. name .. hint, url = DIMMERLY }
+            return {
+                key = "dimmerly",
+                title = "External display brightness",
+                symbol = "sun.max",
+                state = "optional",
+                text = "Dimmerly can dim " .. name .. hint,
+                url = DIMMERLY,
+            }
         elseif display.dimmerly and not connected then
             connected = name
         end
@@ -137,8 +166,13 @@ local function dimmerlyRow(ctx: any, displays: { any }?): Row?
     if not connected then
         return nil
     end
-    return { key = "dimmerly", title = "External display brightness", symbol = "sun.max", state = "ready",
-        text = "Dimmerly controls " .. connected .. "." }
+    return {
+        key = "dimmerly",
+        title = "External display brightness",
+        symbol = "sun.max",
+        state = "ready",
+        text = "Dimmerly controls " .. connected .. ".",
+    }
 end
 
 -- The rows to show, in a fixed order, the helper first while it needs
@@ -154,14 +188,24 @@ function extras.model(ctx: any, displays: { any }?): { Row }
         rows[#rows + 1] = idevicesRow(ctx)
         rows[#rows + 1] = logitechRow(ctx)
     elseif helper == "off" then
-        rows[#rows + 1] = { key = "helper", title = "Mullion helper", symbol = "puzzlepiece.extension",
-            state = "attention", text = "Not on the bar. Add it in OmniWM Settings > Styles & Widgets > Bar.",
-            run = "open-settings" }
+        rows[#rows + 1] = {
+            key = "helper",
+            title = "Mullion helper",
+            symbol = "puzzlepiece.extension",
+            state = "attention",
+            text = "Not on the bar. Add it in OmniWM Settings > Styles & Widgets > Bar.",
+            run = "open-settings",
+        }
     else
-        rows[#rows + 1] = { key = "helper", title = "Mullion helper", symbol = "puzzlepiece.extension",
-            state = "attention", run = "open-settings",
+        rows[#rows + 1] = {
+            key = "helper",
+            title = "Mullion helper",
+            symbol = "puzzlepiece.extension",
+            state = "attention",
+            run = "open-settings",
             text = (if helper == "stopped" then "Stopped. Approve it again" else "Approve it")
-                .. " in OmniWM Settings > Network & Permissions > Programs." }
+                .. " in OmniWM Settings > Network & Permissions > Programs.",
+        }
     end
     local dimmerly = dimmerlyRow(ctx, displays)
     if dimmerly then
@@ -238,16 +282,28 @@ local function button(ctx, row: Row): (Element?, number)
     else
         return nil, 0
     end
-    local content: { [any]: any } = { key = "extras-action-" .. row.key, w = ACTION_W, h = 24, gap = 4, radius = 12,
+    local content: { [any]: any } = {
+        key = "extras-action-" .. row.key,
+        w = ACTION_W,
+        h = 24,
+        gap = 4,
+        radius = 12,
         fill = fill,
-        onClick = onClick, help = help,
-        ui.box{ grow = 1, h = 1 } }
+        onClick = onClick,
+        help = help,
+        ui.box { grow = 1, h = 1 },
+    }
     if glyph then
-        content[#content + 1] = look.glyph{ name = glyph, size = 10, weight = "bold", color = ink }
+        content[#content + 1] = look.glyph { name = glyph, size = 10, weight = "bold", color = ink }
     end
-    content[#content + 1] = look.text{ text = label, size = 12, weight = "medium", color = ink,
-        maxWidth = ACTION_W - (if glyph then 24 else 12) }
-    content[#content + 1] = ui.box{ grow = 1, h = 1 }
+    content[#content + 1] = look.text {
+        text = label,
+        size = 12,
+        weight = "medium",
+        color = ink,
+        maxWidth = ACTION_W - (if glyph then 24 else 12),
+    }
+    content[#content + 1] = ui.box { grow = 1, h = 1 }
     return ui.row(look.pressable(glass.raised(content), glass.PRESS_BUTTON)), ACTION_W
 end
 
@@ -256,9 +312,18 @@ local BADGE_ROOM = 36
 
 local function badgeView(ctx, row: Row): Element
     if row.state == "attention" then
-        return glass.badge(true, look.glyph{ name = row.symbol, size = 13, w = 15, h = 15,
-            color = look.statusInk("warning", ctx), animate = glass.GENTLE },
-            look.statusFill("warning", "alert", ctx))
+        return glass.badge(
+            true,
+            look.glyph {
+                name = row.symbol,
+                size = 13,
+                w = 15,
+                h = 15,
+                color = look.statusInk("warning", ctx),
+                animate = glass.GENTLE,
+            },
+            look.statusFill("warning", "alert", ctx)
+        )
     end
     return look.badge(ctx, row.symbol, row.state == "ready")
 end
@@ -270,12 +335,28 @@ local function rowView(ctx, row: Row, width: number): Element
     local help = if glass.textWidth(ctx, row.title, 13, "medium") > room then row.title else nil
     -- Top-aligned: the badge and button stay level with the title when the
     -- description wraps.
-    local view: { [any]: any } = { key = "extras-" .. row.key, w = width, gap = 10, help = help, center = false,
+    local view: { [any]: any } = {
+        key = "extras-" .. row.key,
+        w = width,
+        gap = 10,
+        help = help,
+        center = false,
         badgeView(ctx, row),
-        ui.column{ gap = 1, grow = 1, center = false,
-            look.rowTitle{ text = row.title, maxWidth = room },
-            look.text{ text = state.label, size = 11, weight = "medium", color = glass.statusText(ctx, state.color), maxWidth = room },
-            look.caption{ text = row.text, maxWidth = room, lines = 4 } } }
+        ui.column {
+            gap = 1,
+            grow = 1,
+            center = false,
+            look.rowTitle { text = row.title, maxWidth = room },
+            look.text {
+                text = state.label,
+                size = 11,
+                weight = "medium",
+                color = glass.statusText(ctx, state.color),
+                maxWidth = room,
+            },
+            look.caption { text = row.text, maxWidth = room, lines = 4 },
+        },
+    }
     if action then
         view[#view + 1] = action
     end
@@ -291,8 +372,11 @@ local function addRows(ctx, props: { [any]: any }, width: number, displays: { an
         copies = copies or row.copy ~= nil
     end
     if copies then
-        props[#props + 1] = look.caption{ text = "Paste a copied command in Terminal. Status updates within a minute.",
-            maxWidth = width, lines = 2 }
+        props[#props + 1] = look.caption {
+            text = "Paste a copied command in Terminal. Status updates within a minute.",
+            maxWidth = width,
+            lines = 2,
+        }
     end
     local guide = footer.row("Setup Guide…", function()
         omniwm.open(GUIDE)
@@ -311,9 +395,13 @@ end
 
 function extras.panel(ctx: Context)
     local width = look.panelWidth("extras")
-    local props: { [any]: any } = { w = look.panelOuter(width), gap = 10, scroll = true,
+    local props: { [any]: any } = {
+        w = look.panelOuter(width),
+        gap = 10,
+        scroll = true,
         look.panelTitle("Extras", width),
-        look.divider(ctx, width) }
+        look.divider(ctx, width),
+    }
     addRows(ctx, props, width)
     return look.panel(ctx, props)
 end

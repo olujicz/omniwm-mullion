@@ -26,16 +26,25 @@ local STATUS_ROOM = 80
 -- in macOS 27's own Bluetooth, Wi-Fi and Sound menus.
 function parts.panelTitle(text: string, width: number, status: string?)
     if not status then
-        return L.text{ text = text, size = 13, weight = "bold", maxWidth = width }
+        return L.text { text = text, size = 13, weight = "bold", maxWidth = width }
     end
-    return ui.row{ w = width, gap = 8,
-        L.text{ text = text, size = 13, weight = "bold", grow = 1, maxWidth = width - STATUS_ROOM - 8 },
-        L.text{ text = status, size = 12, color = "secondaryForeground", maxWidth = STATUS_ROOM } }
+    return ui.row {
+        w = width,
+        gap = 8,
+        L.text { text = text, size = 13, weight = "bold", grow = 1, maxWidth = width - STATUS_ROOM - 8 },
+        L.text { text = status, size = 12, color = "secondaryForeground", maxWidth = STATUS_ROOM },
+    }
 end
 
 function parts.sectionLabel(text: string, width: number?, grow: number?)
-    return L.text{ text = text, size = 13, weight = "bold", color = "secondaryForeground",
-        maxWidth = width, grow = grow }
+    return L.text {
+        text = text,
+        size = 13,
+        weight = "bold",
+        color = "secondaryForeground",
+        maxWidth = width,
+        grow = grow,
+    }
 end
 
 -- The badge's width and the gap after it, taken off the name's room.
@@ -66,20 +75,43 @@ export type ListRow = {
 
 function parts.listRow(ctx: Context, props: ListRow)
     local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
-    local name = L.text{ text = props.title, size = 13, grow = if props.subtitle then nil else 1,
-        weight = "medium", color = "foreground", maxWidth = room }
+    local name = L.text {
+        text = props.title,
+        size = 13,
+        grow = if props.subtitle then nil else 1,
+        weight = "medium",
+        color = "foreground",
+        maxWidth = room,
+    }
     local help = props.help
     if help == nil and glass.textWidth(ctx, props.title, 13, "medium") > room then
         help = props.title
     end
     -- The row reaches PAD into the panel's margin on both sides, so its
     -- badge lines up with the section labels and its highlight still has room.
-    local row: { [any]: any } = { key = props.key, w = props.w + 2 * glass.ROW_BLEED, gap = 10, pad = glass.ROW_BLEED,
-        radius = glass.RADIUS.row, opacity = props.opacity, props.badge }
+    local row: { [any]: any } = {
+        key = props.key,
+        w = props.w + 2 * glass.ROW_BLEED,
+        gap = 10,
+        pad = glass.ROW_BLEED,
+        radius = glass.RADIUS.row,
+        opacity = props.opacity,
+        props.badge,
+    }
     if props.subtitle then
-        row[#row + 1] = ui.column{ gap = 1, grow = 1, center = false, name,
-            L.text{ text = props.subtitle, size = 11, color = props.subtitleColor or "secondaryForeground", maxWidth = room,
-                lines = props.subtitleLines } }
+        row[#row + 1] = ui.column {
+            gap = 1,
+            grow = 1,
+            center = false,
+            name,
+            L.text {
+                text = props.subtitle,
+                size = 11,
+                color = props.subtitleColor or "secondaryForeground",
+                maxWidth = room,
+                lines = props.subtitleLines,
+            },
+        }
     else
         row[#row + 1] = name
     end
@@ -92,7 +124,7 @@ function parts.listRow(ctx: Context, props: ListRow)
         row.hover, row.onClick = glass.HOVER, props.onClick
         glass.pressable(row, glass.PRESS_ROW)
     end
-    return ui.stack{ w = props.w, help = help, ui.row(row) }
+    return ui.stack { w = props.w, help = help, ui.row(row) }
 end
 
 -- The lock and the gap after it, taken off the prompt's text.
@@ -101,10 +133,16 @@ local PROMPT_ROOM = 35
 -- A row asking for a permission OmniWM lacks, run by command when clicked:
 -- an accent lock (or symbol) and up to two lines of text.
 function parts.promptRow(text: string, command: string, width: number, symbol: string?)
-    return ui.row(glass.pressable({ w = width, gap = 8, pad = 6, radius = glass.RADIUS.row,
-        hover = glass.HOVER, onClick = command,
-        L.glyph{ name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
-        L.text{ text = text, size = 12, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 } }, glass.PRESS_ROW))
+    return ui.row(glass.pressable({
+        w = width,
+        gap = 8,
+        pad = 6,
+        radius = glass.RADIUS.row,
+        hover = glass.HOVER,
+        onClick = command,
+        L.glyph { name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
+        L.text { text = text, size = 12, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 },
+    }, glass.PRESS_ROW))
 end
 
 return table.freeze(parts)

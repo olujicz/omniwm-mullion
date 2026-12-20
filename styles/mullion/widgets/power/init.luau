@@ -24,8 +24,20 @@ local GROUPS = {
         { option = "shutdown", command = "session shutdown", symbol = "power", title = "Shut Down…" },
     },
     {
-        { option = "lock", command = "session lock", symbol = "lock.fill", title = "Lock Screen", shortcut = "⌃⌘Q" },
-        { option = "logout", command = "session logout", symbol = "rectangle.portrait.and.arrow.right", title = "Log Out…", shortcut = "⇧⌘Q" },
+        {
+            option = "lock",
+            command = "session lock",
+            symbol = "lock.fill",
+            title = "Lock Screen",
+            shortcut = "⌃⌘Q",
+        },
+        {
+            option = "logout",
+            command = "session logout",
+            symbol = "rectangle.portrait.and.arrow.right",
+            title = "Log Out…",
+            shortcut = "⇧⌘Q",
+        },
     },
 }
 
@@ -35,11 +47,18 @@ function render(ctx: Context)
     if not menubar.shows(ctx, "power") then
         -- No room, so no gap under the clock; "shell toggle power" opens the
         -- menu at the screen's top-right corner, under the menu bar's own.
-        return ui.box{ w = 0, h = 0 }
+        return ui.box { w = 0, h = 0 }
     end
-    return look.bar(ctx, { onClick = ui.popout, help = "Open Power menu",
-        look.barGlyph(ctx, { name = "power", size = look.controlGlyph * look.scale(ctx) * look.captionlessGlyph,
-            weight = "semibold", color = look.controlTint }) })
+    return look.bar(ctx, {
+        onClick = ui.popout,
+        help = "Open Power menu",
+        look.barGlyph(ctx, {
+            name = "power",
+            size = look.controlGlyph * look.scale(ctx) * look.captionlessGlyph,
+            weight = "semibold",
+            color = look.controlTint,
+        }),
+    })
 end
 
 function popout(ctx: Context)
@@ -56,15 +75,25 @@ function popout(ctx: Context)
                 -- Horizontal spacers instead of all-sides pad so the 24 pt
                 -- menu row keeps its full vertical height for 13 pt text.
                 local menu = glass.MENU
-                local inner = { gap = menu.symbolGap, grow = 1,
-                    ui.stack{ w = menu.symbolW, look.glyph{ name = action.symbol, size = 12, color = "foreground" } },
-                    look.rowTitle{ text = action.title, grow = 1,
-                        color = "foreground" } }
+                local inner = {
+                    gap = menu.symbolGap,
+                    grow = 1,
+                    ui.stack { w = menu.symbolW, look.glyph { name = action.symbol, size = 12, color = "foreground" } },
+                    look.rowTitle { text = action.title, grow = 1, color = "foreground" },
+                }
                 if action.shortcut then
                     inner[#inner + 1] = glass.menuShortcut(action.shortcut)
                 end
-                local row = { key = action.option, w = WIDTH, gap = 0, pad = 0, onClick = action.command,
-                    ui.box{ w = menu.inset, h = 1 }, ui.row(inner), ui.box{ w = menu.inset, h = 1 } }
+                local row = {
+                    key = action.option,
+                    w = WIDTH,
+                    gap = 0,
+                    pad = 0,
+                    onClick = action.command,
+                    ui.box { w = menu.inset, h = 1 },
+                    ui.row(inner),
+                    ui.box { w = menu.inset, h = 1 },
+                }
                 rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, action.option))
             end
         end
@@ -73,8 +102,11 @@ function popout(ctx: Context)
         end
     end
     if #rows == 0 then
-        rows[1] = ui.stack{ w = WIDTH, h = glass.MENU.rowH,
-            look.text{ text = "No actions turned on", size = 12, color = "secondaryForeground" } }
+        rows[1] = ui.stack {
+            w = WIDTH,
+            h = glass.MENU.rowH,
+            look.text { text = "No actions turned on", size = 12, color = "secondaryForeground" },
+        }
     end
     -- A macOS 27 menu (glass.MENU), matching the Hidden Bar menus.
     return glass.menuPanel(ctx, { ui.column(rows) })

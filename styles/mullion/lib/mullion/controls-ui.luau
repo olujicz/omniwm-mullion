@@ -65,7 +65,7 @@ function controls.slider(ctx, opts)
     local trackAnimate = if dragging then nil else SLIDER_MOTION
     -- Carrier stays centered over restX + thumbW/2 even at 0% and 100%, so
     -- inflating the lens never jumps asymmetrically at the track ends.
-    local carrier = ui.stack{
+    local carrier = ui.stack {
         key = keyPrefix .. ":carrier",
         align = "leading",
         dx = restX - growW / 2,
@@ -74,7 +74,7 @@ function controls.slider(ctx, opts)
         animate = trackAnimate,
         decorative = true,
         -- Solid white lozenge: expands and fades to a soft core while held.
-        ui.box{
+        ui.box {
             key = keyPrefix .. ":thumb-solid",
             w = if dragging then activeW else thumbW,
             h = if dragging then activeH else thumbH,
@@ -92,7 +92,7 @@ function controls.slider(ctx, opts)
         -- Liquid Glass lens: always mounted so material never swaps class;
         -- blooms up from inside the solid thumb on grab and collapses on release.
         -- No manual border: NSGlassEffectView renders its own specular rim.
-        ui.box{
+        ui.box {
             key = keyPrefix .. ":thumb-glass",
             w = activeW,
             h = activeH,
@@ -107,17 +107,41 @@ function controls.slider(ctx, opts)
             decorative = true,
         },
     }
-    return ui.stack{ key = keyPrefix .. ":root", w = width, h = hitH,
-        ui.box{ key = keyPrefix .. ":track", w = width, h = unfilledH, radius = unfilledH / 2,
-            fill = emptyTrack(ctx), decorative = true },
-        ui.box{ key = keyPrefix .. ":fill", align = "leading", dx = fillInset, w = fillW, h = trackH,
+    return ui.stack {
+        key = keyPrefix .. ":root",
+        w = width,
+        h = hitH,
+        ui.box {
+            key = keyPrefix .. ":track",
+            w = width,
+            h = unfilledH,
+            radius = unfilledH / 2,
+            fill = emptyTrack(ctx),
+            decorative = true,
+        },
+        ui.box {
+            key = keyPrefix .. ":fill",
+            align = "leading",
+            dx = fillInset,
+            w = fillW,
+            h = trackH,
             radius = trackH / 2,
             fill = if muted then "mutedForeground" else (opts.color or "accent"),
             opacity = if level <= 0.001 then 0 else 1,
-            animate = trackAnimate, decorative = true },
+            animate = trackAnimate,
+            decorative = true,
+        },
         carrier,
-        ui.slider{ key = opts.key, value = level, w = width, h = hitH, opacity = 0.001,
-            help = opts.help, onChange = opts.onChange } }
+        ui.slider {
+            key = opts.key,
+            value = level,
+            w = width,
+            h = hitH,
+            opacity = 0.001,
+            help = opts.help,
+            onChange = opts.onChange,
+        },
+    }
 end
 
 -- macOS 27 capsule toggle switch, the UI Kit's Small "Over-glass" switch:
@@ -135,13 +159,29 @@ function controls.toggle(ctx, on: boolean, opts)
     local light = glass.isLight(ctx)
     local hairline = glass.hairlineFor(ctx)
     local trackColor = if on then ((opts and opts.color) or "accent") else emptyTrack(ctx)
-    return ui.stack{ w = w, h = h, radius = h / 2, fill = trackColor, animate = glass.GENTLE, decorative = true,
-        ui.box{ align = "leading", dx = dx, w = thumbW, h = thumbH, radius = thumbH / 2,
+    return ui.stack {
+        w = w,
+        h = h,
+        radius = h / 2,
+        fill = trackColor,
+        animate = glass.GENTLE,
+        decorative = true,
+        ui.box {
+            align = "leading",
+            dx = dx,
+            w = thumbW,
+            h = thumbH,
+            radius = thumbH / 2,
             fill = "#FFFFFFFF",
             border = if light then "foreground/0.08" else nil,
             borderWidth = if light then hairline else nil,
-            shadow = if light then "shadow/0.08" else "shadow/0.05", shadowRadius = 6, shadowOffset = { x = 0, y = 3 },
-            animate = glass.SPRING, decorative = true } }
+            shadow = if light then "shadow/0.08" else "shadow/0.05",
+            shadowRadius = 6,
+            shadowOffset = { x = 0, y = 3 },
+            animate = glass.SPRING,
+            decorative = true,
+        },
+    }
 end
 
 -- Thumbless-at-rest macOS 27 Now Playing scrub bar: slim accent-filled track
@@ -159,21 +199,63 @@ function controls.scrubBar(ctx, opts)
     local animate = if dragging then nil else SLIDER_MOTION
     local knobW, knobH = 16, 11
     local knobX = math.clamp(math.round(width * level - knobW / 2), 0, math.max(0, width - knobW))
-    return ui.stack{ key = keyPrefix .. ":root", w = width, h = hitH,
-        ui.box{ key = keyPrefix .. ":track", w = width, h = barH, radius = barH / 2, fill = emptyTrack(ctx),
-            animate = THUMB_MORPH, decorative = true },
-        ui.box{ key = keyPrefix .. ":fill", align = "leading", w = fillW, h = barH, radius = barH / 2,
-            fill = opts.color or "accent", opacity = if level <= 0 then 0 else 1,
-            animate = animate, decorative = true },
-        ui.stack{ key = keyPrefix .. ":carrier", align = "leading", dx = knobX, w = knobW, h = knobH,
-            animate = animate, decorative = true,
-            ui.box{ key = keyPrefix .. ":knob", w = knobW, h = knobH, radius = knobH / 2,
-                material = "glass", fill = if light then "#FFFFFF40" else "#FFFFFF28",
-                shadow = "shadow/0.16", shadowRadius = 3,
-                opacity = if dragging then 1 else 0, scale = if dragging then 1 else 0.72,
-                animate = THUMB_MORPH, decorative = true } },
-        ui.slider{ key = opts.key, value = level, w = width, h = hitH, opacity = 0.001,
-            help = opts.help, onChange = opts.onChange } }
+    return ui.stack {
+        key = keyPrefix .. ":root",
+        w = width,
+        h = hitH,
+        ui.box {
+            key = keyPrefix .. ":track",
+            w = width,
+            h = barH,
+            radius = barH / 2,
+            fill = emptyTrack(ctx),
+            animate = THUMB_MORPH,
+            decorative = true,
+        },
+        ui.box {
+            key = keyPrefix .. ":fill",
+            align = "leading",
+            w = fillW,
+            h = barH,
+            radius = barH / 2,
+            fill = opts.color or "accent",
+            opacity = if level <= 0 then 0 else 1,
+            animate = animate,
+            decorative = true,
+        },
+        ui.stack {
+            key = keyPrefix .. ":carrier",
+            align = "leading",
+            dx = knobX,
+            w = knobW,
+            h = knobH,
+            animate = animate,
+            decorative = true,
+            ui.box {
+                key = keyPrefix .. ":knob",
+                w = knobW,
+                h = knobH,
+                radius = knobH / 2,
+                material = "glass",
+                fill = if light then "#FFFFFF40" else "#FFFFFF28",
+                shadow = "shadow/0.16",
+                shadowRadius = 3,
+                opacity = if dragging then 1 else 0,
+                scale = if dragging then 1 else 0.72,
+                animate = THUMB_MORPH,
+                decorative = true,
+            },
+        },
+        ui.slider {
+            key = opts.key,
+            value = level,
+            w = width,
+            h = hitH,
+            opacity = 0.001,
+            help = opts.help,
+            onChange = opts.onChange,
+        },
+    }
 end
 
 -- The max-volume glyph dims to this while muted, and bounces once the level
@@ -197,12 +279,12 @@ function controls.trailingValue(ctx, opts)
     local dragging = opts.dragging == true
     local muted = opts.muted == true
     local w: number = opts.w or TRAILING_W
-    return ui.stack{
+    return ui.stack {
         key = key .. "-trail",
         w = w,
         h = 20,
         decorative = true,
-        L.glyph{
+        L.glyph {
             key = key .. "-max",
             name = opts.symbol,
             size = opts.size or 13,
@@ -214,7 +296,7 @@ function controls.trailingValue(ctx, opts)
             animate = glass.GENTLE,
             pulse = if not muted and not dragging and level >= FULL_VOLUME then glass.bounce(key .. "-max") else nil,
         },
-        L.text{
+        L.text {
             key = key .. "-pct",
             align = "trailing",
             text = ctx.format.percent(level),
@@ -240,15 +322,25 @@ function controls.volumeRow(ctx, opts)
     local dragging = drag.active(ctx.state, dragKey)
     local muted = opts.muted == true
     local muteH = math.max(22, opts.muteH or 22)
-    return ui.row{ w = opts.w, gap = 8,
+    return ui.row {
+        w = opts.w,
+        gap = 8,
         L.muteButton(ctx, muted, opts.mute, { key = key .. "-mute", w = 22, h = muteH, radius = 11, size = 13 }),
-        controls.slider(ctx, { key = key .. "-volume", w = opts.sliderW, h = controls.SLIDER_H,
-            value = level, muted = muted,
+        controls.slider(ctx, {
+            key = key .. "-volume",
+            w = opts.sliderW,
+            h = controls.SLIDER_H,
+            value = level,
+            muted = muted,
             dragging = dragging,
             help = "Output volume",
-            onChange = drag.handler(dragKey, drag.setPercent("volume"), true) }),
-        controls.trailingValue(ctx, { key = key, symbol = "speaker.wave.3.fill", size = 13,
-            level = level, muted = muted, dragging = dragging }) }
+            onChange = drag.handler(dragKey, drag.setPercent("volume"), true),
+        }),
+        controls.trailingValue(
+            ctx,
+            { key = key, symbol = "speaker.wave.3.fill", size = 13, level = level, muted = muted, dragging = dragging }
+        ),
+    }
 end
 
 return table.freeze(controls)

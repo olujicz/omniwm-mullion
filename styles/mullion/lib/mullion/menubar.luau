@@ -30,7 +30,11 @@ local menubar = {}
 -- Defaults, as in widgets/helper/component.manifest.luau (tests/power.test.luau
 -- checks that they match).
 local DEFAULTS: { [string]: string } = table.freeze({
-    clock = "show", notifications = "show", controlCenter = "show", omniwm = "show", tray = "show",
+    clock = "show",
+    notifications = "show",
+    controlCenter = "show",
+    omniwm = "show",
+    tray = "show",
     power = "show",
 }) :: any
 

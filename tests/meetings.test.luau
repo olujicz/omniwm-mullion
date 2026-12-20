@@ -14,9 +14,12 @@ local links = require("../styles/mullion/lib/mullion/links")
 
 local DECODED = {}
 -- selene: allow(global_usage) -- the stubbed environment falls back to the real globals
-setfenv(vars.read, setmetatable({
-    json = test.json(DECODED),
-}, { __index = _G }) :: any)
+setfenv(
+    vars.read,
+    setmetatable({
+        json = test.json(DECODED),
+    }, { __index = _G }) :: any
+)
 
 local check = test.check
 
@@ -70,13 +73,15 @@ check("end before start: 15 min", current({ meeting("back", NOW, NOW - 10) }, NO
 -- Of several open ones, the first the card and the live tile show
 -- (agenda.isNext: began at most JOIN_BEFORE ago), so join opens the meeting
 -- on screen, even with the next one closer.
-local two = { meeting("running", NOW - 20 * MINUTE, NOW + 40 * MINUTE), meeting("next", NOW + 10 * MINUTE, NOW + 70 * MINUTE) }
+local two =
+    { meeting("running", NOW - 20 * MINUTE, NOW + 40 * MINUTE), meeting("next", NOW + 10 * MINUTE, NOW + 70 * MINUTE) }
 check("shown first", current(two, NOW), "running")
 check("shown first, listed later", current({ two[2], two[1] }, NOW), "running")
 check("shown first, earlier", current(two, NOW - 5 * MINUTE), "running")
 -- Once the running one began over JOIN_BEFORE ago, the card moves on, and
 -- so does join.
-local late = { meeting("long", NOW - 40 * MINUTE, NOW + 40 * MINUTE), meeting("next", NOW + 10 * MINUTE, NOW + 70 * MINUTE) }
+local late =
+    { meeting("long", NOW - 40 * MINUTE, NOW + 40 * MINUTE), meeting("next", NOW + 10 * MINUTE, NOW + 70 * MINUTE) }
 check("card moved on", current(late, NOW), "next")
 -- With none shown, join still opens one still on, until it ends: the
 -- latest-starting.
@@ -119,6 +124,14 @@ check("no start", current({ { title = "x", finish = NOW + 600, url = "https://zo
 check("fresh reading", current({ meeting("fresh", NOW, NOW + 3600) }, NOW, NOW - 9 * MINUTE), "fresh")
 check("stale reading", current({ meeting("stale", NOW, NOW + 3600) }, NOW, NOW - 11 * MINUTE), nil)
 check("stale list", links.list(context({ meeting("stale", NOW, NOW + 3600) }, NOW - 11 * MINUTE)), nil)
-check("no reading", links.current({ select = function() return nil end }, NOW), nil)
+check(
+    "no reading",
+    links.current({
+        select = function()
+            return nil
+        end,
+    }, NOW),
+    nil
+)
 
 test.done("meetings")
