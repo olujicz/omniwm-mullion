@@ -388,22 +388,14 @@ local function hiddenNames(hidden: { any }): string
     return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
 end
 
--- Showing or hiding the tiles behind More leaves the rest of the capsule
--- still: its tiles and glass snap to the new layout (OmniWM moves a node
--- from its top-left, so the capsule's far end would slide), and only the
--- tiles that come and go animate, growing in and fading out.
-local function holdStill(items: any, hidden: { any })
-    local moving = {}
+-- Showing or hiding the tiles behind More: they grow in and fade out, and
+-- the glass and the other tiles spring to the new layout. OmniWM keeps a
+-- resizing widget anchored in its slot (52bd16da0), so the capsule's far
+-- end stays put.
+local function presence(hidden: { any })
     for _, item in hidden do
-        moving[item] = true
         glass.presence(item)
     end
-    for _, item in ipairs(items) do
-        if type(item) == "table" and not moving[item] then
-            item.animate = "none"
-        end
-    end
-    items.animate = "none"
 end
 
 -- The More chevron: a short tile that shows or hides the tiles behind it.
@@ -517,7 +509,7 @@ function render(ctx: Context)
         return ui.box{ w = 0, h = 0 }
     end
     if moved then
-        holdStill(items, hidden)
+        presence(hidden)
     end
     -- After a click on More, OmniWM hit-tests the pointer where it was in
     -- the capsule's old layout until the mouse moves, so the tile that took

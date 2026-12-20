@@ -390,16 +390,16 @@ do
     host.check("more: not nudged when open", dyIn(open), nil)
     host.check("more: no plate when open", open and open.fill, nil)
     moreCtx.state.more = nil
-    -- A click on More moves only the tiles behind it: the rest of the capsule
-    -- snaps, so it stays put, and the next render animates as before.
+    -- A click on More grows the tiles behind it in; the rest of the capsule
+    -- keeps animating to the new layout.
     local toggle = host.find(controls.render(moreCtx), "more")
     moreCtx.state.moreHover = true
     toggle.onClick(moreCtx)
     local moved = controls.render(moreCtx)
     host.check("more click: the shown tile grows in", host.find(moved, "volume").appear ~= nil, true)
-    host.check("more click: other tiles hold still", host.find(moved, "battery").animate, "none")
-    host.check("more click: the chevron holds still", host.find(moved, "more").animate, "none")
-    host.check("more click: once", host.find(controls.render(moreCtx), "battery").animate ~= "none", true)
+    host.check("more click: other tiles animate", host.find(moved, "battery").animate ~= "none", true)
+    host.check("more click: the chevron animates", host.find(moved, "more").animate ~= "none", true)
+    host.check("more click: the capsule animates", moved.animate ~= "none", true)
     -- The pointer is still on the chevron: no other tile lights up until it
     -- leaves.
     local held = controls.render(moreCtx)
