@@ -153,3 +153,4 @@ While the bar is hidden:
 
 - **Workspace slides** (`general.workspaceSlideDirection = "vertical"`) move up and down, as the workspaces stack on a side bar.
 - **Workspace pills in the menu bar** (`statusBar.pillStyle`) repeat Mullion's workspaces. Leave them off, above all with the bar across the top.
+- **Window Level** (`workspaceBar.windowLevel`): use **Status Bar** (`"status"`). At **Popup**, tooltips inside Mullion's panels open behind the panel ([OmniWM bugs to report](upstream-bugs.md#tooltips-show-behind-panels-when-the-bars-window-level-is-popup)).

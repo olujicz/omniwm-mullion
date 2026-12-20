@@ -128,7 +128,7 @@ Last checked against OmniWM 0.9.6, build 2c3d6eee6 (20 December 2026). Each entr
 - **Expected:** a tooltip draws above the window it belongs to.
 - **Likely cause:** `ShellTooltip` always uses `.popUpMenu` (`Core/Shell/ShellTooltip.swift:29`), while a popout opens one level above its anchor, at least `.popUpMenu` (`ShellPopout.level(above:)`, `Core/Shell/ShellPopout.swift:438`). With the bar at Popup, every panel is at `.popUpMenu + 1`, above every tooltip.
 - **Proposed fix (not filed yet):** show the tooltip one level above the surface that asked for it, for example by passing the surface's level with `ShellTooltipEvent` and setting `panel.level` from it in `ShellTooltip.show`.
-- **Workaround:** none in a style. Setting **Window Level** to **Status Bar** (`windowLevel = "status"`) puts panels at `.popUpMenu`, level with the tooltip, which should then draw on top; it lets the macOS menu bar cover the bar while it shows.
+- **Workaround:** none in a style. Setting **Window Level** to **Status Bar** (`windowLevel = "status"`) puts panels at `.popUpMenu`, level with the tooltip, which then draws on top (checked on 0.9.6). It lets the revealed macOS menu bar cover the bar's top edge while it shows. [Options](options.md#omniwm-settings-that-suit-mullion) and [Known issues](known-issues.md) recommend it.
 - **Effect on Mullion:** every `help` tooltip inside a Mullion panel is hidden for users with the bar at Popup.
 
 ## Fixed upstream
