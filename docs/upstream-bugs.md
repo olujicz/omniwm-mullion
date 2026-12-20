@@ -2,7 +2,7 @@
 
 Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues for [OmniNull/OmniWM](https://github.com/OmniNull/OmniWM/issues). Once one is filed, link it here and in [Known issues](known-issues.md).
 
-Last checked against OmniWM `main` at 67f3493b and the installed canary 20261220-0412, build 76df8d56 (20 December 2026). Each entry's **Status** says whether it is filed or fixed.
+Last checked against OmniWM 0.9.6, build 2c3d6eee6 (20 December 2026). Each entry's **Status** says whether it is filed or fixed.
 
 ## A style's component goes missing after its folder is replaced
 
@@ -120,9 +120,20 @@ Last checked against OmniWM `main` at 67f3493b and the installed canary 20261220
 - **Workaround:** none in a style. `windowIcon`'s hook gets only the inner icon, not the slot that carries `help` and `preview`. Dropping `help` from Mullion's own mini icons let the workspace tile's "Focus workspace" tooltip show through instead. `hoverPreviewsEnabled = false` removes the clash by removing the previews.
 - **Effect on Mullion:** hovering any app icon in the workspace bar shows a clipped tooltip fragment beside the preview.
 
+## Tooltips show behind panels when the bar's window level is Popup
+
+- **Status:** not filed. In 0.9.6.
+- **Seen with:** OmniWM 0.9.6 (2c3d6eee6), `workspaceBar.windowLevel = "popup"`, hovering a row with `help` in an open panel, such as a device in Mullion's Bluetooth panel (20 December 2026).
+- **What happens:** the tooltip opens behind the panel, so only its edge, or nothing, shows.
+- **Expected:** a tooltip draws above the window it belongs to.
+- **Likely cause:** `ShellTooltip` always uses `.popUpMenu` (`Core/Shell/ShellTooltip.swift:29`), while a popout opens one level above its anchor, at least `.popUpMenu` (`ShellPopout.level(above:)`, `Core/Shell/ShellPopout.swift:438`). With the bar at Popup, every panel is at `.popUpMenu + 1`, above every tooltip.
+- **Proposed fix (not filed yet):** show the tooltip one level above the surface that asked for it, for example by passing the surface's level with `ShellTooltipEvent` and setting `panel.level` from it in `ShellTooltip.show`.
+- **Workaround:** none in a style. Setting **Window Level** to **Status Bar** (`windowLevel = "status"`) puts panels at `.popUpMenu`, level with the tooltip, which should then draw on top; it lets the macOS menu bar cover the bar while it shows.
+- **Effect on Mullion:** every `help` tooltip inside a Mullion panel is hidden for users with the bar at Popup.
+
 ## Fixed upstream
 
-- **A resizing bar slot drew its widget a frame late.** When a widget's capsule grew or shrank, the slot moved first and the widget drew a frame later, so its trailing end jumped. Reported in [#1600](https://github.com/OmniNull/OmniWM/pull/1600) and fixed by the maintainer in 52bd16da0, which anchors the widget in its own slot and routes clicks to where buttons are drawn during the animation. In the installed canary 20261220-0412. Main keeps the controls capsule's `holdStill` workaround until a stable OmniWM has the fix; develop drops it.
-- **`shell toggle` from a click ignored where the click was.** The panel opened at the target widget's own slot, not beside the element clicked. Fixed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592) (44c9dbae, with the maintainer's follow-up 76df8d56), in the installed canary 20261220-0412. The Live Activity's alerts now run `shell toggle system-stats`, so System Stats opens beside them. The controls pill still opens its panels as its own popout, since one widget holds them all.
+- **A resizing bar slot drew its widget a frame late.** When a widget's capsule grew or shrank, the slot moved first and the widget drew a frame later, so its trailing end jumped. Reported in [#1600](https://github.com/OmniNull/OmniWM/pull/1600) and fixed by the maintainer in 52bd16da0, which anchors the widget in its own slot and routes clicks to where buttons are drawn during the animation. In OmniWM 0.9.6, so Mullion dropped the controls capsule's `holdStill` workaround.
+- **`shell toggle` from a click ignored where the click was.** The panel opened at the target widget's own slot, not beside the element clicked. Fixed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592) (44c9dbae, with the maintainer's follow-up 76df8d56), in OmniWM 0.9.6. The Live Activity's alerts now run `shell toggle system-stats`, so System Stats opens beside them. The controls pill still opens its panels as its own popout, since one widget holds them all.
 - **`shell toggle` on a widget without a panel broke the widget.** It marked the widget as failed ("the widget does not define a popout function") until the profile was switched. Fixed in OmniWM a24175c1 ("Reject shell toggles before rendering a missing popout"): the toggle now fails and the widget keeps working. The fix came out of #1592 and is in the installed canary.
 - **A shown tooltip kept its old text after the widget rendered again.** Hovering the volume and scrolling left the tooltip at the old percentage. Fixed in [#1595](https://github.com/OmniNull/OmniWM/pull/1595) (3adb73d2, with the maintainer's follow-up 7d43d29e): `refreshTooltip` shows the new `help` after each render. In the installed build.
