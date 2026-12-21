@@ -26,7 +26,7 @@ const PAGES = [
 	{ file: 'docs/noise-control.md', slug: 'noise-control', description: 'Control AirPods Listening Mode and Conversation Awareness from Mullion’s sound panel.' },
 	{ file: 'docs/players.md', slug: 'players', description: 'Control Spotifast, Spotify and Music from Mullion even while a video or call holds Now Playing.' },
 	{ file: 'docs/dimmerly.md', slug: 'dimmerly', description: 'How Mullion connects to Dimmerly for external monitor brightness and stores its key.' },
-	{ file: 'docs/known-issues.md', slug: 'known-issues', description: 'Known OmniWM 0.9.5 limitations affecting Mullion and current workarounds.' },
+	{ file: 'docs/known-issues.md', slug: 'known-issues', description: 'Known OmniWM limitations affecting Mullion and current workarounds.' },
 	{ file: 'docs/upstream-bugs.md', slug: 'upstream-bugs', description: 'Detailed OmniWM bug reports and workarounds tracked by Mullion.' },
 	{ file: 'CHANGELOG.md', slug: 'changelog', description: 'Release history and changes for Mullion.' },
 	{ file: 'docs/credits.md', slug: 'credits', description: 'Credits, third-party tools and licences used by Mullion.' },

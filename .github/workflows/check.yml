@@ -1,21 +1,30 @@
 name: Check
 
 # Changes to only the site (site/, built by pages.yml on Linux) or the
-# Markdown docs need no macOS runner.
+# Markdown docs need no macOS runner, except the ones the tests read: the
+# options page, the style's README and the Flex recipes' READMEs.
 on:
   push:
     branches: [main, develop]
-    paths-ignore:
-      - site/**
-      - docs/**
-      - "**/*.md"
-      - .github/workflows/pages.yml
+    paths:
+      - "**"
+      - "!site/**"
+      - "!docs/**"
+      - "!**/*.md"
+      - "!.github/workflows/pages.yml"
+      - docs/options.md
+      - styles/mullion/README.md
+      - flex/*/README.md
   pull_request:
-    paths-ignore:
-      - site/**
-      - docs/**
-      - "**/*.md"
-      - .github/workflows/pages.yml
+    paths:
+      - "**"
+      - "!site/**"
+      - "!docs/**"
+      - "!**/*.md"
+      - "!.github/workflows/pages.yml"
+      - docs/options.md
+      - styles/mullion/README.md
+      - flex/*/README.md
 
 permissions:
   contents: read

@@ -47,9 +47,9 @@ How the tests work, the fake OmniShell they load widgets with, and the rules for
 To check the meeting card on screen without a real meeting, `tools/scenario.sh alert` publishes one starting in 2 minutes and opens the card; `tools/scenario.sh clear` takes it away. After a change to the card or the Live widget, check by hand:
 
 - the card opens with music playing and with nothing playing
-- Join opens the call and pauses the music; Ignore closes the card and removes the meeting's tile
+- Join opens the call and pauses the music; Hide closes the card and removes the meeting's tile, and shows the next card when two meetings are due together
 - a click outside closes the card, and the panel then shows Now Playing
-- a click on the meeting tile opens its card, with Ignore, and Calendar for an event; a click on the media orb then shows Now Playing
+- a click on the meeting tile opens its card, with Hide, and Calendar for an event; a click on the media orb then shows Now Playing
 
 ## Screenshots
 

@@ -20,7 +20,10 @@ tool=scenario
 case "${1:-}" in
 alert)
     now=$(date +%s)
-    ctl shell set mullion.alert "{\"at\":$now,\"title\":\"${TITLE:-Scenario meeting}\",\"start\":$((now + 120)),\"finish\":$((now + 1800)),\"url\":\"https://meet.google.com/aaa-bbbb-ccc\"}" >/dev/null
+    # jq quotes the title, so one with quotes or backslashes stays valid JSON.
+    alert=$(/usr/bin/jq -nc --arg title "${TITLE:-Scenario meeting}" --argjson at "$now" \
+        '{at: $at, title: $title, start: ($at + 120), finish: ($at + 1800), url: "https://meet.google.com/aaa-bbbb-ccc"}')
+    ctl shell set mullion.alert "$alert" >/dev/null
     ctl shell trigger live alert >/dev/null
     echo "Meeting card published: check it in the Live panel."
     ;;

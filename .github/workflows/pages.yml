@@ -14,13 +14,25 @@ on:
       - styles/mullion/previews/**
       - flex/*/previews/**
       - .github/workflows/pages.yml
+  # A pull request only builds the site, so a broken page fails before main.
+  pull_request:
+    paths:
+      - site/**
+      - docs/**
+      - README.md
+      - CHANGELOG.md
+      - styles/mullion/README.md
+      - styles/mullion/previews/**
+      - flex/*/previews/**
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Deploys queue one after another; a pull request's build has its own group.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -36,6 +48,7 @@ jobs:
           path: site
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

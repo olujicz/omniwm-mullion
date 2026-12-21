@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The meeting card's **Ignore** is now **Hide**: it hides the card and the countdown tile until the meeting ends. When two meetings are due together, the next card shows.
+- Now Playing in Control Center sits in a card like Display and Sound.
+- On a Mac with a battery, Control Center puts the battery on its own row under the four toggles.
+- Percentages in power alerts and System Stats, and the load average, follow your locale (for example "45 %" in German).
+- Times left on a battery under an hour read "45m", not "0h 45m".
+
+### Fixed
+
+- In Korean and Chinese, the bar clock draws the meridiem (오후, 下午) before the time, as the locale writes it.
+- An empty Outputs or Input Source menu in Controls opens Sound instead of failing the widget.
+- Scratchpad slots are sized like the bar's other icons again.
+- An instrumental break in synced lyrics no longer lights up a line.
+- Demo mode hides the Wi-Fi network name in the Controls popover and tooltip too.
+- Join finds the call for a meeting with a very long title.
+- Reminders show a plain message when they can't be read or updated, and a failed action no longer clears new ticks.
+- System Stats puts Swap on its own line, and permission rows line up with the panel's text.
+
 ## 0.10.1 (2026-12-20)
 
 ### Changed

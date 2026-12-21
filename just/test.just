@@ -11,9 +11,10 @@ all: scripts swift
 [script("zsh", "-u")]
 scripts:
     failed=0
-    for t in tests/*.test.zsh; do zsh $t || failed=1; done
+    # -f: without the user's .zshenv, as CI runs them.
+    for t in tests/*.test.zsh; do zsh -f $t || failed=1; done
     if luau -h >/dev/null 2>&1; then
-        zsh tests/sources.zsh || failed=1
+        zsh -f tests/sources.zsh || failed=1
         for t in tests/*.test.luau; do luau $t || failed=1; done
     else
         echo "test: Luau tests skipped (luau not installed)"

@@ -55,7 +55,7 @@ for widget in "$style"/widgets/*/init.luau; do
     name=$(basename "$(dirname "$widget")")
     upstream="$shell/default/widgets/$name/init.luau"
     if [ ! -f "$upstream" ]; then
-        echo "check: widgets/$name not compared with OmniWM's ($upstream not found)"
+        echo "check: widgets/$name comparison skipped ($upstream not found)"
         continue
     fi
     if [ "$(body "$upstream")" != "$(body "$widget")" ]; then
