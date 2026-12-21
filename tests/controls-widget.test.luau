@@ -717,6 +717,12 @@ do
     local unknown = host.ctx({ volume = 40 })
     unknown.state.panel = "nope"
     host.check("unknown panel: a panel", type(controls.popout(unknown)), "table")
+    -- The Outputs and Input Source menus return nil with no entries.
+    for _, panel in { "outputs", "layout" } do
+        local empty = host.ctx({ volume = 40, audioOutputs = {}, inputSource = { id = "", sources = {} } })
+        empty.state.panel = panel
+        host.check(panel .. " with no entries: a panel", type(controls.popout(empty)), "table")
+    end
     host.reset()
 end
 

@@ -156,6 +156,20 @@ local function header(width: number)
     }
 end
 
+-- OmniWM's reminder error codes as a sentence; a cancelled read says nothing.
+local function errorText(code: string?): string?
+    if code == nil or code == "cancelled" then
+        return nil
+    elseif code == "read_failed" then
+        return "Couldn't read Reminders"
+    elseif string.find(code, "^access_") or string.find(code, "^authorize") then
+        return "Mullion has no access to Reminders"
+    end
+    -- "save_failed: <the system's reason>"
+    local reason = string.match(code, "^[%w_]+: (.+)$")
+    return if reason then "Couldn't update the reminder: " .. reason else "Couldn't update the reminder"
+end
+
 function reminders.section(ctx: any, width: number): Element?
     local data = demo.reminders(ctx, ctx.data.reminders)
     local shown = tonumber(ctx.select("settings", "reminders")) or SHOWN
@@ -193,8 +207,10 @@ function reminders.section(ctx: any, width: number): Element?
             count += 1
         end
     end
-    -- A failed completion leaves the reminder unticked again; prune finished IDs.
-    if data.error then
+    -- A failed completion leaves the reminder unticked again; prune finished
+    -- IDs. OmniWM keeps an action's error until the next action finishes, so
+    -- only a new error clears the ticks: a later one stays ticked meanwhile.
+    if data.error and data.error ~= ctx.state.remindersError then
         ctx.state.completing = nil
     elseif type(ctx.state.completing) == "table" then
         for id in ctx.state.completing do
@@ -203,6 +219,7 @@ function reminders.section(ctx: any, width: number): Element?
             end
         end
     end
+    ctx.state.remindersError = data.error
     local completing = ctx.state.completing or {}
     local list = { key = "reminders", w = width, gap = 2, center = false, animate = look.gentle, header(width) }
     for index = 1, math.min(shown, #due) do
@@ -215,7 +232,8 @@ function reminders.section(ctx: any, width: number): Element?
         local name = if count > 1 and item.list ~= "" then item.list else nil
         list[#list + 1] = row(ctx, item, when, overdue, name, completing[item.id] == item.due, width)
     end
-    if #due == 0 then
+    local problem = errorText(data.error)
+    if #due == 0 and not (problem and data.error == "read_failed") then
         list[#list + 1] = ui.row {
             key = "reminders-none",
             w = width,
@@ -251,8 +269,8 @@ function reminders.section(ctx: any, width: number): Element?
             width
         )
     end
-    if data.error then
-        list[#list + 1] = look.text { text = data.error, size = 11, color = "error", maxWidth = width, lines = 2 }
+    if problem then
+        list[#list + 1] = look.text { text = problem, size = 11, color = "error", maxWidth = width, lines = 2 }
     end
     return ui.column(list)
 end

@@ -286,6 +286,12 @@ do
         local tile = host.find(tree, "cc-battery")
         check(string.format("battery %d%s", level, if charging then " charging" else ""), tile and tile[1].fill, want)
     end
+    -- Beside the four toggle circles the tile was 44 pt, too narrow for its
+    -- badge and "80%": it takes its own full-width row.
+    local tree = cc.panel(host.ctx({ battery = 80 }), {}, 0, 0)
+    local tile = host.find(tree, "cc-battery")
+    local card = host.find(tree, "cc-now-playing")
+    check("battery tile full width", tile and tile.w, card and card.w)
 end
 
 test.done("control-center")

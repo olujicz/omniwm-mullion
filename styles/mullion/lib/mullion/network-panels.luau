@@ -320,6 +320,10 @@ end
 -- Control Center's inline Wi-Fi detail view).
 function panels.wifiRows(ctx: Context, m: any, width: number, backAction: ((any) -> ())?)
     local inline = backAction ~= nil
+    if m and m.connected and m.name then
+        m = table.clone(m)
+        m.name = demo.network(ctx, m.name)
+    end
     local function headerRow(label: string, status: string?)
         if not backAction then
             return L.panelTitle(label, width, status)

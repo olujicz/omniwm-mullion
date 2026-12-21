@@ -70,12 +70,11 @@ local function context(height: number, vertical: boolean)
     }
 end
 
--- Mullion's look.size, per 32 pt of bar, read from lib/look.luau so the
--- sizes tested are the ones drawn.
-local source = (require("./.sources") :: any)["styles/mullion/lib/look"]
-local iconText, slotText = string.match(source, "size = { icon = ([%d%.]+), slot = ([%d%.]+)")
-local ICON = assert(tonumber(iconText), "no look.size icon in lib/look.luau")
-local SLOT = assert(tonumber(slotText), "no look.size slot in lib/look.luau")
+-- Mullion's look.size, per 32 pt of bar (glass.SIZE, which lib/look.luau
+-- hands the skin), so the sizes tested are the ones drawn.
+local SIZE = require("./host").lib("mullion/glass").SIZE
+local ICON = assert(SIZE.icon, "no glass.SIZE.icon")
+local SLOT = assert(SIZE.slot, "no glass.SIZE.slot")
 
 -- OmniWM's workspace metrics for a bar this thick (the item is the bar less
 -- 4 pt).

@@ -241,7 +241,15 @@ local stubs: { [string]: any } = {
         -- Controls' Wi-Fi tile: shown while ctx.data.wifi is set.
         state = function(ctx)
             local data = ctx.data.wifi
-            return data and { help = "Wi-Fi", power = data.power, connected = data.connected, level = 3 }
+            -- OmniWM's help is the SSID while it has one (lib/wifi.luau).
+            return data
+                and {
+                    help = data.ssid or "Wi-Fi",
+                    ssid = data.ssid,
+                    power = data.power,
+                    connected = data.connected,
+                    level = 3,
+                }
         end,
     }, {
         __index = function()

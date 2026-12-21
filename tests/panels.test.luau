@@ -158,6 +158,21 @@ do
         nil
     )
     has("reminders: asks for access", draw({}, { access = "notDetermined" }), "reminders authorize")
+    -- A failed read says so in words, without "Nothing due today" above it.
+    local failed = draw({}, { error = "read_failed" })
+    has("reminders: read failed, in words", failed, "Couldn't read Reminders")
+    has("reminders: read failed, not none due", failed, "Nothing due today", false)
+    has("reminders: no raw code", failed, "read_failed", false)
+    -- OmniWM keeps an action's error until the next action ends: a tick
+    -- made after it survives the next draw.
+    do
+        local due = { item("a", noon - 60) }
+        local _, c = draw(due, { error = "save_failed" })
+        c.state.completing = { a = noon - 60 }
+        c.data.reminders = { access = "full", items = due, error = "save_failed" }
+        reminders.section(c, 300)
+        check("reminders: old error keeps a new tick", c.state.completing and c.state.completing.a, noon - 60)
+    end
     has("reminders: refused, opens settings", draw({}, { access = "denied" }), "reminders settings")
     has("reminders: none due", draw({ item("z", noon + DAY), item("u", nil) }), "Nothing due today")
 
@@ -222,10 +237,10 @@ do
     check("reminders: the next repeat is unticked", button(tree, "Complete") ~= nil, true)
     -- A refused completion: unticked again, with the reason.
     button(tree, "Complete").onClick(ctx)
-    ctx.data.reminders = { access = "full", items = { item("a", noon - DAY * 2) }, error = "Not allowed" }
+    ctx.data.reminders = { access = "full", items = { item("a", noon - DAY * 2) }, error = "save_failed: Not allowed" }
     tree = reminders.section(ctx, 300)
     check("reminders: a failed one is unticked", button(tree, "Complete") ~= nil, true)
-    has("reminders: and says why", tree, "Not allowed")
+    has("reminders: and says why", tree, "Couldn't update the reminder: Not allowed")
 
     -- Across a month's and a year's end the days still sort.
     for name, days in

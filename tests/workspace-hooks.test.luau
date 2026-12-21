@@ -418,8 +418,10 @@ do
     check("group: ctx dropped", render.ctx, nil)
     check("group: focus kept", render.displayFocused, false)
     -- Scratchpads begin their own render: focus worked out afresh.
-    hooks.scratchpadMetrics(context({ active }, "1"), {}, M)
+    local spm = hooks.scratchpadMetrics(context({ active }, "1"), {}, { icon = M.icon })
     check("scratchpads: focused", render.displayFocused, true)
+    -- OmniWM fills m.slot after the hook: the slot is the workspaces' one.
+    check("scratchpads: workspace slot", spm.slot, M.slot)
     hooks.scratchpadGroup(ctx, {}, { vertical = true }, M)
     check("scratchpads: ctx dropped", render.ctx, nil)
 end

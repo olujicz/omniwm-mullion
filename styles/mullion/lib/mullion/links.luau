@@ -90,19 +90,30 @@ end
 -- meetings may still share start and title (without identifiers, the same
 -- meeting in two calendars, say) with different links: then the one in the
 -- event's calendar is taken, and when that still leaves more than one link,
--- none is, so Join never opens another event's call.
+-- none is, so Join never opens another event's call. The identifier is
+-- tried before the title: the helper cuts titles at 200 characters, so a
+-- longer one would never match.
 function links.link(list: { any }?, event: { start: number, title: string?, calendar: string?, id: string? }): string?
     if not list then
         return nil
     end
-    local title = trim(event.title or "")
-    local found = only(list, function(meeting): boolean
-        return meeting.start == event.start
-            and type(meeting.url) == "string"
-            and links.service(meeting.url) ~= nil
-            and trim(meeting.title or "") == title
+    local calls = only(list, function(meeting): boolean
+        return meeting.start == event.start and type(meeting.url) == "string" and links.service(meeting.url) ~= nil
     end)
     local item = if type(event.id) == "string" then string.match(event.id, "^(.+)@[^@]*$") else nil
+    local found = if item
+        then only(calls, function(meeting): boolean
+            return meeting.item == item
+        end)
+        else {}
+    if #found > 0 then
+        item = nil
+    else
+        local title = trim(event.title or "")
+        found = only(calls, function(meeting): boolean
+            return trim(meeting.title or "") == title
+        end)
+    end
     if item then
         local identified = only(found, function(meeting): boolean
             return type(meeting.item) == "string" and meeting.item ~= ""

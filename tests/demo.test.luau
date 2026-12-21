@@ -41,4 +41,34 @@ local due = demo.reminders(on, reminders)
 check("on: reminders made up", #due.items, 2)
 check("on: no real reminder", due.items[1].title ~= "Call mum" and due.items[2].title ~= "Call mum", true)
 
+-- OmniWM's Wi-Fi model and the Controls tile tooltip carry the real SSID.
+local function mentions(tree: any, text: string): boolean
+    if type(tree) ~= "table" then
+        return false
+    end
+    for k, v in tree do
+        if (k == "text" or k == "title" or k == "help") and v == text then
+            return true
+        end
+        if type(v) == "table" and mentions(v, text) then
+            return true
+        end
+    end
+    return false
+end
+local panels = host.lib("mullion/network-panels")
+local model =
+    { available = true, power = true, connected = true, name = "Home Net", details = {}, level = 2, actions = {} }
+local rows = panels.wifiRows(host.ctx({ wifi = wifi, vars = { ["mullion.demo"] = host.encode({}) } }), model, 300)
+check("on: wifi panel hides the SSID", mentions(rows, "Home Net"), false)
+check("on: wifi panel shows the made-up name", mentions(rows, "Studio"), true)
+check(
+    "off: wifi panel shows the SSID",
+    mentions(panels.wifiRows(host.ctx({ wifi = wifi }), model, 300), "Home Net"),
+    true
+)
+local controls = host.widget("controls")
+local bar = controls.render(host.ctx({ wifi = wifi, vars = { ["mullion.demo"] = host.encode({}) } }))
+check("on: controls tooltip hides the SSID", mentions(bar, "Home Net"), false)
+
 host.done("demo")

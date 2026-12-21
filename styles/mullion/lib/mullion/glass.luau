@@ -165,6 +165,8 @@ end
 -- use half their height (glass.circle), and concentric radii derive from
 -- these (outer less the inset).
 glass.RADIUS = table.freeze({ chip = 6, row = 8, card = 12, panel = 20 })
+-- The skin's base sizes (look.size, scaled by bar height / 32): see look.luau.
+glass.SIZE = table.freeze({ icon = 16.5, slot = 19.5, barSymbol = 12, symbol = 12 })
 
 -- Neutral fills for controls on a panel: control for small buttons, toolbar
 -- groups and placeholders, strong for round buttons and off badges.

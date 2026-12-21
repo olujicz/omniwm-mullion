@@ -388,7 +388,7 @@ local hooks = {
     -- breathing room matching the Dock's 25% 9 pt gap at 36 pt icons).
     -- barSymbol and symbol: OmniWM widgets' bar glyphs, the controls pill's
     -- 12 pt (18 pt on the 48 pt bar) instead of the Default skin's larger ones.
-    size = { icon = 16.5, slot = 19.5, barSymbol = 12, symbol = 12 },
+    size = glass.SIZE,
 
     bar = pills.barButton,
     barSymbolProps = function(ctx, props)

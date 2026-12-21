@@ -188,6 +188,9 @@ do
     check("current words: card", words and words.fill ~= nil, true)
     check("current break: no card", pause and pause.fill, nil)
     check("current break: not bold", pause and pause[1] and pause[1][1] and pause[1][1].weight, "regular")
+    -- OmniWM's lyric lines (normal playback) mark a break only by its text.
+    local bare = row({ text = "…", current = true, seek = "media seek 20" })
+    check("current break, no flag: no card", bare and bare.fill, nil)
 end
 
 test.done("media-panel")

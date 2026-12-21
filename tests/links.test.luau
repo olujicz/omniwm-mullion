@@ -77,6 +77,15 @@ check(
     }, { start = 100, title = "Sync", id = "c@d@100" }),
     "https://zoom.us/j/2"
 )
+-- The helper cuts titles at 200 characters: the identifier still finds it.
+check(
+    "long title by id",
+    links.link(
+        { { start = 100, title = string.rep("a", 200), item = "L", url = "https://zoom.us/j/9" } },
+        { start = 100, title = string.rep("a", 201), id = "L@100" }
+    ),
+    "https://zoom.us/j/9"
+)
 check("pair, unknown event", links.link(pair, { start = 100, title = "Sync", calendar = "Other", id = "C@100" }), nil)
 check("pair, no calendar or id", links.link(pair, { start = 100, title = "Sync" }), nil)
 local same = {

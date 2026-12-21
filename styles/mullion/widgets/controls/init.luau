@@ -29,6 +29,7 @@ local power = require("../lib/mullion/power")
 local scrollHud = require("../lib/mullion/scroll-hud")
 local util = require("../lib/mullion/util")
 local service = require("../lib/mullion/service")
+local demo = require("../lib/mullion/vars").demo
 local batteriesPanel = require("../lib/mullion/batteries-panel")
 local extras = require("../lib/mullion/extras")
 
@@ -94,6 +95,11 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
     local vertical = look.isVertical(ctx)
     local tileH = if vertical then rowHeight(ctx, size) else nil
     local wifiState = wifi.state(ctx)
+    if wifiState and wifiState.ssid and wifiState.help == wifiState.ssid then
+        -- The tooltip is the SSID: demo mode's screenshots show a made-up one.
+        wifiState = table.clone(wifiState)
+        wifiState.help = demo.network(ctx, wifiState.ssid)
+    end
     if wifiState then
         items[#items + 1] = slot(
             size,
@@ -659,9 +665,14 @@ end
 local drawn: { panel: string?, count: number } = { panel = nil, count = 0 }
 
 -- The panel the last tile clicked asked for, anchored directly next to it.
--- A bare "shell toggle controls" (no tile clicked yet) opens Sound: a nil
+-- A bare "shell toggle controls" (no tile clicked yet) opens Sound, and so
+-- do the Outputs and Input Source menus while they have no entries: a nil
 -- popout fails the whole widget, and OmniWM then draws a warning beside the
 -- capsule that pushes it off the bar.
+local function soundPanel(ctx: Context)
+    return look.panel(ctx, { w = look.panelOuter(look.width), audio.content(ctx, nil, audio.model(ctx)) })
+end
+
 function popout(ctx: Context)
     local panel = ctx.state.panel or "volume"
     drawn.panel = panel
@@ -675,11 +686,11 @@ function popout(ctx: Context)
     elseif panel == "extras" then
         return extras.panel(ctx)
     elseif panel == "layout" then
-        return layoutMenu(ctx)
+        return layoutMenu(ctx) or soundPanel(ctx)
     elseif panel == "outputs" then
-        return outputMenu(ctx)
+        return outputMenu(ctx) or soundPanel(ctx)
     end
-    return look.panel(ctx, { w = look.panelOuter(look.width), audio.content(ctx, nil, audio.model(ctx)) })
+    return soundPanel(ctx)
 end
 
 -- "omniwmctl shell trigger controls <name>" (styles/mullion/README.md).

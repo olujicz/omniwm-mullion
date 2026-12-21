@@ -508,9 +508,10 @@ end
 controlCenter.keepAwake = keepAwake
 controlCenter.DIM_STALE = DIM_STALE
 
--- Quick toggles row: on Macs with a battery, Dark Mode, Night Shift, Dim
--- Inactive and Keep Awake sit as compact glass circles beside the Battery
--- tile (its percentage as the title, so it fits the narrower tile). On
+-- Quick toggles, two rows either way: on Macs with a battery, Dark Mode,
+-- Night Shift, Dim Inactive and Keep Awake sit as compact glass circles
+-- spread across one row, with the full-width Battery tile below (beside four
+-- circles a tile would be 44 pt, too narrow for its badge and text). On
 -- desktop Macs they are half-width tiles in two rows, aligned with the
 -- columns above: Dark Mode and Night Shift, then Dim Inactive and Keep
 -- Awake. Three tiles in one row would cut their titles short.
@@ -576,16 +577,19 @@ local function togglesRow(ctx, outerW: number)
     if ctx.data.battery ~= nil then
         local level = ctx.data.battery
         local charging = ctx.data.charging == true
-        local row = { w = outerW, gap = GAP }
+        local row = { w = outerW, gap = (outerW - PILL_H * #toggles) / (#toggles - 1) }
         for _, spec in toggles do
             spec.size = PILL_H
             table.insert(row, circleToggle(ctx, spec))
         end
-        table.insert(
-            row,
+        return ui.column {
+            w = outerW,
+            gap = GAP,
+            center = false,
+            ui.row(row),
             moduleTile(ctx, {
                 key = "cc-battery",
-                w = outerW - PILL_H * 4 - GAP * 4,
+                w = outerW,
                 h = PILL_H,
                 active = true,
                 tint = power.tint(level, charging) or "success",
@@ -594,9 +598,8 @@ local function togglesRow(ctx, outerW: number)
                 subtitle = "Battery",
                 onClick = "battery settings",
                 help = "Open Battery Settings",
-            })
-        )
-        return ui.row(row)
+            }),
+        }
     end
 
     local halfW = (outerW - GAP) / 2
@@ -890,8 +893,8 @@ end
 -- opening a detail never jumps the sheet.
 local IDLE_MEDIA_H = 16
 local HEADER_H = 22
-local function overviewHeight(ctx, hasMedia: boolean): number
-    local toggles = if ctx.data.battery ~= nil then PILL_H else PILL_H * 2 + GAP
+local function overviewHeight(hasMedia: boolean): number
+    local toggles = PILL_H * 2 + GAP
     local mediaH = if hasMedia then media.ART else IDLE_MEDIA_H
     local nowPlaying = 12 + TITLE_H + 4 + mediaH + 12
     return PILL_H + nowPlaying + toggles + 2 * SLIDER_PILL_H + FOOTER_PILL_H + 5 * GAP
@@ -949,7 +952,7 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
     keepAlive(ctx)
     local function sheet(rows, hasMedia: boolean, pinnedHeader: any?)
         local hairline = glass.hairlineFor(ctx)
-        local totalH = overviewHeight(ctx, hasMedia)
+        local totalH = overviewHeight(hasMedia)
         local content: { [any]: any } = { w = innerW, gap = GAP, center = false }
         for _, row in ipairs(rows) do
             content[#content + 1] = row

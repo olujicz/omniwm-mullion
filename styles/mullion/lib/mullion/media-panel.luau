@@ -447,8 +447,9 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
                 sung = false
             end
             -- An instrumental break ("…") stays quiet even as the current
-            -- line: no card, no bold, so it never outshines the words.
-            local lit = line.current and not line.pause
+            -- line: no card, no bold, so it never outshines the words. OmniWM's
+            -- own lyric lines carry no pause flag, only the "…" text.
+            local lit = line.current and not (line.pause or line.text == "…")
             list[#list + 1] = ui.row(glass.pressable({
                 key = trackKey .. ":" .. line.seek,
                 w = contentW + 2 * bleed,

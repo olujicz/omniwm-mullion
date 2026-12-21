@@ -81,6 +81,12 @@ function demo.wifi<T>(ctx: any, given: T): T
     return copy :: any
 end
 
+-- A network name as shown (OmniWM's Wi-Fi model and tooltip take the real
+-- SSID from ctx.data.wifi).
+function demo.network(ctx: any, name: string): string
+    return if demo.on(ctx) then NETWORK else name
+end
+
 function demo.hostName(ctx: any, name: string): string
     return if demo.on(ctx) then HOST else name
 end
