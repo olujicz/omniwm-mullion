@@ -9,6 +9,7 @@
 
 local demo = require("./vars").demo
 local glass = require("./glass")
+local power = require("./power")
 
 -- The finished look (glass.look).
 local look = glass.look
@@ -49,20 +50,18 @@ local function pressureName(pressure: string): string
 end
 
 local function batteryStatus(ctx: Context): string
-    local power = ctx.data.power
-    if power and power.charged then
+    local source = ctx.data.power
+    if source and source.charged then
         return "Fully charged"
     end
     if ctx.data.charging then
         return "Charging"
     end
-    local remaining = power and power.remaining
+    local remaining = source and source.remaining
     if not remaining then
         return "…"
     end
-    return if remaining >= 60
-        then string.format("%dh %dm", remaining // 60, remaining % 60)
-        else string.format("%dm", remaining)
+    return power.duration(remaining)
 end
 
 local function sparkline(values: { number }, width: number, height: number, top: number): string?

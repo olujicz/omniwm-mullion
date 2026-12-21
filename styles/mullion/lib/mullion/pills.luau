@@ -568,6 +568,19 @@ function pills.clockBar(ctx, m)
             shadowRadius = shadowRadius,
             shadowOffset = shadowOffset,
         }
+        -- "下午8:05", "오후 8:05": the meridiem goes where the locale puts it.
+        local function meridiem()
+            return ui.text {
+                text = m.meridiem,
+                size = math.max(10, textSize - 2),
+                weight = "semibold",
+                color = IDLE_HINT,
+            }
+        end
+        if m.meridiem and m.meridiemFirst then
+            props[#props + 1] = meridiem()
+            props[#props + 1] = ui.box { w = 3, h = 1 }
+        end
         props[#props + 1] = rolling("hour", m.hour, digitStyle)
         props[#props + 1] = ui.text {
             text = ":",
@@ -581,14 +594,9 @@ function pills.clockBar(ctx, m)
             shadowOffset = shadowOffset,
         }
         props[#props + 1] = rolling("minute", m.minute, digitStyle)
-        if m.meridiem then
+        if m.meridiem and not m.meridiemFirst then
             props[#props + 1] = ui.box { w = 3, h = 1 }
-            props[#props + 1] = ui.text {
-                text = m.meridiem,
-                size = math.max(10, textSize - 2),
-                weight = "semibold",
-                color = IDLE_HINT,
-            }
+            props[#props + 1] = meridiem()
         end
         props.help = m.date .. " " .. m.time
         return pills.barButton(ctx, props)

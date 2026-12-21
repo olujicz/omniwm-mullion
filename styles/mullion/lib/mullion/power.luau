@@ -11,7 +11,6 @@
 
 local service = require("./service")
 local vars = require("./vars")
-local percent = vars.percent
 
 local power = {}
 
@@ -101,7 +100,14 @@ end
 -- The level a Bluetooth device counts by: the lower bud for AirPods (one
 -- bud's own while the other is in its case), otherwise its single reading.
 -- nil when it reports none.
-function power.budLevel(device): number?
+-- A battery's time left or to full, from minutes: "2h 5m", or "45m" under
+-- an hour, the same in System Stats and Batteries.
+function power.duration(minutes: number): string
+    local whole = math.floor(minutes)
+    return if whole >= 60 then string.format("%dh %dm", whole // 60, whole % 60) else string.format("%dm", whole)
+end
+
+function power.budLevel(device: { battery: number?, left: number?, right: number? }): number?
     if device.left or device.right then
         return math.min(device.left or 100, device.right or 100)
     end
@@ -277,28 +283,26 @@ local function connected(devices: { BluetoothDevice }?): { [string]: BluetoothDe
     return set
 end
 
-local function deviceFlash(device: BluetoothDevice): Flash
-    local level = device.battery
-    if device.left or device.right then
-        level = math.min(device.left or 100, device.right or 100)
-    end
+local function deviceFlash(ctx: Context, device: BluetoothDevice): Flash
+    local level = power.budLevel(device)
+    local text = if level then ctx.format.percent(level / 100) else nil
     return {
         kind = "bluetooth",
         symbol = power.deviceSymbol(device.name, device.kind),
-        text = if level then percent(level) else "Connected",
-        help = device.name .. " connected" .. (if level then ", " .. percent(level) else ""),
+        text = text or "Connected",
+        help = device.name .. " connected" .. (if text then ", " .. text else ""),
     }
 end
 
 -- "Charging" only when the battery says so: a full or paused battery on AC
 -- is just "Power connected".
-local function chargerFlash(battery: number?, charging: boolean): Flash
+local function chargerFlash(ctx: Context, battery: number?, charging: boolean): Flash
+    local text = if battery then ctx.format.percent(battery / 100) else nil
     return {
         kind = "power",
         symbol = "bolt.fill",
-        text = if battery then percent(battery) else "Connected",
-        help = (if charging then "Charging" else "Power connected")
-            .. (if battery then ", " .. percent(battery) else ""),
+        text = text or "Connected",
+        help = (if charging then "Charging" else "Power connected") .. (if text then ", " .. text else ""),
     }
 end
 
@@ -340,12 +344,12 @@ function power.flash(ctx: Context): Flash?
         return nil
     end
     if previous.ac == false and current.ac == true then
-        offer(state, s, chargerFlash(ctx.select("battery"), ctx.select("charging") == true))
+        offer(state, s, chargerFlash(ctx, ctx.select("battery"), ctx.select("charging") == true))
     end
     if previous.devices and current.devices then
         for id, device in current.devices do
             if not previous.devices[id] then
-                offer(state, s, deviceFlash(device))
+                offer(state, s, deviceFlash(ctx, device))
             end
         end
     end

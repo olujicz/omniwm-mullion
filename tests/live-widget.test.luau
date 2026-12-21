@@ -130,6 +130,17 @@ do
     local flash = find(live.render(ctx), "flash")
     check("flash: charging when it charges", flash and flash.help, "Charging, 55%")
     host.reset()
+    -- In the user's number format, as every other percentage ("55 %" in German).
+    local german = host.ctx({ vars = FRESH, power = { source = "battery" }, battery = 55 })
+    german.format.percent = function(fraction: number)
+        return string.format("%d %%", math.round(fraction * 100))
+    end
+    live.render(german)
+    german.data.power = { source = "ac" }
+    german.data.charging = true
+    flash = find(live.render(german), "flash")
+    check("flash: in the user's format", flash and flash.help, "Charging, 55 %")
+    host.reset()
 end
 
 -- Flashes: a change since the last draw shows for a moment; a feed that

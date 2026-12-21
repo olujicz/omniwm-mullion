@@ -133,6 +133,37 @@ for _, bar in BARS do
     check(name .. " scratchpad badge", scratchpad.h, 14)
 end
 
+-- A leading meridiem ("오후 8:05") is drawn before the hour on a horizontal bar.
+do
+    local function inOrder(tree: any, out: { string })
+        if type(tree) ~= "table" then
+            return out
+        end
+        if type(tree.text) == "string" then
+            table.insert(out, tree.text)
+        end
+        for _, child in ipairs(tree) do
+            inOrder(child, out)
+        end
+        return out
+    end
+    local function order(first: boolean): { string }
+        local drawn = pills.clockBar(context(32, false), {
+            hour = "08",
+            minute = "05",
+            meridiem = "오후",
+            meridiemFirst = first,
+            showDate = false,
+            date = "Wed 28",
+            time = "오후 8:05",
+        })
+        return inOrder(drawn, {})
+    end
+    local first, after = order(true), order(false)
+    check("meridiem first: leads", first[1], "오후")
+    check("meridiem after: trails", after[#after], "오후")
+end
+
 -- White ink at the given opacity on a Dark Mode capsule over a white
 -- wallpaper (#F4F4F2), where the glass adds almost nothing and the capsule
 -- is its tint composited over the wallpaper.

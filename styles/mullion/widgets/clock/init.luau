@@ -26,6 +26,7 @@ local function parts(ctx)
         hour = string.format("%02d", tonumber(hour)),
         minute = minute,
         meridiem = if meridiem ~= "" then string.lower(meridiem) else nil,
+        meridiemFirst = before ~= nil and before ~= "",
         showDate = ctx.select("settings", "date") ~= false,
         showIcon = ctx.select("settings", "icon") == true,
     }

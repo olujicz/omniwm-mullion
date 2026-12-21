@@ -190,9 +190,4 @@ end
 
 vars.demo = table.freeze(demo)
 
--- A 0..100 value as a whole percentage: "42%".
-function vars.percent(value: number): string
-    return string.format("%d%%", math.round(value))
-end
-
 return table.freeze(vars)

@@ -25,6 +25,9 @@ local format = {
     number = function(value: number, digits: number?): string
         return string.format("%." .. tostring(digits or 0) .. "f", value)
     end,
+    percent = function(fraction: number): string
+        return string.format("%d%%", math.round(fraction * 100))
+    end,
 }
 
 local check = test.check
@@ -39,6 +42,12 @@ comma.number = function(value: number, digits: number?): string
     return (string.gsub(format.number(value, digits), "%.", ","))
 end
 check("cpu load in the user's format", detail.cpu(cpu, comma), "User 12% · System 5% · Load 2,31")
+-- Percentages follow the user's format too ("12 %" in German).
+local spaced = table.clone(format)
+spaced.percent = function(fraction: number): string
+    return string.format("%d %%", math.round(fraction * 100))
+end
+check("cpu percent in the user's format", detail.cpu(cpu, spaced), "User 12 % · System 5 % · Load 2.31")
 check(
     "cpu without load",
     detail.cpu({ cores = {}, user = 1, system = 2, idle = 97, load = {} }, format),

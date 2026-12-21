@@ -512,6 +512,10 @@ function host.ctx(data: { [string]: any }?): any
                 local size = (style and style.size) or 13
                 return (utf8.len(text) or #text) * size * 0.55, size * 1.2
             end,
+            -- OmniWM's in English: a whole percentage, "42%".
+            percent = function(fraction: number)
+                return string.format("%d%%", math.round(fraction * 100))
+            end,
         }, {
             __index = function()
                 return function(v)

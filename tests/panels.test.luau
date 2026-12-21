@@ -311,6 +311,9 @@ do
     tree =
         panel(context({ battery = 80, charging = true, power = { source = "ac", full = 61, adapter = 96, watts = 0 } }))
     has("batteries: time to full", tree, "Time to Full 1h 1m")
+    -- Under an hour, minutes only, as System Stats says it.
+    tree = panel(context({ battery = 80, charging = true, power = { source = "ac", full = 45, adapter = 96 } }))
+    has("batteries: under an hour", tree, "Time to Full 45m")
     has("batteries: no watts, the adapter's", tree, "96 W")
     tree = panel(context({ battery = 100, charging = true, power = { source = "ac", full = 0, charged = true } }))
     has("batteries: full, no time", tree, "Time to Full", false)

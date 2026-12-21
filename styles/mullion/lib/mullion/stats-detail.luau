@@ -7,9 +7,7 @@
 -- them in its popout and the bar button never does. Each function returns
 -- nil while its feed has no reading, and the panel then keeps its 0.9.0 line.
 --
--- `format` is ctx.format (bytes and number); tests pass a stand-in.
-
-local percent = require("./vars").percent
+-- `format` is ctx.format (bytes, number and percent); tests pass a stand-in.
 
 local detail = {}
 
@@ -19,7 +17,7 @@ function detail.cpu(cpu, format): string?
     if not cpu then
         return nil
     end
-    local text = "User " .. percent(cpu.user) .. " · System " .. percent(cpu.system)
+    local text = "User " .. format.percent(cpu.user / 100) .. " · System " .. format.percent(cpu.system / 100)
     if cpu.load and cpu.load[1] then
         text ..= " · Load " .. format.number(cpu.load[1], 2)
     end

@@ -29,6 +29,9 @@ do
     host.check(case[1] .. ": minute", m.minute, case[3])
     host.check(case[1] .. ": meridiem", m.meridiem, case[4])
 end
+-- Korean and Chinese put the meridiem first; the bar draws it there.
+host.check("오후 8:05: meridiem first", parts("오후 8:05").meridiemFirst, true)
+host.check("8:05 PM: meridiem after", parts("8:05\u{202F}PM").meridiemFirst, false)
 
 -- Before the calendar has loaded, the popout says so instead of nothing.
 do

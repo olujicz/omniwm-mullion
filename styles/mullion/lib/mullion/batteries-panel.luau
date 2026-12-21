@@ -92,7 +92,7 @@ local function timeLine(ctx: Context, charging: boolean): string?
     else
         return nil
     end
-    return label .. " " .. string.format("%dh %dm", minutes // 60, math.floor(minutes % 60))
+    return label .. " " .. power.duration(minutes)
 end
 
 -- Health, cycles, temperature and power under the Mac, as small cells
