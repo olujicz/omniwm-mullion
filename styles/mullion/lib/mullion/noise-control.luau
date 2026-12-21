@@ -20,7 +20,7 @@
 --                            moves before the helper reads it again
 --   mullion.airpodsCommands  the commands' version, set when they load;
 --                            with "at" (the recipe flex/mullion-airpods
---                            renews it every minute) it lapses after listening.STALE
+--                            renews it every minute) it lapses after STALE in listening.luau
 
 local look = require("../look")
 local glass = require("./glass")

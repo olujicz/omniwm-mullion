@@ -502,9 +502,6 @@ L = require("./skin")(palette.add(hooks, {
     spring = glass.SPRING,
     hairline = glass.hairline,
     popoverTint = glass.popoverTint,
-    panel = function(ctx, props)
-        return L.panel(ctx, props)
-    end,
 }))
 glass.bindLook(L)
 

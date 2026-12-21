@@ -36,7 +36,7 @@ local function brightnessSlider(ctx, display)
     local level = sliderDrag.level(ctx.state, dragKey, display.value / 100)
     local state = ctx.state
     local function apply(value: number)
-        controlCenter.setBrightness(state, display, value * 100)
+        controlCenter.dragBrightness(state, display, value)
     end
     return ui.row {
         w = CONTENT,

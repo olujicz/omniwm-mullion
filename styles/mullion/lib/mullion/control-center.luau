@@ -258,6 +258,12 @@ function controlCenter.connectDimmerly(owner)
     dimmerly.connect(owner.state)
 end
 
+-- The ctx.state key of a display's scroll steps (scroll-hud.luau), per
+-- display, so a step never builds on another display's level.
+local function brightnessHudKey(id: string): string
+    return "ccBrightnessHud-" .. id
+end
+
 -- Sets a brightnessDisplays row to percent (0–100), through OmniWM or
 -- Dimmerly.
 function controlCenter.setBrightness(state, row, percent: number)
@@ -267,6 +273,14 @@ function controlCenter.setBrightness(state, row, percent: number)
     elseif row.command then
         omniwm.run(string.format("%s set %d", row.command, value))
     end
+end
+
+-- Sets a row to a dragged level (0–1), from the Overview's Display pill or
+-- the Displays detail. A drag ends any scroll run, so the next scroll
+-- starts from the drag.
+function controlCenter.dragBrightness(state, row, level: number)
+    state[brightnessHudKey(row.id) .. "Target"] = nil
+    controlCenter.setBrightness(state, row, level * 100)
 end
 
 -- A module badge's fill and glyph colour, the same as glass.badge in the
@@ -714,8 +728,7 @@ local function displayPill(ctx, outerW: number)
     local dragKey = controlCenter.brightnessDragKey(disp.id)
     local level = drag.level(ctx.state, dragKey, math.clamp(disp.value / 100, 0, 1))
     local dragging = drag.active(ctx.state, dragKey)
-    -- Per display, so a step never builds on another display's level.
-    local hudKey = "ccBrightnessHud-" .. disp.id
+    local hudKey = brightnessHudKey(disp.id)
     -- Scrolling over the slider steps the brightness by 5%, as the bar's
     -- brightness tile did; a step within a second builds on the last one,
     -- which OmniWM may not have reported yet (scroll-hud.luau). It starts
@@ -736,10 +749,8 @@ local function displayPill(ctx, outerW: number)
         end
     end
     local state = ctx.state
-    -- A drag ends any scroll run, so the next scroll starts from the drag.
     local function apply(value: number)
-        state[hudKey .. "Target"] = nil
-        controlCenter.setBrightness(state, disp, value * 100)
+        controlCenter.dragBrightness(state, disp, value)
     end
     return sliderPill(
         ctx,

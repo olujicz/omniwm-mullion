@@ -61,13 +61,18 @@ end
 -- A capsule with a camera, like the Join buttons of macOS meeting apps,
 -- that opens the call in the browser. Its tooltip names the service, not
 -- the link: call links often carry the meeting's passcode.
+-- A Join button's tooltip: the service when the link names one.
+local function joinHelp(serviceName: string?): string
+    return if serviceName then string.format("Join on %s", serviceName) else "Join"
+end
+
 -- The Join button; compact is a 24 pt round video button for agenda rows.
 function meetings.joinButton(url: string, compact: boolean?)
-    local serviceName = links.service(url)
+    local help = joinHelp(links.service(url))
     if compact then
         return ui.stack(glass.raised(glass.circle(24, {
             fill = "accent",
-            help = if serviceName then string.format("Join on %s", serviceName) else "Join",
+            help = help,
             hoverAnimate = "smooth",
             pressScale = glass.PRESS,
             pressAnimate = look.spring,
@@ -81,7 +86,7 @@ function meetings.joinButton(url: string, compact: boolean?)
         gap = 6,
         radius = 14,
         fill = "accent",
-        help = if serviceName then string.format("Join on %s", serviceName) else "Join",
+        help = help,
         hoverAnimate = "smooth",
         pressScale = glass.PRESS,
         pressAnimate = look.spring,
@@ -450,15 +455,8 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
         )
     end
     if a.url then
-        buttons[#buttons + 1] = cardButton(
-            "join",
-            "Join",
-            "video.fill",
-            true,
-            width,
-            answer(a.url),
-            if a.service then string.format("Join on %s", a.service) else "Join"
-        )
+        buttons[#buttons + 1] =
+            cardButton("join", "Join", "video.fill", true, width, answer(a.url), joinHelp(a.service))
     end
     if #buttons == 1 then
         -- One button sits on the right, where the default button would be.

@@ -145,6 +145,10 @@ do
     release(node, ctx, 0.7)
     host.check("native: OmniWM sets it", host.calls[#host.calls][2], "brightness display " .. BUILT_IN .. " set 70")
     host.check("native: no PUT", count("http"), 1)
+    -- A drag here ends a scroll run on the Display pill, as a drag there does.
+    ctx.state["ccBrightnessHud-" .. BUILT_IN .. "Target"] = 40
+    release(node, ctx, 0.6)
+    host.check("native: drag ends a scroll run", ctx.state["ccBrightnessHud-" .. BUILT_IN .. "Target"], nil)
 end
 
 -- While a display's slider is dragged it shows as dragged (the thumb's glass

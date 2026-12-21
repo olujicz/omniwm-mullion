@@ -32,7 +32,7 @@ listening.MODES = MODES
 local STALE = 180
 -- How long a clicked row shows as chosen before the helper confirms it.
 local PENDING = 6
-listening.STALE, listening.PENDING = STALE, PENDING
+listening.PENDING = PENDING
 
 -- Whether noise control is in the sound panel: the Flex commands loaded.
 -- The age check reads os.time(), which OmniWM counts as ctx.data.seconds,

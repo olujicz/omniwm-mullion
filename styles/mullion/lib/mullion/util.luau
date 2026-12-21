@@ -172,7 +172,7 @@ end
 
 -- A lone single-symbol tile in a pill renders as a true circular macOS 27
 -- glass orb (size x size inner) instead of a squashed oval.
-function util.loneOrb(items, size: number)
+local function loneOrb(items, size: number)
     if #items == 1 and type(items[1]) == "table" and items[1].h == glass.tileHeight(size) then
         items[1].h = size
         items[1].radius = size / 2
@@ -180,12 +180,12 @@ function util.loneOrb(items, size: number)
 end
 
 -- A bar pill's capsule (look.pill) for `items`, a lone single-symbol tile
--- drawn as an orb (util.loneOrb); nothing when there are no items.
+-- drawn as an orb (loneOrb); nothing when there are no items.
 function util.pill(items, size: number, ctx: any)
     if #items == 0 then
         return ui.box { w = 0, h = 0 }
     end
-    util.loneOrb(items, size)
+    loneOrb(items, size)
     return glass.look.pill(items, ctx)
 end
 
