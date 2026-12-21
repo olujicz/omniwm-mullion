@@ -12,6 +12,7 @@ local agenda = require("./agenda")
 local demo = require("./vars").demo
 local glass = require("./glass")
 local look = require("../look")
+local service = require("./service")
 
 local reminders = {}
 local SHOWN = 2
@@ -42,10 +43,20 @@ end
 -- when the next snapshot leaves it out. A repeating reminder keeps its id and
 -- moves to its next date, so the date is remembered: the next one shows
 -- unticked.
+-- How long a tick waits for OmniWM to drop the reminder. OmniWM sends
+-- nothing when an action fails with the error it already shows, so a tick
+-- still there after this, with an error showing, failed.
+local CONFIRM = 5
+
 local function complete(id: string, due: number)
     return function(ctx)
-        ctx.state.completing = ctx.state.completing or {}
-        ctx.state.completing[id] = due
+        local state = ctx.state
+        state.completing = state.completing or {}
+        state.completing[id] = { due = due, at = os.clock() }
+        -- Redraw once the wait is over, in case no new reading does.
+        service.rearm(state, "remindersConfirm", CONFIRM + 0.05, function()
+            state.remindersWoke = os.clock()
+        end)
         omniwm.run("reminders complete " .. id)
     end
 end
@@ -207,20 +218,18 @@ function reminders.section(ctx: any, width: number): Element?
             count += 1
         end
     end
-    -- A failed completion leaves the reminder unticked again; prune finished
-    -- IDs. OmniWM keeps an action's error until the next action finishes, so
-    -- only a new error clears the ticks: a later one stays ticked meanwhile.
-    if data.error and data.error ~= ctx.state.remindersError then
-        ctx.state.completing = nil
-    elseif type(ctx.state.completing) == "table" then
-        for id in ctx.state.completing do
-            if not activeIds[id] then
-                ctx.state.completing[id] = nil
-            end
+    -- A failed completion leaves the reminder unticked again; finished ones
+    -- are pruned. OmniWM keeps an action's error until the next action ends,
+    -- so a tick made under an old error stays until a new error comes or it
+    -- waited CONFIRM seconds.
+    local completing = ctx.state.completing or {}
+    local newError = data.error ~= nil and data.error ~= ctx.state.remindersError
+    for id, tick in completing do
+        if not activeIds[id] or newError or (data.error and os.clock() - tick.at >= CONFIRM) then
+            completing[id] = nil
         end
     end
     ctx.state.remindersError = data.error
-    local completing = ctx.state.completing or {}
     local list = { key = "reminders", w = width, gap = 2, center = false, animate = look.gentle, header(width) }
     for index = 1, math.min(shown, #due) do
         local item, day = due[index].item, due[index].day
@@ -230,7 +239,15 @@ function reminders.section(ctx: any, width: number): Element?
             when = ctx.format.date(item.due, if item.allDay then "EEEdMMM" else "EEEdMMMjmm") or when
         end
         local name = if count > 1 and item.list ~= "" then item.list else nil
-        list[#list + 1] = row(ctx, item, when, overdue, name, completing[item.id] == item.due, width)
+        list[#list + 1] = row(
+            ctx,
+            item,
+            when,
+            overdue,
+            name,
+            completing[item.id] ~= nil and completing[item.id].due == item.due,
+            width
+        )
     end
     local problem = errorText(data.error)
     if #due == 0 and not (problem and data.error == "read_failed") then

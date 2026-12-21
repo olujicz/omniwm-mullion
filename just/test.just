@@ -8,10 +8,10 @@ set working-directory := ".."
 all: scripts swift
 
 # tests/*.test.zsh and tests/*.test.luau; all run, and any failure fails the task
-[script("zsh", "-u")]
+[script("zsh", "-f", "-u")]
 scripts:
     failed=0
-    # -f: without the user's .zshenv, as CI runs them.
+    # -f: without the user's .zshenv, here and in each test, as CI runs them.
     for t in tests/*.test.zsh; do zsh -f $t || failed=1; done
     if luau -h >/dev/null 2>&1; then
         zsh -f tests/sources.zsh || failed=1

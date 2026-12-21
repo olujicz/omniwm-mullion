@@ -106,22 +106,20 @@ function links.link(list: { any }?, event: { start: number, title: string?, cale
             return meeting.item == item
         end)
         else {}
-    if #found > 0 then
-        item = nil
-    else
+    if #found == 0 then
         local title = trim(event.title or "")
         found = only(calls, function(meeting): boolean
             return trim(meeting.title or "") == title
         end)
-    end
-    if item then
-        local identified = only(found, function(meeting): boolean
-            return type(meeting.item) == "string" and meeting.item ~= ""
-        end)
-        if #identified > 0 then
-            found = only(identified, function(meeting): boolean
-                return meeting.item == item
+        -- An identified event never takes the link of a same-titled one
+        -- whose identifier is another's.
+        if item then
+            local identified = only(found, function(meeting): boolean
+                return type(meeting.item) == "string" and meeting.item ~= ""
             end)
+            if #identified > 0 then
+                found = {}
+            end
         end
     end
     local url, ambiguous = sole(found)

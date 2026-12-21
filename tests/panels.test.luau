@@ -168,10 +168,14 @@ do
     do
         local due = { item("a", noon - 60) }
         local _, c = draw(due, { error = "save_failed" })
-        c.state.completing = { a = noon - 60 }
+        c.state.completing = { a = { due = noon - 60, at = host.clock } }
         c.data.reminders = { access = "full", items = due, error = "save_failed" }
         reminders.section(c, 300)
-        check("reminders: old error keeps a new tick", c.state.completing and c.state.completing.a, noon - 60)
+        check("reminders: old error keeps a new tick", c.state.completing.a ~= nil, true)
+        -- That action failing the same way sends nothing: the wait ends it.
+        host.clock += 6
+        reminders.section(c, 300)
+        check("reminders: same error, tick ends", c.state.completing.a, nil)
     end
     has("reminders: refused, opens settings", draw({}, { access = "denied" }), "reminders settings")
     has("reminders: none due", draw({ item("z", noon + DAY), item("u", nil) }), "Nothing due today")

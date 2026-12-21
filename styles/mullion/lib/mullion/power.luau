@@ -97,9 +97,6 @@ local function airpodsSymbol(name: string): string?
     return nil
 end
 
--- The level a Bluetooth device counts by: the lower bud for AirPods (one
--- bud's own while the other is in its case), otherwise its single reading.
--- nil when it reports none.
 -- A battery's time left or to full, from minutes: "2h 5m", or "45m" under
 -- an hour, the same in System Stats and Batteries.
 function power.duration(minutes: number): string
@@ -107,6 +104,9 @@ function power.duration(minutes: number): string
     return if whole >= 60 then string.format("%dh %dm", whole // 60, whole % 60) else string.format("%dm", whole)
 end
 
+-- The level a Bluetooth device counts by: the lower bud for AirPods (one
+-- bud's own while the other is in its case), otherwise its single reading.
+-- nil when it reports none.
 function power.budLevel(device: { battery: number?, left: number?, right: number? }): number?
     if device.left or device.right then
         return math.min(device.left or 100, device.right or 100)

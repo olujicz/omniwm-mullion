@@ -30,10 +30,11 @@ on:
 permissions:
   contents: read
 
-# Deploys queue one after another; a pull request's build has its own group.
+# One deploy at a time (a newer one waiting replaces an older one waiting);
+# a pull request's build has its own group, and a newer push cancels it.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pages-{0}', github.ref) || 'pages' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

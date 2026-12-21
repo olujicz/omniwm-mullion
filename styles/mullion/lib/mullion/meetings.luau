@@ -58,14 +58,14 @@ local function joiner(url: string): (Context, any) -> ()
     end
 end
 
--- A capsule with a camera, like the Join buttons of macOS meeting apps,
--- that opens the call in the browser. Its tooltip names the service, not
--- the link: call links often carry the meeting's passcode.
 -- A Join button's tooltip: the service when the link names one.
 local function joinHelp(serviceName: string?): string
     return if serviceName then string.format("Join on %s", serviceName) else "Join"
 end
 
+-- A capsule with a camera, like the Join buttons of macOS meeting apps,
+-- that opens the call in the browser. Its tooltip names the service, not
+-- the link: call links often carry the meeting's passcode.
 -- The Join button; compact is a 24 pt round video button for agenda rows.
 function meetings.joinButton(url: string, compact: boolean?)
     local help = joinHelp(links.service(url))
