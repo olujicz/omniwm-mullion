@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A meeting whose call has started shows people in blue, like the Join buttons, not a green camera that looked like a second camera in use.
+
 ## 0.11.0 (2026-12-21)
 
 ### Changed

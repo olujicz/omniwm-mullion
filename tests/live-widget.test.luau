@@ -966,8 +966,8 @@ do
     )
 end
 
--- Horizontal meeting tile parity: live call with a link uses success + privacy
--- fill, hot without a link uses warning + alert fill, upcoming with a link uses
+-- Horizontal meeting tile parity: live call with a link uses accent + alert
+-- fill and people, never a camera (the mic widget's camera is the one in use), hot without a link uses warning + alert fill, upcoming with a link uses
 -- accent tint without fill; clicks still open the meeting card.
 do
     local hLive = host.widget("live")
@@ -994,11 +994,13 @@ do
     end
 
     local liveCtx, liveTile, liveGlyph, liveText = hMeeting(0, URL_A)
-    check("horizontal live call: glyph tint", liveGlyph, "success")
-    check("horizontal live call: text tint", liveText, "success")
-    check("horizontal live call: privacy fill", liveTile and liveTile.fill, "success/0.16")
-    check("horizontal live call: hover", liveTile and liveTile.hover, "success/0.24")
-    check("horizontal live call: pressFill", liveTile and liveTile.pressFill, "success/0.30")
+    local liveSymbol = liveTile and liveTile[2] and liveTile[2][1] and liveTile[2][1].name
+    check("horizontal live call: people, not a camera", liveSymbol, "person.2.fill")
+    check("horizontal live call: glyph tint", liveGlyph, "accent")
+    check("horizontal live call: text tint", liveText, "accent")
+    check("horizontal live call: alert fill", liveTile and liveTile.fill, "accent/0.14")
+    check("horizontal live call: hover", liveTile and liveTile.hover, "accent/0.22")
+    check("horizontal live call: pressFill", liveTile and liveTile.pressFill, "accent/0.28")
     liveTile.onClick(liveCtx)
     check("horizontal live call: click opens meeting card", liveCtx.state.panel, "meeting")
 

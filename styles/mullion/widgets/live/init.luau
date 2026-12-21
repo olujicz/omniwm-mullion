@@ -204,11 +204,14 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
             next.state.meeting = card
         end
         local onRightClick = if meeting.eventId then "calendar open " .. meeting.eventId else nil
+        -- A call that has started shows people in the accent of the Join
+        -- buttons, never a camera: the camera in use is the mic widget's
+        -- green camera, and a second one here read as two cameras.
         local liveCall = minutes <= 0 and callUrl ~= nil
-        local tileColor = if liveCall then "success" elseif hot then "warning" elseif callUrl then "accent" else nil
-        local statusKind = if liveCall then "privacy" elseif hot then "alert" else nil
+        local tileColor = if liveCall then "accent" elseif hot then "warning" elseif callUrl then "accent" else nil
+        local statusKind = if liveCall or hot then "alert" else nil
         local glyphColor = if tileColor and statusKind then look.statusInk(tileColor, ctx) else tileColor
-        local symbol = if callUrl then "video.fill" else "calendar"
+        local symbol = if liveCall then "person.2.fill" elseif callUrl then "video.fill" else "calendar"
         local props: { [any]: any } =
             { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick, help = help }
         if tileColor and statusKind then
