@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- Demo mode leaves owners' names out of device names in the Batteries panel ("iPhone", not "Ana's iPhone").
+- The Batteries docs and the site's gallery show the Batteries panel on a MacBook.
+
 ### Fixed
 
 - A meeting whose call has started shows people in blue, like the Join buttons, not a green camera that looked like a second camera in use.

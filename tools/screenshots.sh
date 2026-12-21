@@ -154,16 +154,23 @@ crop() { # name strip top [width height], in points
     magick "$strips/$2.png" -crop "$((${4:-$W} * s))x$((${5:-$H} * s))+0+$(($3 * s))" +repage "$out/$1.png"
 }
 # A panel open beside the bar, PW x PH points from `top` points below the
-# bar's top, in Dark (true) or Light (false): name widget dark top.
+# bar's top, in Dark (true) or Light (false): name widget dark top. A widget
+# of controls:<panel> opens that panel of the capsule's (controls/init.luau).
 PH=660
 PW=$((PH * 2 / 3)) # three side by side make 2:1
+open_panel() { # widget: opens it, or closes it when open
+    case $1 in
+    controls:*) ctl shell trigger controls "${1#controls:}" >/dev/null ;;
+    *) ctl shell toggle "$1" >/dev/null ;;
+    esac
+}
 panel() {
     set_dark "$3"
     sleep 2
-    ctl shell toggle "$2" >/dev/null
+    open_panel "$2"
     sleep 2
     strip "panel-$1"
-    ctl shell toggle "$2" >/dev/null
+    open_panel "$2"
     crop "$1" "panel-$1" "$4" "$PW" "$PH"
     sleep 1
 }
@@ -197,6 +204,22 @@ mv "$out/control-center.png" "$out/system-stats.png" "$strips/"
 magick "$strips/control-center.png" "$strips/system-stats.png" "$out/calendar.png" +append "$out/panels.png"
 echo "$out/panels.png"
 echo "$out/calendar.png"
+
+# The Batteries panel (docs/batteries.md) in Dark and Light side by side,
+# with the battery's ring in the capsule beside it: only a Mac with a
+# battery shows its own. The panel is short: each half of a W x H shot.
+if pmset -g batt | grep -q InternalBattery; then
+    PH_FULL=$PH
+    PH=$H PW=$((W / 2))
+    panel batteries-dark controls:batteries true $((bar_h - PH))
+    panel batteries-light controls:batteries false $((bar_h - PH))
+    PH=$PH_FULL PW=$((PH * 2 / 3))
+    mv "$out/batteries-dark.png" "$out/batteries-light.png" "$strips/"
+    magick "$strips/batteries-dark.png" "$strips/batteries-light.png" +append "$out/batteries.png"
+    echo "$out/batteries.png"
+else
+    echo "No battery in this Mac: skipped batteries.png" >&2
+fi
 set_dark true
 sleep 2
 

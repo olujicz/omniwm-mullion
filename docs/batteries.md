@@ -1,5 +1,7 @@
 # Batteries
 
+![The Batteries panel in Dark and Light Mode beside the bar: the MacBook charging at 95 %, its cycles and power draw, then an iPhone, a mouse and a keyboard](../styles/mullion/previews/batteries.png)
+
 ## In the bar
 
 The bottom capsule shows one battery:

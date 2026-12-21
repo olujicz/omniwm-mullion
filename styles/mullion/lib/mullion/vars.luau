@@ -54,7 +54,7 @@ end
 -- Demo mode, for screenshots: while the shell value mullion.demo is set (any
 -- JSON object; tools/screenshots.sh sets it and unsets it after), panels show
 -- made-up personal data in place of the real Wi-Fi network name, Mac name,
--- calendar events and reminders, through vars.demo. Everything else on screen
+-- owners in device names, calendar events and reminders, through vars.demo. Everything else on screen
 -- stays real.
 --
 --   omniwmctl shell set mullion.demo '{}'
@@ -89,6 +89,14 @@ end
 
 function demo.hostName(ctx: any, name: string): string
     return if demo.on(ctx) then HOST else name
+end
+
+-- A device's name without its owner's: "Ana's iPhone" shows as "iPhone".
+function demo.device(ctx: any, name: string): string
+    if not demo.on(ctx) then
+        return name
+    end
+    return string.match(name, "^[^']-'s (.+)$") or string.match(name, "^.-\u{2019}s (.+)$") or name
 end
 
 -- On the half hour, `steps` half hours from now.

@@ -11,6 +11,7 @@ local battery = require("../battery")
 local stats = require("../stats")
 local power = require("./power")
 local glass = require("./glass")
+local demo = require("./vars").demo
 
 local batteries = {}
 
@@ -63,7 +64,8 @@ local function row(ctx: Context, device: any, inner: number)
     local label = ctx.format.percent(device.level / 100)
     local percentW = glass.textWidth(ctx, label, 13, "semibold") + (if device.charging then 13 * 0.8 + 2 else 0)
     local text = inner - RING - percentW - 20
-    local labels = { gap = 1, grow = 1, center = false, look.rowTitle { text = device.name, maxWidth = text } }
+    local labels =
+        { gap = 1, grow = 1, center = false, look.rowTitle { text = demo.device(ctx, device.name), maxWidth = text } }
     if device.detail then
         labels[#labels + 1] = look.caption { text = device.detail, maxWidth = text }
     end

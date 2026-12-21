@@ -1114,6 +1114,11 @@ footer .meta a:hover {
 	transition: border-color 180ms ease, transform 220ms var(--m-ease), box-shadow 180ms ease;
 }
 
+/* A fifth card takes the whole row, so the grid has no gap. */
+.m-gallery-wide {
+	grid-column: 1 / -1;
+}
+
 .m-gallery-card:hover {
 	border-color: var(--m-border-strong);
 	transform: translateY(-2px);

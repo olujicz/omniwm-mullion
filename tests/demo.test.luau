@@ -21,6 +21,7 @@ local reminders = { access = "full", items = { { id = "r", title = "Call mum", d
 local off = host.ctx({})
 check("off: wifi untouched", demo.wifi(off, wifi), wifi)
 check("off: host untouched", demo.hostName(off, "My Mac"), "My Mac")
+check("off: device untouched", demo.device(off, "Ana's iPhone"), "Ana's iPhone")
 check("off: calendar untouched", demo.calendar(off, calendar), calendar)
 check("off: reminders untouched", demo.reminders(off, reminders), reminders)
 
@@ -29,6 +30,9 @@ check("on: network name", demo.wifi(on, wifi).ssid, "Studio")
 check("on: real wifi kept", wifi.ssid, "Home Net")
 check("on: no name stays none", demo.wifi(on, { power = true }).ssid, nil)
 check("on: host", demo.hostName(on, "My Mac"), "Studio Mac")
+check("on: device owner gone", demo.device(on, "Ana's iPhone"), "iPhone")
+check("on: curly owner gone", demo.device(on, "Ana\u{2019}s AirPods Pro"), "AirPods Pro")
+check("on: ownerless device kept", demo.device(on, "MX Master 3S"), "MX Master 3S")
 local cal = demo.calendar(on, calendar)
 check("on: events made up", #cal.events, 3)
 for _, event in cal.events do
