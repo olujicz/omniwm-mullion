@@ -63,18 +63,28 @@ receipt_of() {
 # registry_write <jq filter> [jq args...]: applies the filter to
 # recipes.json (an empty registry when it is missing) and replaces the file
 # atomically, in OmniWM's format (sorted keys).
+# OmniWM may write the file meanwhile (a recipe turned on or off): then the
+# filter runs again on its copy, so that change is kept.
 registry_write() {
     filter=$1
     shift
     mkdir -p "$root"
-    tmp=$(mktemp "$root/.recipes.XXXXXX")
-    if [ -e "$registry" ]; then
-        "$JQ" -S "$@" "$filter" "$registry" >"$tmp"
-    else
-        "$JQ" -nS "$@" "{format: 1, recipes: []} | $filter" >"$tmp"
-    fi
-    mv "$tmp" "$registry"
-    tmp=
+    for _ in 1 2 3; do
+        tmp=$(mktemp "$root/.recipes.XXXXXX")
+        read_before=$(cksum <"$registry" 2>/dev/null || true)
+        if [ -e "$registry" ]; then
+            "$JQ" -S "$@" "$filter" "$registry" >"$tmp"
+        else
+            "$JQ" -nS "$@" "{format: 1, recipes: []} | $filter" >"$tmp"
+        fi
+        if [ "$(cksum <"$registry" 2>/dev/null || true)" = "$read_before" ]; then
+            mv "$tmp" "$registry"
+            tmp=
+            return
+        fi
+        rm -f "$tmp"
+    done
+    die "$registry kept changing while it was written; run the install again"
 }
 
 # backup <folder> <name> <version>: moves the folder into flex/.backups,

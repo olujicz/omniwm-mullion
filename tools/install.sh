@@ -72,7 +72,13 @@ prune() {
 }
 
 uninstall() {
-    if [ -e "$dest" ] && [ "$(active_profile)" = "$style" ]; then
+    # A wedged OmniWM may be showing the style: nothing moves until it answers.
+    active=
+    if [ -e "$dest" ] && ! active=$(active_profile); then
+        echo "uninstall: OmniWM did not answer; $dest left in place" >&2
+        exit 1
+    fi
+    if [ "$active" = "$style" ]; then
         # Moving the style away while OmniWM still shows it would leave
         # OmniWM pointed at a missing style.
         if ! ctl shell profile default >/dev/null; then

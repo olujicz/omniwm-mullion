@@ -86,7 +86,13 @@ to_branch() {
         SOURCE_BRANCH=$branch just --justfile "$tree/justfile" install --unattended || failed=$?
     fi
     [ "$failed" -ne 0 ] || return 0
-    if [ -n "$aside" ] && [ ! -e "$dest" ]; then
+    if [ -n "$aside" ]; then
+        # A copy the install left half done goes to the backups first.
+        if [ -e "$dest" ]; then
+            broken=$(unique_path "$backups/failed-mullion-$(now_stamp)")
+            mv "$dest" "$broken"
+            say "moved the failed install to $broken"
+        fi
         mv "$aside" "$dest"
         say "the install failed; put Community's copy back"
     fi
@@ -101,7 +107,7 @@ to_community() {
         ;;
     none) was= ;;
     *)
-        was=$(active_profile)
+        was=$(active_profile) || was=
         sh "$repo/tools/install.sh" uninstall
         ;;
     esac

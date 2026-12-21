@@ -67,4 +67,16 @@ check "switch fails: refused" "$(PATH=$WORK/bin:$PATH install uninstall; print $
     $'uninstall: could not switch OmniWM to the default style; '$dest$' left in place\n1'
 check "switch fails: left in place" "$([[ -f $dest/style.luau ]] && echo yes)" "yes"
 
+# An OmniWM that never answers may be showing Mullion: nothing moves.
+print -r -- '#!/bin/sh
+exec sleep 30' >$WORK/bin/omniwmctl
+check "no answer: refused" "$(CTL_TENTHS=2 PATH=$WORK/bin:$PATH install uninstall; print $?)" \
+    $'uninstall: OmniWM did not answer; '$dest$' left in place\n1'
+check "no answer: left in place" "$([[ -f $dest/style.luau ]] && echo yes)" "yes"
+# One that is not running answers at once with an error: the style moves.
+print -r -- '#!/bin/sh
+exit 1' >$WORK/bin/omniwmctl
+PATH=$WORK/bin:$PATH install uninstall >/dev/null
+check "not running: uninstalled" "$([[ -e $dest ]] || echo gone)" "gone"
+
 finish install

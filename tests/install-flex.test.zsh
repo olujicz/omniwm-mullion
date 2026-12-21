@@ -203,4 +203,21 @@ PATH=$WORK/nodate:$PATH run uninstall $src $cfg >/dev/null
 check "stamp: no date needed" "$?" "0"
 unset FLEX_STAMP
 
+# OmniWM turns a recipe off while the list is being written: that stays off.
+fresh
+mkdir -p $cfg/flex
+$JQ -n '{format: 1, recipes: [{enabled: true, name: "other", version: "1.0.0"}]}' >|$registry
+touch $WORK/race
+print -r -- '#!/bin/sh
+'$JQ' "$@" || exit
+if [ "$1" = -S ] && [ -e '$WORK'/race ]; then
+    rm '$WORK'/race
+    '$JQ' ".recipes[0].enabled = false" '$registry' >'$WORK'/raced && mv '$WORK'/raced '$registry'
+fi' >|$WORK/racejq
+chmod +x $WORK/racejq
+JQ=$WORK/racejq run install $src $cfg >/dev/null
+check "race: ok" "$?" "0"
+check "race: other stays off" "$($JQ -r '.recipes[] | select(.name == "other") | .enabled' $registry)" "false"
+check "race: installed" "$(row)" "{\"enabled\":true,\"name\":\"$NAME\",\"version\":\"$VERSION\"}"
+
 finish install-flex

@@ -28,12 +28,13 @@ unique_path() {
 
 # ctl: omniwmctl stopped after
 # 5 seconds (SIGTERM, then SIGKILL a second later if it ignores that), so a
-# wedged OmniWM cannot hang an install. Waits by polling, so no stray sleep is
-# left behind when omniwmctl ends first.
+# wedged OmniWM cannot hang an install; it then returns 124. Waits by polling,
+# so no stray sleep is left behind when omniwmctl ends first. CTL_TENTHS
+# shortens the wait for the tests.
 ctl() {
     omniwmctl "$@" &
     pid=$!
-    left=50 # tenths of a second
+    left=${CTL_TENTHS:-50} # tenths of a second
     signal=TERM
     while kill -0 "$pid" 2>/dev/null; do
         if [ "$left" -le 0 ]; then
@@ -45,11 +46,19 @@ ctl() {
         sleep 0.1
         left=$((left - 1))
     done
-    wait "$pid"
+    ctl_status=0
+    wait "$pid" || ctl_status=$?
+    [ "$signal" = TERM ] || return 124
+    return "$ctl_status"
 }
 
-# OmniWM's active style, or nothing when it cannot be asked.
+# OmniWM's active style, or nothing when there is no OmniWM to ask. Fails
+# when OmniWM is running but did not answer in time: its style is unknown.
 active_profile() {
     command -v omniwmctl >/dev/null 2>&1 || return 0
-    ctl query shell-widgets 2>/dev/null | /usr/bin/jq -r '.result.payload.profile // empty' 2>/dev/null || true
+    answer=$(ctl query shell-widgets 2>/dev/null) || {
+        [ $? -ne 124 ] || return 1
+        return 0
+    }
+    printf '%s\n' "$answer" | /usr/bin/jq -r '.result.payload.profile // empty' 2>/dev/null || true
 }

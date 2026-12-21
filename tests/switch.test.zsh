@@ -93,4 +93,16 @@ check "failed install: exit" "$?" "127"
 check "failed install: Community back" "$(switch)" "switch: installed: community, version 0.6.1"
 check "failed install: no backup left" "$(print $shelld/.backups/community-mullion-*(N))" ""
 
+# One that fails after copying part of the branch: that copy goes to the
+# backups, and Community's comes back all the same.
+print -r -- '#!/bin/sh
+mkdir -p "$HOME/.config/omniwm/shell/mullion" && echo half >"$HOME/.config/omniwm/shell/mullion/style.luau"
+exit 3' >$WORK/bin/just
+chmod +x $WORK/bin/just
+sh $repo/tools/switch.sh main >/dev/null 2>&1
+check "half install: exit" "$?" "3"
+check "half install: Community back" "$(switch)" "switch: installed: community, version 0.6.1"
+check "half install: kept aside" "$(cat $shelld/.backups/failed-mullion-*/style.luau)" "half"
+rm $WORK/bin/just
+
 finish switch
