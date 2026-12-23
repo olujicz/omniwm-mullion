@@ -1,8 +1,13 @@
 name: Check
 
-# Changes to only the site (site/, built by pages.yml on Linux) or the
-# Markdown docs need no macOS runner, except the ones the tests read: the
-# options page, the style's README and the Flex recipes' READMEs.
+# Lints, type checks and tests of the style, the Flex recipes and the tools.
+# What runs on Linux runs there: GitHub is short of macOS runners, and a job
+# that gets none within 15 minutes is cancelled (rerun.yml starts it again).
+# helper.yml checks mullion-helper's Swift.
+#
+# Changes to only the site (site/, built by pages.yml) or the Markdown docs
+# need no run, except the ones the tests read: the options page, the style's
+# README and the Flex recipes' READMEs.
 on:
   push:
     branches: [main, develop]
@@ -37,8 +42,7 @@ concurrency:
 jobs:
   check:
     name: check (OmniWM ${{ matrix.omniwm.name }})
-    # macOS 15 and later ship /usr/bin/jq, which the providers use.
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -77,6 +81,9 @@ jobs:
           cp -R omniwm/Sources/OmniWM/ShellDefault "$RUNNER_TEMP/shell/default"
           cp omniwm/Sources/OmniWM/Resources/omniwm-config.d.luau "$RUNNER_TEMP/"
           echo "OMNIWM_SHELL=$RUNNER_TEMP/shell" >> "$GITHUB_ENV"
+      # The checks and the Luau tests run zsh; the runner image has none.
+      - name: Install zsh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
       # just, luau, luau-lsp, stylua, selene, shellcheck and actionlint, pinned
       # in mise.toml.
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
@@ -84,60 +91,39 @@ jobs:
           version: 2026.12.8
           install_args: just luau github:JohnnyMorganz/luau-lsp stylua aqua:Kampfkarren/selene shellcheck actionlint
       # Locally a missing tool only skips its check; here every check must run.
-      # mullion-helper's Swift is checked once, in the swift job, swiftlint
-      # included (just check swift).
       - name: Check and test
         shell: bash
         run: |
-          just check scripts check style check lua test scripts 2>&1 | tee "$RUNNER_TEMP/check.log"
+          just check scripts check style check lua test luau 2>&1 | tee "$RUNNER_TEMP/check.log"
           if grep -E 'skipped|Luau syntax only' "$RUNNER_TEMP/check.log"; then
             echo "::error::A check was skipped: a tool or OmniWM's files are missing"
             exit 1
           fi
 
-  # mullion-helper (helper/): the same for every OmniWM build, so built once.
-  swift:
-    name: check (mullion-helper)
-    # The Xcode 27 image (macOS 27), with Xcode 27.2 picked over its
-    # default 27.1: the Swift the helper is developed with. A missing Xcode
-    # fails the job rather than falling back.
-    runs-on: xcode-27
-    timeout-minutes: 15
+  # The scripts use macOS's own stat, sed, mktemp and zsh, so their tests run
+  # there. On Intel: GitHub runs short of those runners less often than of the
+  # Apple Silicon ones, and these tests need no luau, which has no Intel build.
+  zsh:
+    name: check (zsh tests)
+    # macOS 15 and later ship /usr/bin/jq, which the providers use.
+    runs-on: macos-15-intel
+    timeout-minutes: 10
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # Install only the versions and checksums recorded in mise.lock.
       MISE_LOCKED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # just and swiftlint, pinned in mise.toml; the job needs no other tool from it.
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           version: 2026.12.8
-          install_args: just swiftlint
-      # mullion-helper needs Swift 6.2 or later. Its version is part of the
-      # cache key, so a new Xcode on the runner starts from a clean build.
-      - name: Swift version
-        id: swift
-        run: |
-          swift --version
-          echo "version=$(swift --version 2>&1 | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      # The build folder, keyed on the package, its sources and tests. The
-      # embedded Info.plist and the entitlements are in the prefix too:
-      # SwiftPM does not relink when they change (see helper/Package.swift),
-      # so a build made with other ones is never restored.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: helper/.build
-          key: swift-${{ steps.swift.outputs.version }}-${{ hashFiles('helper/Package.swift', 'helper/Package.resolved', 'helper/*.plist', 'helper/*.entitlements') }}-${{ hashFiles('helper/Sources/**', 'helper/Tests/**') }}
-          restore-keys: |
-            swift-${{ steps.swift.outputs.version }}-${{ hashFiles('helper/Package.swift', 'helper/Package.resolved', 'helper/*.plist', 'helper/*.entitlements') }}-
-      - name: Check and test
+          install_args: just
+      - name: Test
         shell: bash
         run: |
-          just check swift test swift 2>&1 | tee "$RUNNER_TEMP/check.log"
-          if grep -E 'skipped' "$RUNNER_TEMP/check.log"; then
-            echo "::error::A Swift check was skipped: swiftlint or the Command Line Tools are missing"
+          just test zsh 2>&1 | tee "$RUNNER_TEMP/test.log"
+          if grep -E 'skipped' "$RUNNER_TEMP/test.log"; then
+            echo "::error::A test was skipped: a tool is missing"
             exit 1
           fi

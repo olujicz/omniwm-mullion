@@ -49,7 +49,7 @@ jobs:
       TAG: ${{ github.ref_name }}
       # Not secret: it is in every signed binary.
       IDENTITY: "Developer ID Application: Zoran Olujic (MN5C3DH647)"
-      # Xcode 27.2, as in check.yml's swift job.
+      # Xcode 27.2, as in helper.yml.
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

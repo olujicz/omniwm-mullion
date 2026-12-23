@@ -26,7 +26,7 @@ just check            # lint, type-check the style and OmniWM's widgets against 
 just check style      # one part: scripts, style, lua, swift, or community
 just format           # format the Luau (StyLua) and the helper's Swift in place
 just test             # unit tests: all of tests/ (zsh and Luau, needs luau) plus swift test for the helper
-just test scripts     # one part: scripts or swift
+just test scripts     # one part: scripts (zsh and Luau), zsh, luau, or swift
 just check community  # before a push: would OmniWM Community accept the last commit? Publishes nothing
 just install          # check, back up the installed copy, then update ~/.config/omniwm/shell/mullion in place, and flex/ recipes in ~/.config/omniwm/flex
 just uninstall        # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/dev-mullion-<date>, and the recipes to ~/.config/omniwm/flex/.backups
@@ -57,11 +57,19 @@ To check the meeting card on screen without a real meeting, turn on **Open the m
 
 ## Documentation site
 
-The site at <https://olujicz.github.io/omniwm-mullion/> is built from this repository by `site/` (Astro Starlight). `site/scripts/sync-docs.mjs` copies the pages it lists (the README's install steps, the style's README, the public `docs/*.md` and the changelog) into the site, so `docs/` stays the only copy. A new doc shows up once you add it to that list and to the sidebar in `site/astro.config.mjs`. The look, after Mullion's own glass, is `site/src/styles/macos.css`. Run it locally with `cd site && npm install && npm run dev`. `.github/workflows/pages.yml` builds and publishes it from `main` on a Linux runner; the macOS checks skip pushes that change only the site or Markdown.
+The site at <https://olujicz.github.io/omniwm-mullion/> is built from this repository by `site/` (Astro Starlight). `site/scripts/sync-docs.mjs` copies the pages it lists (the README's install steps, the style's README, the public `docs/*.md` and the changelog) into the site, so `docs/` stays the only copy. A new doc shows up once you add it to that list and to the sidebar in `site/astro.config.mjs`. The look, after Mullion's own glass, is `site/src/styles/macos.css`. Run it locally with `cd site && npm install && npm run dev`. `.github/workflows/pages.yml` builds and publishes it from `main` on a Linux runner; the other checks skip pushes that change only the site or Markdown.
 
 ## CI
 
 CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. That is 0.9.6, the oldest release Mullion supports. Add the newest release or canary you tested as a second entry when you install a newer OmniWM. Mullion needs 0.9.6 or later (`minOmniWM` in `styles/mullion/style.luau`): it uses commands and shell API added in 0.9.6.
+
+GitHub is short of macOS runners, so CI uses them only where it must:
+
+- `check.yml` runs the lints, type checks and Luau tests on Linux, and the zsh tests on an Intel Mac, because the scripts they test use macOS's own tools.
+- `helper.yml` builds and tests `mullion-helper` on an Apple Silicon Mac, only when `helper/` or its build setup changes.
+- `rerun.yml` starts jobs again that were cancelled because no runner was free. It leaves a run with a real failure alone, and GitHub runs it from `main` only.
+
+After changing a version in `mise.toml`, run `mise lock --platform macos-arm64,macos-x64,linux-x64`, because CI installs only what `mise.lock` lists.
 
 ## Helper approval after an install
 

@@ -1,0 +1,73 @@
+name: Helper
+
+# Builds, lints and tests mullion-helper (helper/), only when it or what
+# checks it changes: it needs an Apple Silicon runner with Xcode 27, and
+# GitHub is short of those (see check.yml).
+on:
+  push:
+    branches: [main, develop]
+    paths: &paths
+      - helper/**
+      - "!helper/**/*.md"
+      - justfile
+      - just/**
+      - mise.toml
+      - mise.lock
+      - .github/workflows/helper.yml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift:
+    name: check (mullion-helper)
+    # The Xcode 27 image (macOS 27), with Xcode 27.2 picked over its
+    # default 27.1: the Swift the helper is developed with. A missing Xcode
+    # fails the job rather than falling back.
+    runs-on: xcode-27
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # Install only the versions and checksums recorded in mise.lock.
+      MISE_LOCKED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # just and swiftlint, pinned in mise.toml; the job needs no other tool from it.
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          version: 2026.12.8
+          install_args: just swiftlint
+      # mullion-helper needs Swift 6.2 or later. Its version is part of the
+      # cache key, so a new Xcode on the runner starts from a clean build.
+      - name: Swift version
+        id: swift
+        run: |
+          swift --version
+          echo "version=$(swift --version 2>&1 | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      # The build folder, keyed on the package, its sources and tests. The
+      # embedded Info.plist and the entitlements are in the prefix too:
+      # SwiftPM does not relink when they change (see helper/Package.swift),
+      # so a build made with other ones is never restored.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: helper/.build
+          key: swift-${{ steps.swift.outputs.version }}-${{ hashFiles('helper/Package.swift', 'helper/Package.resolved', 'helper/*.plist', 'helper/*.entitlements') }}-${{ hashFiles('helper/Sources/**', 'helper/Tests/**') }}
+          restore-keys: |
+            swift-${{ steps.swift.outputs.version }}-${{ hashFiles('helper/Package.swift', 'helper/Package.resolved', 'helper/*.plist', 'helper/*.entitlements') }}-
+      - name: Check and test
+        shell: bash
+        run: |
+          just check swift test swift 2>&1 | tee "$RUNNER_TEMP/check.log"
+          if grep -E 'skipped' "$RUNNER_TEMP/check.log"; then
+            echo "::error::A Swift check was skipped: swiftlint or the Command Line Tools are missing"
+            exit 1
+          fi
