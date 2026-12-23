@@ -1,6 +1,6 @@
 # Bar size per display
 
-The bar is 48 pt wide by default, with 42 pt glass capsules and 36 × 36 pt inner circles. Everything on it scales with that width. The default suits Retina displays. On a non-Retina (1x) display such as a 1080p monitor, use 50 pt. For a slimmer bar on Retina, 44 pt (or 40 pt minimum) still fits.
+The bar is 48 pt wide by default, with 42 pt glass capsules and 36 × 36 pt inner circles. Everything on it scales with that width. The default suits Retina and non-Retina (1x) displays. For a slimmer bar, 44 pt (or 40 pt minimum) still fits.
 
 Set the width per display in `~/.config/omniwm/shell/shell.luau`. The `id` must be a UUID, or OmniWM ignores the entry:
 
@@ -12,6 +12,4 @@ profiles = { mullion = { monitorBarOverrides = {
 } } },
 ```
 
-Mullion can't choose this width itself. OmniWM sets the bar's size from the settings before the style draws, and it doesn't tell styles a display's pixel density or Retina scale. The bar context has only the monitor's name and ID, and `system.displays` only its size and refresh rate. Automatic sizing would need OmniWM to pass the display's scale to styles, or to let a style set the bar width per display.
-
-A bar 50 pt or wider draws its hairlines 1 pt wide: panel separators, capsule and selection rims, slider and toggle borders. A narrower one, the 48 pt default included, draws them 0.5 pt. On a 1x display 0.5 pt is half a pixel, which blurs into a faint, broken line. On Retina it is one pixel. So set a bar on a 1x display to 50 pt or wider.
+Hairlines (panel separators, capsule and selection rims, slider and toggle borders) are one pixel wide on every display, whatever the bar's width: 1 pt on a 1x display such as a 1080p monitor, 0.5 pt on Retina. Mullion reads the display's scale from OmniWM, which needs a build newer than 0.9.6.

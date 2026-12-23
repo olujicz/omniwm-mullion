@@ -12,7 +12,7 @@
 -- local changes; the search field and sections keep the Default look.
 -- add(hooks, theme) puts the palette hooks into a skin's hook table; theme
 -- gives the colours and motion (hover, pressFill, selected, selectedText,
--- separator, press, spring, hairline, popoverTint).
+-- separator, press, spring, popoverTint).
 
 local glass = require("./glass")
 
@@ -105,7 +105,7 @@ function palette.add(hooks, theme)
     -- Plain Liquid Glass, as OmniWM's Default palette: the material draws
     -- its own rim. A border or drop shadow on top of it doubled the rim into
     -- a dark and a light ring at the corners. Crisp Spotlight enter/exit and
-    -- Retina hairline dividers.
+    -- one-pixel dividers.
     hooks.commandPalettePanel = function(ctx, content)
         content.radius = RADIUS
         content.material = "glass"
@@ -114,9 +114,7 @@ function palette.add(hooks, theme)
         content.open = content.open or 0.18
         content.close = content.close or 0.12
         content.enter = content.enter or PALETTE_ENTER
-        local hairline = if theme.hairline
-            then theme.hairline(ctx and { height = ctx.select("bar", "style", "height") })
-            else 0.5
+        local hairline = glass.hairlineFor(ctx)
         local divider = content[2]
         if type(divider) == "table" and divider.h == 1 and divider.fill == DEFAULT_DIVIDER then
             divider.h = hairline

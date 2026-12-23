@@ -500,7 +500,6 @@ L = require("./skin")(palette.add(hooks, {
     separator = SEPARATOR,
     press = glass.PRESS,
     spring = glass.SPRING,
-    hairline = glass.hairline,
     popoverTint = glass.popoverTint,
 }))
 glass.bindLook(L)

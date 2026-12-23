@@ -131,17 +131,9 @@ Last checked against OmniWM 0.9.6, build 2c3d6eee6 (20 December 2026). Each entr
 - **Workaround:** Mullion's `shell.luau` sets **Window Level** to **Status Bar** (`windowLevel = "status"`). That puts panels at `.popUpMenu`, level with the tooltip, which then draws on top (checked on 0.9.6). It lets the revealed macOS menu bar cover the bar's top edge while it shows.
 - **Effect on Mullion:** every `help` tooltip inside a Mullion panel is hidden for users whose own settings put the bar at Popup.
 
-## A style cannot tell a Retina display from a 1x one
-
-- **Status:** filed as [#1606](https://github.com/OmniNull/OmniWM/issues/1606), a feature request (21 December 2026).
-- **Seen with:** OmniWM 0.9.6, a bar on a 1080p (1x) monitor.
-- **What happens:** the bar context carries only `monitor` and `monitorId`, and `system.displays` only size and refresh rate, so a style cannot learn a display's backing scale. A 0.5 pt hairline, one pixel on Retina, is half a pixel on a 1x display and blurs into a faint, broken line.
-- **Expected:** the display's backing scale in the bar context (`bar.scale`), as the island context already has (`ShellIslandData` writes `monitor.backingScale`).
-- **Workaround:** Mullion guesses from the bar width: 50 pt and wider gets 1 pt hairlines ([Bar size per display](bar-size.md)). A 1x display at the 48 pt default gets the blurry 0.5 pt rims.
-- **Effect on Mullion:** users on 1x monitors have to set a 50 pt bar per display by hand. Once #1606 ships, `glass.hairline` reads the scale and the width rule goes.
-
 ## Fixed upstream
 
+- **A style could not tell a Retina display from a 1x one.** The bar context had no display scale, so Mullion guessed the hairline width from the bar's width. Reported in [#1606](https://github.com/OmniNull/OmniWM/issues/1606) and added as `bar.scale` in [#1612](https://github.com/OmniNull/OmniWM/pull/1612) (f8a2b437), after OmniWM 0.9.6. `glass.hairlineFor` reads it, and the width rule is gone.
 - **A resizing bar slot drew its widget a frame late.** When a widget's capsule grew or shrank, the slot moved first and the widget drew a frame later, so its trailing end jumped. Reported in [#1600](https://github.com/OmniNull/OmniWM/pull/1600) and fixed by the maintainer in 52bd16da0, which anchors the widget in its own slot and routes clicks to where buttons are drawn during the animation. In OmniWM 0.9.6, so Mullion dropped the controls capsule's `holdStill` workaround.
 - **`shell toggle` from a click ignored where the click was.** The panel opened at the target widget's own slot, not beside the element clicked. Fixed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592) (44c9dbae, with the maintainer's follow-up 76df8d56), in OmniWM 0.9.6. The Live Activity's alerts now run `shell toggle system-stats`, so System Stats opens beside them. The controls pill still opens its panels as its own popout, since one widget holds them all.
 - **`shell toggle` on a widget without a panel broke the widget.** It marked the widget as failed ("the widget does not define a popout function") until the profile was switched. Fixed in OmniWM a24175c1 ("Reject shell toggles before rendering a missing popout"): the toggle now fails and the widget keeps working. The fix came out of #1592 and is in the installed canary.

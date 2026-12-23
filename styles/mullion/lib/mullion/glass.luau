@@ -111,19 +111,11 @@ glass.PRESS_ROW = 0.98
 glass.PRESS_BUTTON = 0.96
 glass.PRESS = 0.94
 
--- Hairline width for a bar this wide. 0.5 pt is one pixel on Retina, but half
--- a pixel on a 1x display such as a 1080p monitor, where it blurs into a faint,
--- broken edge. OmniWM doesn't tell styles the display's scale, so the bar width
--- stands in for it: 50 pt and wider (the width docs/bar-size.md suggests for
--- a 1x display) gets a 1 pt hairline, one pixel there too; the 48 pt default
--- and anything narrower are taken as Retina.
-function glass.hairline(style: { height: number? }?): number
-    return if style and (style.height or 48) >= 50 then 1 else 0.5
-end
-
--- glass.hairline for the bar a widget is drawn on; without a context, Retina.
+-- One pixel, in points, on the display a widget is drawn on: 1 pt at 1x,
+-- 0.5 pt on Retina, and as Retina without a context. Half a pixel blurs into
+-- a faint, broken edge.
 function glass.hairlineFor(ctx: Context?): number
-    return glass.hairline({ height = glass.barHeight(ctx) })
+    return 1 / (ctx and ctx.select("bar", "scale") :: number? or 2)
 end
 
 -- The bar's thickness in points; `default` (48, Mullion's vertical bar)

@@ -25,6 +25,7 @@
 - A calendar whose name starts or ends with a space can be made quiet, and noise control works for AirPods named that way.
 - Middle-clicking the volume tile to mute leaves an open Wi-Fi, Bluetooth or Batteries panel as it is instead of switching it to Sound.
 - The volume tooltip keeps your locale's percentage format while you scroll.
+- Separators and rims are one pixel wide on every display, so they stay sharp on a 1x monitor at the default bar width. Needs an OmniWM newer than 0.9.6.
 
 ### Removed
 
