@@ -111,11 +111,24 @@ glass.PRESS_ROW = 0.98
 glass.PRESS_BUTTON = 0.96
 glass.PRESS = 0.94
 
--- One pixel, in points, on the display a widget is drawn on: 1 pt at 1x,
--- 0.5 pt on Retina, and as Retina without a context. Half a pixel blurs into
+-- Pixels per point on the display a widget is drawn on; without a context or
+-- a reading (OmniWM 0.9.6 and older), Retina.
+local function displayScale(ctx: Context?): number
+    return ctx and ctx.select("bar", "scale") :: number? or 2
+end
+
+-- One pixel, in points: 1 pt at 1x, 0.5 pt on Retina. Half a pixel blurs into
 -- a faint, broken edge.
 function glass.hairlineFor(ctx: Context?): number
-    return 1 / (ctx and ctx.select("bar", "scale") :: number? or 2)
+    return 1 / displayScale(ctx)
+end
+
+-- `length` in whole pixels of that display. OmniWM puts text and symbols on
+-- whole pixels at 1x but not boxes, so a half point above a rule smears it
+-- over two rows.
+function glass.px(ctx: Context?, length: number): number
+    local scale = displayScale(ctx)
+    return math.round(length * scale) / scale
 end
 
 -- The bar's thickness in points; `default` (48, Mullion's vertical bar)
@@ -491,6 +504,9 @@ local BAR_CAPSULE_FILL = table.freeze({ light = "#FFFFFF4A", dark = "foreground/
 -- Light); without one a capsule's edge melts into a dark wallpaper. Light
 -- Mode takes a dark hairline instead, which holds over bright wallpaper.
 local DOCKED_RIM = table.freeze({ light = "#0000001F", dark = "#FFFFFF38" })
+-- At 1x a one-pixel rim is twice as thick as on Retina, so it takes three
+-- quarters of the strength to look as quiet.
+local DOCKED_RIM_1X = table.freeze({ light = "#00000017", dark = "#FFFFFF2A" })
 
 -- ctx: the widget's context, for the appearance and bar thickness; without one
 -- the glass takes the Dark Mode tint and the 48 pt capsule radius.
@@ -510,7 +526,7 @@ function glass.props(items: any, ctx: Context?)
         items.shadowRadius = if glass.isLight(ctx) then 10 else 12
         items.shadowOffset = OVER_WINDOW_SHADOW_OFFSET
     elseif not opaqueBar then
-        items.border = tint(ctx, DOCKED_RIM)
+        items.border = tint(ctx, if displayScale(ctx) < 2 then DOCKED_RIM_1X else DOCKED_RIM)
         items.borderWidth = glass.hairlineFor(ctx)
     end
     -- True macOS 27 capsule corner radius: half its outer thickness (21 pt

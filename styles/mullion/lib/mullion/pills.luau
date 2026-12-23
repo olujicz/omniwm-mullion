@@ -617,7 +617,7 @@ function pills.clockBar(ctx, m)
         props[#props + 1] = ui.box { w = 1, h = 2 }
     else
         -- Clear the top 21 pt capsule curve evenly with the date at the bottom.
-        props[#props + 1] = ui.box { w = 1, h = 2.5 }
+        props[#props + 1] = ui.box { w = 1, h = glass.px(ctx, 2.5) }
     end
     -- The hour leads, bold; the minutes sit lighter under it. A subtle 1 pt
     -- shadow keeps white digits crisp over bright wallpaper in Dark Mode,
@@ -663,10 +663,10 @@ function pills.clockBar(ctx, m)
             color = "foreground/0.9",
             maxWidth = w - 2,
         }
-        props[#props + 1] = ui.box { w = 1, h = 1.5 }
+        props[#props + 1] = ui.box { w = 1, h = glass.px(ctx, 1.5) }
     elseif not m.showIcon then
         -- Balance the 2.5 pt top spacer when showing time alone.
-        props[#props + 1] = ui.box { w = 1, h = 2.5 }
+        props[#props + 1] = ui.box { w = 1, h = glass.px(ctx, 2.5) }
     end
     props.help = m.date .. " " .. m.time
     return pills.barButton(ctx, props)

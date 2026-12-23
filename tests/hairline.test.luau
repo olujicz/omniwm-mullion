@@ -22,4 +22,57 @@ check("no context: Retina", glass.hairlineFor(nil), 0.5)
 local divider = glass.divider(host.ctx({ bar = { scale = 1, style = { height = 48 } } }), 100)
 check("divider: one pixel at 1x", divider.h, 1)
 
+-- glass.px rounds a length to whole pixels, so what follows it stays sharp.
+local function px(scale: number, length: number): number
+    return glass.px(host.ctx({ bar = { scale = scale, style = { height = 48 } } }), length)
+end
+check("px: half a point is a pixel on Retina", px(2, 2.5), 2.5)
+check("px: whole at 1x", px(1, 2.5), 3)
+check("px: no context is Retina", glass.px(nil, 1.5), 1.5)
+
+-- A resting capsule's rim: twice as thick at 1x, so fainter there.
+for _, case in { { 1, "#FFFFFF2A", 1 }, { 2, "#FFFFFF38", 0.5 } } do
+    local rim = glass.props({}, host.ctx({ bar = { scale = case[1], style = { height = 48 } } }))
+    check("rim strength at " .. case[1] .. "x", rim.border, case[2])
+    check("rim width at " .. case[1] .. "x", rim.borderWidth, case[3])
+end
+
+-- The clock's rule starts on a whole pixel at 1x, and its spacers keep their
+-- half points on Retina.
+local clock = host.widget("clock")
+local pills = host.lib("mullion/pills")
+local function spacers(scale: number, date: boolean): { number }
+    local ctx = host.ctx({
+        clock = "20:05",
+        date = "Wed 23 Dec",
+        settings = { date = date },
+        bar = { scale = scale, style = { height = 48, vertical = true } },
+    })
+    local heights = {}
+    local function walk(node: any)
+        if type(node) ~= "table" then
+            return
+        end
+        if node.w == 1 and type(node.h) == "number" then
+            heights[#heights + 1] = node.h
+        end
+        for _, child in ipairs(node) do
+            walk(child)
+        end
+    end
+    walk(pills.clockBar(ctx, clock.render(ctx)[1]))
+    return heights
+end
+for _, date in { true, false } do
+    local whole, half = true, false
+    for _, h in spacers(1, date) do
+        whole = whole and h % 1 == 0
+    end
+    for _, h in spacers(2, date) do
+        half = half or h % 1 == 0.5
+    end
+    check("clock spacers whole at 1x, date " .. tostring(date), whole and #spacers(1, date) > 0, true)
+    check("clock spacers unchanged on Retina, date " .. tostring(date), half, true)
+end
+
 test.done("hairline")

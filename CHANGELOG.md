@@ -26,6 +26,7 @@
 - Middle-clicking the volume tile to mute leaves an open Wi-Fi, Bluetooth or Batteries panel as it is instead of switching it to Sound.
 - The volume tooltip keeps your locale's percentage format while you scroll.
 - Separators and rims are one pixel wide on every display, so they stay sharp on a 1x monitor at the default bar width. Needs an OmniWM newer than 0.9.6.
+- On a 1x monitor, the line between the time and the date in the clock is sharp instead of smeared over two pixels, and capsule rims are as quiet as on Retina. Needs an OmniWM newer than 0.9.6.
 - The helper uses the `omniwmctl` of the OmniWM that runs it, so its readings also arrive in a build outside `/Applications`.
 
 ### Removed
