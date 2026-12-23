@@ -173,12 +173,52 @@ alternatives() { printf '%s\n' "$1" | grep . | sed 's/[.]/[.]/g' | paste -sd '|'
 
 files=$(cd "$style" && find . -name '*.luau' | sed 's|^\./||' | sort)
 
+# Runs luau-lsp with the arguments after $1, and kills it after $1 seconds
+# with the line below. In perl, because macOS has no timeout command
+# (PERL_BADLANG=0 keeps it quiet about an unknown locale).
+hung="luau-lsp hung"
+# shellcheck disable=SC2016 # perl's variables, not the shell's
+limited='
+    my $limit = shift;
+    my $pid = fork // die "fork: $!\n";
+    if (!$pid) { exec "luau-lsp", @ARGV or die "luau-lsp: $!\n" }
+    $SIG{ALRM} = sub { kill "KILL", $pid; print "\nluau-lsp hung\n"; exit 124 };
+    alarm $limit;
+    waitpid $pid, 0;
+    if (my $signal = $? & 127) { print "\nluau-lsp ended by signal $signal\n"; exit 128 + $signal }
+    exit $? >> 8;
+'
+
 # luau-lsp analyze, run in folder $1 on the files listed in $2 (one per
 # line), with the further flags given; its output, errors included.
+#
+# luau-lsp 1.70.1 on Linux loops forever in some folders, depending only on
+# their path, which mktemp makes up. So a run that hangs is stopped after
+# LSP_TIMEOUT seconds, and one in the checker's temporary folder tried again
+# in a copy with another name, 5 times in all. Then it prints only that it
+# hung, which fails the check.
 analyze() {
-    in=$1 list=$2
+    in=$1 list=$2 try=1
     shift 2
-    (cd "$in" && printf '%s\n' "$list" | xargs luau-lsp analyze --platform=standard "$@" 2>&1)
+    while :; do
+        analyzed=$(cd "$in" && printf '%s\n' "$list" \
+            | PERL_BADLANG=0 xargs perl -e "$limited" "${LSP_TIMEOUT:-60}" analyze --platform=standard "$@" 2>&1)
+        case $analyzed in
+            *"$hung"*) ;;
+            *) break ;;
+        esac
+        analyzed="$hung in $in"
+        case $in in
+            "${work:-none}"/*) [ $try -lt 5 ] || break ;;
+            *) break ;;
+        esac
+        try=$((try + 1))
+        echo "check: $analyzed, trying another folder" >&2
+        next=$(mktemp -d "$work/again.XXXXXX") || break
+        cp -R "$in/." "$next/" || break
+        in=$next
+    done
+    printf '%s\n' "$analyzed"
 }
 
 # The diagnostics in luau-lsp output $1 for the files listed in $2.

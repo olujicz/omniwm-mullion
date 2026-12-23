@@ -38,14 +38,19 @@ check "look: misspelled name fails" "${look##*$'\n'}" "exit 1"
 # ---- The Luau pass, with a fake luau-lsp ----
 # It prints $LSP_OUT after its banner (the one OmniWM's definitions give, or
 # the notice without them), and fails
-# like the real one does on any diagnostic.
+# like the real one does on any diagnostic. Its first $LSP_HANGS runs hang;
+# it notes the folder of each run in $LSP_RUNS.
 mkdir -p $WORK/bin $WORK/tmp
+export LSP_RUNS=$WORK/runs LSP_HANGS=0
 print -r -- '#!/bin/sh
+pwd >>"$LSP_RUNS"
+[ $(($(wc -l <"$LSP_RUNS"))) -gt "$LSP_HANGS" ] || exec sleep 30
 case "$*" in
 *--definitions*) echo "[INFO] Loading definitions file: x" ;;
 *) echo "[WARN] No definitions file provided by client" ;;
 esac
 printf "%s" "$LSP_OUT"
+[ -z "${LSP_CRASH:-}" ] || kill -SEGV $$
 exit 1' >|$WORK/bin/luau-lsp
 chmod +x $WORK/bin/luau-lsp
 rm -rf $OMNIWM_SHELL $WORK/style
@@ -76,6 +81,8 @@ check "types: entry point not reported" \
 check "types: default file not reported" "$(luau "lib/x.luau(1,1): TypeError: x${nl}" $WORK/style | tail -1)" "exit 0"
 check "types: a crash fails" "$(luau "Segmentation fault${nl}" $WORK/style | head -2)" \
     "check: luau-lsp did not run cleanly:${nl}Segmentation fault"
+check "types: a silent crash fails" "$(LSP_CRASH=1 luau '' $WORK/style | head -2)" \
+    "check: luau-lsp did not run cleanly:${nl}luau-lsp ended by signal 11"
 check "tests: clean" "$(luau '' $WORK/style $WORK/tests | grep -c 'types and tests checked')" "1"
 check "tests: own diagnostic" "$(luau "tests/a.luau(1,1): TypeError: x${nl}" $WORK/style $WORK/tests)" \
     "tests/a.luau(1,1): TypeError: x${nl}exit 1"
@@ -83,6 +90,19 @@ check "flex: clean" "$(luau '' $WORK/flex | head -1)" \
     "check: ok (Flex recipes type-checked in strict mode against $WORK/config.d.luau)"
 check "flex: own diagnostic" "$(luau "r/init.luau(1,1): TypeError: x${nl}" $WORK/flex)" \
     "r/init.luau(1,1): TypeError: x${nl}exit 1"
+# A run that hangs is tried again in a copy with another name.
+: >|$LSP_RUNS
+check "hang: tried again" "$(LSP_TIMEOUT=1 LSP_HANGS=2 luau '' $WORK/style | tail -1)" "exit 0"
+check "hang: each time in another folder" "$(sort -u $LSP_RUNS | wc -l | tr -d ' ')" "3"
+: >|$LSP_RUNS
+check "hang: a finding after it still fails" \
+    "$(LSP_TIMEOUT=1 LSP_HANGS=1 luau "widgets/w/init.luau(1,1): TypeError: bad${nl}" $WORK/style | tail -2)" \
+    "widgets/w/init.luau(1,1): TypeError: bad${nl}exit 1"
+: >|$LSP_RUNS
+check "hang: gives up" "$(LSP_TIMEOUT=1 LSP_HANGS=99 luau '' $WORK/style | grep -c 'trying another\|did not run cleanly\|^exit 1')" "6"
+# The recipes are checked in place, so there is no other folder to try.
+: >|$LSP_RUNS
+check "hang: flex fails" "$(LSP_TIMEOUT=1 LSP_HANGS=99 luau '' $WORK/flex | tail -1) $(wc -l <$LSP_RUNS | tr -d ' ')" "exit 1 1"
 rm $OMNIWM_SHELL/omniwm.d.luau
 check "syntax only: error" "$(luau "widgets/w/init.luau(1,1): SyntaxError: x${nl}" $WORK/style)" \
     "widgets/w/init.luau(1,1): SyntaxError: x${nl}exit 1"
