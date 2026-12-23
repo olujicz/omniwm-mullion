@@ -36,6 +36,13 @@ provider() {
         main' provider $PROVIDER $WORK ${1:-3} $CALLS >|$WORK/out
 }
 
+# ---- omniwmctl comes from the OmniWM that started the provider ----
+
+# A build elsewhere (OmniWM Dev), in a path with spaces, not /Applications.
+APP="$WORK/OmniWM Dev.app/Contents/MacOS"
+(exec -a "$APP/OmniWM" zsh -c 'zsh -c '\''source "$1"; print -r -- $CTL'\'' zsh "$1"; :' zsh $PROVIDER) >|$WORK/ctl-path
+check "ctl: beside the running OmniWM" "$(cat $WORK/ctl-path)" "$APP/omniwmctl"
+
 # ---- End of input: actions answered, then the provider stops ----
 
 : >|$CALLS
