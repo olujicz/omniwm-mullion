@@ -389,6 +389,15 @@ local hooks = {
     -- barSymbol and symbol: OmniWM widgets' bar glyphs, the controls pill's
     -- 12 pt (18 pt on the 48 pt bar) instead of the Default skin's larger ones.
     size = glass.SIZE,
+    -- App icons and their slots centre on whole pixels at 1x, so icons stay
+    -- sharp and each slot's badge lands alike.
+    px = function(ctx, role)
+        local size = L.size[role] * L.scale(ctx)
+        if role == "icon" or role == "slot" then
+            return glass.centred(ctx, size, glass.pillWidth(ctx))
+        end
+        return size
+    end,
 
     bar = pills.barButton,
     barSymbolProps = function(ctx, props)

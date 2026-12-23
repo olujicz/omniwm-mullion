@@ -75,4 +75,59 @@ for _, date in { true, false } do
     check("clock spacers unchanged on Retina, date " .. tostring(date), half, true)
 end
 
+-- glass.centred leaves the same whole margin on both sides at 1x.
+local function centred(scale: number, length: number, frame: number): number
+    return glass.centred(host.ctx({ bar = { scale = scale, style = { height = 48 } } }), length, frame)
+end
+check("centred: app icon at 1x", centred(1, 24.75, 36), 24)
+check("centred: icon slot at 1x", centred(1, 29.25, 36), 30)
+check("centred: the larger of two at 1x", centred(1, 17, 32), 18)
+check("centred: odd frame at 1x", centred(1, 17.6, 33), 17)
+check("centred: unchanged on Retina", centred(2, 24.75, 36), 24.75)
+
+-- The input source keycap, and the speaker's cone and waves, sit on whole
+-- pixels at 1x.
+local controls = host.widget("controls")
+local function controlsAt(scale: number): any
+    return controls.render(host.ctx({
+        volume = 40,
+        inputSource = { id = "us", name = "U.S.", short = "US", sources = { { id = "us" }, { id = "de" } } },
+        bar = { scale = scale, style = { height = 48, vertical = true } },
+    }))
+end
+local function keycap(node: any): any
+    if type(node) ~= "table" then
+        return nil
+    elseif node.border == "foreground/0.28" then
+        return node
+    end
+    for _, child in ipairs(node) do
+        local found = keycap(child)
+        if found then
+            return found
+        end
+    end
+    return nil
+end
+local coarse, fine = keycap(controlsAt(1)), keycap(controlsAt(2))
+assert(coarse and fine, "no keycap")
+check("keycap at 1x", coarse.w .. "x" .. coarse.h, "20x16")
+check("keycap on Retina", fine.w .. "x" .. fine.h, "19x15")
+
+for _, volume in { 10, 40, 75, 100 } do
+    local icon = glass.speakerIcon(
+        volume,
+        false,
+        20,
+        "foreground",
+        nil,
+        host.ctx({ bar = { scale = 1, style = { height = 48 } } })
+    )
+    local whole = true
+    for _, part in ipairs(icon) do
+        whole = whole and (part.dx or 0) % 1 == 0
+    end
+    check("speaker on whole pixels at 1x, volume " .. volume, whole, true)
+end
+
 test.done("hairline")

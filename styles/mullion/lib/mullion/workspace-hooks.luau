@@ -87,8 +87,9 @@ function hooks.scratchpadMetrics(ctx, _style, m)
     -- suppresses OmniWM's accent outline border so paintGroup owns selection.
     -- OmniWM fills m.slot only after this hook (falling back to the icon
     -- size), so the slot is worked out from the scaled icon: look.px is
-    -- linear, size × bar scale.
-    return { slot = m.icon * glass.SIZE.slot / glass.SIZE.icon, edge = 3, gap = 3, focusCue = true }
+    -- linear, size × bar scale, then centred at 1x.
+    local slot = glass.centred(ctx, m.icon * glass.SIZE.slot / glass.SIZE.icon, glass.pillWidth(ctx))
+    return { slot = slot, edge = 3, gap = 3, focusCue = true }
 end
 
 function hooks.scratchpadGroup(ctx, items, style, _m)

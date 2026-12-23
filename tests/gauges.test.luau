@@ -30,6 +30,16 @@ setfenv(gauges.ringStack, env)
 
 local check = test.check
 
+-- A bar context with that appearance, on a display of `scale`.
+local function context(appearance: string, scale: number?): any
+    return {
+        data = { appearance = appearance },
+        select = function(_, key)
+            return if key == "scale" then scale else nil
+        end,
+    }
+end
+
 -- ---- compactRingSize & strokeWidth ----
 
 check("compactRingSize 36 (48 pt bar)", gauges.compactRingSize(36), 26)
@@ -83,8 +93,23 @@ check(
 -- ---- element builders ----
 
 do
-    local darkCtx = { data = { appearance = "dark" } }
-    local lightCtx = { data = { appearance = "light" } }
+    -- At 1x a ring's stroke is whole pixels with its outer edge on one.
+    local function edges(ring: any, size: number): (number, number)
+        local path = ring[1]
+        local radius = tonumber(string.match(path.d, "A%s*([%d%.]+)")) :: number * size / 24
+        return path.borderWidth, math.round((radius + path.borderWidth / 2) * 100) / 100
+    end
+    local orbStroke, orbEdge =
+        edges(gauges.perimeterRing(context("dark", 1), { size = 36, fraction = 0, color = "foreground" }), 36)
+    check("perimeterRing stroke at 1x", orbStroke, 2)
+    check("perimeterRing outer edge at 1x", orbEdge, 18)
+    local gaugeStroke, gaugeEdge =
+        edges(gauges.closed(context("dark", 1), { size = 26, fraction = 0, color = "success" }), 26)
+    check("closed stroke at 1x", gaugeStroke, 2)
+    check("closed outer edge at 1x", gaugeEdge % 1, 0)
+
+    local darkCtx = context("dark")
+    local lightCtx = context("light")
 
     local emptyClosed = gauges.closed(darkCtx, { key = "bat", size = 30, fraction = 0, color = "success" })
     check("empty closed has track only", #emptyClosed, 1)

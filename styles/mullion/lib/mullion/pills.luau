@@ -241,7 +241,8 @@ function pills.wifiIcon(ctx, state)
     local level = pills.steadyWifiLevel(ctx, state)
     local weak = state.connected and level == 0
     -- 1.05: the full fan outweighed the symbols around it at 1.15.
-    return glass.wifiFan(level, glyph * 1.05, if weak then "warning" else idle, if weak then "warning/0.3" else nil)
+    local fan = glass.centred(ctx, glyph * 1.05, pillWidth(ctx))
+    return glass.wifiFan(level, fan, if weak then "warning" else idle, if weak then "warning/0.3" else nil)
 end
 
 -- Monochrome Bluetooth rune (HIG › Liquid Glass › Color on glass: reserve
@@ -255,8 +256,8 @@ end
 local BT_IDLE = "foreground/0.45"
 
 function pills.bluetoothIcon(ctx, state)
-    local size = L.controlGlyph * L.scale(ctx) * 1.12
-    local rune = size * 0.85
+    local size = glass.centred(ctx, L.controlGlyph * L.scale(ctx) * 1.12, pillWidth(ctx))
+    local rune = glass.centred(ctx, size * 0.85, size)
     local idle = glass.idleSymbol(ctx)
     local connected = state.power and state.connected > 0
     local runeColor = if connected then idle elseif state.power then BT_IDLE else IDLE_HINT

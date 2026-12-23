@@ -194,9 +194,23 @@ function gauges.ringStack(
     return stack
 end
 
+-- A ring's radius (view box units) and stroke (points) on its display. At 1x
+-- the stroke is whole and its outer edge falls on a pixel's, so the ring is
+-- as sharp at 6 o'clock as at 3.
+local function ringGeometry(ctx: Context?, size: number, radius: number, stroke: number): (number, number)
+    if glass.displayScale(ctx) >= 2 then
+        return radius, stroke
+    end
+    local whole = math.max(1, glass.px(ctx, stroke))
+    local outer = math.min(size / 2, glass.px(ctx, radius * size / 24 + whole / 2))
+    return (outer - whole / 2) * 24 / size, whole
+end
+
 -- Closed 360° circular gauge with an optional centered glyph.
 function gauges.closed(ctx: Context?, opts: GaugeOpts): Element
-    local stack = gauges.ringStack(ctx, opts, CLOSED_TRACK, gauges.strokeWidth(opts.size), "-ring", "")
+    local radius, stroke = ringGeometry(ctx, opts.size, R, gauges.strokeWidth(opts.size))
+    local track = if radius == R then CLOSED_TRACK else fullCircle(radius)
+    local stack = gauges.ringStack(ctx, opts, track, stroke, "-ring", "", radius)
     if opts.center then
         stack[#stack + 1] = opts.center
     end
@@ -206,8 +220,10 @@ end
 -- Thin 360° perimeter progress ring (e.g. around Now Playing album artwork),
 -- sized to hug the outer edge of a `size × size` circular tile.
 function gauges.perimeterRing(ctx: Context?, opts: GaugeOpts): Element
-    local stroke = math.clamp(math.round(opts.size * 0.045 * 10) / 10, 1.3, 1.8)
-    return ui.stack(gauges.ringStack(ctx, opts, PERIMETER_TRACK, stroke, "-perim", "-perim", PERIM_R))
+    local thin = math.clamp(math.round(opts.size * 0.045 * 10) / 10, 1.3, 1.8)
+    local radius, stroke = ringGeometry(ctx, opts.size, PERIM_R, thin)
+    local track = if radius == PERIM_R then PERIMETER_TRACK else fullCircle(radius)
+    return ui.stack(gauges.ringStack(ctx, opts, track, stroke, "-perim", "-perim", radius))
 end
 
 return table.freeze(gauges)

@@ -30,7 +30,8 @@ end
 
 -- The unread dot at a workspace tile's top-right corner.
 local function unreadDot(ctx)
-    return glass.badgeDot(4.5, { align = "topTrailing", dx = -5.5, dy = 6.5, decorative = true }, ctx)
+    local dx, dy = glass.px(ctx, -5.5), glass.px(ctx, 6.5)
+    return glass.badgeDot(glass.px(ctx, 4.5), { align = "topTrailing", dx = dx, dy = dy, decorative = true }, ctx)
 end
 
 -- Deduplicated apps on a workspace for Duo's compact inactive preview (so

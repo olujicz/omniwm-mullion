@@ -138,6 +138,9 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         -- Softer corners and outline, so the keycap weighs no more than the
         -- round symbols beside it.
         local radius = math.min(4, math.round(pillH * 0.28))
+        -- On whole pixels at 1x, or its outline smears over two.
+        pillW = glass.centred(ctx, pillW, size)
+        pillH = glass.centred(ctx, pillH, tileH or size)
         items[#items + 1] = slot(
             size,
             ui.stack {
@@ -311,7 +314,7 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
     if look.isVertical(ctx) then
         volumeProps.h = rowHeight(ctx, size)
     end
-    local volumeGlyph = glyph * look.volumeGlyph
+    local volumeGlyph = glass.centred(ctx, glyph * look.volumeGlyph, size)
     local isBluetooth = output ~= nil and output.transport == "bluetooth"
     local outputName = if isBluetooth then demo.device(ctx, output.name) else nil
     local icon
@@ -338,7 +341,7 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
     elseif volume.muted then
         volumeProps.help = volumeHelp("Muted", outputName)
         look.statusProps(volumeProps, "error", "muted", ctx)
-        icon = look.speakerIcon(0, true, volumeGlyph, glass.idleSymbol(ctx), look.statusInk("error", ctx))
+        icon = look.speakerIcon(0, true, volumeGlyph, glass.idleSymbol(ctx), look.statusInk("error", ctx), ctx)
     elseif isBluetooth then
         volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume", outputName)
         icon = look.barGlyph(ctx, {
@@ -350,7 +353,7 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
         })
     else
         volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume")
-        icon = look.speakerIcon(volume.volume, false, volumeGlyph, glass.idleSymbol(ctx), "secondaryForeground")
+        icon = look.speakerIcon(volume.volume, false, volumeGlyph, glass.idleSymbol(ctx), "secondaryForeground", ctx)
     end
     items[#items + 1] = slot(size, icon, volumeProps, ctx)
 end
@@ -495,7 +498,7 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
         size,
         look.barGlyph(ctx, {
             name = name,
-            size = glyph * 0.8,
+            size = glass.centred(ctx, glyph * 0.8, size),
             color = ink,
             animate = glass.GENTLE,
             dx = if not vertical and step ~= 0 then step else nil,

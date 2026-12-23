@@ -113,22 +113,32 @@ glass.PRESS = 0.94
 
 -- Pixels per point on the display a widget is drawn on; without a context or
 -- a reading (OmniWM 0.9.6 and older), Retina.
-local function displayScale(ctx: Context?): number
+function glass.displayScale(ctx: Context?): number
     return ctx and ctx.select("bar", "scale") :: number? or 2
 end
 
 -- One pixel, in points: 1 pt at 1x, 0.5 pt on Retina. Half a pixel blurs into
 -- a faint, broken edge.
 function glass.hairlineFor(ctx: Context?): number
-    return 1 / displayScale(ctx)
+    return 1 / glass.displayScale(ctx)
 end
 
 -- `length` in whole pixels of that display. OmniWM puts text and symbols on
 -- whole pixels at 1x but not boxes, so a half point above a rule smears it
 -- over two rows.
 function glass.px(ctx: Context?, length: number): number
-    local scale = displayScale(ctx)
+    local scale = glass.displayScale(ctx)
     return math.round(length * scale) / scale
+end
+
+-- The size nearest `length` that centres in `frame` on whole pixels at 1x: a
+-- 17 pt glyph in a 36 pt tile starts half a pixel in, so every straight edge
+-- smears over two. Between two sizes the larger wins. Retina keeps `length`.
+function glass.centred(ctx: Context?, length: number, frame: number): number
+    if glass.displayScale(ctx) >= 2 then
+        return length
+    end
+    return frame - 2 * math.ceil((frame - length) / 2 - 0.5)
 end
 
 -- The bar's thickness in points; `default` (48, Mullion's vertical bar)
@@ -374,7 +384,15 @@ local WAVE_MOTION: { Spring } = table.freeze({
     table.freeze({ response = 0.30, bounce = 0.14 }) :: Spring,
 })
 
-function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color: string, dimColor: string?)
+-- ctx: the bar's, to keep the drawing on whole pixels at 1x.
+function glass.speakerIcon(
+    volume: number?,
+    muted: boolean?,
+    size: number,
+    color: string,
+    dimColor: string?,
+    ctx: Context?
+)
     local silent = muted == true or volume == 0
     local level = volume or 0
     local activeColor = if silent then (dimColor or "secondaryForeground") else color
@@ -382,6 +400,10 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
     -- the 24x24 viewBox, so when muted or at low volume (dim outer waves) shift
     -- right so the visible silhouette stays aligned with the capsule centerline.
     local shift = if silent or volume == nil then size * 0.17 else size * (0.14 - 0.10 * math.clamp(level / 100, 0, 1))
+    local coarse = glass.displayScale(ctx) < 2
+    if coarse then
+        shift = glass.px(ctx, shift)
+    end
     local stack: { [any]: any } = {
         key = "speaker-icon",
         w = size,
@@ -403,6 +425,7 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
     for index, wave in SPEAKER_WAVES do
         local visible = not silent and volume ~= nil
         local fill = if visible then math.clamp((level - wave.lo) / (wave.hi - wave.lo), 0, 1) else 0
+        local dx = if visible then (shift - size * 0.04 * (1 - fill)) else -size * 0.10
         stack[#stack + 1] = ui.path {
             key = "speaker-wave-" .. tostring(index),
             w = size,
@@ -412,7 +435,7 @@ function glass.speakerIcon(volume: number?, muted: boolean?, size: number, color
             fill = color,
             opacity = if visible then (0.28 + 0.72 * fill) else 0,
             scale = if visible then (0.90 + 0.10 * fill) else 0.65,
-            dx = if visible then (shift - size * 0.04 * (1 - fill)) else -size * 0.10,
+            dx = if coarse then glass.px(ctx, dx) else dx,
             animate = WAVE_MOTION[index],
             decorative = true,
         }
@@ -526,7 +549,7 @@ function glass.props(items: any, ctx: Context?)
         items.shadowRadius = if glass.isLight(ctx) then 10 else 12
         items.shadowOffset = OVER_WINDOW_SHADOW_OFFSET
     elseif not opaqueBar then
-        items.border = tint(ctx, if displayScale(ctx) < 2 then DOCKED_RIM_1X else DOCKED_RIM)
+        items.border = tint(ctx, if glass.displayScale(ctx) < 2 then DOCKED_RIM_1X else DOCKED_RIM)
         items.borderWidth = glass.hairlineFor(ctx)
     end
     -- True macOS 27 capsule corner radius: half its outer thickness (21 pt
