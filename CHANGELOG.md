@@ -4,11 +4,18 @@
 
 ### Changed
 
+- The meeting card no longer opens by itself a minute before a call, and no notification replaces it. Click the countdown tile for the card, or turn on **Open the meeting card a minute before calls** in the Live Activity options.
+- The CPU alert shows from 85 %, once the load has lasted about 15 seconds, and turns red at 95 %. It showed on any single reading of 70 %.
+- The bar no longer asks for calendar access with a tile of its own; the calendar panel does.
+- On a crowded bar, Control Center stays longer than the OmniWM, notifications and power tiles.
+- The hidden menu bar items tile shows only when the Hidden Bar hides something.
 - Demo mode leaves owners' names out of device names ("iPhone", not "Ana's iPhone").
 - The Batteries docs and the site's gallery show the Batteries panel on a MacBook.
 
 ### Fixed
 
+- Tooltips inside panels show in front of them: the style sets the bar's window level to Status Bar.
+- The install steps say to click Allow for the helper and name Full Disk Access for Join and the meeting card. The docs describe the resting bar and the Bluetooth panel as they are.
 - A meeting whose call has started shows people in blue, like the Join buttons, not a green camera that looked like a second camera in use.
 - The Now Playing shortcut (`shell trigger live media`) switches an open meeting card or Extras to Now Playing instead of closing it.
 - Scratchpad hints on Hyper hold show only for shortcuts that use Hyper.

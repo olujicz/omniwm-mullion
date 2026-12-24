@@ -36,9 +36,11 @@ interval = 5
 
 -- Each alert shows from its setting (key .. "Alert", `show` by default),
 -- stays until the value drops `margin` below that, and turns red at `hot`
--- or at the setting, whichever is higher.
+-- or at the setting, whichever is higher. With `hold`, it shows only once
+-- the value has stayed at its level that many seconds: a build's or an app
+-- launch's short CPU peak is ordinary work.
 local ALERTS: { { [string]: any } } = {
-    { key = "cpu", symbol = "cpu", show = 70, margin = 20, hot = 90, unit = "%", label = "CPU" },
+    { key = "cpu", symbol = "cpu", show = 85, margin = 15, hot = 95, hold = 15, unit = "%", label = "CPU" },
     {
         key = "thermal",
         symbol = "thermometer.medium",
@@ -53,6 +55,34 @@ local ALERTS: { { [string]: any } } = {
 
 local SOON = 15
 local SOON_HOT = 5
+
+-- Whether `alert` shows at `value`. `since` keeps, by key, when a value
+-- first reached its level, for `hold`.
+local function alertShows(
+    alert: { [string]: any },
+    value: number,
+    from: number,
+    shown: boolean,
+    since: { [string]: number? }
+): boolean
+    local wait: number? = alert.hold
+    if shown then
+        return value >= from - alert.margin
+    elseif value < from then
+        since[alert.key] = nil
+        return false
+    elseif not wait then
+        return true
+    end
+    local now = os.time()
+    local first: number = since[alert.key] or now
+    since[alert.key] = first
+    if now - first < wait then
+        return false
+    end
+    since[alert.key] = nil
+    return true
+end
 
 local setting, slot, statusTile = util.setting, util.slot, util.statusTile
 local panelDrew, togglePanel = util.panelToggle("live-media", "shell toggle live")
@@ -135,14 +165,20 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
         shown = {}
         ctx.state.shownAlerts = shown
     end
+    local since = ctx.state.alertSince
+    if not since then
+        since = {}
+        ctx.state.alertSince = since
+    end
     local systemAlerts = setting(ctx, "systemAlerts", true)
     for _, alert in ALERTS do
         local value = if systemAlerts then alertValue(ctx, alert.key) else nil
         local from = setting(ctx, alert.key .. "Alert", alert.show)
         if not systemAlerts then
             shown[alert.key] = nil
+            since[alert.key] = nil
         elseif value then
-            shown[alert.key] = if shown[alert.key] then value >= from - alert.margin else value >= from
+            shown[alert.key] = alertShows(alert, value, from, shown[alert.key] == true, since)
         end
         if shown[alert.key] and value then
             local color = if value >= math.max(alert.hot, from) then "error" else "warning"
@@ -251,16 +287,6 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
             end
         end
         items[#items + 1] = statusTile(ctx, size, glyph, symbol, text, glyphColor, props, child)
-    end
-
-    if setting(ctx, "meetingMinutes", SOON) > 0 and ctx.select("calendar", "access") == "notDetermined" then
-        items[#items + 1] =
-            slot(size, look.barGlyph(ctx, { name = "calendar.badge.plus", size = glyph, color = "accent" }), {
-                key = "calendar-access",
-                h = size,
-                onClick = "calendar authorize",
-                help = "Allow calendar access for meeting reminders",
-            }, ctx)
     end
 end
 
@@ -644,7 +670,7 @@ end
 -- panelAlert runs first on every draw: its draws tell whether the panel is open.
 function popout(ctx: Context)
     local due = meetings.panelAlert(ctx)
-    if not setting(ctx, "meetingCard", true) then
+    if not setting(ctx, "meetingCard", false) then
         due = nil
     end
     local panel = ctx.state.panel
@@ -676,7 +702,7 @@ end
 function trigger(ctx: Context, event: any)
     if event.name == "alert" then
         -- Off means off: the helper sees success and sends no notification.
-        if not setting(ctx, "meetingCard", true) then
+        if not setting(ctx, "meetingCard", false) then
             return
         end
         meetings.openCard(ctx, "shell toggle live")

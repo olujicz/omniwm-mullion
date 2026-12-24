@@ -44,7 +44,7 @@ How the tests work, the fake OmniShell they load widgets with, and the rules for
 
 ## Checking the meeting card
 
-To check the meeting card on screen without a real meeting, `tools/scenario.sh alert` publishes one starting in 2 minutes and opens the card; `tools/scenario.sh clear` takes it away. After a change to the card or the Live widget, check by hand:
+To check the meeting card on screen without a real meeting, turn on **Open the meeting card a minute before calls** in the Live Activity options. Then `tools/scenario.sh alert` publishes one starting in 2 minutes and opens the card; `tools/scenario.sh clear` takes it away. After a change to the card or the Live widget, check by hand:
 
 - the card opens with music playing and with nothing playing
 - Join opens the call and pauses the music; Hide closes the card and removes the meeting's tile, and shows the next card when two meetings are due together
@@ -53,7 +53,7 @@ To check the meeting card on screen without a real meeting, `tools/scenario.sh a
 
 ## Screenshots
 
-`just screenshots` retakes the bar and panel shots from the installed style. For about a minute it takes over the screen, so it asks first (`just --yes screenshots` skips the question). It switches to an empty workspace with Calculator, and puts two Apple apps on another empty workspace to show how an inactive one looks. It hides desktop icons and desktop widgets, shows a made-up meeting, and turns on demo mode, so panels show a made-up Wi-Fi name, Mac name, calendar and reminders. Your other workspaces show their app icons. Then it puts everything back. Set `VIDEO` to a video you may publish (NASA footage is public domain) and it plays muted in Now Playing instead of your music. It takes wide 2:1 crops, because the Community gallery shows each preview in a strip 160 points high. It stops first if a window would show beside the bar. The PNGs go to `$TMPDIR/mullion-screenshots`, or `just screenshots --out <dir>`. Look through each one before you commit it: the clock and the bar's tiles are real.
+`just screenshots` retakes the bar and panel shots from the installed style. For about a minute it takes over the screen, so it asks first (`just --yes screenshots` skips the question). It switches to an empty workspace with Calculator, and puts two Apple apps on another empty workspace to show how an inactive one looks. It hides desktop icons and desktop widgets, shows a made-up meeting, and turns on demo mode, so panels show a made-up Wi-Fi name, Mac name, calendar and reminders. Your other workspaces show their app icons. Then it puts everything back. Set `VIDEO` to a video you may publish (NASA footage is public domain) and it plays muted in Now Playing instead of your music. It takes wide 2:1 crops, because the Community gallery shows each preview in a strip 160 points high. It stops first if a window would show beside the bar, or if **Open the meeting card a minute before calls** is off. The PNGs go to `$TMPDIR/mullion-screenshots`, or `just screenshots --out <dir>`. Look through each one before you commit it: the clock and the bar's tiles are real.
 
 ## Documentation site
 

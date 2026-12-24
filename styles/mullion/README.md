@@ -16,14 +16,14 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A vertical bar of Liquid Glass capsules floats over the wallpaper along the left (or right) edge of every display, or [across it](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md#bar-at-the-top-or-bottom). Its space is reserved, so windows tile beside it. At rest the bar holds three capsules: Workspaces at the top, System & Connectivity (Wi-Fi, Bluetooth, keyboard layout, batteries, volume) lower down, and a Clock pill near the bottom, with the power tile under it. A Live Activity capsule appears in the middle only while media, a call, a meeting or an alert is active. Colours follow the macOS appearance and your accent colour.
+A vertical bar of Liquid Glass capsules floats over the wallpaper along the left (or right) edge of every display, or [across it](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md#bar-at-the-top-or-bottom). Its space is reserved, so windows tile beside it. At rest the bar holds Workspaces at the top, System & Connectivity (Wi-Fi, Bluetooth, keyboard layout, batteries, volume) lower down, then Control Center and a Clock pill near the bottom. If your menu bar hides itself, the OmniWM, notifications and power tiles show too. A Live Activity capsule appears in the middle only while media, a call, a meeting or an alert is active. Colours follow the macOS appearance and your accent colour.
 
 ### Look and motion
 
 - Workspaces and scratchpads share one tall capsule. The active workspace sits in a frosted lens with an accent symbol, app icons and a focus dot. Other workspaces with windows shrink to one mini-icon or a 2×2 cluster, and empty ones fade back.
-- Windows sharing a column are outlined together; in a tabbed column, the tabs behind are dimmed.
-- The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, high CPU, heat, memory pressure, a full disk, a keyboard mode, Keep Awake or Secure Input.
-- Tiles that repeat the macOS menu bar (clock, notifications, Wi-Fi, Bluetooth, Control Center, OmniWM, hidden menu bar items, power) show while the menu bar hides them. The clock and Control Center show whatever the menu bar does, unless you set them to hide. Hiding them needs the approved [Mullion helper](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
+- With the optional Column map on the bar, the tabs behind in a tabbed column are dimmed.
+- The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, lasting high CPU, heat, memory pressure, a full disk, a keyboard mode, Keep Awake or Secure Input.
+- Tiles that repeat the macOS menu bar (notifications, Wi-Fi, Bluetooth, OmniWM, hidden menu bar items, power) step aside while it shows them; Wi-Fi and Bluetooth go behind the More chevron. The clock and Control Center show whatever the menu bar does, unless you set them to hide. Hiding them needs the approved [Mullion helper](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 - Buttons dip when pressed, alerts grow in with a spring, the clock's digits roll, and panels open as one Liquid Glass sheet.
 
 ## Clicks and gestures

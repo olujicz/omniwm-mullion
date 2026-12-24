@@ -198,6 +198,8 @@ do
     local tile = tree[1]
     check("tray: click", tile and tile.onClick, "hidden-bar panel")
     check("tray: count", tile and tile[2] and tile[2].text, "3")
+    local empty = host.widget("tray").render(context({ hiddenBar = { available = true, enabled = true, items = {} } }))
+    check("tray: nothing hidden, no tile", empty.w == 0 and empty.h == 0, true)
 end
 
 -- A tile the macOS menu bar replaces takes no room: OmniWM leaves no gap for

@@ -79,18 +79,22 @@ return {
         "clock",
         "mic",
         "live",
+        -- The way to System Stats, Extras and the display controls.
+        "control-center",
         "scratchpads",
         "helper",
         "omniwm",
         "notifications",
-        "power",
-        "control-center",
-        "weather",
         "tray",
+        "power",
+        "weather",
         "columns",
     },
     workspaceBar = {
         position = "left",
+        -- At OmniWM's own default, popup, tooltips open behind the panels
+        -- (docs/upstream-bugs.md).
+        windowLevel = "status",
         fullWidth = true,
         height = 48,
         reserveLayoutSpace = true,

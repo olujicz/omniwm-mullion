@@ -230,7 +230,7 @@ export type Shown = {
 -- Either way, not a meeting Dismiss was clicked for (meetings.ignored).
 function meetings.shown(ctx: Context): Shown?
     local minutes = util.setting(ctx, "meetingMinutes", 15)
-    local cardOn = util.setting(ctx, "meetingCard", true)
+    local cardOn = util.setting(ctx, "meetingCard", false)
     local fresh = if cardOn then meetings.freshAlert(ctx) else nil
     local data = vars.demo.calendar(ctx, ctx.data.calendar)
     if minutes > 0 and data and data.access == "full" then

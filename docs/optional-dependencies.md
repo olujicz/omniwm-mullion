@@ -71,4 +71,4 @@ The approval doesn't cover the tools, which run because you installed them. Mull
 
 ---
 
-Meeting alerts need no extra tool. A minute before a call, the meeting card opens on the bar. When OmniWM can't show the card, you get a macOS notification instead. Clicking it joins the call only if you have [terminal-notifier](https://github.com/julienXX/terminal-notifier) (`brew install terminal-notifier`). If no notification shows, allow notifications for Script Editor or terminal-notifier in **System Settings > Notifications**.
+Meeting alerts need no extra tool. They are off by default: turn on **Open the meeting card a minute before calls** in the Live Activity options, and the card opens on the bar a minute before a call. When OmniWM can't show the card, you get a macOS notification instead. Clicking it joins the call only if you have [terminal-notifier](https://github.com/julienXX/terminal-notifier) (`brew install terminal-notifier`). If no notification shows, allow notifications for Script Editor or terminal-notifier in **System Settings > Notifications**.

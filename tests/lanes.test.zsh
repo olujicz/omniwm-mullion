@@ -4,7 +4,9 @@
 #
 # The hidden System Stats anchor is 1x1, so the bar gives it a lane gap on
 # each side: between two tiles it leaves a 17 pt hole. It sits last in the
-# centre lane, where nothing follows it.
+# centre lane, where nothing follows it. On a crowded bar Control Center
+# outlasts the tiles that only repeat the menu bar, and the bar sits at the
+# Status Bar level, where tooltips draw over the panels.
 # Run: zsh tests/lanes.test.zsh
 
 source ${0:A:h}/lib.zsh
@@ -20,5 +22,14 @@ lane() {
 
 check "anchor last in centre" "$(lane center | tail -1)" "system-stats"
 check "anchor not trailing" "$(lane trailing | grep -c '^system-stats$')" "0"
+
+before() {
+    local -a order=(${(f)"$(lane priority)"})
+    (( order[(Ie)$1] && order[(Ie)$1] < order[(Ie)$2] )) && echo yes || echo no
+}
+for tile in omniwm notifications tray power; do
+    check "Control Center outlasts $tile" "$(before control-center $tile)" yes
+done
+check "window level" "$(sed -n 's/^        windowLevel = "\(.*\)",$/\1/p' $SHELL_LUAU)" status
 
 finish lanes

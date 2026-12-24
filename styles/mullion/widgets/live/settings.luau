@@ -16,7 +16,7 @@ return {
         cpuAlert = {
             type = "number",
             title = "CPU alert from (%)",
-            default = 70,
+            default = 85,
             min = 50,
             max = 100,
             step = 5,
@@ -47,8 +47,8 @@ return {
         },
         meetingCard = {
             type = "boolean",
-            title = "Meeting card a minute before calls (needs Mullion helper)",
-            default = true,
+            title = "Open the meeting card a minute before calls (needs Mullion helper)",
+            default = false,
         },
         helperPrompt = {
             type = "boolean",

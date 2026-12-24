@@ -25,6 +25,8 @@ APPS="com.apple.calculator" # only: Chess titles its window with your name, Font
 INACTIVE_APPS="com.apple.iCal com.apple.Maps com.apple.weather com.apple.Stickies"
 
 
+grep -Eq '^[^-]*meetingCard *= *true' "$config" ||
+    die "turn on 'Open the meeting card a minute before calls' in the Live Activity options first"
 command -v jq >/dev/null || die "needs jq"
 command -v magick >/dev/null || die "needs ImageMagick (brew install imagemagick)"
 ioreg -n Root -d1 -a | grep -A1 CGSSessionScreenIsLocked | grep -q true &&

@@ -12,6 +12,9 @@ local live = host.widget("live")
 local meetings = host.lib("mullion/meetings")
 local NOW = host.now
 
+-- The card a minute before calls is off by default; the tests of it turn it on.
+local CARD_ON = { meetingCard = true }
+
 -- A meeting alert as the helper publishes it (mullion.alert).
 local function alertVars(at: number)
     return {
@@ -65,19 +68,43 @@ end
 -- System alerts show from the user's levels, stay until the value drops
 -- the margin below, and turn red at the hot level or the user's, if higher.
 do
+    -- The CPU tile once the load has lasted the alert's 15 seconds.
+    local function heldTile(ctx): any
+        live.render(ctx)
+        host.now += 15
+        local tile = find(live.render(ctx), "cpu")
+        host.now -= 15
+        return tile
+    end
     local function alertAt(data: { [string]: any }): any
         data.vars = FRESH
-        local ctx = host.ctx(data)
-        return find(live.render(ctx), "cpu"), ctx
+        return heldTile(host.ctx(data))
     end
-    check("cpu: 70 by default", alertAt({ cpu = 72 }) ~= nil, true)
+    check("cpu: 85 by default", alertAt({ cpu = 86 }) ~= nil, true)
+    check("cpu: ordinary work", alertAt({ cpu = 84 }), nil)
+    -- One busy moment is no alert, and a dip starts the wait again.
+    do
+        local ctx = host.ctx({ cpu = 99, vars = FRESH })
+        check("cpu: not on one sample", find(live.render(ctx), "cpu"), nil)
+        host.now += 10
+        ctx.data.cpu = 20
+        live.render(ctx)
+        host.now += 5
+        ctx.data.cpu = 99
+        check("cpu: a dip starts over", find(live.render(ctx), "cpu"), nil)
+        host.now += 14
+        check("cpu: not before 15 s", find(live.render(ctx), "cpu"), nil)
+        host.now += 1
+        check("cpu: after 15 s", find(live.render(ctx), "cpu") ~= nil, true)
+        host.now = NOW
+    end
     check("cpu: under the user's 85", alertAt({ cpu = 80, settings = { cpuAlert = 85 } }), nil)
     check("cpu: at the user's 85", alertAt({ cpu = 85, settings = { cpuAlert = 85 } }) ~= nil, true)
-    check("cpu: a NaN setting falls back to 70", alertAt({ cpu = 72, settings = { cpuAlert = 0 / 0 } }) ~= nil, true)
+    check("cpu: a NaN setting falls back to 85", alertAt({ cpu = 86, settings = { cpuAlert = 0 / 0 } }) ~= nil, true)
     check("cpu: systemAlerts off", alertAt({ cpu = 99, settings = { systemAlerts = false, cpuAlert = 50 } }), nil)
     local ctx = host.ctx({ cpu = 96, vars = FRESH, settings = { cpuAlert = 95 } })
-    local tile = find(live.render(ctx), "cpu")
-    check("cpu: red at the user's 95, over 90", tile and tile.fill, host.look.statusFill("error", "alert", ctx))
+    local tile = heldTile(ctx)
+    check("cpu: red at the user's 95", tile and tile.fill, host.look.statusFill("error", "alert", ctx))
     ctx.data.cpu = 92
     tile = find(live.render(ctx), "cpu")
     check("cpu: amber under the user's 95", tile and tile.fill, host.look.statusFill("warning", "alert", ctx))
@@ -93,9 +120,9 @@ do
         find(live.render(host.ctx({ vars = FRESH, system = { memory = { pressure = "warning" } } })), "memory")
     check("memory: click toggles System Stats beside it", memory and memory.onClick, "shell toggle system-stats")
     ctx.data.cpu = 80
-    check("cpu: stays above 95 - 20", find(live.render(ctx), "cpu") ~= nil, true)
-    ctx.data.cpu = 74
-    check("cpu: gone below 95 - 20", find(live.render(ctx), "cpu"), nil)
+    check("cpu: stays at 95 - 15", find(live.render(ctx), "cpu") ~= nil, true)
+    ctx.data.cpu = 79
+    check("cpu: gone below 95 - 15", find(live.render(ctx), "cpu"), nil)
     check(
         "disk: the user's 80",
         find(live.render(host.ctx({ disk = 82, vars = FRESH, settings = { diskAlert = 80 } })), "disk") ~= nil,
@@ -115,7 +142,7 @@ do
     -- glyph carries an exclamation badge.
     check("thermal: high in the tooltip", hot and string.find(hot.help, ", high.", 1, true) ~= nil, true)
     check("thermal: no badge when high", hot and find(hot, "alert-critical"), nil)
-    local cpu = find(live.render(host.ctx({ cpu = 97, vars = FRESH })), "cpu")
+    local cpu = alertAt({ cpu = 97 })
     check("cpu: critical in the tooltip", cpu and string.find(cpu.help, ", critical.", 1, true) ~= nil, true)
     check("cpu: a critical badge", cpu and find(cpu, "alert-critical") ~= nil, true)
     check("cpu: tooltip fits", cpu and #cpu.help <= 75, true)
@@ -193,6 +220,13 @@ do
     host.reset()
 end
 
+-- Calendar access is asked for in the calendar panel, not on the bar.
+check(
+    "calendar undecided: nothing on the bar",
+    find(live.render(host.ctx({ vars = FRESH, calendar = { access = "notDetermined" } })), "live-status"),
+    nil
+)
+
 -- Nothing to show: an empty box, no capsule.
 local idle = live.render(host.ctx({ vars = FRESH }))
 check("idle: no status capsule", find(idle, "live-status"), nil)
@@ -200,13 +234,13 @@ check("idle: no media capsule", find(idle, "live-media"), nil)
 
 -- A fresh alert with no music and no calendar event still draws the meeting
 -- tile, so the card's panel has something to open from (fixed in e841203).
-local alertOnly = live.render(host.ctx({ vars = alertVars(NOW) }))
+local alertOnly = live.render(host.ctx({ settings = CARD_ON, vars = alertVars(NOW) }))
 check("alert only: status capsule", find(alertOnly, "live-status") ~= nil, true)
 check("alert only: meeting tile", find(alertOnly, "meeting") ~= nil, true)
 check("alert only: no media capsule", find(alertOnly, "live-media"), nil)
 
 -- An alert past ALERT_FRESH draws nothing.
-local stale = live.render(host.ctx({ vars = alertVars(NOW - 600) }))
+local stale = live.render(host.ctx({ settings = CARD_ON, vars = alertVars(NOW - 600) }))
 check("stale alert: no meeting tile", find(stale, "meeting"), nil)
 
 -- Music alone: only the media capsule.
@@ -215,7 +249,7 @@ check("music only: media capsule", find(musicOnly, "live-media") ~= nil, true)
 check("music only: no status capsule", find(musicOnly, "live-status"), nil)
 
 -- A meeting and music at once split into two capsules, each with its key.
-local both = live.render(host.ctx({ vars = alertVars(NOW), mediaState = PLAYING }))
+local both = live.render(host.ctx({ settings = CARD_ON, vars = alertVars(NOW), mediaState = PLAYING }))
 local status, playing = find(both, "live-status"), find(both, "live-media")
 check("both: status capsule", status ~= nil, true)
 check("both: media capsule", playing ~= nil, true)
@@ -224,7 +258,7 @@ check("both: meeting not with the music", playing and find(playing, "meeting"), 
 
 -- "shell trigger live alert" opens the panel once for a new alert.
 host.reset()
-local fresh = host.ctx({ vars = alertVars(NOW) })
+local fresh = host.ctx({ settings = CARD_ON, vars = alertVars(NOW) })
 live.trigger(fresh, { name = "alert" })
 check("trigger: toggles the panel", host.calls[1] and host.calls[1][2], "shell toggle live")
 local opened = #host.calls
@@ -296,6 +330,7 @@ check("tie: join opens once", #host.calls, 1)
 host.clock += 1
 do
     local tieAlert = {
+        settings = CARD_ON,
         calendar = tie.calendar,
         vars = {
             ["mullion.meetings"] = tie.vars["mullion.meetings"],
@@ -461,6 +496,7 @@ do
     check("manual dismiss: only closes", #host.calls == 1 and host.calls[1][2], "shell toggle live")
     check("manual dismiss: no tile", find(live.render(ctx), "meeting"), nil)
     check("manual dismiss: Now Playing", live.popout(ctx).kind, "look.mediaPanel")
+    data.settings = CARD_ON
     data.vars["mullion.alert"] =
         host.encode({ at = t, title = "Review", start = t + 600, finish = t + 2400, url = URL_A })
     later(10)
@@ -495,7 +531,7 @@ check("manual card: Now Playing after it ends", live.popout(eventCtx).kind, "loo
 
 -- An alert-only tile opens its card too, no longer joining; no right-click.
 T = later(600)
-local alertCtx = host.ctx({ vars = alertVars(T), media = { playing = true } })
+local alertCtx = host.ctx({ settings = CARD_ON, vars = alertVars(T), media = { playing = true } })
 tile = clickTile(alertCtx)
 check("alert tile: no calls", #host.calls, 0)
 check("alert tile: meeting panel", alertCtx.state.panel, "meeting")
@@ -532,6 +568,7 @@ check("linkless card: then closes", host.calls[2] and host.calls[2][2], "shell t
 -- the manual card answers that alert, so it does not come back.
 T = later(600)
 local alerted = linked(T)
+alerted.settings = CARD_ON
 alerted.vars["mullion.alert"] =
     host.encode({ at = T, title = "Review", start = T + 600, finish = T + 2400, url = URL_A })
 local alertedCtx = host.ctx(alerted)
@@ -558,6 +595,7 @@ local routedCard = live.popout(routed)
 check("due over manual: the manual card is open first", title(routedCard), "Review")
 check("due over manual: manual, not an alert", find(routedCard, "open-event") ~= nil, true)
 local dueData = linked(T)
+dueData.settings = CARD_ON
 dueData.vars["mullion.alert"] =
     host.encode({ at = T, title = "Standup", start = T + 120, finish = T + 1800, url = URL_B })
 local dueCtx = host.ctx(dueData)
@@ -624,6 +662,7 @@ do
     waiting.state.panel = "extras"
     own.popout(waiting)
     local dueNow: { [string]: any } = linked(later(600))
+    dueNow.settings = CARD_ON
     dueNow.vars["mullion.alert"] = alertVars(host.now)["mullion.alert"]
     dueNow.bar = { style = {}, workspaces = { { id = "1", focused = true } } }
     dueNow.workspaces = { { id = "1", focused = true } }
@@ -636,13 +675,12 @@ do
     host.reset()
 end
 
--- meetingCard off: the helper's alert does nothing, the countdown tile and a
+-- meetingCard off, the default: the helper's alert does nothing, the countdown tile and a
 -- manual card stay. Own widget load: a fresh Opener.
 do
     local offLive = host.widget("live")
     local T3 = later(3600)
     local off = {
-        settings = { meetingCard = false },
         vars = alertVars(T3),
         media = { playing = true },
         mediaState = PLAYING,
@@ -933,6 +971,7 @@ do
         local workspaces = { { id = "A", focused = focused == "A" }, { id = "B", focused = focused == "B" } }
         local function bar(id: string)
             return host.ctx({
+                settings = CARD_ON,
                 vars = vars,
                 workspaces = workspaces,
                 bar = { style = {}, workspaces = { { id = id, focused = true, windows = {} } } },
@@ -1132,7 +1171,7 @@ do
     end
     local alert: any = due("Standup", URL_A)
     alert.at, alert.others = t, { due("Review", URL_B) }
-    local ctx = host.ctx({ vars = { ["mullion.alert"] = host.encode(alert) } })
+    local ctx = host.ctx({ settings = CARD_ON, vars = { ["mullion.alert"] = host.encode(alert) } })
     host.reset()
     live.trigger(ctx, { name = "alert" })
     local shared = live.popout(ctx)
@@ -1172,6 +1211,7 @@ end
 do
     local t = later(600)
     local ctx = host.ctx({
+        settings = CARD_ON,
         calendar = calendar({
             event("A", "Workshop", t - 900),
             event("C", "Lunch", t + 60),
