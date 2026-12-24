@@ -33,6 +33,7 @@ local function countCapsule(size: number, props, label)
     props.h, props.radius = size, size / 2
     props[1] = ui.box { w = size, h = 1 }
     label.size, label.style = COUNT_TEXT, "rounded"
+    label.fontSmoothing = glass.fontSmoothing(render.ctx)
     props[2] = ui.row { ui.box { w = 3, h = 1 }, ui.text(label), ui.box { w = 3, h = 1 } }
     return ui.stack(props)
 end

@@ -135,6 +135,7 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
         props[1] = ui.box { w = side, h = 1 }
         props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or idle })
         props[3] = ui.text {
+            fontSmoothing = glass.fontSmoothing(ctx),
             text = text,
             size = math.max(11, glass.barTextSize(ctx) - 1),
             weight = "semibold",
@@ -151,6 +152,7 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     props[1] = ui.box { w = 1, h = 2 }
     props[2] = L.barGlyph(ctx, { name = symbol, size = glyph, color = color or idle })
     props[3] = ui.text {
+        fontSmoothing = glass.fontSmoothing(ctx),
         text = text,
         size = glass.CAPTION_SIZE,
         weight = "semibold",
@@ -310,13 +312,20 @@ function pills.weatherBar(ctx, state)
             hover = HOVER,
             gap = 5,
             L.barGlyph(ctx, { name = state.symbol, size = glyph, color = idle }),
-            ui.text { text = state.temp, size = glass.barTextSize(ctx), weight = "semibold", color = idle },
+            ui.text {
+                text = state.temp,
+                size = glass.barTextSize(ctx),
+                weight = "semibold",
+                color = idle,
+                fontSmoothing = glass.fontSmoothing(ctx),
+            },
         })
     end
     return pills.barButton(ctx, {
         hover = HOVER,
         L.barGlyph(ctx, { name = state.symbol, size = glyph, color = idle }),
         ui.text {
+            fontSmoothing = glass.fontSmoothing(ctx),
             text = state.temp,
             size = glass.CAPTION_SIZE,
             weight = "semibold",
@@ -460,7 +469,8 @@ end
 -- plain text. The cell is a fixed width so the column never jitters.
 local ROLL = table.freeze({ response = 0.42, bounce = 0.08 })
 
-local function rolling(key: string, text: string, label: { [string]: any })
+local function rolling(ctx, key: string, text: string, label: { [string]: any })
+    label.fontSmoothing = glass.fontSmoothing(ctx)
     local size = label.size
     -- 0.60 gives the 18 pt hour and minute an 11 pt cell width on the 48 pt
     -- bar, keeping stacked digits aligned and preventing narrow digits like
@@ -556,7 +566,13 @@ function pills.clockBar(ctx, m)
         if m.showDate then
             -- ctx.data.date, which OmniWM formats from the same EEEdMMM
             -- template, so the clock reads no time while drawing.
-            props[#props + 1] = ui.text { text = m.date, size = textSize - 1, weight = "medium", color = IDLE_HINT }
+            props[#props + 1] = ui.text {
+                text = m.date,
+                size = textSize - 1,
+                weight = "medium",
+                color = IDLE_HINT,
+                fontSmoothing = glass.fontSmoothing(ctx),
+            }
             props[#props + 1] = ui.box { w = 7, h = 1 }
         end
         local digitStyle = {
@@ -571,6 +587,7 @@ function pills.clockBar(ctx, m)
         -- "下午8:05", "오후 8:05": the meridiem goes where the locale puts it.
         local function meridiem()
             return ui.text {
+                fontSmoothing = glass.fontSmoothing(ctx),
                 text = m.meridiem,
                 size = math.max(10, textSize - 2),
                 weight = "semibold",
@@ -581,8 +598,9 @@ function pills.clockBar(ctx, m)
             props[#props + 1] = meridiem()
             props[#props + 1] = ui.box { w = 3, h = 1 }
         end
-        props[#props + 1] = rolling("hour", m.hour, digitStyle)
+        props[#props + 1] = rolling(ctx, "hour", m.hour, digitStyle)
         props[#props + 1] = ui.text {
+            fontSmoothing = glass.fontSmoothing(ctx),
             text = ":",
             size = textSize,
             weight = "semibold",
@@ -593,7 +611,7 @@ function pills.clockBar(ctx, m)
             shadowRadius = shadowRadius,
             shadowOffset = shadowOffset,
         }
-        props[#props + 1] = rolling("minute", m.minute, digitStyle)
+        props[#props + 1] = rolling(ctx, "minute", m.minute, digitStyle)
         if m.meridiem and not m.meridiemFirst then
             props[#props + 1] = ui.box { w = 3, h = 1 }
             props[#props + 1] = meridiem()
@@ -623,7 +641,7 @@ function pills.clockBar(ctx, m)
     -- The hour leads, bold; the minutes sit lighter under it. A subtle 1 pt
     -- shadow keeps white digits crisp over bright wallpaper in Dark Mode,
     -- while Light Mode stays clean without a dark halo behind dark text.
-    props[#props + 1] = rolling("hour", m.hour, {
+    props[#props + 1] = rolling(ctx, "hour", m.hour, {
         size = hourSize,
         weight = "bold",
         style = "rounded",
@@ -631,7 +649,7 @@ function pills.clockBar(ctx, m)
         shadowRadius = shadowRadius,
         shadowOffset = shadowOffset,
     })
-    props[#props + 1] = rolling("minute", m.minute, {
+    props[#props + 1] = rolling(ctx, "minute", m.minute, {
         size = minuteSize,
         weight = "medium",
         style = "rounded",
@@ -642,6 +660,7 @@ function pills.clockBar(ctx, m)
     })
     if m.meridiem then
         props[#props + 1] = ui.text {
+            fontSmoothing = glass.fontSmoothing(ctx),
             text = m.meridiem,
             size = smallSize,
             weight = "semibold",
@@ -654,9 +673,16 @@ function pills.clockBar(ctx, m)
         props[#props + 1] = ui.box { w = 1, h = 4 }
         props[#props + 1] = glass.insetRule(ctx, w)
         props[#props + 1] = ui.box { w = 1, h = 4 }
-        props[#props + 1] =
-            ui.text { text = weekday, size = smallSize, weight = "medium", color = CAPTION, maxWidth = w - 2 }
         props[#props + 1] = ui.text {
+            text = weekday,
+            size = smallSize,
+            weight = "medium",
+            color = CAPTION,
+            maxWidth = w - 2,
+            fontSmoothing = glass.fontSmoothing(ctx),
+        }
+        props[#props + 1] = ui.text {
+            fontSmoothing = glass.fontSmoothing(ctx),
             text = monthDay,
             size = smallSize + 1,
             weight = "semibold",

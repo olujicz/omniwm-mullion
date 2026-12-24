@@ -47,6 +47,9 @@ local HINT_HIDDEN_SCALE = 0.65
 -- Mode (glass.activeSymbolLayers): a foreground copy underneath, the accent
 -- over it, so the frame's motion props go on the stack holding both.
 local function labelNode(ctx, kind: string, props)
+    if kind == "text" then
+        props.fontSmoothing = glass.fontSmoothing(ctx)
+    end
     local layers = if props.color == glass.sidebarActiveSymbol(ctx) then glass.activeSymbolLayers(ctx) else nil
     if layers == nil then
         return if kind == "text" then ui.text(props) else ui.symbol(props)

@@ -59,6 +59,14 @@ function glass.isLight(ctx: Context?): boolean
     return ctx ~= nil and ctx.data.appearance == "light"
 end
 
+-- ui.text's fontSmoothing for the bar's text. macOS's smoothing thickens
+-- light text on dark until small letters run together, so Dark Mode draws
+-- without it; dark on light is crisp with it, and thin without. OmniWM 0.9.6
+-- and older smooth all text and ignore the option.
+function glass.fontSmoothing(ctx: Context?): boolean
+    return glass.isLight(ctx)
+end
+
 -- Whether transparent capsules are floating over app windows (autoHide on)
 -- rather than resting in a reserved strip over the wallpaper.
 function glass.overWindow(ctx: Context?): boolean

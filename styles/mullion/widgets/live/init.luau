@@ -266,6 +266,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
                 local center = if minutes <= 99
                     then ui.text {
                         key = "meeting-minutes",
+                        fontSmoothing = glass.fontSmoothing(ctx),
                         text = tostring(minutes),
                         size = math.max(11, math.round(ringSize * 0.42)),
                         weight = "semibold",

@@ -154,6 +154,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
                 -- read left of and below the keycap's centre.
                 ui.text {
                     key = "layout-label",
+                    fontSmoothing = glass.fontSmoothing(ctx),
                     text = layout.short,
                     size = fontSize,
                     weight = "semibold",
@@ -332,6 +333,7 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
             ui.text { text = "100", size = hudSize, weight = "semibold", style = "rounded", opacity = 0 },
             ui.text {
                 text = tostring(rounded),
+                fontSmoothing = glass.fontSmoothing(ctx),
                 size = hudSize,
                 weight = "semibold",
                 style = "rounded",

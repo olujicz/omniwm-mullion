@@ -16,6 +16,7 @@
 
 - Tooltips inside panels show in front of them: the style sets the bar's window level to Status Bar.
 - The install steps say to click Allow for the helper and name Full Disk Access for Join and the meeting card. The docs describe the resting bar and the Bluetooth panel as they are.
+- In Dark Mode the bar's text (clock, date, input source, percentages and counts) is drawn without font smoothing, so small letters and digits no longer run together. Needs an OmniWM newer than 0.9.6.
 - A meeting whose call has started shows people in blue, like the Join buttons, not a green camera that looked like a second camera in use.
 - The Now Playing shortcut (`shell trigger live media`) switches an open meeting card or Extras to Now Playing instead of closing it.
 - Scratchpad hints on Hyper hold show only for shortcuts that use Hyper.

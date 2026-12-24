@@ -12,6 +12,7 @@
 interval = 60
 
 local look = require("../lib/look")
+local glass = require("../lib/mullion/glass")
 local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
 
@@ -38,6 +39,7 @@ function render(ctx: Context)
     if showCount then
         props[#props + 1] = ui.text {
             text = tostring(#hidden.items),
+            fontSmoothing = glass.fontSmoothing(ctx),
             size = if vertical then look.CAPTION_SIZE else look.barTextSize(ctx) - 1,
             weight = "semibold",
             color = "secondaryForeground",
