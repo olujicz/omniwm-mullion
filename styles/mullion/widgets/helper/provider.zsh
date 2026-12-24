@@ -80,11 +80,13 @@ TOOL_TIMEOUT=8
 JOBS=$(/usr/bin/mktemp -d -t mullion-helper) || exit 1
 print -r -- $$ >|$JOBS/pid
 trap on_exit EXIT
-# The omniwmctl of the OmniWM that started this provider, not a fixed path:
-# one from another build (OmniWM Dev beside the release) may speak another
-# protocol, and OmniWM then refuses every shell value.
-CTL=$(/bin/ps -o comm= -p $PPID)
-CTL=${CTL:h}/omniwmctl
+# OmniWM Dev's omniwmctl when OmniWM Dev started this provider, else the
+# release's: one from the other build may speak another protocol, and OmniWM
+# then refuses every shell value. Only these two paths: a process can set the
+# name ps prints, and what this runs gets OmniWM's Full Disk Access.
+CTL=/Applications/OmniWM.app/Contents/MacOS/omniwmctl
+DEV="$HOME/Applications/OmniWM Dev.app/Contents/MacOS"
+[[ $(/bin/ps -o comm= -p $PPID) == "$DEV/OmniWM" ]] && CTL=$DEV/omniwmctl
 SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
 CACHE=$HOME/Library/Caches/mullion

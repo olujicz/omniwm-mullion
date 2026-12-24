@@ -38,10 +38,17 @@ provider() {
 
 # ---- omniwmctl comes from the OmniWM that started the provider ----
 
-# A build elsewhere (OmniWM Dev), in a path with spaces, not /Applications.
-APP="$WORK/OmniWM Dev.app/Contents/MacOS"
-(exec -a "$APP/OmniWM" zsh -c 'zsh -c '\''source "$1"; print -r -- $CTL'\'' zsh "$1"; :' zsh $PROVIDER) >|$WORK/ctl-path
-check "ctl: beside the running OmniWM" "$(cat $WORK/ctl-path)" "$APP/omniwmctl"
+# $1: the name the parent process runs under. Prints the provider's CTL.
+ctl_for() {
+    (exec -a "$1" zsh -c 'zsh -c '\''source "$1"; print -r -- $CTL'\'' zsh "$1"; :' zsh $PROVIDER)
+}
+RELEASE=/Applications/OmniWM.app/Contents/MacOS
+DEV="$HOME/Applications/OmniWM Dev.app/Contents/MacOS"
+check "ctl: the release's" "$(ctl_for $RELEASE/OmniWM)" "$RELEASE/omniwmctl"
+check "ctl: OmniWM Dev's when it runs" "$(ctl_for "$DEV/OmniWM")" "$DEV/omniwmctl"
+# A process can set its own name, so no other folder is trusted.
+check "ctl: not from another folder" "$(ctl_for "$WORK/OmniWM Dev.app/Contents/MacOS/OmniWM")" "$RELEASE/omniwmctl"
+check "ctl: not from a relative path" "$(ctl_for ./OmniWM)" "$RELEASE/omniwmctl"
 
 # ---- End of input: actions answered, then the provider stops ----
 
