@@ -102,6 +102,33 @@ if [ -n "$seconds" ]; then
     status=1
 fi
 
+# lib/look.luau's table comes through OmniWM's untyped skin.luau, and the
+# tests' fake look answers to any name, so neither catches a misspelled
+# look.<name> (L.<name> in the libs look.luau loads): each must be set in one
+# of the files that build the table. Comments do not count.
+skin=$shell/default/lib/skin.luau
+if [ -f "$style/lib/look.luau" ] && [ -f "$skin" ]; then
+    known=$(cat "$style/lib/look.luau" "$style/lib/mullion/palette.luau" "$skin" 2>/dev/null | sed 's/--.*//' \
+        | grep -oE '[A-Za-z_]+[[:space:]]*=([^=]|$)' | sed 's/[[:space:]]*=.*//' | sort -u | tr '\n' ' ')
+    unknown=$(find "$style" -name '*.luau' -exec awk '
+        {
+            line = $0
+            gsub(/"[^"]*"/, "\"\"", line)
+            sub(/--.*/, "", line)
+            while (match(line, /(^|[^A-Za-z0-9_."])(look|L)[.][A-Za-z_]+/)) {
+                name = substr(line, RSTART, RLENGTH); sub(/^.*[.]/, "", name)
+                print name "\t" FILENAME ":" FNR
+                line = substr(line, RSTART + RLENGTH)
+            }
+        }' {} + | awk -F '\t' -v known="$known" '
+        BEGIN { n = split(known, names, " "); for (i = 1; i <= n; i++) has[names[i]] = 1 }
+        !($1 in has) { print $2 ": look." $1 " is not defined" }')
+    if [ -n "$unknown" ]; then
+        printf '%s\n' "$unknown"
+        status=1
+    fi
+fi
+
 if ! command -v luau-lsp >/dev/null 2>&1; then
     echo "check: Luau skipped (luau-lsp not installed)"
     exit $status

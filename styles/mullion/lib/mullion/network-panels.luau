@@ -190,7 +190,7 @@ local function networkRow(ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, 
         title = entry.ssid,
         subtitle = note,
         subtitleLines = 2,
-        subtitleColor = if failed then "error" else nil,
+        subtitleColor = if failed then glass.statusText(ctx, "error") else nil,
         help = if entry.opensSettings then entry.ssid .. ": opens Wi-Fi Settings" else nil,
         trailing = if entry.secured
             then { L.glyph { name = "lock.fill", w = 11, h = 11, color = "secondaryForeground" } }

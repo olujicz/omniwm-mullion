@@ -12,6 +12,12 @@
 - A meeting whose call has started shows people in blue, like the Join buttons, not a green camera that looked like a second camera in use.
 - The Now Playing shortcut (`shell trigger live media`) switches an open meeting card or Extras to Now Playing instead of closing it.
 - Scratchpad hints on Hyper hold show only for shortcuts that use Hyper.
+- In Light Mode the paused-shortcuts chip and small red, orange and green text in Batteries, Wi-Fi, Reminders, System Stats and Extras are dark enough to read.
+- Clicking the AirPods error tile sends the failed mode change again instead of only reading the current mode.
+
+### Removed
+
+- `tools/autohide.sh`: it could edit the wrong table in `shell.luau`. Set the three settings yourself, as in [Auto-hide](docs/options.md#auto-hide).
 
 ## 0.11.0 (2026-12-21)
 

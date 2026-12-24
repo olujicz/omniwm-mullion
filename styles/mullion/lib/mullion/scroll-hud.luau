@@ -8,6 +8,8 @@
 -- numeric readout or the slider responds on the very first tick and then
 -- returns cleanly to rest when the timer wakes the widget.
 
+local service = require("./service")
+
 local hud = {}
 
 -- hud.step's options. hold: seconds after a step during which the next one
@@ -22,23 +24,16 @@ local DURATION = 1.2
 -- wakeup timer once the window expires.
 function hud.touch(state: { [string]: any }, key: string, value: number?, now: number?)
     local current = now or os.clock()
-    local span = DURATION
     local entry = state[key]
     if type(entry) ~= "table" then
         entry = {}
         state[key] = entry
     end
-    local due = current + span
-    entry.untilAt = due
+    entry.untilAt = current + DURATION
     if value ~= nil then
         entry.value = value
     end
-    if entry.timer then
-        entry.timer:cancel()
-        entry.timer = nil
-    end
-    entry.timer = omniwm.after(math.max(0.05, span + 0.03), function()
-        entry.timer = nil
+    service.rearm(entry, "timer", DURATION + 0.03, function()
         state[key .. "Woke"] = os.clock()
     end)
 end

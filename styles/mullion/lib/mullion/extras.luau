@@ -264,7 +264,7 @@ local function button(ctx, row: Row): (Element?, number)
             fill, ink = "accent/0.18", "accent"
         elseif failed then
             label, help = "Failed", "Could not copy command"
-            fill, ink = "error/0.18", "error"
+            fill, ink = "error/0.18", glass.statusText(ctx, "error")
         else
             label, help = "Copy", "Copy for Terminal: " .. row.copy
         end

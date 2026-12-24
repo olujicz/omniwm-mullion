@@ -722,12 +722,14 @@ do
     check("awake: right-click opens the menu", awake and awake.onRightClick, "shell menu")
     check("awake: help states and offers", awake and awake.help, "Keep Awake is on. Click to turn it off")
     check("awake: help fits", awake and #awake.help <= 75, true)
+    check("awake: amber", awake and awake.fill, "warning/0.14")
 
     local secure =
         find(live.render(host.ctx({ vars = NEVER, bar = { style = { secureInput = true } } })), "secure-input")
     check("secure input: tile", secure ~= nil, true)
     check("secure input: no click", secure and secure.onClick, nil)
     check("secure input: help fits", secure and #secure.help <= 75, true)
+    check("secure input: amber", secure and secure.fill, "warning/0.14")
     local omniwmShown = menubarVars({ at = host.now, items = { omniwm = false }, modes = { omniwm = "show" } })
     local secureDup =
         find(live.render(host.ctx({ vars = omniwmShown, bar = { style = { secureInput = true } } })), "secure-input")
@@ -1090,8 +1092,8 @@ do
         mic.render(host.ctx({ appearance = "light", privacy = { microphone = true }, microphone = { muted = false } }))
     local lightMic = find(lightMicTree, "mic")
     local lightGlyph = findGlyph(lightMicTree, "mic.fill")
-    check("light mode mic: solid warning fill", lightMic and lightMic.fill, "warning/0.92")
-    check("light mode mic: white glyph ink", lightGlyph and lightGlyph.color, "accentForeground")
+    check("light mode mic: warning wash", lightMic and lightMic.fill, "warning/0.20")
+    check("light mode mic: amber glyph ink", lightGlyph and lightGlyph.color, "#C93400")
     local darkMicTree =
         mic.render(host.ctx({ appearance = "dark", privacy = { microphone = true }, microphone = { muted = false } }))
     local darkMic = find(darkMicTree, "mic")
@@ -1112,6 +1114,8 @@ do
     host.clock += 10
     host.reset()
     live.trigger(bar(false), { name = "media" })
+    -- The displays hear of a press a moment apart.
+    host.fire(0.02)
     check("media trigger: not on the other display", #host.calls, 0)
     live.trigger(bar(true), { name = "media" })
     check("media trigger: on the focused one", host.calls[1] and host.calls[1][2], "shell toggle live")

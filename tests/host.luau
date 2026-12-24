@@ -33,7 +33,9 @@ host.http = {} :: { (any) -> () }
 host.requests = {} :: { any }
 host.store = {} :: { [string]: any }
 -- omniwm.after's timers, oldest first; host.fire() runs them.
-host.timers = {} :: { { callback: () -> (), cancelled: boolean } }
+host.timers = {} :: { { callback: () -> (), cancelled: boolean, due: number } }
+-- omniwm.provider.send's callbacks, in order: host.sent[1]({ ok = true }).
+host.sent = {} :: { (any) -> () }
 -- How many more times omniwm.invokeFlexCommand works before it raises, as
 -- OmniWM's does outside a mouse click and on a click's second command; nil
 -- for no limit.
@@ -64,17 +66,34 @@ function host.reset()
     table.clear(host.http)
     table.clear(host.requests)
     table.clear(host.timers)
+    table.clear(host.sent)
     host.flexLeft = nil
     table.clear(host.refuse)
 end
 
--- Runs the timers waiting now, and those they start.
-function host.fire()
+-- Runs the timers waiting now, and those they start, in the order they are
+-- due, with host.clock at that time. With `within`, only those due in that
+-- many seconds, and the clock moves on by as much.
+function host.fire(within: number?)
+    local stop = if within then host.clock + within else math.huge
     while #host.timers > 0 do
-        local timer = table.remove(host.timers, 1) :: any
+        local first = 1
+        for index, timer in host.timers do
+            if timer.due < host.timers[first].due then
+                first = index
+            end
+        end
+        if host.timers[first].due > stop then
+            break
+        end
+        local timer = table.remove(host.timers, first) :: any
         if not timer.cancelled then
+            host.clock = math.max(host.clock, timer.due)
             timer.callback()
         end
+    end
+    if within then
+        host.clock = stop
     end
 end
 
@@ -137,24 +156,28 @@ local look = setmetatable({
     isVertical = function(ctx)
         return ctx.select("bar", "style", "vertical") ~= false
     end,
+    -- As lib/look.luau's: Light Mode draws a warning as a wash with amber ink.
     statusFill = function(color, kind, ctx)
         if ctx ~= nil and ctx.data.appearance == "light" then
-            return color .. "/0.92"
+            return color .. (if color == "warning" then "/0.20" else "/0.92")
         end
         return color .. (if kind == "privacy" then "/0.16" elseif kind == "muted" then "/0.18" else "/0.14")
     end,
     statusInk = function(color, ctx)
-        return if ctx ~= nil and ctx.data.appearance == "light" then "accentForeground" else color
+        if ctx ~= nil and ctx.data.appearance == "light" then
+            return if color == "warning" then "#C93400" else "accentForeground"
+        end
+        return color
     end,
     statusHover = function(color, kind, ctx)
         if ctx ~= nil and ctx.data.appearance == "light" then
-            return color .. "/0.80"
+            return color .. (if color == "warning" then "/0.28" else "/0.80")
         end
         return color .. (if kind == "privacy" then "/0.24" elseif kind == "muted" then "/0.26" else "/0.22")
     end,
     statusPress = function(color, kind, ctx)
         if ctx ~= nil and ctx.data.appearance == "light" then
-            return color .. "/0.70"
+            return color .. (if color == "warning" then "/0.36" else "/0.70")
         end
         return color .. (if kind == "privacy" then "/0.30" elseif kind == "muted" then "/0.32" else "/0.28")
     end,
@@ -301,11 +324,11 @@ local omniwm = {
             end
         end,
     },
-    after = function(_delay, callback)
+    after = function(delay, callback)
         if host.refuse.after then
             return nil, host.refuse.after
         end
-        local timer = { callback = callback, cancelled = false }
+        local timer = { callback = callback, cancelled = false, due = host.clock + delay }
         table.insert(host.timers, timer)
         return {
             cancel = function()
@@ -319,6 +342,13 @@ local omniwm = {
         table.insert(host.requests, request)
         return { cancel = function() end }
     end,
+    provider = {
+        send = function(name, args, _options, callback)
+            record("send", name, args.mode)
+            table.insert(host.sent, callback)
+            return {}
+        end,
+    },
     invokeFlexCommand = function(name)
         if host.flexLeft then
             if host.flexLeft == 0 then

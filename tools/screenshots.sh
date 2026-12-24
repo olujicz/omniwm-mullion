@@ -223,9 +223,26 @@ fi
 set_dark true
 sleep 2
 
-# Auto-hide, the bar's other mode (tools/autohide.sh), revealed by holding the
-# pointer at the screen's edge in the bar's empty middle.
-OMNIWM_SHELL_CONFIG=$config sh "$here/autohide.sh" on >/dev/null
+# Auto-hide, the bar's other mode (docs/options.md, Auto-hide), revealed by
+# holding the pointer at the screen's edge in the bar's empty middle. The
+# user's shell.luau runs inside the staged one, which adds the three settings
+# to the table it returns; restore puts the original back.
+{
+    echo 'local config = (function()'
+    cat "$backup/shell.luau"
+    cat <<'LUAU'
+
+end)()
+config.profiles = config.profiles or {}
+config.profiles.mullion = config.profiles.mullion or {}
+local bar = config.profiles.mullion.workspaceBar or {}
+config.profiles.mullion.workspaceBar = bar
+bar.autoHide = true
+bar.transparentBackground = false
+bar.backgroundOpacity = 0.05
+return config
+LUAU
+} >"$config"
 sleep 2
 osascript -l JavaScript -e "ObjC.import('CoreGraphics'); \$.CGEventPost(\$.kCGHIDEventTap,
     \$.CGEventCreateMouseEvent(null, \$.kCGEventMouseMoved, { x: $bar_x + 1, y: $bar_top + $bar_h / 2 }, 0))" >/dev/null

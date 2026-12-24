@@ -37,6 +37,8 @@ local function send(instance, name: string, args)
     instance.state.request = request
     instance.state.pending = args.mode
     instance.state.failed = nil
+    -- What the error tile's click sends again.
+    instance.state.last = { name = name, args = args }
     local handle, err = omniwm.provider.send(name, args, nil, function(result)
         if instance.state.request ~= request then
             return
@@ -186,17 +188,22 @@ function airpods.ancPill(ctx)
         end
     end
 
-    if instance.state.failed then
+    local last = instance.state.last
+    if instance.state.failed and last then
+        local what = if last.name == "airpods-set" then "change" else "read"
         items[#items + 1] = look.tile(
             size,
             look.barGlyph(ctx, { name = "exclamationmark.triangle", size = glyph * 0.8, color = "warning" }),
             look.presence({
                 key = "airpods-error",
                 h = size,
-                help = string.format("Could not change the mode: %s (click to retry)", tostring(instance.state.failed)),
+                help = string.format(
+                    "Could not %s the mode: %s (click to retry)",
+                    what,
+                    tostring(instance.state.failed)
+                ),
                 onClick = function()
-                    instance.state.failed = nil
-                    send(instance, "airpods-refresh", { device = output.name })
+                    send(instance, last.name, last.args)
                 end,
             }),
             ctx

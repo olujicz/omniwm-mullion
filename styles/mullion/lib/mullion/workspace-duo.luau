@@ -209,14 +209,11 @@ function duo.group(ctx, pills, cells, m)
     local emptyOpacity = glass.emptyWorkspaceOpacity(ctx)
     local clusterOpacity = if glass.overWindow(ctx) then 0.95 else 0.88
 
-    -- OmniWM's strip gives each pill one cell with its workspace. Anything
-    -- else keeps the strip as it came, so cells and pills never fall out of
-    -- step (the selection lens and separators follow the cells).
-    for index in ipairs(pills) do
-        local cell = cells[index]
-        if not (cell and cell.workspace) then
-            return overflow.wrap(ctx, cells, pills, m, false)
-        end
+    -- OmniWM's strip gives each pill one cell with its workspace. With fewer
+    -- cells than pills the strip stays as it came, so the two never fall out
+    -- of step (the selection lens and separators follow the cells).
+    if #cells < #pills then
+        return overflow.wrap(ctx, cells, pills, m, false)
     end
 
     local duoPills = {}

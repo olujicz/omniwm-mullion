@@ -118,7 +118,7 @@ local function meter(ctx, metric, width: number)
             text = metric.temperatureText,
             size = 12,
             style = "mono",
-            color = if metric.hot then "error" else "secondaryForeground",
+            color = if metric.hot then glass.statusText(ctx, "error") else "secondaryForeground",
         }
     end
     title[#title + 1] = look.rowTitle { text = metric.percent, style = "mono" }

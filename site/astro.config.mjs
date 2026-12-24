@@ -3,8 +3,9 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { readFileSync } from 'node:fs';
 
-// The latest version, from the first heading in CHANGELOG.md.
-const version = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8').match(/^## (\S+)/m)?.[1];
+// The latest version, from the first version heading in CHANGELOG.md
+// ("Unreleased" may come before it).
+const version = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8').match(/^## (\d\S*)/m)?.[1];
 const preview = 'https://raw.githubusercontent.com/olujicz/omniwm-mullion/main/styles/mullion/previews/panels.png';
 
 export default defineConfig({

@@ -21,6 +21,20 @@ check "metadata not counted" "$(sh $ROOT/tools/check.sh $WORK/style | grep -c 'L
 : >$WORK/style/widgets/w/three.luau
 check "65 refused" "$(sh $ROOT/tools/check.sh $WORK/style | grep -c 'loads 65 Luau files')" "1"
 
+# ---- Names used on look must be defined ----
+# Set in lib/look.luau, lib/mullion/palette.luau or OmniWM's skin.luau.
+mkdir -p $WORK/style/lib/mullion
+print -r -- 'look.fromSkin = 1' >|$OMNIWM_SHELL/default/lib/skin.luau
+print -r -- 'local hooks = { fromLook = 1 }' >|$WORK/style/lib/look.luau
+print -r -- 'hooks.fromPalette = 1' >|$WORK/style/lib/mullion/palette.luau
+print -rl -- 'f(look.fromSkin, L.fromLook, look.fromPalette) -- look.comment' 'f("lib/look.luau")' >|$WORK/style/widgets/w/one.luau
+check "look: defined names" "$(sh $ROOT/tools/check.sh $WORK/style | grep -c 'is not defined')" "0"
+print -r -- 'if look.fromLok == 1 then f(L.fromSkni) end' >|$WORK/style/widgets/w/two.luau
+look=$(sh $ROOT/tools/check.sh $WORK/style; print "exit $?")
+check "look: misspelled names" "$(print -r -- $look | grep 'is not defined' | sed 's/.*: //')" \
+    $'look.fromLok is not defined\nlook.fromSkni is not defined'
+check "look: misspelled name fails" "${look##*$'\n'}" "exit 1"
+
 # ---- The Luau pass, with a fake luau-lsp ----
 # It prints $LSP_OUT after its banner (the one OmniWM's definitions give, or
 # the notice without them), and fails

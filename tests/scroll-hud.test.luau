@@ -9,6 +9,7 @@
 
 local test = require("./check")
 local hud = require("../styles/mullion/lib/mullion/scroll-hud")
+local service = require("../styles/mullion/lib/mullion/service")
 
 local cancelled = 0
 local scheduled = {}
@@ -32,7 +33,7 @@ local env = setmetatable({
         end,
     },
 }, { __index = _G })
-setfenv(hud.touch, env)
+setfenv(service.after, env)
 
 local check = test.check
 
@@ -44,6 +45,7 @@ do
 
     hud.touch(state, "vol", 42, 10)
     check("timer scheduled", #scheduled, 1)
+    check("timer outlasts the HUD", scheduled[1].delay > 1.2 and scheduled[1].delay < 1.3, true)
     active, value = hud.active(state, "vol", 10.5)
     check("active within duration", active, true)
     check("returns optimistic value", value, 42)

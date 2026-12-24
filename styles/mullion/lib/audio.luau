@@ -47,15 +47,6 @@ function audio.symbol(volume: number?, muted: boolean?, kind: string?): string
         else "speaker.wave.3.fill"
 end
 
-local function defaultKind(outputs): string?
-    for _, device in outputs or {} do
-        if device.default then
-            return device.kind
-        end
-    end
-    return nil
-end
-
 -- Returns the signed step count, for the bar tiles' scroll HUD.
 function audio.scroll(ctx, event, step: number?): number
     local steps = util.scrollSteps(ctx, "scroll", event, PRECISE_POINTS_PER_STEP)
@@ -69,8 +60,9 @@ end
 function audio.state(ctx)
     local volume = ctx.data.volume
     local muted = ctx.data.muted == true
+    local output = util.defaultOutput(ctx)
     return { volume = volume, muted = muted, level = volume and volume / 100,
-        symbol = audio.symbol(volume, muted, defaultKind(ctx.data.outputs)),
+        symbol = audio.symbol(volume, muted, output and output.kind),
         percent = volume and ctx.format.percent(volume / 100), mute = "volume mute" }
 end
 

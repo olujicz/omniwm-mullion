@@ -153,6 +153,19 @@ do
     check("copy: says so", buttonLabel(button()), "Copied")
     host.fire()
     check("copy: back", buttonLabel(button()), "Copy")
+    -- A failure is red, dark enough to read on light glass.
+    ctx.state.extrasCopyFailed = "openlogi"
+    local function ink(): any
+        for _, child in ipairs(button()) do
+            if child.kind == "look.text" then
+                return child[1].color
+            end
+        end
+        return nil
+    end
+    check("copy: failed", ink(), "error")
+    ctx.data.appearance = "light"
+    check("copy: failed, light", ink(), "#D70015")
 end
 
 -- Button labels name what they open.

@@ -242,6 +242,23 @@ end
 do
     local host = require("./host")
     local cc = host.lib("mullion/control-center")
+    -- The first status colour or fixed (hex) one in a tree, or nil.
+    local function statusColor(node: any): string?
+        for _, child in node do
+            local found = if type(child) == "table" then statusColor(child) else nil
+            if type(child) == "string" then
+                for _, color in { "warning", "error", "success", "#" } do
+                    if string.sub(child, 1, #color) == color then
+                        found = child
+                    end
+                end
+            end
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
     local function tips(data: { [string]: any })
         local tree = cc.panel(host.ctx(data), {}, 0, 0)
         local dark = host.find(tree, "dark-mode")
@@ -265,6 +282,10 @@ do
         local dark, night = tips(data({ appearance = "dark", nightShift = { available = true, enabled = true } }))
         check(where .. "dark on", dark, "Dark Mode: On. Click to turn off")
         check(where .. "night on", night, "Night Shift: On. Click to turn off")
+        -- A mode, not a problem: no status colour, amber above all.
+        local shifted = data({ nightShift = { available = true, enabled = true } })
+        local tile = host.find(cc.panel(host.ctx(shifted), {}, 0, 0), "night-shift")
+        check(where .. "night on: accent only", statusColor(tile), nil)
         dark, night = tips(data({ appearance = "light", nightShift = { available = true, enabled = false } }))
         check(where .. "dark off", dark, "Dark Mode: Off. Click to turn on")
         check(where .. "night off", night, "Night Shift: Off. Click to turn on")

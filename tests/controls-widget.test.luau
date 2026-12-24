@@ -140,6 +140,7 @@ do
         return nil
     end
     local keycap = cap(layout)
+    host.check("keycap: neutral", keycap and keycap.fill, nil)
     host.check("keycap: soft outline", keycap ~= nil, true)
     host.check("keycap: narrow", keycap and keycap.w / keycap.h <= 1.4, true)
 end

@@ -133,16 +133,6 @@ profiles = { mullion = { workspaceBar = {
 A hidden bar reserves no space, so windows take the full width, and a shown bar covers their edge. The two background lines put a frosted strip behind the capsules, so tabs and sidebars don't show through the gaps. Leave them out to keep the gaps clear: the capsules then turn nearly opaque, with a shadow and stronger workspace contrast.
 
 OmniWM's **Auto-Hide Reveal Delay** and **Auto-Hide Hide Delay** settings keep the bar from flashing when the pointer only passes the edge; 150 ms and 400 ms suit the left edge. With **Mouse Warp** taking the same edge to another display, pause at the edge to show the bar and keep pushing to cross.
-From a clone of this repository, `tools/autohide.sh` makes the same change for you. It isn't part of the Community install, and it needs `python3`:
-
-```sh
-sh tools/autohide.sh on      # auto-hide with the frosted strip
-sh tools/autohide.sh off     # back to the docked bar; removes the three settings
-sh tools/autohide.sh toggle  # switch between on and off
-sh tools/autohide.sh status  # print on, off or custom
-```
-
-It leaves `revealModifier` and your other settings alone.
 
 While the bar is hidden:
 

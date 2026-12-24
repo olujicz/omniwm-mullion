@@ -33,7 +33,6 @@ function pills.modeChip(style, w: number, ctx: Context?)
         return nil
     end
     local tint = if mode == "paused" then "warning" else "success"
-    local light = glass.isLight(ctx)
     local help = if mode == "paused"
         then "OmniWM shortcuts are paused."
         elseif mode == "prefix" then "Prefix: the next key runs an OmniWM command. Escape cancels."
@@ -44,13 +43,13 @@ function pills.modeChip(style, w: number, ctx: Context?)
         w = w,
         h = w,
         radius = w / 2,
-        fill = if light then tint .. "/0.92" else tint .. "/0.18",
+        fill = L.statusFill(tint, "alert", ctx),
         help = help,
         ui.symbol {
             name = if mode == "paused" then "pause.fill" else "keyboard",
             size = math.round(w * 0.5),
             weight = "semibold",
-            color = if light then "accentForeground" else tint,
+            color = L.statusInk(tint, ctx),
         },
     }))
 end

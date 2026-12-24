@@ -24,6 +24,12 @@ local function ringTint(level: number, charging: boolean): string
     return power.tint(level, charging) or "success"
 end
 
+-- The percentage's colour: the ring's when low, readable as text on light glass.
+local function levelText(ctx: Context, level: number, charging: boolean): string?
+    local tint = power.tint(level, charging)
+    return if tint then glass.statusText(ctx, tint) else nil
+end
+
 -- A ring filled to the level, with the device's symbol inside.
 local function ring(symbol: string, level: number, color: string, size: number)
     -- The ring stacks its centre at the leading edge: equal spacers on both
@@ -59,7 +65,7 @@ end
 
 local function row(ctx: Context, device: any, inner: number)
     local ringColor = ringTint(device.level, device.charging)
-    local labelColor = power.tint(device.level, device.charging)
+    local labelColor = levelText(ctx, device.level, device.charging)
     -- The name gets all the room the percentage (and bolt) leaves.
     local label = ctx.format.percent(device.level / 100)
     local percentW = glass.textWidth(ctx, label, 13, "semibold") + (if device.charging then 13 * 0.8 + 2 else 0)
@@ -108,7 +114,12 @@ local function healthCells(ctx: Context, width: number): Element?
     end
     local cells = {}
     local function cell(symbol: string, value: string, label: string, color: string?)
-        cells[#cells + 1] = { symbol = symbol, value = value, label = label, color = color }
+        cells[#cells + 1] = {
+            symbol = symbol,
+            value = value,
+            label = label,
+            color = if color then glass.statusText(ctx, color) else nil,
+        }
     end
     if reading.health then
         local health = reading.health
@@ -199,7 +210,7 @@ end
 local function hero(ctx: Context, mac: any, width: number)
     local charging = mac.charging == true
     local ringColor = ringTint(mac.level, charging)
-    local labelColor = power.tint(mac.level, charging)
+    local labelColor = levelText(ctx, mac.level, charging)
     local textWidth = width - HERO - 44
     local lines = {
         gap = 2,

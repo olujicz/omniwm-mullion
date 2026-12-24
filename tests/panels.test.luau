@@ -163,6 +163,13 @@ do
     has("reminders: read failed, in words", failed, "Couldn't read Reminders")
     has("reminders: read failed, not none due", failed, "Nothing due today", false)
     has("reminders: no raw code", failed, "read_failed", false)
+    -- On light glass the system red is too faint for small text.
+    local light = context({
+        appearance = "light",
+        reminders = { access = "full", items = {}, error = "read_failed" },
+        settings = { reminders = 5 },
+    })
+    check("reminders: read failed, light", color(reminders.section(light, 300), "Couldn't read Reminders"), "#D70015")
     -- OmniWM keeps an action's error until the next action ends: a tick
     -- made after it survives the next draw.
     do
@@ -308,6 +315,12 @@ do
     has("batteries: temperature", tree, "30°")
     has("batteries: draw", tree, "7.2 W")
     has("batteries: low power", tree, "Low Power")
+    -- A mode, but amber as macOS shows it (the owner's call).
+    check("batteries: low power in orange", color(tree, "On"), "warning")
+    -- On light glass the system orange is too faint for text.
+    local light = panel(context({ appearance = "light", battery = 18, power = { source = "battery", health = 75 } }))
+    check("batteries: low, light", color(light, "18%"), "#C93400")
+    check("batteries: worn health, light", color(light, "75%"), "#C93400")
     check("batteries: worn health in orange", color(tree, "75%"), "warning")
     check("batteries: opens settings", (button(tree, "Open Battery Settings") or {} :: any).onClick, "battery settings")
     has("batteries: with a Mac, no empty text", tree, "No connected device", false)
@@ -500,6 +513,7 @@ do
     local networks =
         { known = { net("a", "Attic", true), net("h", "Home") }, other = { net("c", "Cafe") }, scanning = false }
     local on = { power = true, connected = true, ssid = "Attic", location = "authorized" }
+    local appearance: string? = nil
     local function listed(status: any, nets: any?): any
         local m = {
             available = true,
@@ -510,7 +524,7 @@ do
             details = {},
             level = 2,
         }
-        local c = context({ wifi = status, wifiNetworks = nets or networks })
+        local c = context({ wifi = status, wifiNetworks = nets or networks, appearance = appearance })
         -- Other Networks open, as most checks read its rows.
         c.state.wifiOthers = true
         return panels.wifiRows(c, m, 300)
@@ -602,6 +616,14 @@ do
         { known = {}, other = { net("c", "Cafe") }, scanning = false, failure = { id = "c", message = "Wrong" } }
     )
     has("wifi: a failure reads as an error", host.find(rows, "wifi-network-c"), "error")
+    -- On light glass the system red is too faint for small text.
+    appearance = "light"
+    rows = listed(
+        on,
+        { known = {}, other = { net("c", "Cafe") }, scanning = false, failure = { id = "c", message = "Wrong" } }
+    )
+    has("wifi: a failure, light", host.find(rows, "wifi-network-c"), "#D70015")
+    appearance = nil
     rows = listed(on, { known = { net("a", "Attic") }, other = {}, scanning = false })
     has("wifi: no empty known heading", rows, "Known Networks", false)
     has("wifi: nothing else found", rows, "No Other Networks")

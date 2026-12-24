@@ -287,7 +287,8 @@ function reminders.section(ctx: any, width: number): Element?
         )
     end
     if problem then
-        list[#list + 1] = look.text { text = problem, size = 11, color = "error", maxWidth = width, lines = 2 }
+        local color = glass.statusText(ctx, "error")
+        list[#list + 1] = look.text { text = problem, size = 11, color = color, maxWidth = width, lines = 2 }
     end
     return ui.column(list)
 end
