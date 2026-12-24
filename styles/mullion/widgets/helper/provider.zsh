@@ -57,7 +57,7 @@ zmodload -F zsh/files b:rm b:mv b:mkdir
 JQ=/usr/bin/jq
 [[ -x $JQ ]] || JQ=
 typeset -A SOURCE_SHA256=(
-    settings.awk 6b6c2889d3159df04eca76f46ac63e768fa3a1917477a4e9db1cd6208ab42c5c
+    settings.awk 8f8e53e256a5c67d3176922e7d9e2ab111625d20fecfd4867417eb39fa6f6de3
     airpods.zsh 347bf6e82442dc118fc4b35ee23a9a02107d834b8e672440bd07f46d46140bd6
     devices.zsh c06b89b2961aac3ef219d84f268746ffef4d3ea6157ade0e53017d62742e51d4
     hyper.zsh f07ead939e9c6c8a1ef4c9c3cb15d798d4344df105a1f030fe0dbb0176b38bd5

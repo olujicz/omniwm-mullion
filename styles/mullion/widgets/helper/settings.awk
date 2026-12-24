@@ -6,7 +6,9 @@
 #   statusbar <true|false>  whether OmniWM's menu bar item shows (one line)
 #   hyper <modifiers>       the first hyperKeyModifiers = "..." (at most one)
 #   hint <id> <key>         the key of toggleScratchpad.<id>: its binding's
-#                           last part after a +, unless it is Unassigned
+#                           last part after a +, unless it is Unassigned or
+#                           does not hold Hyper (by name, or each of its
+#                           modifiers): hints show while Hyper is held
 #
 # statusbar comes from the first statusBar = { } table: "false" when
 # enabled = false (OmniWM removes the item), or when the item has nothing to
@@ -155,10 +157,34 @@ function statusbar(    k, depth, on, shown) {
     print "statusbar\t" (shown ? "true" : "false")
 }
 
-# The hyper and hint lines.
-function shortcuts(    k, depth, hyper, id, b, s) {
+# Sets has[] to the modifiers in s, such as "Hyper+Left Shift", as OmniWM reads
+# them: in any case, with or without a side. A binding's key lands there too.
+function modifiers(s, has,    n, i, part) {
+    split("", has)
+    s = tolower(s)
+    gsub(/[ -]/, "", s)
+    n = split(s, part, "+")
+    for (i = 1; i <= n; i++) {
+        sub(/^(left|right)/, "", part[i])
+        has[part[i]] = 1
+    }
+}
+
+# Whether binding s holds Hyper, the modifiers in hyper.
+function holds_hyper(s, hyper,    has, want, m) {
+    modifiers(s, has)
+    if ("hyper" in has) return 1
+    modifiers(hyper, want)
+    for (m in want) if (!(m in has)) return 0
+    return 1
+}
+
+# The hyper and hint lines. hyperKeyModifiers may follow the hotkeys, so the
+# hints wait for the end.
+function shortcuts(    k, depth, hyper, id, b, s, n, hint, bound) {
     depth = 0
-    hyper = 0
+    hyper = ""
+    n = 0
     for (k = 1; k <= ntok; k++) {
         if (is(k, "{")) {
             depth++
@@ -168,15 +194,16 @@ function shortcuts(    k, depth, hyper, id, b, s) {
             if (depth > 0) {
                 s = b[depth]
                 if (id[depth] != "" && s != "" && s != "Unassigned") {
-                    sub(/.*\+/, "", s)
-                    if (s != "") print "hint\t" id[depth] "\t" s
+                    n++
+                    hint[n] = id[depth]
+                    bound[n] = s
                 }
                 depth--
             }
         } else if (tt[k + 2] == "string" && is(k + 1, "=") && plain(tv[k + 2])) {
-            if (!hyper && key(k, "hyperKeyModifiers")) {
+            if (hyper == "" && key(k, "hyperKeyModifiers")) {
                 print "hyper\t" tv[k + 2]
-                hyper = 1
+                hyper = tv[k + 2]
             } else if (depth > 0 && key(k, "binding")) {
                 b[depth] = tv[k + 2]
             } else if (depth > 0 && key(k, "id") && tv[k + 2] ~ /^toggleScratchpad\.[0-9]+$/) {
@@ -185,6 +212,14 @@ function shortcuts(    k, depth, hyper, id, b, s) {
                 id[depth] = s
             }
         }
+    }
+    # OmniWM's default.
+    if (hyper == "") hyper = "Control+Option+Shift+Command"
+    for (k = 1; k <= n; k++) {
+        s = bound[k]
+        if (!holds_hyper(s, hyper)) continue
+        sub(/.*\+/, "", s)
+        if (s != "") print "hint\t" hint[k] "\t" s
     }
 }
 

@@ -28,7 +28,6 @@ local menubar = require("../lib/mullion/menubar")
 local power = require("../lib/mullion/power")
 local scrollHud = require("../lib/mullion/scroll-hud")
 local util = require("../lib/mullion/util")
-local service = require("../lib/mullion/service")
 local demo = require("../lib/mullion/vars").demo
 local batteriesPanel = require("../lib/mullion/batteries-panel")
 local extras = require("../lib/mullion/extras")
@@ -660,9 +659,7 @@ local function outputMenu(ctx: Context): Element?
     return glass.menu(ctx, items)
 end
 
--- The panel drawn last, on any display, and how often one was drawn: OmniWM
--- does not tell a widget whether its panel is open, but draws it only then.
-local drawn: { panel: string?, count: number } = { panel = nil, count = 0 }
+local panelDrew, togglePanel = util.panelToggle("controls-panel", "shell toggle controls")
 
 -- The panel the last tile clicked asked for, anchored directly next to it.
 -- A bare "shell toggle controls" (no tile clicked yet) opens Sound, and so
@@ -675,8 +672,7 @@ end
 
 function popout(ctx: Context)
     local panel = ctx.state.panel or "volume"
-    drawn.panel = panel
-    drawn.count += 1
+    panelDrew(panel)
     if panel == "wifi" then
         return wifi.popout(ctx)
     elseif panel == "bluetooth" then
@@ -702,35 +698,6 @@ local TRIGGER_PANELS: { [string]: boolean } = table.freeze({
     extras = true,
 }) :: any
 
--- The press of a panel's shortcut under way, shared by every display's bar.
-local press: { name: string, at: number, switch: boolean, draws: number }? = nil
-
--- Opens or closes panel `name`. "shell toggle" closes whatever panel is open,
--- so with another one open it must not run: setting state.panel already
--- switched that one, which shows as a draw since the press. Taken down at the
--- first bar's call, as the open panel may redraw before the focused bar's.
-local function togglePanel(ctx: Context, name: string)
-    local now = os.clock()
-    local this = press
-    if not this or this.name ~= name or now - this.at >= 0.25 then
-        this = { name = name, at = now, switch = drawn.panel ~= name, draws = drawn.count }
-        press = this
-    end
-    ctx.state.panel = name
-    local current = this :: any
-    util.onFocusedBar(ctx, "controls-panel", function()
-        if not current.switch then
-            omniwm.run("shell toggle controls")
-            return
-        end
-        service.after(0.1, function()
-            if drawn.count == current.draws then
-                omniwm.run("shell toggle controls")
-            end
-        end)
-    end)
-end
-
 function trigger(ctx: Context, event: any)
     if event.source == "host" then
         return
@@ -743,6 +710,6 @@ function trigger(ctx: Context, event: any)
         ctx.state.more = not ctx.state.more
         ctx.state.moreMoved = true
     elseif TRIGGER_PANELS[event.name] then
-        togglePanel(ctx, event.name)
+        togglePanel(ctx, event.name, event.name)
     end
 end

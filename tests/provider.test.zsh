@@ -376,6 +376,16 @@ hotkeys = {
 scratchpad_hints_refresh
 check "hints: Luau strings" "$(grep 'mullion.scratchpadHints' $CALLS | tail -1 | sed 's/.*scratchpadHints //')" '{"1":"F","2":"G","3":"H","5":"J"}'
 check "hints: single-quoted hyper" "$shortcuts_hyper" "Control+Option"
+# Only shortcuts that hold Hyper, by name or by its modifiers, get a letter.
+print -r -- 'hotkeys = {
+    { id = "toggleScratchpad.1", binding = "Option+S" },
+    { id = "toggleScratchpad.2", binding = "control + Option+Shift+K" },
+    { id = "toggleScratchpad.3", binding = "Hyper+L" },
+    { id = "toggleScratchpad.4", binding = "M" },
+}
+hyperKeyModifiers = "Control+Option"' >|$SETTINGS
+scratchpad_hints_refresh
+check "hints: Hyper only" "$(grep 'mullion.scratchpadHints' $CALLS | tail -1 | sed 's/.*scratchpadHints //')" '{"2":"K","3":"L"}'
 # settings.luau removed: no stale letters.
 rm -f $SETTINGS
 scratchpad_hints_refresh

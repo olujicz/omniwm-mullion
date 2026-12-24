@@ -10,6 +10,8 @@
 ### Fixed
 
 - A meeting whose call has started shows people in blue, like the Join buttons, not a green camera that looked like a second camera in use.
+- The Now Playing shortcut (`shell trigger live media`) switches an open meeting card or Extras to Now Playing instead of closing it.
+- Scratchpad hints on Hyper hold show only for shortcuts that use Hyper.
 
 ## 0.11.0 (2026-12-21)
 

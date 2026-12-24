@@ -592,6 +592,50 @@ if orb and type(orb.onClick) == "function" then
 end
 check("orb: a middle click plays or pauses", host.calls[1] and host.calls[1][2], "media toggle")
 
+-- The Now Playing shortcut: switches an open meeting card or Extras, whose
+-- redraw shows Now Playing (a toggle would close it); closes Now Playing;
+-- opens it when no panel is open.
+do
+    local own = host.widget("live")
+    local function press(ctx, open: boolean): number
+        host.clock += 10
+        host.reset()
+        own.trigger(ctx, { name = "media" })
+        if open then
+            check("media shortcut: Now Playing", own.popout(ctx).kind, "look.mediaPanel")
+        end
+        host.fire()
+        return #host.calls
+    end
+    local cardCtx = host.ctx(linked(later(600)))
+    clickTile(cardCtx)
+    check("media shortcut: the card is open", title(own.popout(cardCtx)), "Review")
+    check("media shortcut: switches the card", press(cardCtx, true), 0)
+    check("media shortcut: closes Now Playing", press(cardCtx, true), 1)
+    local waiting = host.ctx({ mediaState = PLAYING })
+    waiting.state.panel = "extras"
+    check("media shortcut: Extras is open", own.popout(waiting).kind, "look.panel")
+    check("media shortcut: switches Extras", press(waiting, true), 0)
+    waiting.state.panel = "extras"
+    own.popout(waiting)
+    check("media shortcut: opens when closed", press(waiting, false), 1)
+    -- A due card can't be switched: the shortcut closes it, at once, though
+    -- another panel was drawn before it.
+    waiting.state.panel = "extras"
+    own.popout(waiting)
+    local dueNow: { [string]: any } = linked(later(600))
+    dueNow.vars["mullion.alert"] = alertVars(host.now)["mullion.alert"]
+    dueNow.bar = { style = {}, workspaces = { { id = "1", focused = true } } }
+    dueNow.workspaces = { { id = "1", focused = true } }
+    local due = host.ctx(dueNow)
+    check("media shortcut: the due card is open", title(own.popout(due)), "Standup")
+    host.clock += 10
+    host.reset()
+    own.trigger(due, { name = "media" })
+    check("media shortcut: closes the due card", #host.calls, 1)
+    host.reset()
+end
+
 -- meetingCard off: the helper's alert does nothing, the countdown tile and a
 -- manual card stay. Own widget load: a fresh Opener.
 do

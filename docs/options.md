@@ -92,7 +92,7 @@ return {
 
 Your copy wins over the style's and survives updates.
 
-While you hold Hyper, or OmniWM is in a keyboard mode, each symbol turns into its `hint`. Each scratchpad's symbol turns into the key of its `toggleScratchpad` shortcut from `settings.luau`. Hints on Hyper hold need the optional [mullion-helper](optional-dependencies.md#shortcut-hints-mullion-helper); without it, hints show only in keyboard modes.
+While you hold Hyper, or OmniWM is in a keyboard mode, each symbol turns into its `hint`. Each scratchpad's symbol turns into the key of its `toggleScratchpad` shortcut from `settings.luau`, if that shortcut uses Hyper. Hints on Hyper hold need the optional [mullion-helper](optional-dependencies.md#shortcut-hints-mullion-helper); without it, hints show only in keyboard modes.
 
 ## Bar on the right
 

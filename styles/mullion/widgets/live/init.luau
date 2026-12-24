@@ -55,6 +55,7 @@ local SOON = 15
 local SOON_HOT = 5
 
 local setting, slot, statusTile = util.setting, util.slot, util.statusTile
+local panelDrew, togglePanel = util.panelToggle("live-media", "shell toggle live")
 
 local function alertValue(ctx: Context, key: string): number?
     if key == "thermal" then
@@ -649,13 +650,19 @@ function popout(ctx: Context)
     local panel = ctx.state.panel
     local meeting: meetings.Card? = ctx.state.meeting
     if due then
+        -- Now Playing can't take a due alert's place, so its shortcut closes
+        -- the card, as it closes Now Playing.
+        panelDrew("media")
         -- A links.Alert is a Card with `at` set; Luau's tables are invariant.
         return meetings.alertCard(ctx, due :: any, "shell toggle live")
     elseif panel == "meeting" and meeting and os.time() < meeting.finish and not meetings.ignored(meeting) then
+        panelDrew("meeting")
         return meetings.alertCard(ctx, meeting, "shell toggle live")
     elseif panel == "extras" and helperWaits(ctx) then
+        panelDrew("extras")
         return extras.panel(ctx)
     end
+    panelDrew("media")
     return look.mediaPanel(ctx, media.model(ctx :: any))
 end
 
@@ -695,10 +702,7 @@ function trigger(ctx: Context, event: any)
         if event.source == "host" then
             return
         end
-        ctx.state.panel = nil
-        util.onFocusedBar(ctx, "live-media", function()
-            omniwm.run("shell toggle live")
-        end)
+        togglePanel(ctx, "media", nil)
     elseif event.name == "seek" then
         local target = tonumber(event.value)
         if target then

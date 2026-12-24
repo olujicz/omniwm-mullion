@@ -174,7 +174,7 @@ do
     host.clock += 10
     host.reset()
     local other, focused = bar(false), bar(true)
-    -- Drawn last, so the focused bar toggles at once (see togglePanel).
+    -- Drawn last, so the focused bar toggles at once (util.panelToggle).
     other.state.panel = "wifi"
     controls.popout(other)
     controls.trigger(other, { name = "wifi" })
