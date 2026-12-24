@@ -143,4 +143,5 @@ While the bar is hidden:
 
 - **Workspace slides** (`general.workspaceSlideDirection = "vertical"`) move up and down, as the workspaces stack on a side bar.
 - **Workspace pills in the menu bar** (`statusBar.pillStyle`) repeat Mullion's workspaces. Leave them off, above all with the bar across the top.
+- **Tab Rail Position** (`appearance.tabRailPosition = "top"`) shows grouped windows as titled tabs across the top of the group, instead of a rail on its left edge, next to Mullion's bar. The tabs take 32 points above the windows. Needs an OmniWM canary newer than 20261224-0413; older builds reject `settings.luau` with this key in it.
 - **Window Level** (`workspaceBar.windowLevel`): Mullion sets **Status Bar** (`"status"`); keep it. At **Popup**, tooltips inside Mullion's panels open behind the panel ([OmniWM bugs to report](upstream-bugs.md#tooltips-show-behind-panels-when-the-bars-window-level-is-popup)).
