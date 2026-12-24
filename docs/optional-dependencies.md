@@ -36,7 +36,7 @@ Homebrew installs [libimobiledevice](https://libimobiledevice.org) along with mu
 
 ## Shortcut hints (mullion-helper)
 
-While you hold Hyper, workspace and scratchpad symbols turn into their shortcut keys (see [Workspace labels](options.md#workspace-labels)). Allow **OmniWM** under **System Settings > Privacy & Security > Input Monitoring**. Hints also work without it, but the helper then checks the keyboard every 25 ms. To turn hints off, use the helper's option **Show shortcut hints on Hyper hold** (`shortcutHints`).
+While you hold Hyper, workspace and scratchpad symbols turn into their shortcut keys (see [Workspace labels](options.md#workspace-labels)). This works when OmniWM's Hyper trigger is Caps Lock or F18, or when you hold all of Hyper's modifiers. With any other trigger key or mouse button, holding it shows no hints. Allow **OmniWM** under **System Settings > Privacy & Security > Input Monitoring**. Hints also work without it, but the helper then checks the keyboard every 25 ms. To turn hints off, use the helper's option **Show shortcut hints on Hyper hold** (`shortcutHints`).
 
 ## Logitech batteries (OpenLogi)
 

@@ -290,7 +290,7 @@ local function deviceFlash(ctx: Context, device: BluetoothDevice): Flash
         kind = "bluetooth",
         symbol = power.deviceSymbol(device.name, device.kind),
         text = text or "Connected",
-        help = device.name .. " connected" .. (if text then ", " .. text else ""),
+        help = vars.demo.device(ctx, device.name) .. " connected" .. (if text then ", " .. text else ""),
     }
 end
 

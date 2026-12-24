@@ -75,4 +75,49 @@ local controls = host.widget("controls")
 local bar = controls.render(host.ctx({ wifi = wifi, vars = { ["mullion.demo"] = host.encode({}) } }))
 check("on: controls tooltip hides the SSID", mentions(bar, "Home Net"), false)
 
+-- Device names in the Sound menu and panel, the Bluetooth panel and the
+-- tooltips go without their owner.
+do
+    local data = {
+        volume = 40,
+        outputs = { { id = "1", name = "Ana's Beats", default = true, transport = "bluetooth" } },
+        bluetooth = {
+            access = "granted",
+            power = true,
+            devices = { { id = "b", name = "Ana's Beats", connected = true, battery = 10 } },
+        },
+        vars = { ["mullion.demo"] = host.encode({}) },
+    }
+    local function named(tree: any, text: string): boolean
+        if type(tree) ~= "table" then
+            return false
+        end
+        for k, v in tree do
+            if
+                (k == "text" or k == "title" or k == "help")
+                and type(v) == "string"
+                and string.find(v, text, 1, true)
+            then
+                return true
+            end
+            if type(v) == "table" and named(v, text) then
+                return true
+            end
+        end
+        return false
+    end
+    local audio = host.lib("audio")
+    local controlCenter = host.lib("mullion/control-center")
+    local ctx = host.ctx(data)
+    local trees = {
+        tiles = controls.render(ctx),
+        sound = audio.content(ctx, nil, audio.model(ctx)),
+        bluetooth = panels.bluetoothRows(ctx, controlCenter.bluetoothModel(ctx), 300),
+    }
+    for name, tree in trees do
+        check("on: owner gone: " .. name, named(tree, "Ana"), false)
+        check("on: device shown: " .. name, named(tree, "Beats"), true)
+    end
+end
+
 host.done("demo")

@@ -68,7 +68,7 @@ to_branch() {
     trap 'git -C "$repo" worktree remove --force "$tree" 2>/dev/null; rm -rf "$work"; git -C "$repo" worktree prune' EXIT
     git -C "$repo" worktree add -q --detach "$tree" "$branch"
     # Community's copy moves only once the branch is ready to install, and
-    # comes back when the install left nothing in its place.
+    # comes back when the install fails.
     aside=
     if [ "$(installed)" = community ]; then
         mkdir -p "$backups"

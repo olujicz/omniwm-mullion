@@ -360,6 +360,26 @@ meetings_key=
 meetings_refresh >/dev/null
 check "old database" "$($JQ -r '[.meetings[].title] | join(",")' <<<"$meeting_reading")" "Standup"
 
+# A table's columns that could not be read (a locked database): no reading
+# goes out without the filters, and they are read again at the next pass.
+CALENDAR_DB=$DB
+for table in Participant Calendar; do
+    calendar_checked= meetings_key= sent_at=()
+    calendar_sql() {
+        [[ $1 == *"table_info('$table')"* ]] && { : >|$JOBS/calendar.err; return 5 }
+        eval "$real_calendar_sql"
+    }
+    : >|$CALLS
+    meetings_refresh >/dev/null
+    check "$table locked: error published" "$(grep 'shell set mullion.meetings' $CALLS | sed 's/.*mullion.meetings //' | $JQ -c '{error, meetings}')" \
+        '{"error":"query-failed","meetings":[]}'
+    check "$table locked: rows removed" "$(print -l $JOBS/calendar.*(N))" ""
+    functions[calendar_sql]=$real_calendar_sql
+    meetings_refresh >/dev/null
+    check "$table read again: filtered" "$($JQ -r '[.meetings[] | "\(.title)@\(.calendar)"] | sort | join(",")' <<<"$meeting_reading")" \
+        "Accepted@,Standup@Holidays,Standup@Work"
+done
+
 # Alerts: once per meeting; one meeting card for all that are due, and a
 # notification for each without the card.
 CALENDAR_DB=$DB
@@ -465,6 +485,7 @@ reset_alerts
 : >|$NOTES
 meetings_alert
 check "quiet calendar" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup"
+check "quiet calendar: outer spaces" "$($JQ -nc --argjson quiet "$quiet" "$LOUD"'[{calendar: " Holidays "}, {calendar: "Work"}] | map(loud | .calendar)')" '["Work"]'
 quiet='[]'
 
 # Alerts survive a restart: a fresh provider reads them back.

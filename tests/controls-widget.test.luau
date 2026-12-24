@@ -86,6 +86,12 @@ do
     local shown = host.find(controls.render(hudCtx), "volume")
     host.check("volume hud: action", string.find(shown.help or "", ACTION, 1, true) ~= nil, true)
     host.check("volume hud: short", #shown.help <= MAX, true)
+    hudCtx.format = table.clone(hudCtx.format)
+    hudCtx.format.percent = function(fraction: number)
+        return string.format("%d %%", math.round(fraction * 100))
+    end
+    local localized = host.find(controls.render(hudCtx), "volume")
+    host.check("volume hud: locale's percentage", string.find(localized.help, "%d %%%.") ~= nil, true)
 end
 
 -- With the volume unknown, a scroll shows no made-up number.
@@ -106,6 +112,9 @@ do
     host.check("volume middle-click: one command", #host.calls, 1)
     host.check("volume middle-click: mutes", host.calls[1] and host.calls[1][2], "volume mute")
     host.check("volume middle-click: no panel", clickCtx.state.panel, nil)
+    clickCtx.state.panel = "wifi"
+    tile.onClick(clickCtx, { button = "middle", phase = "up" })
+    host.check("volume middle-click: open panel kept", clickCtx.state.panel, "wifi")
     host.reset()
     tile.onClick(clickCtx, { button = "left", phase = "up" })
     host.check("volume click: no command", #host.calls, 0)

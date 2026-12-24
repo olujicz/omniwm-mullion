@@ -7,7 +7,7 @@
 -- lib/mullion/menubar.luau), "mullion.idevices" and "mullion.logitech"
 -- (read by lib/mullion/power.luau), "mullion.meetings" (read by
 -- lib/mullion/meetings.luau), "mullion.hyper" and "mullion.scratchpadHints"
--- (read by lib/mullion/workspace-hooks.luau), since widgets cannot read a
+-- (read by lib/mullion/workspace-marks.luau), since widgets cannot read a
 -- component's provider or options; it gets the options from OmniWM when it
 -- starts, and OmniWM restarts it when they change. The bar view is the
 -- AirPods noise control orb (lib/mullion/airpods.luau), which reads the

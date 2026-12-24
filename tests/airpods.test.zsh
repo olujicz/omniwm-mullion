@@ -217,6 +217,12 @@ wait
 collect_jobs >/dev/null
 
 : >|$CALLS
+action airpods-set '{"mode":"off","device":" My Pods "}' >/dev/null
+check "device: outer spaces kept" "$(grep -c -- '^--device  My Pods  listening-mode set off' $CALLS)" "1"
+wait
+collect_jobs >/dev/null
+
+: >|$CALLS
 check "unknown mode" "$(action airpods-set '{"mode":"loud; rm -rf ~"}' | $JQ -c '.[2:]')" '[false,"Unknown mode: loud; rm -rf ~"]'
 check "unknown mode not run" "$(wc -l <$CALLS | tr -d ' ')" "0"
 check "not an action" "$(handle '["state", "x"]')" ""

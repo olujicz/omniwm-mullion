@@ -32,9 +32,8 @@
 #   calendars included. Cancelled and all-day events, and
 #   meetings you declined, are left out (see calendar_filters). calendar: the
 #   calendar's name; meetings in the calendars named in the quietCalendars
-#   option (a list of names, any case; an older comma-separated string still
-#   works) keep their Join button but get no alert: an invite in a quiet
-#   and another calendar still alerts, once. Meetings already alerted
+#   option (a list of names, any case) keep their Join button but get no
+#   alert: an invite in a quiet and another calendar still alerts, once. Meetings already alerted
 #   are remembered for a day in $CACHE/alerted (a private folder; a digest
 #   of each meeting's start and link, never the link, which often carries
 #   the passcode), so a restart of the provider
@@ -92,15 +91,16 @@ calendar_read() {
 }
 
 # The columns of a table ($1) in Calendar's database, space-separated and
-# with a space at each end; just "  " when they cannot be read.
+# with a space at each end; just "  " when there is no such table. Fails when
+# they cannot be read.
 calendar_columns() {
-    local columns= REPLY
-    if calendar_sql "select group_concat(name, ' ') from pragma_table_info('$1')"; then
-        calendar_read out && columns=$REPLY
-    else
+    local REPLY
+    if ! calendar_sql "select group_concat(name, ' ') from pragma_table_info('$1')"; then
         calendar_read err
+        return 1
     fi
-    print -r -- " $columns "
+    calendar_read out
+    print -r -- " $REPLY "
 }
 
 # The conditions that leave out cancelled and all-day events and meetings
@@ -109,10 +109,10 @@ calendar_columns() {
 # is declined, as EKEventStatus and EKParticipantStatus number them. Read
 # once per provider run.
 calendar_filters() {
-    local item participant calendar
-    item=$(calendar_columns CalendarItem)
-    participant=$(calendar_columns Participant)
-    calendar=$(calendar_columns Calendar)
+    local item participant calendar failed=
+    item=$(calendar_columns CalendarItem) || failed=1
+    participant=$(calendar_columns Participant) || failed=1
+    calendar=$(calendar_columns Calendar) || failed=1
     calendar_where=
     calendar_join=
     calendar_name="''"
@@ -130,9 +130,9 @@ calendar_filters() {
     if [[ $item == *' self_attendee_id '* && $participant == *' status '* ]]; then
         calendar_where+=" and not exists (select 1 from Participant p where p.ROWID = ci.self_attendee_id and p.status = 3)"
     fi
-    # Only once the columns were read: a locked database at the first read
-    # must not leave the filters out for the rest of the run.
-    [[ $item == *[a-z]* ]] && calendar_checked=1
+    # Only once every table's columns were read: a locked database at the
+    # first read must not leave a filter out for the rest of the run.
+    [[ -z $failed && $item == *[a-z]* ]] && calendar_checked=1
 }
 
 # A reading that says the meetings cannot be read ($1: no-access or
@@ -154,9 +154,10 @@ meetings_error() {
     fi
 }
 
-# jq: the meetings that may alert ($quiet: the quietCalendars, lower case);
+# jq: the meetings that may alert ($quiet: the quietCalendars, trimmed and
+# lower case, so the calendar's name is too);
 # meetings in a quiet calendar are left out.
-LOUD='def loud: select((.calendar // "" | ascii_downcase) as $c | $quiet | index($c) | not);'
+LOUD='def loud: select((.calendar // "" | gsub("^\\s+|\\s+$"; "") | ascii_downcase) as $c | $quiet | index($c) | not);'
 
 # Calendar's database is queried only when it changed (the database or its
 # write-ahead log, where Calendar writes first) or the reading was last sent
@@ -209,6 +210,13 @@ meetings_refresh() {
     if (( $? )); then
         calendar_read err
         meetings_failed $(meetings_error "$REPLY")
+        return
+    fi
+    # Without all the filters, declined meetings and quiet calendars would
+    # alert: tried again at the next pass.
+    if [[ -z $calendar_checked ]]; then
+        calendar_read out
+        meetings_failed query-failed
         return
     fi
     # sqlite3 prints nothing for no rows. Timed like sqlite3, as the texts are

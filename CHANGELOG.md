@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Demo mode leaves owners' names out of device names in the Batteries panel ("iPhone", not "Ana's iPhone").
+- Demo mode leaves owners' names out of device names ("iPhone", not "Ana's iPhone").
 - The Batteries docs and the site's gallery show the Batteries panel on a MacBook.
 
 ### Fixed
@@ -14,6 +14,10 @@
 - Scratchpad hints on Hyper hold show only for shortcuts that use Hyper.
 - In Light Mode the paused-shortcuts chip and small red, orange and green text in Batteries, Wi-Fi, Reminders, System Stats and Extras are dark enough to read.
 - Clicking the AirPods error tile sends the failed mode change again instead of only reading the current mode.
+- Declined meetings and quiet calendars stay without alerts when Calendar's database was busy as the helper started.
+- A calendar whose name starts or ends with a space can be made quiet, and noise control works for AirPods named that way.
+- Middle-clicking the volume tile to mute leaves an open Wi-Fi, Bluetooth or Batteries panel as it is instead of switching it to Sound.
+- The volume tooltip keeps your locale's percentage format while you scroll.
 
 ### Removed
 

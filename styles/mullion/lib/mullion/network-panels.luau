@@ -123,16 +123,17 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
         local list = { w = width, gap = 2, center = false }
         for _, entry in devices do
             local verb = if entry.connected then "disconnect" else "connect"
+            local name = demo.device(ctx, entry.name)
             list[#list + 1] = L.listRow(ctx, {
                 w = width,
                 onClick = if entry.id then "bluetooth " .. verb .. " " .. entry.id else nil,
-                help = if entry.id then (if entry.connected then "Disconnect " else "Connect ") .. entry.name else nil,
+                help = if entry.id then (if entry.connected then "Disconnect " else "Connect ") .. name else nil,
                 badge = L.badge(
                     ctx,
                     if entry.kind ~= nil then power.deviceSymbol(entry.name, entry.kind) else entry.symbol,
                     entry.connected
                 ),
-                title = entry.name,
+                title = name,
                 selected = entry.connected,
                 trailing = if entry.battery
                     then {

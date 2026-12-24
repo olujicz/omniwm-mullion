@@ -23,7 +23,7 @@ export default defineConfig({
 				{ tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#f6f7f9' } },
 				{ tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0b0c10' } },
 				{ tag: 'meta', attrs: { property: 'og:image', content: preview } },
-				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'The Mullion Liquid Glass bar along the edge of the screen, with the Sound panel open' } },
+				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'Control Center and System Stats in Dark Mode, and the calendar in Light Mode, open beside the Mullion bar' } },
 				{ tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
 				{ tag: 'meta', attrs: { name: 'twitter:image', content: preview } },
 			],

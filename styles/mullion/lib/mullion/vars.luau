@@ -54,8 +54,8 @@ end
 -- Demo mode, for screenshots: while the shell value mullion.demo is set (any
 -- JSON object; tools/screenshots.sh sets it and unsets it after), panels show
 -- made-up personal data in place of the real Wi-Fi network name, Mac name,
--- owners in device names, calendar events and reminders, through vars.demo. Everything else on screen
--- stays real.
+-- owners in device names, calendar events and reminders, through vars.demo.
+-- Everything else on screen stays real.
 --
 --   omniwmctl shell set mullion.demo '{}'
 --   omniwmctl shell unset mullion.demo

@@ -71,13 +71,13 @@ registry_write() {
     mkdir -p "$root"
     for _ in 1 2 3; do
         tmp=$(mktemp "$root/.recipes.XXXXXX")
-        read_before=$(cksum <"$registry" 2>/dev/null || true)
+        read_before=$(cksum 2>/dev/null <"$registry" || true)
         if [ -e "$registry" ]; then
             "$JQ" -S "$@" "$filter" "$registry" >"$tmp"
         else
             "$JQ" -nS "$@" "{format: 1, recipes: []} | $filter" >"$tmp"
         fi
-        if [ "$(cksum <"$registry" 2>/dev/null || true)" = "$read_before" ]; then
+        if [ "$(cksum 2>/dev/null <"$registry" || true)" = "$read_before" ]; then
             mv "$tmp" "$registry"
             tmp=
             return

@@ -257,7 +257,11 @@ local function addBatteries(ctx: Context, items: { any }, size: number, glyph: n
             level = shownDevice.level,
             charging = shownDevice.charging,
             symbol = shownDevice.symbol,
-            help = batteryHelp(shownDevice.name, ctx.format.percent(shownDevice.level / 100), shownDevice.charging),
+            help = batteryHelp(
+                demo.device(ctx, shownDevice.name),
+                ctx.format.percent(shownDevice.level / 100),
+                shownDevice.charging
+            ),
         })
     end
     local main = mac or shownDevice
@@ -281,7 +285,11 @@ local function addBatteries(ctx: Context, items: { any }, size: number, glyph: n
                 level = device.level,
                 charging = device.charging,
                 symbol = device.symbol,
-                help = batteryHelp(device.name, ctx.format.percent(device.level / 100), device.charging),
+                help = batteryHelp(
+                    demo.device(ctx, device.name),
+                    ctx.format.percent(device.level / 100),
+                    device.charging
+                ),
             })
         end
     end
@@ -305,10 +313,11 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
     end
     local volumeGlyph = glyph * look.volumeGlyph
     local isBluetooth = output ~= nil and output.transport == "bluetooth"
+    local outputName = if isBluetooth then demo.device(ctx, output.name) else nil
     local icon
     if scrollHud.active(ctx.state, "volumeHud") and not volume.muted then
         local rounded = math.round(scrollHud.shown(ctx.state, "volumeHud", volume.volume))
-        volumeProps.help = volumeHelp(string.format("Volume %d%%", rounded))
+        volumeProps.help = volumeHelp("Volume " .. ctx.format.percent(rounded / 100))
         -- Sized so "100" fits the tile (kit floor 10 pt). A hidden "100"
         -- holds the width, so the tile never resizes, and the number is
         -- centred over it: `reserve` alone draws a shorter one from the
@@ -327,11 +336,11 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
             },
         }
     elseif volume.muted then
-        volumeProps.help = if isBluetooth then volumeHelp("Muted", output.name) else volumeHelp("Muted")
+        volumeProps.help = volumeHelp("Muted", outputName)
         look.statusProps(volumeProps, "error", "muted", ctx)
         icon = look.speakerIcon(0, true, volumeGlyph, glass.idleSymbol(ctx), look.statusInk("error", ctx))
     elseif isBluetooth then
-        volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume", output.name)
+        volumeProps.help = volumeHelp(if volume.percent then ("Volume " .. volume.percent) else "Volume", outputName)
         icon = look.barGlyph(ctx, {
             key = "bt-volume-glyph",
             name = (audio.HEADPHONES :: any)[output.kind] or "headphones",
@@ -349,7 +358,7 @@ end
 -- Where each tile group sits (settings.luau): "show" in the capsule,
 -- "more" behind the More chevron, "hide" nowhere; each group's default.
 -- Batteries are the Mac's tile and the low-device tiles. Bluetooth waits
--- behind More: its panel lists devices but cannot connect them.
+-- behind More: it is needed less often.
 local PLACES: { [string]: string } = table.freeze({
     wifi = "show",
     bluetooth = "more",

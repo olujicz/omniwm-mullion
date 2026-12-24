@@ -82,7 +82,7 @@ return {
             default = true,
         },
         -- Morph workspace and scratchpad symbols into their shortcut hints
-        -- while holding Hyper or in a keyboard mode (lib/mullion/workspace-hooks.luau).
+        -- while holding Hyper or in a keyboard mode (lib/mullion/workspace-marks.luau).
         shortcutHints = {
             type = "boolean",
             title = "Show shortcut hints on Hyper hold",

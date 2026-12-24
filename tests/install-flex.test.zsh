@@ -36,6 +36,7 @@ row() { $JQ -c --arg n $NAME '.recipes[] | select(.name == $n)' $registry }
 fresh
 out=$(run install $src $cfg)
 check "fresh: ok" "$?" "0"
+check "fresh: no errors shown" "$(<$WORK/err)" ""
 check "fresh: says review" "$([[ $out == "$NAME $VERSION: installed; in OmniWM"* ]] && print yes)" "yes"
 check "fresh: init.luau" "$(cmp -s $src/$NAME/init.luau $dir/init.luau && print same)" "same"
 check "fresh: package.luau" "$(cmp -s $src/$NAME/package.luau $dir/package.luau && print same)" "same"

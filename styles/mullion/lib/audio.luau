@@ -12,6 +12,7 @@ local drag = require("./mullion/slider-drag")
 local noise = require("./mullion/noise-control")
 local listening = require("./mullion/listening")
 local util = require("./mullion/util")
+local demo = require("./mullion/vars").demo
 local scrollHud = require("./mullion/scroll-hud")
 
 local audio = {}
@@ -92,7 +93,7 @@ function audio.model(ctx)
     local m = audio.state(ctx)
     m.outputs = {}
     for _, device in ctx.data.outputs or {} do
-        local output = { name = device.name, default = device.default == true, transport = device.transport,
+        local output = { name = demo.device(ctx, device.name), default = device.default == true, transport = device.transport,
             symbol = outputSymbol(device), select = "volume output " .. device.id }
         m.outputs[#m.outputs + 1] = output
         if output.default then
@@ -306,10 +307,8 @@ local VOLUME_STEP = 2
 function audio.volumeControls(props: { [any]: any }, inPlace: boolean?, hudKey: string?): { [any]: any }
     props.onClick = function(next, event)
         if event.button == "middle" then
-            if inPlace then
-                -- No panel named, so the click's popout stays closed.
-                next.state.panel = nil
-            end
+            -- Opens no popout (OmniWM opens one only on a left click), and
+            -- names no panel, so an open one stays as it is.
             omniwm.run("volume mute")
         elseif inPlace then
             next.state.panel = "volume"

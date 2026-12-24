@@ -85,9 +85,9 @@ format:
 pin:
     sh tools/pin.sh
 
-# Retake the README and docs screenshots; takes over the screen for ~30 s (-o, --out DIR)
+# Retake the README and docs screenshots; takes over the screen for about a minute (-o, --out DIR)
 [arg("DIR", long="out", short="o", help="Folder for the PNGs, instead of $TMPDIR/mullion-screenshots")]
-[confirm("Take over the screen for about 30 seconds?")]
+[confirm("Take over the screen for about a minute?")]
 [group("develop")]
 screenshots DIR="":
     sh tools/screenshots.sh {{ if DIR == "" { "" } else { quote(DIR) } }}
