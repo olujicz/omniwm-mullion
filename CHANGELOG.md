@@ -29,6 +29,7 @@
 - On a 1x monitor, the line between the time and the date in the clock is sharp instead of smeared over two pixels, and capsule rims are as quiet as on Retina. Needs an OmniWM newer than 0.9.6.
 - On a 1x monitor, app icons, unread dots, the input source keycap, the Wi-Fi and speaker glyphs and the progress rings sit on whole pixels, so their edges are sharp. Needs an OmniWM newer than 0.9.6.
 - The helper uses the `omniwmctl` of the OmniWM that runs it, so its readings also arrive in a build outside `/Applications`.
+- Meetings in a calendar hidden in OmniWM's settings (**Styles & Widgets**, **Calendars**) no longer open the meeting card. Hiding calendars needs an OmniWM newer than 0.9.6.
 
 ### Removed
 

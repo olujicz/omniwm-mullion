@@ -61,7 +61,7 @@ The tiles are **Clock tile** (`clock`), **Notifications tile** (`notifications`)
 
 The helper's other options:
 
-- **Calendars without meeting alerts** (`quietCalendars`, empty): a shared team calendar, say. With the meeting card set to open by itself, its meetings get no alert but keep their **Join** button.
+- **Calendars without meeting alerts** (`quietCalendars`, empty): a shared team calendar, say. With the meeting card set to open by itself, its meetings get no alert but keep their **Join** button. To hide a calendar altogether, uncheck it in OmniWM: **Settings > Styles & Widgets > Bar > Calendars**, under **All styles** (needs an OmniWM newer than 0.9.6). Its events leave the calendar panel and the meeting tile, and its meetings get no card.
 - **Show AirPods noise control** (`noiseControl`, on): while AirPods are the sound output, their modes in the sound panel, or the orb in the middle of the bar without the recipe **Mullion AirPods**. It needs [pods-control](optional-dependencies.md#airpods-noise-control-pods-control); see [AirPods noise control](noise-control.md).
 - **Show shortcut hints on Hyper hold** (`shortcutHints`, on): see [Workspace labels](#workspace-labels).
 

@@ -33,7 +33,10 @@
 #   meetings you declined, are left out (see calendar_filters). calendar: the
 #   calendar's name; meetings in the calendars named in the quietCalendars
 #   option (a list of names, any case) keep their Join button but get no
-#   alert: an invite in a quiet and another calendar still alerts, once. Meetings already alerted
+#   alert: an invite in a quiet and another calendar still alerts, once.
+#   Meetings in the calendars hidden in OmniWM's settings are left out of
+#   the reading, and so get no alert either (calendars_hidden). Meetings
+#   already alerted
 #   are remembered for a day in $CACHE/alerted (a private folder; a digest
 #   of each meeting's start and link, never the link, which often carries
 #   the passcode), so a restart of the provider
@@ -62,6 +65,7 @@ calendar_where=
 calendar_join=
 calendar_name="''"
 calendar_item="''"
+calendar_id=
 calendar_checked=
 
 # ---- Meeting links (macOS Calendar) ----
@@ -117,6 +121,7 @@ calendar_filters() {
     calendar_join=
     calendar_name="''"
     calendar_item="''"
+    calendar_id=
     # The event's identifier (EKCalendarItem.calendarItemIdentifier, which
     # OmniWM's calendar event ids start with), so Join goes with its own
     # event (links.luau).
@@ -124,6 +129,7 @@ calendar_filters() {
     if [[ $item == *' calendar_id '* && $calendar == *' title '* ]]; then
         calendar_join="left join Calendar cal on cal.ROWID = ci.calendar_id"
         calendar_name="coalesce(cal.title, '')"
+        [[ $calendar == *' UUID '* ]] && calendar_id="coalesce(cal.UUID, '')"
     fi
     [[ $item == *' all_day '* ]] && calendar_where+=" and coalesce(ci.all_day, 0) = 0"
     [[ $item == *' status '* ]] && calendar_where+=" and coalesce(ci.status, 0) != 3"
@@ -133,6 +139,24 @@ calendar_filters() {
     # Only once every table's columns were read: a locked database at the
     # first read must not leave a filter out for the rest of the run.
     [[ -z $failed && $item == *[a-z]* ]] && calendar_checked=1
+}
+
+# The condition that leaves out the calendars hidden in OmniWM's settings
+# (All styles > Calendars), in REPLY; empty when none is. OmniWM keeps their
+# EKCalendar.calendarIdentifier, the UUID column, in the top-level
+# hiddenCalendars of shell.luau. Its own calendar data leaves them out
+# already, but the helper reads Calendar's database itself.
+SHELL_CONFIG=${SETTINGS:h}/shell/shell.luau
+calendars_hidden() {
+    local id
+    local -a ids
+    REPLY=
+    [[ -n $calendar_id && -r $SHELL_CONFIG ]] && source_ok settings.awk || return 0
+    for id in ${(f)"$(awk -v only=calendars -f "$(source_path settings.awk)" $SHELL_CONFIG 2>/dev/null)"}; do
+        ids+="'${id//\'/''}'"
+    done
+    (( ${#ids} )) && REPLY=" and $calendar_id not in (${(j:, :)ids})"
+    return 0
 }
 
 # A reading that says the meetings cannot be read ($1: no-access or
@@ -160,9 +184,9 @@ meetings_error() {
 LOUD='def loud: select((.calendar // "" | gsub("^\\s+|\\s+$"; "") | ascii_downcase) as $c | $quiet | index($c) | not);'
 
 # Calendar's database is queried only when it changed (the database or its
-# write-ahead log, where Calendar writes first) or the reading was last sent
-# MEETING_REQUERY seconds ago, and the reading is sent only when it changed
-# or then (publish_kept): a meeting that ended may stay in the reading that
+# write-ahead log, where Calendar writes first), shell.luau did (the hidden
+# calendars), or the reading was last sent MEETING_REQUERY seconds ago, and
+# the reading is sent only when it changed or then (publish_kept): a meeting that ended may stay in the reading that
 # long, but the widgets judge it by its end (links.luau) and meetings_due by
 # the time now. meetings_key: the files' keys at the last good reading; a
 # failed one is tried again at the next pass.
@@ -173,6 +197,8 @@ meetings_refresh() {
     file_key $CALENDAR_DB
     key=$REPLY
     file_key $CALENDAR_DB-wal
+    key+=" / $REPLY"
+    file_key $SHELL_CONFIG
     key+=" / $REPLY"
     [[ -n $meetings_key && $key == "$meetings_key" ]] &&
         (( SECONDS - ${sent_at[mullion.meetings]:-0} < MEETING_REQUERY )) && return
@@ -187,6 +213,8 @@ meetings_refresh() {
         return
     fi
     [[ -n $calendar_checked ]] || calendar_filters
+    calendars_hidden
+    local hidden=$REPLY
     # From 12 hours back, so a meeting that is still on keeps its Join
     # button until it ends (meetings.jq drops the finished ones).
     local from=$(( EPOCHSECONDS - 12 * 3600 - APPLE_EPOCH )) to=$(( EPOCHSECONDS + 36 * 3600 - APPLE_EPOCH ))
@@ -205,7 +233,7 @@ meetings_refresh() {
         join CalendarItem ci on ci.ROWID = oc.event_id
         left join Location l on l.ROWID = ci.location_id
         $calendar_join
-        where coalesce(oc.occurrence_start_date, oc.occurrence_date) between $from and $to$calendar_where" \
+        where coalesce(oc.occurrence_start_date, oc.occurrence_date) between $from and $to$calendar_where$hidden" \
         -json
     if (( $? )); then
         calendar_read err

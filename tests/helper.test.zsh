@@ -167,6 +167,18 @@ check "item: layout, no icon" "$(icon_of $'statusBar = { showIcon = false, showL
 check "item: name off, no icon" "$(icon_of $'statusBar = { showIcon = false, showWorkspaceName = false }')" "false"
 check "item: pills but off" "$(icon_of $'statusBar = { pillStyle = true, enabled = false }')" "false"
 
+# ---- settings.awk: the calendars hidden in OmniWM (shell.luau) ----
+
+hidden_of() {
+    print -r -- "$1" >|$WORK/shell.luau
+    awk -v only=calendars -f $HELPER_DIR/settings.awk $WORK/shell.luau | paste -sd, -
+}
+check "hidden: none" "$(hidden_of 'return { profile = "mullion" }')" ""
+check "hidden: listed" "$(hidden_of $'return {\n    hiddenCalendars = {\n        "A-1",\n        "B-2",\n    },\n    profile = "mullion",\n}')" "A-1,B-2"
+check "hidden: commented out" "$(hidden_of $'return {\n    -- hiddenCalendars = { "A-1" },\n    hiddenCalendars = { --[[ "B-2", ]] "C-3" },\n}')" "C-3"
+check "hidden: only at the top level" "$(hidden_of 'return { profiles = { mullion = { hiddenCalendars = { "A-1" } } } }')" ""
+check "hidden: nothing after the list" "$(hidden_of 'return { hiddenCalendars = { "A-1" }, weather = { "B-2" }, profile = "x" }')" "A-1"
+
 # ---- The provider itself, sourced ----
 
 export HOME=$WORK/home
@@ -237,15 +249,15 @@ CTL=$WORK/omniwmctl
 
 # Calendar database, as macOS lays it out (the tables and columns used).
 calendar_db() { # $1: file, $2: "full" or "old" (no status, all_day or attendees)
-    local extra=''
-    [[ $2 == full ]] && extra=', all_day integer, status integer, self_attendee_id integer, calendar_id integer, UUID text'
+    local extra='' uuid=''
+    [[ $2 == full ]] && uuid=', UUID text' extra=', all_day integer, status integer, self_attendee_id integer, calendar_id integer, UUID text'
     /usr/bin/sqlite3 $1 "
         create table CalendarItem (ROWID integer primary key, summary text, start_date real, end_date real,
             conference_url text, conference_url_detected text, url text, description text, location_id integer$extra);
         create table OccurrenceCache (event_id integer, occurrence_date real, occurrence_start_date real);
         create table Location (ROWID integer primary key, title text);
         create table Participant (ROWID integer primary key, status integer);
-        create table Calendar (ROWID integer primary key, title text);"
+        create table Calendar (ROWID integer primary key, title text$uuid);"
 }
 
 now=$EPOCHSECONDS
@@ -259,7 +271,7 @@ add_event() { # db id title text extra-columns extra-values
 DB=$WORK/full.sqlitedb
 calendar_db $DB full
 /usr/bin/sqlite3 $DB "insert into Participant values (1, 3), (2, 2);
-    insert into Calendar values (1, 'Work'), (2, 'Holidays');"
+    insert into Calendar values (1, 'Work', 'CAL-W'), (2, 'Holidays', 'CAL-H');"
 add_event $DB 1 'Standup' 'https://zoom.us/j/1' ', status, calendar_id, UUID' ", 1, 1, 'U1'"
 add_event $DB 2 'Cancelled' 'https://zoom.us/j/2' ', status' ', 3'
 add_event $DB 3 'Declined' 'https://zoom.us/j/3' ', self_attendee_id' ', 1'
@@ -301,6 +313,22 @@ meetings_refresh >/dev/null
 check "meetings: due, queried and sent" "$(calendar_queries) $(grep -c 'mullion.meetings' $CALLS)" "2 1"
 rm -f $DB-wal
 functions[calendar_sql]=$real_calendar_sql
+
+# Calendars hidden in OmniWM's settings: their meetings leave the reading,
+# and with it the alerts, at the next pass; events without a calendar stay.
+SHELL_LUAU=$HOME/.config/omniwm/shell/shell.luau
+mkdir -p ${SHELL_LUAU:h}
+titles() { $JQ -r '[.meetings[] | "\(.title)@\(.calendar)"] | sort | join(",")' <<<"$meeting_reading" }
+print -r -- 'return { hiddenCalendars = { "CAL-H" } }' >|$SHELL_LUAU
+meetings_refresh >/dev/null
+check "hidden calendar: left out" "$(titles)" "Accepted@,Standup@Work"
+check "hidden calendar: no alert" "${#meeting_starts}" "2"
+print -r -- "return { hiddenCalendars = { \"it's\", \"CAL-W\" } }" >|$SHELL_LUAU
+meetings_refresh >/dev/null
+check "hidden calendar: a quote in an identifier" "$(titles)" "Accepted@,Standup@Holidays"
+rm $SHELL_LUAU
+meetings_refresh >/dev/null
+check "hidden calendar: shown again" "$(titles)" "Accepted@,Standup@Holidays,Standup@Work"
 
 # OmniWM refusing the reading (over its limit, say): the panel must not
 # keep the last one it took, so an error reading replaces it, and the
@@ -354,11 +382,13 @@ JQ=$real_jq CALENDAR_TIMEOUT=$saved_timeout meetings_key=
 OLD=$WORK/old.sqlitedb
 calendar_db $OLD old
 add_event $OLD 1 'Standup' 'https://zoom.us/j/1' '' ''
+print -r -- 'return { hiddenCalendars = { "CAL-H" } }' >|$SHELL_LUAU
 CALENDAR_DB=$OLD
 calendar_checked=
 meetings_key=
 meetings_refresh >/dev/null
 check "old database" "$($JQ -r '[.meetings[].title] | join(",")' <<<"$meeting_reading")" "Standup"
+rm $SHELL_LUAU
 
 # A table's columns that could not be read (a locked database): no reading
 # goes out without the filters, and they are read again at the next pass.

@@ -10,6 +10,9 @@
 #                           does not hold Hyper (by name, or each of its
 #                           modifiers): hints show while Hyper is held
 #
+# With -v only=calendars it reads shell.luau instead: the identifiers in its
+# top-level hiddenCalendars list, one a line and nothing else.
+#
 # statusbar comes from the first statusBar = { } table: "false" when
 # enabled = false (OmniWM removes the item), or when the item has nothing to
 # draw (showIcon = false with no workspace name, pills or layout), else
@@ -23,8 +26,9 @@
 # Strings and comments are read as Luau reads them: either quote, with \
 # escapes, or [[ ]]; a brace or -- inside a string, or anything in a
 # comment, counts for nothing.
-# Used by provider.zsh (settings_read); tested in tests/helper.test.zsh
-# (statusbar) and tests/provider.test.zsh (hyper and hints).
+# Used by provider.zsh (settings_read) and meetings.zsh (calendars_hidden);
+# tested in tests/helper.test.zsh (statusbar and calendars) and
+# tests/provider.test.zsh (hyper and hints).
 
 # ---- Luau tokens ----
 # Each line is split into tokens: tt[n] is "name" (a word or number),
@@ -223,7 +227,26 @@ function shortcuts(    k, depth, hyper, id, b, s, n, hint, bound) {
     }
 }
 
+# The identifiers in hiddenCalendars, directly inside the file's one table.
+function calendars(    k, depth, list) {
+    depth = 0
+    for (k = 1; k <= ntok; k++) {
+        if (is(k, "{")) {
+            depth++
+            if (depth == 2) list = is(k - 1, "=") && key(k - 2, "hiddenCalendars")
+        } else if (is(k, "}")) {
+            depth--
+        } else if (depth == 2 && list && tt[k] == "string" && plain(tv[k])) {
+            print tv[k]
+        }
+    }
+}
+
 END {
+    if (only == "calendars") {
+        calendars()
+        exit
+    }
     statusbar()
     shortcuts()
 }
