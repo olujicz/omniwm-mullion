@@ -53,6 +53,8 @@ jobs:
         omniwm:
           - name: v0.9.6
             commit: 2c3d6eee64a47fa19ebc993ce90fe0c94b1a7c12
+          - name: canary 20261224-0413
+            commit: 56cf388574cc4e7f924ae8563f86bbbc397158ce
     env:
       # Install only the versions and checksums recorded in mise.lock.
       MISE_LOCKED: "1"
