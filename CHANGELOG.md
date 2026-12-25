@@ -11,6 +11,7 @@
 - The hidden menu bar items tile shows only when the Hidden Bar hides something.
 - Demo mode leaves owners' names out of device names ("iPhone", not "Ana's iPhone").
 - The Batteries docs and the site's gallery show the Batteries panel on a MacBook.
+- With an OmniWM newer than 0.9.6, the mouse wheel over the workspaces or the OmniWM logo switches workspace, as in OmniWM's own bar. Workspaces that don't all fit still scroll to browse them.
 
 ### Fixed
 

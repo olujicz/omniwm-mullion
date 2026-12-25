@@ -369,7 +369,8 @@ do
         end
         return nil
     end
-    -- Scrolling never switches workspace, with or without the selection lens.
+    -- No scroll hook of Mullion's own, with or without the selection lens:
+    -- OmniWM switches workspace on the wheel only where a widget has none.
     check("roomy: lens built", find(whole, "selection") ~= nil, true)
     check("roomy: lens, no scroll hook", scrollHook(whole), nil)
     check("roomy: capsule has no scrollWorkspaces", (capsule :: any).scrollWorkspaces, nil)
