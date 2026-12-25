@@ -30,8 +30,8 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 
 | Tile | Click | Scroll | Right-click |
 | --- | --- | --- | --- |
-| Workspaces | Switch to the workspace | Switch workspace (mouse wheel, OmniWM newer than 0.9.6); browse them when they don't all fit | OmniWM's menu: Rename, Close Window |
-| OmniWM | The OmniWM menu | Switch workspace (mouse wheel, OmniWM newer than 0.9.6) | The same menu |
+| Workspaces | Switch to the workspace | Switch workspace (mouse wheel); browse them when they don't all fit | OmniWM's menu: Rename, Move All Windows to Workspace, Close Window |
+| OmniWM | The OmniWM menu | Switch workspace (mouse wheel) | The same menu |
 | Wi-Fi, Bluetooth | Their panel | — | — |
 | Battery | Batteries panel | — | Battery settings (the Mac's battery) |
 | Volume | Sound panel (middle-click: mute) | Change the volume | Sound menu: outputs, Sound Settings… |

@@ -12,4 +12,4 @@ profiles = { mullion = { monitorBarOverrides = {
 } } },
 ```
 
-Hairlines (panel separators, capsule and selection rims, slider and toggle borders) are one pixel wide on every display, whatever the bar's width: 1 pt on a 1x display such as a 1080p monitor, 0.5 pt on Retina. Mullion reads the display's scale from OmniWM, which needs a build newer than 0.9.6.
+Hairlines (panel separators, capsule and selection rims, slider and toggle borders) are one pixel wide on every display, whatever the bar's width: 1 pt on a 1x display such as a 1080p monitor, 0.5 pt on Retina. Mullion reads the display's scale from OmniWM.

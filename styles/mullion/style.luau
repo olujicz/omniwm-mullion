@@ -6,7 +6,7 @@ return {
     name = "mullion",
     version = "0.11.0",
     api = 1,
-    minOmniWM = "0.9.6",
+    minOmniWM = "0.9.7",
     author = "olujicz",
     license = "GPL-2.0-only",
     category = "Bar",

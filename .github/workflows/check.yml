@@ -48,13 +48,11 @@ jobs:
       fail-fast: false
       matrix:
         # The OmniWM builds Mullion is checked against: their omniwm.d.luau
-        # and default style. The oldest release it supports (minOmniWM),
-        # and the newest release or canary tested.
+        # and default style. The oldest release it supports (minOmniWM), and,
+        # once one is tested, a newer release or canary.
         omniwm:
-          - name: v0.9.6
-            commit: 2c3d6eee64a47fa19ebc993ce90fe0c94b1a7c12
-          - name: canary 20261225-0413
-            commit: b5792b00266806df5b9da3baac5c5e878bf865ea
+          - name: v0.9.7
+            commit: b55dc87794763a9700f8b566205ea951adaaabdd
     env:
       # Install only the versions and checksums recorded in mise.lock.
       MISE_LOCKED: "1"

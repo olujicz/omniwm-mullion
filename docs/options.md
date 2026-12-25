@@ -6,7 +6,7 @@ Each Mullion widget's options, and how to set up workspace labels and the bar's 
 
 Right-click a tile to remove it, add a widget or move one. On a tile that uses right-click itself, hold Option while you right-click. The same list is under **Settings > Styles & Widgets > Bar**.
 
-**Add Widget…** also offers widgets that are off by default: **Weather**, the **Column map** of the active workspace, **Menu bar apps** (any running app's menu bar item, OmniWM 0.9.5), and OmniWM's own widgets such as Calendar, World Clock and Active Window.
+**Add Widget…** also offers widgets that are off by default: **Weather**, the **Column map** of the active workspace, **Menu bar apps** (any running app's menu bar item), and OmniWM's own widgets such as Calendar, World Clock and Active Window.
 
 If your `shell.luau` sets its own `leading` or `trailing` list, it replaces Mullion's, so new widgets appear only once you add them.
 
@@ -61,7 +61,7 @@ The tiles are **Clock tile** (`clock`), **Notifications tile** (`notifications`)
 
 The helper's other options:
 
-- **Calendars without meeting alerts** (`quietCalendars`, empty): a shared team calendar, say. With the meeting card set to open by itself, its meetings get no alert but keep their **Join** button. To hide a calendar altogether, uncheck it in OmniWM: **Settings > Styles & Widgets > Bar > Calendars**, under **All styles** (needs an OmniWM newer than 0.9.6). Its events leave the calendar panel and the meeting tile, and its meetings get no card.
+- **Calendars without meeting alerts** (`quietCalendars`, empty): a shared team calendar, say. With the meeting card set to open by itself, its meetings get no alert but keep their **Join** button. To hide a calendar altogether, uncheck it in OmniWM: **Settings > Styles & Widgets > Bar > Calendars**, under **All styles**. Its events leave the calendar panel and the meeting tile, and its meetings get no card.
 - **Show AirPods noise control** (`noiseControl`, on): while AirPods are the sound output, their modes in the sound panel, or the orb in the middle of the bar without the recipe **Mullion AirPods**. It needs [pods-control](optional-dependencies.md#airpods-noise-control-pods-control); see [AirPods noise control](noise-control.md).
 - **Show shortcut hints on Hyper hold** (`shortcutHints`, on): see [Workspace labels](#workspace-labels).
 
@@ -143,5 +143,5 @@ While the bar is hidden:
 
 - **Workspace slides** (`general.workspaceSlideDirection = "vertical"`) move up and down, as the workspaces stack on a side bar.
 - **Workspace pills in the menu bar** (`statusBar.pillStyle`) repeat Mullion's workspaces. Leave them off, above all with the bar across the top.
-- **Tab Rail Position** (`appearance.tabRailPosition = "top"`) shows grouped windows as titled tabs across the top of the group, instead of a rail on its left edge, next to Mullion's bar. The tabs take 32 points above the windows. Needs an OmniWM canary newer than 20261224-0413; older builds reject `settings.luau` with this key in it.
+- **Tab Rail Position** (`appearance.tabRailPosition = "top"`) shows grouped windows as titled tabs across the top of the group, instead of a rail on its left edge, next to Mullion's bar. The tabs take 32 points above the windows. Titles need OmniWM's Screen Recording permission; without it, tabs usually show the app's name.
 - **Window Level** (`workspaceBar.windowLevel`): Mullion sets **Status Bar** (`"status"`); keep it. At **Popup**, tooltips inside Mullion's panels open behind the panel ([OmniWM bugs to report](upstream-bugs.md#tooltips-show-behind-panels-when-the-bars-window-level-is-popup)).

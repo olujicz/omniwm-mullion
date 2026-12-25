@@ -61,8 +61,7 @@ end
 
 -- ui.text's fontSmoothing for the bar's text. macOS's smoothing thickens
 -- light text on dark until small letters run together, so Dark Mode draws
--- without it; dark on light is crisp with it, and thin without. OmniWM 0.9.6
--- and older smooth all text and ignore the option.
+-- without it; dark on light is crisp with it, and thin without.
 function glass.fontSmoothing(ctx: Context?): boolean
     return glass.isLight(ctx)
 end
@@ -120,7 +119,7 @@ glass.PRESS_BUTTON = 0.96
 glass.PRESS = 0.94
 
 -- Pixels per point on the display a widget is drawn on; without a context or
--- a reading (OmniWM 0.9.6 and older), Retina.
+-- a reading, Retina.
 function glass.displayScale(ctx: Context?): number
     return ctx and ctx.select("bar", "scale") :: number? or 2
 end

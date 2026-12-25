@@ -1,6 +1,6 @@
 # Known issues
 
-These come from OmniWM itself, seen with OmniWM 0.9.5 and 0.9.6. [OmniWM bugs to report](upstream-bugs.md) has the details.
+These come from OmniWM itself, and are still there in 0.9.7. [OmniWM bugs to report](upstream-bugs.md) has the details.
 
 - **Panels opened by a shortcut while the bar is auto-hidden** appear at the top right of the screen. Show the bar first, then press the shortcut.
 - **Tooltips inside panels** open behind the panel when the bar's **Window Level** is **Popup**. Mullion sets **Status Bar**, so you see this only if your own settings say Popup.

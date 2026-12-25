@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Needs OmniWM 0.9.7 or later.
+
 ### Changed
 
 - The meeting card no longer opens by itself a minute before a call, and no notification replaces it. Click the countdown tile for the card, or turn on **Open the meeting card a minute before calls** in the Live Activity options.
@@ -11,14 +13,13 @@
 - The hidden menu bar items tile shows only when the Hidden Bar hides something.
 - Demo mode leaves owners' names out of device names ("iPhone", not "Ana's iPhone").
 - The Batteries docs and the site's gallery show the Batteries panel on a MacBook.
-- With an OmniWM newer than 0.9.6, the mouse wheel over the workspaces or the OmniWM logo switches workspace, as in OmniWM's own bar. Workspaces that don't all fit still scroll to browse them.
+- The mouse wheel over the workspaces or the OmniWM logo switches workspace, as in OmniWM's own bar. Workspaces that don't all fit still scroll to browse them.
 
 ### Fixed
 
 - Tooltips inside panels show in front of them: the style sets the bar's window level to Status Bar.
 - The install steps say to click Allow for the helper and name Full Disk Access for Join and the meeting card. The docs describe the resting bar and the Bluetooth panel as they are.
-- In Dark Mode the bar's text (clock, date, input source, percentages and counts) is drawn without font smoothing, so small letters and digits no longer run together. Needs an OmniWM newer than 0.9.6.
-- A meeting whose call has started shows people in blue, like the Join buttons, not a green camera that looked like a second camera in use.
+- In Dark Mode the bar's text (clock, date, input source, percentages and counts) is drawn without font smoothing, so small letters and digits no longer run together.- A meeting whose call has started shows people in blue, like the Join buttons, not a green camera that looked like a second camera in use.
 - The Now Playing shortcut (`shell trigger live media`) switches an open meeting card or Extras to Now Playing instead of closing it.
 - Scratchpad hints on Hyper hold show only for shortcuts that use Hyper.
 - In Light Mode the paused-shortcuts chip and small red, orange and green text in Batteries, Wi-Fi, Reminders, System Stats and Extras are dark enough to read.
@@ -27,12 +28,8 @@
 - A calendar whose name starts or ends with a space can be made quiet, and noise control works for AirPods named that way.
 - Middle-clicking the volume tile to mute leaves an open Wi-Fi, Bluetooth or Batteries panel as it is instead of switching it to Sound.
 - The volume tooltip keeps your locale's percentage format while you scroll.
-- Separators and rims are one pixel wide on every display, so they stay sharp on a 1x monitor at the default bar width. Needs an OmniWM newer than 0.9.6.
-- On a 1x monitor, the line between the time and the date in the clock is sharp instead of smeared over two pixels, and capsule rims are as quiet as on Retina. Needs an OmniWM newer than 0.9.6.
-- On a 1x monitor, app icons, unread dots, the input source keycap, the Wi-Fi and speaker glyphs and the progress rings sit on whole pixels, so their edges are sharp. Needs an OmniWM newer than 0.9.6.
-- The helper's readings also arrive in OmniWM Dev (`~/Applications/OmniWM Dev.app`): there it uses that build's `omniwmctl`.
-- Meetings in a calendar hidden in OmniWM's settings (**Styles & Widgets**, **Calendars**) no longer open the meeting card. Hiding calendars needs an OmniWM newer than 0.9.6.
-
+- Separators and rims are one pixel wide on every display, so they stay sharp on a 1x monitor at the default bar width.- On a 1x monitor, the line between the time and the date in the clock is sharp instead of smeared over two pixels, and capsule rims are as quiet as on Retina.- On a 1x monitor, app icons, unread dots, the input source keycap, the Wi-Fi and speaker glyphs and the progress rings sit on whole pixels, so their edges are sharp.- The helper's readings also arrive in OmniWM Dev (`~/Applications/OmniWM Dev.app`): there it uses that build's `omniwmctl`.
+- Meetings in a calendar hidden in OmniWM's settings (**Styles & Widgets**, **Calendars**) no longer open the meeting card.
 ### Removed
 
 - `tools/autohide.sh`: it could edit the wrong table in `shell.luau`. Set the three settings yourself, as in [Auto-hide](docs/options.md#auto-hide).
