@@ -43,9 +43,9 @@ end
 local HINT_SWAP = table.freeze({ response = 0.20, bounce = 0.08 })
 local HINT_HIDDEN_SCALE = 0.65
 
--- A label's symbol or text node. The accent tone gets lightened in Dark
--- Mode (glass.activeSymbolLayers): a foreground copy underneath, the accent
--- over it, so the frame's motion props go on the stack holding both.
+-- A label's symbol or text node. The accent tone is drawn in layers for
+-- contrast (glass.activeSymbolLayers): a foreground copy underneath, the
+-- accent over it, so the frame's motion props go on the stack holding both.
 local function labelNode(ctx, kind: string, props)
     if kind == "text" then
         props.fontSmoothing = glass.fontSmoothing(ctx)

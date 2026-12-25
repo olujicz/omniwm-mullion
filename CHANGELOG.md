@@ -23,6 +23,9 @@ Needs OmniWM 0.9.7 or later.
 - The Now Playing shortcut (`shell trigger live media`) switches an open meeting card or Extras to Now Playing instead of closing it.
 - Scratchpad hints on Hyper hold show only for shortcuts that use Hyper.
 - In Light Mode the paused-shortcuts chip and small red, orange and green text in Batteries, Wi-Fi, Reminders, System Stats and Extras are dark enough to read.
+- In Light Mode the selected workspace's icon is a darker blue that stands out from its background.
+- The network graph in System Stats leaves room for its peak speed, so the line no longer runs through the number.
+- The Wi-Fi panel asks for "Location access", written like the other panels' prompts.
 - Clicking the AirPods error tile sends the failed mode change again instead of only reading the current mode.
 - Declined meetings and quiet calendars stay without alerts when Calendar's database was busy as the helper started.
 - A calendar whose name starts or ends with a space can be made quiet, and noise control works for AirPods named that way.

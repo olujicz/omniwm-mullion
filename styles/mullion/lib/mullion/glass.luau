@@ -594,16 +594,13 @@ function glass.sidebarActiveSymbol(ctx: Context?): string
     return tint(ctx, SIDEBAR_ACTIVE_SYMBOL)
 end
 
--- The active symbol's layers, bottom first, or nil to draw it once. In Dark
--- Mode the system blue sits at ~2.5:1 on the lens, under the 3:1 a glyph
--- needs; the accent at ACTIVE_SYMBOL_OVER over a foreground copy lightens
--- any accent toward white (#479FFF for blue, ~3.7:1), as macOS does.
-local ACTIVE_SYMBOL_OVER = 0.72
-function glass.activeSymbolLayers(ctx: Context?): { string }?
-    if glass.isLight(ctx) then
-        return nil
-    end
-    return { "foreground", string.format("accent/%.2f", ACTIVE_SYMBOL_OVER) }
+-- The active symbol's layers, bottom first. The system blue alone is under
+-- the 3:1 a glyph needs on the lens: ~2.5:1 in Dark Mode, ~1.6:1 in Light.
+-- The accent over a foreground copy moves any accent toward white in Dark
+-- Mode (#479FFF for blue, ~3.7:1), as macOS does, and toward black in Light.
+local ACTIVE_SYMBOL_OVER = table.freeze({ light = "accent/0.62", dark = "accent/0.72" })
+function glass.activeSymbolLayers(ctx: Context?): { string }
+    return { "foreground", tint(ctx, ACTIVE_SYMBOL_OVER) }
 end
 
 -- Appearance-aware accent lens fill: stronger in Light Mode so white symbols

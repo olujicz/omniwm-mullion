@@ -471,9 +471,18 @@ do
 
     has("wifi: no model", panels.wifiRows(context({}), nil, 300), "Unavailable")
     local function wifi(m: { [string]: any }, data: any?, back: any?): any
-        m.actions, m.details, m.level = settings, m.details or {}, 2
+        m.actions, m.details, m.level = m.actions or settings, m.details or {}, 2
         return panels.wifiRows(context({ wifi = data }), m, 300, back)
     end
+    -- OmniWM's model writes "Location Access"; every other prompt says "access".
+    rows = wifi({
+        available = true,
+        power = true,
+        actions = {
+            { text = "Allow Location Access to show the network name", command = "wifi authorize", prompt = true },
+        },
+    })
+    has("wifi: asks for access like the others", rows, "Allow Location access to show the network name")
     has("wifi: off, no network line", wifi({ available = true, power = false }), "Not Connected", false)
     has("wifi: on, not connected", wifi({ available = true, power = true }), "Not Connected")
     has("wifi: the network's name", wifi({ available = true, power = true, connected = true, name = "Attic" }), "Attic")
@@ -869,6 +878,45 @@ do
     check("weekend: Sunday first in Hebrew is Friday and Saturday", dimmed(1, HEBREW), "4,5")
     check("weekend: Saturday first is Friday and Saturday", dimmed(7, LATIN), "4,5")
     check("weekend: not guessed in another calendar", dimmed(2, LATIN, 1448), "")
+end
+
+-- System Stats' network graph: the peak's label has a strip of its own above
+-- the plot, so a line at the peak never runs through it.
+do
+    local stats = host.lib("mullion/system-stats")
+    local plotH
+    local network = {
+        peak = 87000,
+        total = "1 GB",
+        graph = function(_: number, height: number): (string?, string?)
+            plotH = height
+            return "M0 0", "M0 1"
+        end,
+    }
+    local tree = stats.section(host.ctx({}), "network", { network = network }, 300)
+    local graph
+    for _, node in tree do
+        if type(node) == "table" and type(node[3]) == "table" and node[3].d then
+            graph = node
+        end
+    end
+    local paths, low, label = 0, true, nil
+    for _, node in graph or {} do
+        if type(node) == "table" and node.d then
+            paths += 1
+            low = low and node.align == "bottom" and node.h == plotH
+        elseif type(node) == "table" and node.kind == "look.text" then
+            label = node[1]
+        end
+    end
+    check("network graph: both lines and the fill", paths, 3)
+    check("network graph: plotted at the bottom", low, true)
+    check("network graph: the peak at the top", label and label.align, "topLeading")
+    check(
+        "network graph: room above the plot",
+        graph ~= nil and label ~= nil and graph.h - plotH >= label.size * 1.3,
+        true
+    )
 end
 
 -- A permission row sits on the panel's text edge, as listRow does: it

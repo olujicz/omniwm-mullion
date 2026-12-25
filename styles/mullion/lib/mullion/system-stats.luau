@@ -19,7 +19,8 @@ local detail = require("./stats-detail")
 
 local stats = {}
 
-local GRAPH = 42
+-- The network graph, and the strip above it for the peak's label.
+local GRAPH, PEAK_H = 42, 15
 -- Meters are the macOS 27 UI Kit's Small over-glass progress bar: 6 pt, on
 -- the same empty track as the sliders (glass.emptyTrack).
 local BAR_H = 6
@@ -202,16 +203,17 @@ end
 
 local function network(ctx, m, width: number)
     local rates = ctx.data.network
-    local graph = { w = width, h = GRAPH }
+    local graph = { w = width, h = GRAPH + PEAK_H }
     if m.network.graph then
         local down, up = m.network.graph(width, GRAPH)
         local hairline = look.hairlineFor(ctx)
         graph[#graph + 1] =
-            ui.box { align = "top", w = width, h = hairline, fill = "foreground/0.06", decorative = true }
+            ui.box { align = "top", dy = PEAK_H, w = width, h = hairline, fill = "foreground/0.06", decorative = true }
         graph[#graph + 1] =
             ui.box { align = "bottom", w = width, h = hairline, fill = look.separator, decorative = true }
         if down then
             graph[#graph + 1] = ui.path {
+                align = "bottom",
                 d = down .. string.format(" L%.2f %.2f L0 %.2f Z", width, GRAPH, GRAPH),
                 w = width,
                 h = GRAPH,
@@ -219,14 +221,15 @@ local function network(ctx, m, width: number)
             }
         end
         if up then
-            graph[#graph + 1] = ui.path { d = up, w = width, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
+            graph[#graph + 1] =
+                ui.path { align = "bottom", d = up, w = width, h = GRAPH, border = UP_COLOR, borderWidth = 1.5 }
         end
         if down then
-            graph[#graph + 1] = ui.path { d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
+            graph[#graph + 1] =
+                ui.path { align = "bottom", d = down, w = width, h = GRAPH, border = DOWN_COLOR, borderWidth = 1.5 }
         end
         graph[#graph + 1] = look.text {
             align = "topLeading",
-            dy = 2,
             text = detail.rate(ctx.format, m.network.peak),
             size = 10,
             style = "mono",

@@ -45,7 +45,10 @@ local function addActions(ctx: Context, rows: { [any]: any }, list: { any }, wid
                 rows[#rows + 1] = glass.divider(ctx, width)
                 hasPrompt = true
             end
-            rows[#rows + 1] = L.promptRow(action.text, action.command, width, action.symbol)
+            -- OmniWM's Wi-Fi model writes "Location Access"; the other prompts
+            -- say "access".
+            local text = string.gsub(action.text, "Location Access", "Location access")
+            rows[#rows + 1] = L.promptRow(text, action.command, width, action.symbol)
         end
     end
     for _, action in list do

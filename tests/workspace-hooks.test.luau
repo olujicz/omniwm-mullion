@@ -578,15 +578,14 @@ do
     local style = { vertical = true, position = "left" }
     local quietMark = marks.workspaceMarker(ctx, single, style, M, true)
     check("quiet header size", quietMark and quietMark[1] and quietMark[1].size, 15)
-    -- The active header's accent is lightened in Dark Mode (foreground under
-    -- the accent at 72%) and drawn once in Light Mode.
+    -- The active header's accent is mixed with a foreground copy underneath,
+    -- lighter in Dark Mode and darker in Light, to reach 3:1 on the lens.
     local darkMark = table.concat(colors(marks.workspaceMarker(ctx, active, style, M, true), {}), ",")
     check("dark active header layers", string.find(darkMark, "foreground,accent/0.72", 1, true) ~= nil, true)
     local light = context({ active, single }, "1")
     light.data.appearance = "light"
     local lightMark = table.concat(colors(marks.workspaceMarker(light, active, style, M, true), {}), ",")
-    check("light active header", string.find(lightMark, "accent/", 1, true), nil)
-    check("light active header accent", string.find(lightMark, "accent", 1, true) ~= nil, true)
+    check("light active header layers", string.find(lightMark, "foreground,accent/0.62", 1, true) ~= nil, true)
 end
 
 test.done("workspace-hooks")
