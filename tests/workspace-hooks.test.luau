@@ -585,7 +585,7 @@ do
     local light = context({ active, single }, "1")
     light.data.appearance = "light"
     local lightMark = table.concat(colors(marks.workspaceMarker(light, active, style, M, true), {}), ",")
-    check("light active header layers", string.find(lightMark, "foreground,accent/0.62", 1, true) ~= nil, true)
+    check("light active header layers", string.find(lightMark, "foreground,accent/0.55", 1, true) ~= nil, true)
 end
 
 test.done("workspace-hooks")
