@@ -61,7 +61,7 @@ The site at <https://olujicz.github.io/omniwm-mullion/> is built from this repos
 
 ## CI
 
-CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. These are 0.9.6, the oldest release Mullion supports, and the newest release or canary tested, now canary 20261224-0413. Change the second entry when you install and test a newer OmniWM. Mullion needs 0.9.6 or later (`minOmniWM` in `styles/mullion/style.luau`): it uses commands and shell API added in 0.9.6.
+CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. These are 0.9.6, the oldest release Mullion supports, and the newest release or canary tested, now canary 20261225-0413. Change the second entry when you install and test a newer OmniWM. Mullion needs 0.9.6 or later (`minOmniWM` in `styles/mullion/style.luau`): it uses commands and shell API added in 0.9.6.
 
 GitHub is short of macOS runners, so CI uses them only where it must:
 
