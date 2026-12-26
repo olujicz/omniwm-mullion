@@ -44,7 +44,10 @@ local function addActions(ctx: Context, rows: { [any]: any }, list: { any }, wid
     for _, action in list do
         if action.prompt then
             if not hasPrompt then
-                rows[#rows + 1] = glass.divider(ctx, width)
+                -- Nothing above it: Control Center's pinned header has a hairline.
+                if #rows > 0 then
+                    rows[#rows + 1] = glass.divider(ctx, width)
+                end
                 hasPrompt = true
             end
             -- OmniWM's Wi-Fi model writes "Location Access"; the other prompts

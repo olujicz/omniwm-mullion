@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-11 to 2026-12-17.
+-- Modified by olujicz: 2026-12-11 to 2026-12-26.
 -- OmniWM's Default system stats widget, with its model and its panel's
 -- sections moved to lib/mullion/stats-model.luau and system-stats.luau, which
 -- Control Center's System Stats detail uses too, and its button replaced by

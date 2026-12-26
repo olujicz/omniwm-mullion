@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-15 to 2026-12-17.
+-- Modified by olujicz: 2026-12-15 to 2026-12-26.
 -- OmniWM's Default Control Center widget as one page without tabs, as on
 -- macOS: the Overview, from which Sound, Now Playing, Displays, Wi-Fi,
 -- Bluetooth, System Stats and Extras open in place with a Back button

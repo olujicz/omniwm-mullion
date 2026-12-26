@@ -539,6 +539,18 @@ do
         check(name .. ": the header goes back", header.onClick, back)
         check(name .. ": no hairline under the pinned one", rows[1].decorative, nil)
     end
+    -- Without Bluetooth access the prompt comes first, and its hairline would
+    -- double the pinned one; the panel's own title keeps it.
+    local locked = {
+        power = true,
+        granted = false,
+        devices = {},
+        actions = { { symbol = "lock.fill", text = "Allow", command = "bluetooth authorize", prompt = true } },
+    }
+    rows = panels.bluetoothRows(light, locked, 300, back)
+    check("bluetooth prompt: no hairline under the pinned one", rows[1].decorative, nil)
+    rows = panels.bluetoothRows(light, locked, 300)
+    check("bluetooth prompt: a hairline under the title", rows[2].decorative, true)
     rows, header = wifi({ wired = true, available = true, power = false }, nil, back)
     local count = 0
     local function walk(node: any)

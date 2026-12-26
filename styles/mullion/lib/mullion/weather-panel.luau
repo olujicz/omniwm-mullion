@@ -18,7 +18,7 @@ local weather = {}
 -- place name leaves for it and the gap beside it.
 local HERO_RIGHT = 112
 local PLACE_ROOM = 136
--- Room the stale warning's and the details' symbols take from their text.
+-- Room the details' symbols take from their text.
 local DETAILS_ROOM = 22
 -- Hours in the hourly strip, and days in the daily list.
 local HOURS, DAYS = 5, 5

@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-19. OmniWM's Default lib/audio.luau laid out
+-- Modified by olujicz: 2026-12-07 to 2026-12-26. OmniWM's Default lib/audio.luau laid out
 -- as macOS 27's Sound menu, with Mullion's volume and input rows, drag
 -- sliders and AirPods listening modes (lib/mullion/noise-control.luau).
 

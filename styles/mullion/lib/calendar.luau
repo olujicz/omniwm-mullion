@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-19. OmniWM's Default lib/calendar.luau with
+-- Modified by olujicz: 2026-12-07 to 2026-12-26. OmniWM's Default lib/calendar.luau with
 -- an accent card for the next event, a two-day agenda with Join buttons
 -- (lib/mullion/meetings.luau) and today's reminders under it.
 

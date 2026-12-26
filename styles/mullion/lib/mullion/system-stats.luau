@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-08 to 2026-12-14. Based on the sections of
+-- Modified by olujicz: 2026-12-08 to 2026-12-26. Based on the sections of
 -- OmniWM's Default system stats widget (widgets/system-stats), changed to:
 -- Mullion's unified macOS 27 System Stats popover: single smoky Liquid Glass sheet with hairline
 -- dividers (stats.rows), the panels' round host badge, full-
