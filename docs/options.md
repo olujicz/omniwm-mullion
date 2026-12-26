@@ -92,7 +92,7 @@ return {
 
 Your copy wins over the style's and survives updates.
 
-While you hold Hyper, or OmniWM is in a keyboard mode, each symbol turns into its `hint`. Each scratchpad's symbol turns into the key of its `toggleScratchpad` shortcut from `settings.luau`, if that shortcut uses Hyper. Hints on Hyper hold need the optional [mullion-helper](optional-dependencies.md#shortcut-hints-mullion-helper) and Caps Lock or F18 as the Hyper trigger, or all of Hyper's modifiers held; without the helper, hints show only in keyboard modes.
+While you hold Hyper, or OmniWM is in a keyboard mode, each symbol turns into its `hint`. Each scratchpad's symbol turns into the key of its `toggleScratchpad` shortcut from `settings.luau`, if that shortcut uses Hyper. A shortcut set in `init.luau` isn't found. Add the hint to `workspaces.luau` yourself, under the scratchpad's name: `Files = { symbol = "folder.fill", hint = "C" }`. Hints on Hyper hold need the optional [mullion-helper](optional-dependencies.md#shortcut-hints-mullion-helper) and Caps Lock or F18 as the Hyper trigger, or all of Hyper's modifiers held; without the helper, hints show only in keyboard modes.
 
 ## Bar on the right
 
