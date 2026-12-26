@@ -877,23 +877,30 @@ local SHORTCUT_SYMBOLS: { [string]: string } = table.freeze({
 }) :: any
 
 -- A menu item's keyboard shortcut drawn as the kit draws it: modifier
--- symbols and the key in 12 x 16 pt cells at a 13.5 pt pitch, Medium 13.
+-- symbols and the key in 12 x 16 pt cells at a 13.5 pt pitch, Medium 13. A
+-- key with a longer name ("F12") is one text, as wide as it needs.
 function glass.menuShortcut(shortcut: string)
     local cells: { [any]: any } = { gap = 1.5 }
+    local key = ""
     for _, code in utf8.codes(shortcut) do
         local char = utf8.char(code)
         local name = SHORTCUT_SYMBOLS[char]
-        cells[#cells + 1] = if name
-            then ui.stack {
+        if name then
+            cells[#cells + 1] = ui.stack {
                 w = 12,
                 h = 16,
                 ui.symbol { name = name, size = 11, weight = "medium", color = "secondaryForeground" },
             }
-            else ui.stack {
-                w = 12,
-                h = 16,
-                ui.text { text = char, size = 13, weight = "medium", color = "secondaryForeground" },
-            }
+        else
+            key ..= char
+        end
+    end
+    if key ~= "" then
+        cells[#cells + 1] = ui.stack {
+            w = if utf8.len(key) == 1 then 12 else nil,
+            h = 16,
+            ui.text { text = key, size = 13, weight = "medium", color = "secondaryForeground" },
+        }
     end
     return ui.row(cells)
 end
@@ -1076,6 +1083,10 @@ end
 -- Mini label and the floor for words and numerals (9 pt is only for
 -- chevrons and modifier glyphs).
 glass.CAPTION_SIZE = 10
+-- Its ink on a vertical bar (counts, the weekday): firmer than
+-- secondaryForeground, which faded over warm light glass, and firm enough
+-- for 4.5:1 on a capsule over a white wallpaper.
+glass.CAPTION_COLOR = "foreground/0.82"
 
 -- The finished look (lib/look.luau), for the parts look.luau requires,
 -- which cannot require it back. look.luau hands it over with bindLook once

@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-16. Takes the place of
+-- Modified by olujicz: 2026-12-07 to 2026-12-26. Takes the place of
 -- OmniWM's Default lib/look.luau, which builds the Default skin
 -- (lib/skin.luau) with capsules and a glass command palette panel; Mullion
 -- keeps that start and passes in its own hooks, listed below.
@@ -275,13 +275,8 @@ local hooks = {
                     child.w = inner
                 end
                 if child.h == HIDDEN_SEPARATOR_H and type(child[1]) == "table" then
-                    child.h = menu.separatorH
-                    child.pad = 5
-                    if inner then
-                        child[1].w = math.max(1, inner - menu.inset * 2)
-                    end
-                    child[1].h = 1
-                    child[1].fill = menu.separator
+                    child = glass.menuSeparator(child.w)
+                    rows[index] = child
                 elseif child.h == HIDDEN_ROW_H then
                     if child.onClick ~= nil then
                         glass.menuRow(ctx, child, child.key or ("row" .. index))
@@ -298,11 +293,7 @@ local hooks = {
         return glass.menuPanel(ctx, rows)
     end,
     hiddenMenuRow = function(row, item, kind)
-        if kind == "separator" then
-            if type(row[1]) == "table" then
-                row[1].fill = glass.MENU.separator
-            end
-        elseif kind == "title" or kind == "empty" then
+        if kind == "title" or kind == "empty" then
             -- Title and empty rows are single-child ui.box nodes in OmniWM's
             -- default Hidden Bar menu, so wrap the label in a row with the
             -- kit's side insets instead of inserting sibling boxes into the
@@ -331,6 +322,10 @@ local hooks = {
                     if noShortcut and type(child.maxWidth) == "number" then
                         child.maxWidth += 60
                     end
+                end
+                -- OmniWM draws the shortcut as plain 12 pt text.
+                if kind == "item" and not noShortcut and type(child) == "table" and child.text == item.shortcut then
+                    child = glass.menuShortcut(item.shortcut)
                 end
                 inner[index] = child
             end

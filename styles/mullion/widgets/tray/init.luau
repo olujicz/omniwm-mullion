@@ -42,7 +42,7 @@ function render(ctx: Context)
             fontSmoothing = glass.fontSmoothing(ctx),
             size = if vertical then look.CAPTION_SIZE else look.barTextSize(ctx) - 1,
             weight = "semibold",
-            color = if vertical then "foreground/0.82" else "secondaryForeground",
+            color = if vertical then glass.CAPTION_COLOR else "secondaryForeground",
             maxWidth = if vertical then w - 2 else nil,
         }
     end

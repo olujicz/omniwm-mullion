@@ -214,15 +214,20 @@ end
 -- OmniWM's default-style modules: lib/media reads ctx.data.mediaState;
 -- lib/notification-presentation is a function that builds the notification
 -- look, whose scale is 1.
-local presentation = setmetatable({
+local presentation = {
     scale = function()
         return 1
     end,
-}, {
-    __index = function(_, name)
-        return lookNode("presentation." .. name)
-    end,
-})
+}
+-- What Mullion passes in, over `base`; any other call gives back a node.
+local function filled(kind: string, hooks: any, base: any?): any
+    return setmetatable({}, {
+        __index = function(_, name)
+            local value = if base and base[name] ~= nil then base[name] else hooks[name]
+            return if value ~= nil then value else lookNode(kind .. "." .. name)
+        end,
+    })
+end
 local stubs: { [string]: any } = {
     -- OmniWM's lib/battery.state (ShellDefault/lib/battery.luau): the Mac's
     -- own battery, nil without one.
@@ -255,8 +260,12 @@ local stubs: { [string]: any } = {
             return function() end
         end,
     }),
-    ["notification-presentation"] = function()
-        return presentation
+    ["notification-presentation"] = function(hooks)
+        return filled("presentation", hooks, presentation)
+    end,
+    -- OmniWM's skin builder: host.lib("look") is Mullion's real look on it.
+    skin = function(hooks)
+        return filled("look", hooks)
     end,
     -- Controls' Wi-Fi panel, which Live's Wi-Fi tile opens.
     wifi = setmetatable({

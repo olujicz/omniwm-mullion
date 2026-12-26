@@ -28,6 +28,9 @@ local HOURS, DAYS = 5, 5
 local DAY_LABEL, DAY_SYMBOL, DAY_RAIN, DAY_TEMP, DAY_GAP = 52, 16, 28, 30, 6
 local MIN_TRACK = 36
 local RANGE_SLICES = 12
+-- The rain chance: Apple Weather's cyan in Dark Mode, a deep blue in Light.
+-- The accent was 2.3:1 on light glass, and this is 10 pt text.
+local RAIN = table.freeze({ light = "#0038C4", dark = "#5AC8FA" })
 
 -- Apple Weather temperature spectrum stops in °C (cool blue -> mint -> amber ->
 -- orange -> coral red), paired for Dark and Light Mode (HIG › Liquid Glass ›
@@ -289,7 +292,7 @@ function weather.panel(ctx: Context, m: any, width: number)
                     text = day.rain or "",
                     size = 10,
                     weight = "semibold",
-                    color = "accent",
+                    color = if light then RAIN.light else RAIN.dark,
                     w = DAY_RAIN,
                     maxWidth = DAY_RAIN,
                 }

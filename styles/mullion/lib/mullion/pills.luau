@@ -10,10 +10,7 @@ local glass = require("./glass")
 local menubar = require("./menubar")
 
 local HOVER = glass.HOVER
--- Captions under bar symbols (counts, the weekday): firmer than
--- secondaryForeground, which faded over warm light glass, and firm enough
--- for 4.5:1 on a capsule over a white wallpaper.
-local CAPTION = "foreground/0.82"
+local CAPTION = glass.CAPTION_COLOR
 local IDLE_HINT = glass.IDLE_HINT
 local TEXT_SHADOW, TEXT_LIFT = glass.TEXT_SHADOW, glass.TEXT_LIFT
 local pressable, presence, capsulePresence, tileHeight =

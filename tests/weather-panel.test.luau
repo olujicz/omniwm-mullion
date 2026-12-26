@@ -104,6 +104,35 @@ do
     end
     check("panel: five hours", has(drawn, "h6"), false)
     check("panel: five days", has(drawn, "d6"), false)
+    -- The rain chance is 10 pt text: 4.5:1 on the panel in both appearances
+    -- (its glass as measured on screen, over a bright and a dark wallpaper).
+    local function luminance(r: number, g: number, b: number): number
+        local function linear(v: number): number
+            local c = v / 255
+            return if c <= 0.03928 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+        end
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    end
+    local function colorOf(node: any, text: string): string?
+        if node.text == text then
+            return node.color
+        end
+        for _, child in ipairs(node) do
+            local found = if type(child) == "table" then colorOf(child, text) else nil
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
+    for appearance, back in { light = luminance(206, 194, 186), dark = luminance(35, 34, 48) } do
+        local color = colorOf(panel(host.ctx({ appearance = appearance }), m, 280), "40%") or ""
+        local rgb = tonumber(string.match(color, "^#(%x%x%x%x%x%x)") or "", 16)
+        check("rain chance has its own color, " .. appearance, rgb ~= nil, true)
+        local ink = if rgb then luminance(rgb // 65536, rgb // 256 % 256, rgb % 256) else back
+        local contrast = (math.max(ink, back) + 0.05) / (math.min(ink, back) + 0.05)
+        check("rain chance readable, " .. appearance, contrast >= 4.5, true)
+    end
     m.stale = "Last update failed"
     drawn = texts(panel(host.ctx(), m, 280))
     check("panel: stale", has(drawn, "Last update failed"), true)

@@ -5,6 +5,11 @@
 ### Changed
 
 - The panels share one set of rows, buttons, sliders and cards, so badges, chevrons, header buttons, spacing and "Not Connected" notes have the same size and weight everywhere. Small text in Light Mode has more contrast.
+- Hidden Bar menus draw separators and keyboard shortcuts like the Power menu.
+
+### Fixed
+
+- The notification count on the bar and the rain chance in the weather panel are easier to read, most of all in Light Mode.
 
 ## 0.12.0 (2026-12-25)
 

@@ -202,6 +202,21 @@ do
     check("tray: nothing hidden, no tile", empty.w == 0 and empty.h == 0, true)
 end
 
+-- notifications: the count under the bell is drawn like the tray's, in the
+-- captions' ink. secondaryForeground was 3.4:1 on light glass.
+do
+    local ctx = host.ctx({ appearance = "dark" })
+    local style = host.lib("notification-style")
+    local tile = style.bar(ctx, { { name = "bell", size = 16 }, { text = "120" } })[1]
+    local count = tile and tile[2]
+    check("notifications: count", count and count.text, "99+")
+    check("notifications: count's ink", count and count.color, glass.CAPTION_COLOR)
+    check("notifications: count unsmoothed in Dark Mode", count and count.fontSmoothing, false)
+    local hidden = { available = true, enabled = true, items = { {} } }
+    local tray = host.widget("tray").render(context({ hiddenBar = hidden }))[1]
+    check("tray: count's ink", tray and tray[2] and tray[2].color, glass.CAPTION_COLOR)
+end
+
 -- A tile the macOS menu bar replaces takes no room: OmniWM leaves no gap for
 -- a 0×0 widget, where a 1×1 anchor added a gap beside the clock.
 do

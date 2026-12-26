@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-10.
+-- Modified by olujicz: 2026-12-07 to 2026-12-26.
 -- OmniWM's Default notification style. Local change: on the vertical bar
 -- the bell is the controls pill's size and the count a small caption under
 -- it (99+ above 99), like the battery and brightness levels, and the bell
@@ -30,7 +30,8 @@ local function bar(ctx, props)
                 text = if n > 99 then "99+" else child.text,
                 size = if vertical then look.CAPTION_SIZE else look.barTextSize(ctx) - 1,
                 weight = "semibold",
-                color = "secondaryForeground",
+                color = if vertical then glass.CAPTION_COLOR else "secondaryForeground",
+                fontSmoothing = glass.fontSmoothing(ctx),
                 maxWidth = if vertical then w - 2 else nil,
             }
             break
