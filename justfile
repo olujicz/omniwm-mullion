@@ -14,8 +14,9 @@ set quiet
 set dotenv-filename := "local.env"
 set dotenv-load
 
+import "just/shared.just"
+
 APPROVE := env("APPROVE", "check")
-swift_sources := "helper/Package.swift helper/Sources helper/Tests"
 
 # Lint, type-check and build: `just check` runs every part
 [group("check")]

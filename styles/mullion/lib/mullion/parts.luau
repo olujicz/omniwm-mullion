@@ -284,10 +284,10 @@ function parts.promptRow(text: string, command: string, width: number, symbol: s
 end
 
 -- Menus, after the macOS 27 UI Kit's Regular menu (Menus/Dark/Regular): 24 pt
--- rows with 8 pt corners inside a 5 pt pad of a 12 pt menu edge (concentric:
--- 8 + 5 = 13), 13 pt medium labels 11 pt inside the highlight (16 pt from
--- the menu's edge), and 1 pt white 8% separators inset to the labels. The
--- hovered row is solid accent with white text.
+-- rows with 8 pt corners inside a 5 pt pad of a menu with 12 pt corners,
+-- 13 pt medium labels 11 pt inside the highlight (16 pt from the menu's
+-- edge), and 1 pt white 8% separators inset to the labels. The hovered row is
+-- solid accent with white text.
 parts.MENU = table.freeze({
     rowH = 24,
     rowRadius = glass.RADIUS.row,

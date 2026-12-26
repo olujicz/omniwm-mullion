@@ -262,7 +262,7 @@ local hooks = {
     end,
     -- Hidden Bar menus styled like native macOS 27 menus (parts.MENU, as in
     -- Power): 24 pt rows with 8 pt corners, solid accent hover with white
-    -- text, 11 pt separators and a 13 pt menu curve.
+    -- text, 11 pt separators and 12 pt menu corners.
     hiddenMenuPanel = function(ctx, rows)
         local menu = parts.MENU
         rows.radius = menu.radius

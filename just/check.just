@@ -4,7 +4,7 @@
 set quiet
 set working-directory := ".."
 
-swift_sources := "helper/Package.swift helper/Sources helper/Tests"
+import "shared.just"
 
 # Every check below but community
 [default]
