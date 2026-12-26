@@ -146,7 +146,7 @@ function parts.pushButton(props: PushButton)
 end
 
 -- The badge's width and the gap after it, taken off the name's room.
-local BADGE_ROOM = 42
+parts.BADGE_ROOM = 42
 
 export type ListRow = {
     w: number,
@@ -177,7 +177,7 @@ export type ListRow = {
 }
 
 function parts.listRow(ctx: Context, props: ListRow)
-    local room = math.max(1, props.w - BADGE_ROOM - (props.reserve or 0))
+    local room = math.max(1, props.w - parts.BADGE_ROOM - (props.reserve or 0))
     local name = L.text {
         text = props.title,
         size = 13,

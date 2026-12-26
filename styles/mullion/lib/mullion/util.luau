@@ -49,6 +49,57 @@ function util.scrollSteps(ctx, key: string, event, points: number): number
     return steps
 end
 
+-- Labels for keyboard layouts that OmniWM's clash on, as macOS writes them.
+local LAYOUT_LABELS: { [string]: string } = table.freeze({
+    ["com.apple.keylayout.Serbian"] = "СР",
+    ["com.apple.keylayout.Serbian-Latin"] = "SR",
+}) :: any
+
+-- "GEA" for "German (Austria)", labelled "GER": two letters of the label and
+-- the first of the name's last word. nil when the name has one word.
+local function layoutInitials(name: string, short: string): string?
+    local words = {}
+    for word in string.gmatch(name, "%w+") do
+        words[#words + 1] = word
+    end
+    if #words < 2 or not string.match(short, "^%w%w") then
+        return nil
+    end
+    return string.sub(short, 1, 2) .. string.upper(string.sub(words[#words], 1, 1))
+end
+
+-- The short label of each keyboard layout, by its id. OmniWM falls back to a
+-- name's first three letters when two layouts share a language, so Serbian
+-- and Serbian (Latin) both read "SER"; here such labels are told apart.
+function util.layoutLabels(sources: { any }): { [string]: string }
+    local count: { [string]: number } = {}
+    for _, source in sources do
+        if source.short then
+            count[source.short] = (count[source.short] or 0) + 1
+        end
+    end
+    local labels: { [string]: string } = {}
+    local taken: { [string]: boolean } = {}
+    for _, source in sources do
+        local short = source.short
+        if short then
+            local label = short
+            if count[short] > 1 then
+                label = LAYOUT_LABELS[source.id] or layoutInitials(source.name or "", short) or short
+                -- Still the same as another: number it.
+                local number = 2
+                while taken[label] or (label ~= short and count[label]) do
+                    label = (string.match(short, "^" .. utf8.charpattern) or "") .. number
+                    number += 1
+                end
+            end
+            taken[label] = true
+            labels[source.id] = label
+        end
+    end
+    return labels
+end
+
 -- The longest a tooltip may be, in characters (HIG > Offering help).
 local HELP_MAX = 75
 

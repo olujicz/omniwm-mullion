@@ -14,6 +14,10 @@
 - On a horizontal bar, the keyboard layout's highlight is as wide as its neighbours'.
 - The Secure Input tile no longer lights up under the pointer, as there is nothing to click.
 - In Light Mode the exclamation mark on a critical CPU, memory, disk or temperature alert is visible; it was white on white. It also sits in the middle of its dot, in both appearances.
+- Double-clicking the arrow beside Other Networks in the Wi-Fi panel no longer joins the network that lands under the pointer.
+- The Wi-Fi list no longer cuts through its last row while a network joins or after joining failed.
+- Two keyboard layouts of one language have different labels: Serbian is "СР" and Serbian (Latin) "SR", not both "SER".
+- The More chevron stops glowing when the pointer leaves it in one quick move after a click, and the other tiles light up again.
 
 ## 0.12.0 (2026-12-25)
 

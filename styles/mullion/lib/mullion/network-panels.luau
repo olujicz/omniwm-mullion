@@ -11,7 +11,9 @@ local glass = require("./glass")
 local L = glass.look
 local footer = require("./footer")
 local power = require("./power")
+local parts = require("./parts")
 local pills = require("./pills")
+local service = require("./service")
 local wifiSummary = pills.wifiSummary
 
 local panels = {}
@@ -181,6 +183,34 @@ local LIST_HEIGHT = 300
 local LABEL_H, ROW_H, LIST_GAP = glass.HEADER_H, 32, 2
 -- The space before Other Networks when Known Networks comes first.
 local SECTION_GAP = 6
+-- A row with one line under its name, and with two.
+local NOTE_H, NOTE_H2 = 40, 54
+-- How long the rows ignore clicks after Other Networks folds or unfolds.
+local FOLD_WAIT = 1
+
+-- What a row says under its name: it is joining, or why joining failed.
+local function networkNote(entry: WiFiNetwork, data: WiFiNetworks): (string?, boolean)
+    if data.joining == entry.id then
+        return "Joining…", false
+    elseif data.failure and data.failure.id == entry.id then
+        return data.failure.message, true
+    end
+    return nil, false
+end
+
+-- What a row leaves for the lock at its end.
+local function lockRoom(entry: WiFiNetwork): number
+    return if entry.secured then 19 else 0
+end
+
+local function networkHeight(ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, width: number): number
+    local note = networkNote(entry, data)
+    if not note then
+        return ROW_H
+    end
+    local room = width - parts.BADGE_ROOM - lockRoom(entry)
+    return if glass.textWidth(ctx, note, 11, "regular") > room then NOTE_H2 else NOTE_H
+end
 
 -- One network to join: a grey badge with its signal, its name, a lock when
 -- it needs a password, and a line while it joins or when joining failed.
@@ -188,11 +218,7 @@ local SECTION_GAP = 6
 -- line of its own under every name. While one joins, the others dim, as
 -- their clicks wait.
 local function networkRow(ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, width: number)
-    local failed = data.failure ~= nil and data.failure.id == entry.id
-    local note = if data.joining == entry.id
-        then "Joining…"
-        elseif failed and data.failure then data.failure.message
-        else nil
+    local note, failed = networkNote(entry, data)
     return L.listRow(ctx, {
         key = "wifi-network-" .. entry.id,
         w = width,
@@ -205,9 +231,9 @@ local function networkRow(ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, 
         trailing = if entry.secured
             then { L.glyph { name = "lock.fill", w = 11, h = 11, color = "secondaryForeground" } }
             else nil,
-        reserve = if entry.secured then 19 else nil,
+        reserve = lockRoom(entry),
         opacity = if data.joining and data.joining ~= entry.id then 0.5 else nil,
-        onClick = if data.joining then nil else "wifi join " .. entry.id,
+        onClick = if data.joining or ctx.state.wifiFolding then nil else "wifi join " .. entry.id,
     })
 end
 
@@ -250,7 +276,7 @@ local function addNetworks(ctx: Context, rows: { [any]: any }, width: number, sc
         end
         for _, entry in entries do
             list[#list + 1] = networkRow(ctx, entry, data, width)
-            heights[#heights + 1] = ROW_H
+            heights[#heights + 1] = networkHeight(ctx, entry, data, width)
             count += 1
         end
     end
@@ -280,6 +306,12 @@ local function addNetworks(ctx: Context, rows: { [any]: any }, width: number, sc
     end
     local fold = L.headerButton(if opened then "chevron.down" else "chevron.right", function(next: any)
         next.state.wifiOthers = not opened
+        -- The panel stays centred on its tile, so this chevron moves away and
+        -- a network can land under the pointer: a second click must not join it.
+        local state = next.state
+        service.rearm(state, "wifiFolding", FOLD_WAIT, function()
+            state.wifiFoldedAt = os.clock()
+        end)
     end, { key = "wifi-others", help = if opened then "Hide Other Networks" else "Show Other Networks" })
     section("Other Networks", other, ui.row { gap = 2, refresh, fold }, not opened)
     if opened and #other == 0 and not data.scanning then
@@ -309,7 +341,8 @@ local function addNetworks(ctx: Context, rows: { [any]: any }, width: number, sc
             dx = -bleed,
         }
         for index, item in ipairs(list) do
-            wide[index] = ui.stack { w = width + 2 * bleed, ui.stack { w = width, align = "center", item } }
+            wide[index] =
+                ui.stack { w = width + 2 * bleed, h = heights[index], ui.stack { w = width, align = "center", item } }
         end
         rows[#rows + 1] = ui.stack { w = width, h = height, ui.column(wide) }
     else

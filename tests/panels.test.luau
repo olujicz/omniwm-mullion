@@ -629,6 +629,16 @@ do
             click(c)
         end
         check("wifi: the click opens them", c.state.wifiOthers, true)
+        -- The panel grows around its tile, so the chevron moves away and a
+        -- row lands under the pointer: a double click must not join it.
+        local function joins(): any
+            local m = { available = true, power = true, connected = true, name = "Attic", actions = settings }
+            m.details, m.level = {}, 2
+            return host.find(panels.wifiRows(c, m, 300), "wifi-network-o").onClick
+        end
+        check("wifi: just opened, no click joins", joins(), nil)
+        host.fire(2)
+        check("wifi: a moment later it joins", joins(), "wifi join o")
         has("wifi: open, others listed", folded(on, nets, true), "Cafe")
         local away = { power = true, connected = false, location = "authorized" }
         has(
@@ -685,6 +695,47 @@ do
     has("wifi: nothing else found", rows, "No Other Networks")
     rows = listed(on, { known = {}, other = { net("c", "Cafe") }, scanning = false, joining = "c" })
     has("wifi: a scan when idle", listed(on), "wifi scan")
+    -- A row with a line under its name is taller, and the scrolling list still
+    -- ends on a whole row.
+    do
+        local function scroller(node: any): any
+            if type(node) ~= "table" then
+                return nil
+            end
+            if node.scroll then
+                return node
+            end
+            for _, child in node do
+                local found = scroller(child)
+                if found then
+                    return found
+                end
+            end
+            return nil
+        end
+        local many = {}
+        for index = 1, 12 do
+            many[index] = net("m" .. index, "Net " .. index)
+        end
+        for name, extra in
+            {
+                joining = { joining = "m2" },
+                failed = { failure = { id = "m2", message = "Wrong" } },
+                ["failed, two lines"] = { failure = { id = "m2", message = string.rep("Could not join. ", 6) } },
+            } :: { [string]: any }
+        do
+            extra.known, extra.other, extra.scanning = {}, many, false
+            local list = scroller(listed(on, extra))
+            local least = if name == "failed, two lines" then 50 else 38
+            check("wifi " .. name .. ": the row has room", (list[3].h or 0) >= least, true)
+            local ends, bottom = false, -list.gap
+            for _, item in ipairs(list) do
+                bottom += list.gap + (item.h or 0)
+                ends = ends or bottom == list.h
+            end
+            check("wifi " .. name .. ": the list ends on a whole row", ends, true)
+        end
+    end
     -- A network the click hands to Wi-Fi Settings says so in its tooltip only.
     local handed = net("s", "Shop")
     handed.opensSettings = true

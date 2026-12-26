@@ -28,6 +28,7 @@ local menubar = require("../lib/mullion/menubar")
 local power = require("../lib/mullion/power")
 local scrollHud = require("../lib/mullion/scroll-hud")
 local util = require("../lib/mullion/util")
+local service = require("../lib/mullion/service")
 local demo = require("../lib/mullion/vars").demo
 local batteriesPanel = require("../lib/mullion/batteries-panel")
 local extras = require("../lib/mullion/extras")
@@ -120,6 +121,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
 
     local layout = ctx.data.inputSource
     if layout and #layout.sources > 1 then
+        local short = util.layoutLabels(layout.sources)[layout.id] or layout.short
         -- Calm macOS keycap outline whatever the layout (HIG › Toolbars ›
         -- Actions: avoid heavy filled bezels at rest inside a glass capsule).
         -- A click opens the Input Source menu.
@@ -131,7 +133,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         local fontSize = math.max(10, scaled)
         -- Wide enough for a three-letter layout ("WOR") at that size, up to
         -- the tile's width less 2 pt on the vertical bar.
-        local textW = glass.textWidth(ctx, layout.short, fontSize, "semibold") + 6
+        local textW = glass.textWidth(ctx, short, fontSize, "semibold") + 6
         local pillW = if vertical
             then math.min(size - 2, math.max(math.round(pillH * 1.24), textW))
             else math.max(24, math.round(pillH * 1.32), textW)
@@ -157,7 +159,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
                 ui.text {
                     key = "layout-label",
                     fontSmoothing = glass.fontSmoothing(ctx),
-                    text = layout.short,
+                    text = short,
                     size = fontSize,
                     weight = "semibold",
                     style = "rounded",
@@ -482,6 +484,47 @@ end
 -- Light glass washes a fainter ink out next to the other glyphs.
 local MORE_INK = table.freeze({ light = "foreground/0.72", dark = "foreground/0.62" })
 
+-- After a click on More, OmniWM hit-tests the pointer where it was in the
+-- capsule's old layout until the mouse moves. It ends the chevron's hover and
+-- starts one on the tile now at that place, though the pointer is still on the
+-- chevron. state.moreHeld follows this:
+--   true     clicked, no hover event yet
+--   "stale"  the chevron's hover ended; nothing else is hovered
+--   "other"  another tile got the hover
+--   "moved"  the mouse moved on the chevron, so its next end is real
+-- Hover changes sooner than SETTLE after the click come from the new layout.
+local SETTLE = 0.5
+
+local function letGo(state: any)
+    state.moreHover = nil
+    state.moreHeld = nil
+end
+
+-- With nothing hovered, no event tells when the pointer leaves: let go soon.
+local function letGoSoon(state: any)
+    state.moreHeld = "stale"
+    service.rearm(state, "moreTimer", SETTLE, function()
+        if state.moreHeld == "stale" then
+            letGo(state)
+        end
+    end)
+end
+
+-- Another tile's hover while the chevron holds its own.
+local function otherHover(next: any, event: any)
+    local state = next.state
+    local held = state.moreHeld
+    if event.phase == "began" and (held == true or held == "stale") then
+        if os.clock() - (state.moreClicked or 0) > SETTLE then
+            letGo(state)
+        else
+            state.moreHeld = "other"
+        end
+    elseif event.phase == "ended" and held == "other" then
+        letGoSoon(state)
+    end
+end
+
 local function moreTile(ctx: Context, size: number, glyph: number, expanded: boolean, hidden: { any }, alone: boolean)
     local vertical = look.isVertical(ctx)
     local name = if vertical
@@ -512,9 +555,7 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
             key = "more",
             hover = false,
             onHover = function(next: any, event: any)
-                -- After a click OmniWM ends this hover once by itself (the stale
-                -- pointer below): that end is ignored. The hover that follows
-                -- comes from the mouse moving, and its end lets go.
+                -- The first end after a click is OmniWM's own (see moreHeld).
                 if event.phase == "began" then
                     next.state.moreHover = true
                     if next.state.moreHeld then
@@ -522,10 +563,9 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
                     end
                 elseif event.phase == "ended" then
                     if next.state.moreHeld == true then
-                        next.state.moreHeld = "stale"
+                        letGoSoon(next.state)
                     else
-                        next.state.moreHover = nil
-                        next.state.moreHeld = nil
+                        letGo(next.state)
                     end
                 end
             end,
@@ -536,6 +576,7 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
                 next.state.more = not next.state.more
                 next.state.moreMoved = true
                 next.state.moreHeld = true
+                next.state.moreClicked = os.clock()
             end,
         },
         ctx
@@ -595,14 +636,16 @@ function render(ctx: Context)
     if moved then
         presence(hidden)
     end
-    -- After a click on More, OmniWM hit-tests the pointer where it was in
-    -- the capsule's old layout until the mouse moves, so the tile that took
-    -- the chevron's place lit up under a pointer still on the chevron. The
-    -- other tiles go without hover until the pointer has moved and left it.
+    -- The tile that took the chevron's place would light up under a pointer
+    -- still on the chevron (see moreHeld), so the others go without hover
+    -- until the pointer has left it.
     if ctx.state.moreHeld then
         for _, item in ipairs(items) do
-            if type(item) == "table" and item.key ~= "more" then
+            -- Only the tiles with a hover: OmniWM refuses a handler on the
+            -- decorative divider, and the whole widget with it.
+            if type(item) == "table" and item.key ~= "more" and item.hover then
                 item.hover = nil
+                item.onHover = otherHover
             end
         end
     end
@@ -620,6 +663,7 @@ local function layoutMenu(ctx: Context): Element?
     local light = glass.isLight(ctx)
     local keyFill = if light then "foreground" else "#FFFFFFFF"
     local keyInk = if light then "background" else "#000000E6"
+    local labels = util.layoutLabels(layout.sources)
     local items = {}
     for _, entry in layout.sources do
         local hovered = ctx.state.menuHover == entry.id
@@ -635,7 +679,7 @@ local function layoutMenu(ctx: Context): Element?
                 radius = 4,
                 fill = if hovered then "#FFFFFFFF" else keyFill,
                 ui.text {
-                    text = entry.short,
+                    text = labels[entry.id],
                     size = 10,
                     weight = "bold",
                     maxWidth = 26,

@@ -122,6 +122,47 @@ do
     host.reset()
 end
 
+-- Two layouts of one language get OmniWM's same three letters; the tile and
+-- the menu tell them apart.
+do
+    local serbian = { id = "com.apple.keylayout.Serbian", name = "Serbian", short = "SER" }
+    local latin = { id = "com.apple.keylayout.Serbian-Latin", name = "Serbian (Latin)", short = "SER" }
+    local function shown(layout: any): string
+        local tree = controls.render(host.ctx({
+            inputSource = { id = layout.id, name = layout.name, short = "SER", sources = { serbian, latin } },
+        }))
+        return host.find(tree, "layout-label").text
+    end
+    host.check("layout: Serbian", shown(serbian), "СР")
+    host.check("layout: Serbian (Latin)", shown(latin), "SR")
+    local menuCtx =
+        host.ctx({ inputSource = { id = latin.id, name = latin.name, short = "SER", sources = { serbian, latin } } })
+    menuCtx.state.panel = "layout"
+    local seen = {}
+    local function walk(node: any)
+        if type(node) == "table" then
+            if type(node.text) == "string" then
+                seen[node.text] = true
+            end
+            for _, child in node do
+                walk(child)
+            end
+        end
+    end
+    walk(controls.popout(menuCtx))
+    host.check("layout menu: both labels", seen["СР"] and seen["SR"], true)
+    host.check("layout menu: no shared label", seen["SER"], nil)
+    local labels = host.lib("mullion/util").layoutLabels
+    local de = labels {
+        { id = "a", name = "German", short = "GER" },
+        { id = "b", name = "German (Austria)", short = "GER" },
+        { id = "c", name = "German (Austria)", short = "GER" },
+        { id = "d", name = "U.S.", short = "US" },
+    }
+    host.check("layout: others by their last word", de.a .. " " .. de.b .. " " .. de.c .. " " .. de.d, "GER GEA G2 US")
+    host.check("layout: one of a language keeps its label", labels({ latin })[latin.id], "SER")
+end
+
 -- On a vertical bar the layout keycap's tile is as tall as the volume tile,
 -- so it sits as far from the capsule's top as the speaker does from its
 -- bottom (it was shorter, and hugged the top).
@@ -471,6 +512,47 @@ do
     host.find(stale, "more").onHover(moreCtx, { phase = "began" })
     host.find(stale, "more").onHover(moreCtx, { phase = "ended" })
     host.check("more left: hover back", host.find(controls.render(moreCtx), "battery").hover ~= nil, true)
+    -- One quick jump away gives the chevron no event of its own. After the
+    -- click: its stale end, then `events` on the battery tile.
+    local function jump(events: { { phase: string, wait: number } }, rest: number)
+        local c = host.ctx(data)
+        host.find(controls.render(c), "more").onHover(c, { phase = "began" })
+        host.find(controls.render(c), "more").onClick(c)
+        host.find(controls.render(c), "more").onHover(c, { phase = "ended" })
+        for _, event in events do
+            host.fire(event.wait)
+            local tile = host.find(controls.render(c), "battery")
+            if tile.onHover then
+                tile.onHover(c, { phase = event.phase })
+            end
+        end
+        host.fire(rest)
+        return c.state.moreHover == true, host.find(controls.render(c), "battery").hover ~= nil
+    end
+    local glowing, back = jump({ { phase = "began", wait = 0 } }, 60)
+    host.check("more: resting on it, it stays lit", glowing, true)
+    host.check("more: resting on it, no stray hover", back, false)
+    glowing, back = jump({ { phase = "began", wait = 0 }, { phase = "ended", wait = 5 } }, 1)
+    host.check("more: a jump off the bar lets go", glowing, false)
+    host.check("more: a jump off the bar, hover back", back, true)
+    glowing, back = jump({ { phase = "began", wait = 5 } }, 0)
+    host.check("more: a jump to another tile lets go", glowing, false)
+    host.check("more: a jump to another tile, hover back", back, true)
+    glowing, back = jump({}, 1)
+    host.check("more: nothing hovered lets go", glowing, false)
+    -- OmniWM refuses a decorative element with a handler, and shows a warning
+    -- triangle in place of the whole capsule.
+    local layouts = { { id = "us", name = "U.S.", short = "US" }, { id = "de", name = "German", short = "DE" } }
+    local divided = host.ctx({
+        volume = 40,
+        battery = 80,
+        settings = { volume = "more" },
+        inputSource = { id = "us", name = "U.S.", short = "US", sources = layouts },
+    })
+    host.find(controls.render(divided), "more").onClick(divided)
+    local divider = host.find(controls.render(divided), "controls-divider")
+    host.check("more click: the divider is drawn", divider ~= nil, true)
+    host.check("more click: no handler on the divider", divider and divider.onHover, nil)
     moreCtx.state.more = nil
     host.check("more: no plate when closed", chevron.fill, nil)
     host.check("more: no press plate", chevron.pressFill, nil)
