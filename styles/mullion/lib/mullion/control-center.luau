@@ -283,46 +283,43 @@ function controlCenter.dragBrightness(state, row, level: number)
     controlCenter.setBrightness(state, row, level * 100)
 end
 
--- A module badge's fill and glyph colour, the same as glass.badge in the
--- Bluetooth and Wi-Fi rows: filled (accent, or activeTint) when on, grey
--- when off.
-local function activeBadgeColors(ctx, active: boolean, activeTint: string?)
-    if not active then
-        return glass.FILL.strong, glass.badgeInk(ctx)
-    end
-    return activeTint or "accent", "accentForeground"
-end
-
--- A module card on the Control Center sheet (glass.CARD_FILL, as look.group).
+-- A module card on the Control Center sheet: glass.card, as look.group, with
+-- the hover and press of its click.
 local function floatingModule(ctx, props)
-    props.fill = props.fill or glass.cardFill(ctx)
     if props.onClick ~= nil then
         props.hover = props.hover or glass.HOVER
         glass.pressable(props, glass.PRESS_ROW)
     end
-    return props
+    return glass.card(ctx, props)
 end
 
--- The 34 pt round badge holding a module's icon, `fill` behind it.
-local function badgeDisc(fill: string, icon)
-    return ui.stack(glass.circle(34, { fill = fill, animate = glass.GENTLE, icon }))
-end
-
-local function moduleTile(ctx, opts)
-    local w: number = opts.w
-    local h: number = opts.h or 54
-    local textW = math.max(40, w - 58)
-    local badgeFill, iconColor = activeBadgeColors(ctx, opts.active, opts.tint)
+-- A module's 34 pt round badge, coloured as glass.badge in the Bluetooth and
+-- Wi-Fi rows: filled (accent, or opts.tint) when on, grey when off. `size` is
+-- its symbol's box; opts.rune draws the Bluetooth rune instead.
+local function moduleBadge(ctx, opts, size: number)
+    local on = opts.active == true
+    local ink = if on then "accentForeground" else glass.badgeInk(ctx)
     local icon = if opts.rune
         then ui.path {
             w = 17,
             h = 17,
             viewBox = { 0, 0, 24, 24 },
             d = glass.BT_RUNE,
-            border = iconColor,
+            border = ink,
             borderWidth = 1.8,
         }
-        else L.glyph { name = opts.symbol, w = 16, h = 16, color = iconColor, pulse = opts.pulse }
+        else L.glyph { name = opts.symbol, w = size, h = size, color = ink, pulse = opts.pulse }
+    return ui.stack(glass.circle(34, {
+        fill = if on then opts.tint or "accent" else glass.FILL.strong,
+        animate = glass.GENTLE,
+        icon,
+    }))
+end
+
+local function moduleTile(ctx, opts)
+    local w: number = opts.w
+    local h: number = opts.h or 54
+    local textW = math.max(40, w - 58)
     return ui.row(floatingModule(ctx, {
         key = opts.key,
         w = w,
@@ -334,7 +331,7 @@ local function moduleTile(ctx, opts)
         onRightClick = opts.onRightClick,
         help = opts.help,
         opacity = if opts.disabled then 0.55 else nil,
-        badgeDisc(badgeFill, icon),
+        moduleBadge(ctx, opts, 16),
         ui.column {
             gap = 1,
             grow = 1,
@@ -349,8 +346,6 @@ end
 -- (matching moduleTile's 10 pt ring and badge rhythm, never an opaque white disc).
 local function circleToggle(ctx, opts)
     local size: number = opts.size or 56
-    local on = opts.active == true
-    local badgeFill, iconColor = activeBadgeColors(ctx, on, opts.tint)
     local props = {
         key = opts.key,
         w = size,
@@ -360,16 +355,7 @@ local function circleToggle(ctx, opts)
         onRightClick = opts.onRightClick,
         help = opts.help,
         opacity = if opts.disabled then 0.55 else nil,
-        badgeDisc(
-            badgeFill,
-            L.glyph {
-                name = opts.symbol,
-                w = opts.iconSize or 17,
-                h = opts.iconSize or 17,
-                color = iconColor,
-                pulse = opts.pulse,
-            }
-        ),
+        moduleBadge(ctx, opts, opts.iconSize or 17),
     }
     floatingModule(ctx, props)
     return ui.stack(props)
@@ -635,9 +621,7 @@ end
 -- pointer and touch. On hover the chevron brightens and steps 2 pt right,
 -- the way a disclosure answers on macOS.
 local TITLE_H = 22
--- `inset` keeps the chevron that far in from the row's end, in line with
--- the chevrons inside the padded pills below.
-local function openingTitle(ctx, title: string, width: number, detail: string, inset: number?)
+local function openingTitle(ctx, title: string, width: number, detail: string)
     local hovered = ctx.state.ccTitleHover == detail
     return ui.row(glass.pressable({
         w = width,
@@ -667,7 +651,6 @@ local function openingTitle(ctx, title: string, width: number, detail: string, i
             dx = if hovered then 2 else 0,
             animate = glass.GENTLE,
         },
-        ui.box { w = inset or 0, h = 1 },
     }, glass.PRESS_ROW))
 end
 
@@ -694,14 +677,11 @@ local function unavailableRow(inner: number)
     return ui.row {
         w = inner,
         h = controls.SLIDER_H,
-        L.text { text = "Unavailable", size = 13, color = "secondaryForeground", maxWidth = inner },
+        L.note("Unavailable", inner),
     }
 end
 
 -- The main display's brightness, or "Unavailable" when none can be set.
--- Leading and trailing slots match soundPill's mute button (22 pt) and
--- trailing value slot (28 pt) so the Display and Sound slider tracks line
--- up vertically.
 local function displayPill(ctx, outerW: number)
     local inner = outerW - 24
     local disp = primaryDisplay(ctx)
@@ -719,7 +699,7 @@ local function displayPill(ctx, outerW: number)
                     hover = glass.HOVER,
                     onClick = opener("displays"),
                     help = status.text,
-                    L.text { text = status.title, size = 13, color = "secondaryForeground", maxWidth = inner },
+                    L.note(status.title, inner),
                 }, glass.PRESS_ROW),
                 inner
             )
@@ -727,7 +707,6 @@ local function displayPill(ctx, outerW: number)
     end
     local dragKey = controlCenter.brightnessDragKey(disp.id)
     local level = drag.level(ctx.state, dragKey, math.clamp(disp.value / 100, 0, 1))
-    local dragging = drag.active(ctx.state, dragKey)
     local hudKey = brightnessHudKey(disp.id)
     -- Scrolling over the slider steps the brightness by 5%, as the bar's
     -- brightness tile did; a step within a second builds on the last one,
@@ -757,28 +736,20 @@ local function displayPill(ctx, outerW: number)
         outerW,
         "Display",
         "displays",
-        ui.row {
+        controls.sliderRow(ctx, {
+            key = "cc-display",
             w = inner,
-            gap = 8,
-            ui.stack { w = 22, h = 22, L.glyph { name = "sun.min", size = 14, color = "secondaryForeground" } },
-            ui.row {
-                onScroll = scroll,
-                controls.slider(ctx, {
-                    key = "cc-display-brightness-" .. disp.id,
-                    w = inner - 66,
-                    h = controls.SLIDER_H,
-                    color = "accent",
-                    value = level,
-                    dragging = dragging,
-                    help = "Display brightness",
-                    onChange = drag.handler(dragKey, apply),
-                }),
+            lead = controls.leadGlyph("sun.min"),
+            symbol = "sun.max",
+            onScroll = scroll,
+            slider = {
+                key = "cc-display-brightness-" .. disp.id,
+                value = level,
+                dragging = drag.active(ctx.state, dragKey),
+                help = "Display brightness",
+                onChange = drag.handler(dragKey, apply),
             },
-            controls.trailingValue(
-                ctx,
-                { key = "cc-display", symbol = "sun.max", size = 16, level = level, dragging = dragging }
-            ),
-        }
+        })
     )
 end
 
@@ -798,8 +769,6 @@ local function soundPill(ctx, outerW: number)
         controls.volumeRow(ctx, {
             key = "cc-sound",
             w = inner,
-            sliderW = inner - 66,
-            muteH = 22,
             muted = muted,
             mute = "volume mute",
             level = math.clamp(vol / 100, 0, 1),
@@ -903,51 +872,11 @@ end
 -- (deducting their pinned Back header + divider from the scroll viewport) so
 -- opening a detail never jumps the sheet.
 local IDLE_MEDIA_H = 16
-local HEADER_H = 22
 local function overviewHeight(hasMedia: boolean): number
     local toggles = PILL_H * 2 + GAP
     local mediaH = if hasMedia then media.ART else IDLE_MEDIA_H
     local nowPlaying = 12 + TITLE_H + 4 + mediaH + 12
     return PILL_H + nowPlaying + toggles + 2 * SLIDER_PILL_H + FOOTER_PILL_H + 5 * GAP
-end
-
--- Whether `node` is a glass.divider hairline box, so detail rows that emit a
--- divider right after their title don't double the pinned header's hairline.
-local function isDivider(node: any): boolean
-    return type(node) == "table"
-        and (node.fill == glass.SEPARATOR or node.fill == glass.LIGHT_SEPARATOR)
-        and node.decorative == true
-end
-
--- Splits a detail's rows into its leading Back header and the scrolling body
--- below it, dropping any leading divider that the pinned header replaces.
-local function splitPinned(rows: { any }): (any, { any })
-    local header = rows[1]
-    local start = if isDivider(rows[2]) then 3 else 2
-    local body = {}
-    for index = start, #rows do
-        body[#body + 1] = rows[index]
-    end
-    return header, body
-end
-
--- The System Stats panel's sections (look.systemStatsPanel), between
--- hairlines. Their feeds are read only here, so OmniWM samples them only
--- while this detail shows.
-local STATS_SECTIONS = { "header", "metrics", "network", "battery", "details" }
-local function statsRows(ctx, width: number): { any }
-    local m = statsModel.read(ctx)
-    local rows = {}
-    for _, kind in STATS_SECTIONS do
-        local section = systemStats.section(ctx, kind, m, width)
-        if section then
-            if #rows > 0 then
-                rows[#rows + 1] = glass.divider(ctx, width)
-            end
-            rows[#rows + 1] = section
-        end
-    end
-    return rows
 end
 
 -- Native macOS 27 Golden Gate Control Center: one smoky Liquid Glass sheet
@@ -972,7 +901,7 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
         -- The scrolling body reaches glass.ROW_BLEED into the margin on both
         -- sides, so it doesn't clip a settings row's highlight there.
         local bleed = glass.ROW_BLEED
-        local scrollH = if pinnedHeader then totalH - (HEADER_H + GAP + hairline + GAP) else totalH
+        local scrollH = if pinnedHeader then totalH - (glass.HEADER_H + GAP + hairline + GAP) else totalH
         local body = {
             key = "cc-body-" .. (detail or "overview"),
             w = innerW + 2 * bleed,
@@ -994,7 +923,7 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
             panelProps[#panelProps + 1] = ui.row {
                 key = "cc-pinned-header",
                 w = innerW + 2 * bleed,
-                h = HEADER_H,
+                h = glass.HEADER_H,
                 gap = 0,
                 center = false,
                 ui.box { w = bleed, h = 1 },
@@ -1025,11 +954,11 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
         owner.state.overviewDetail = nil
     end
     if detail == "wifi" then
-        local header, body = splitPinned(networkPanels.wifiRows(ctx, inlineWifiModel(ctx), innerW, back))
-        return sheet(body, hasMedia, header)
+        local rows, header = networkPanels.wifiRows(ctx, inlineWifiModel(ctx), innerW, back)
+        return sheet(rows, hasMedia, header)
     elseif detail == "bluetooth" then
-        local header, body = splitPinned(networkPanels.bluetoothRows(ctx, inlineBluetoothModel(ctx), innerW, back))
-        return sheet(body, hasMedia, header)
+        local rows, header = networkPanels.bluetoothRows(ctx, inlineBluetoothModel(ctx), innerW, back)
+        return sheet(rows, hasMedia, header)
     end
     local header = networkPanels.backHeader("cc-" .. detail .. "-back", back, DETAILS[detail], innerW)
     if detail == "media" then
@@ -1040,7 +969,9 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
         return sheet(rows, ctx.state.panelTrack ~= nil, header)
     end
     if detail == "stats" then
-        return sheet(statsRows(ctx, innerW), hasMedia, header)
+        -- Its feeds are read only here, so OmniWM samples them only while
+        -- this detail shows.
+        return sheet(systemStats.addRows(ctx, {}, statsModel.read(ctx), innerW), hasMedia, header)
     end
     local content = props.body
     if

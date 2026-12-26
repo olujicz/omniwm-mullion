@@ -19,13 +19,13 @@ local layoutMark = require("../lib/layout-mark")
 local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
 
-local function iconColor(color: any): string
+local function iconColor(ctx: Context, color: any): string
     if type(color) == "string" and (#color == 7 or #color == 9) and string.match(color, "^#%x+$") then
         return color
     end
     -- Monochrome foreground vibrancy by default on Liquid Glass (HIG › Liquid
     -- Glass › Color on glass); a custom hex color in Settings still overrides it.
-    return look.controlTint
+    return look.idleSymbol(ctx)
 end
 
 function render(ctx: Context)
@@ -45,7 +45,7 @@ function render(ctx: Context)
             size = size,
             w = size,
             h = size,
-            color = if locked then "warning" else iconColor(ctx.select("settings", "iconColor")),
+            color = if locked then "warning" else iconColor(ctx, ctx.select("settings", "iconColor")),
         },
     }
     local symbol, name = layoutMark({ layout = ctx.select("bar", "layout") } :: any)

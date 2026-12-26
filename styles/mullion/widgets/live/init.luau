@@ -256,7 +256,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
         end
         local child = nil
         if vertical then
-            local ringColor = glyphColor or look.controlTint
+            local ringColor = glyphColor or look.idleSymbol(ctx)
             if minutes <= 0 then
                 child = look.barGlyph(ctx, { name = symbol, size = glyph, color = ringColor })
             else

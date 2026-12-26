@@ -65,6 +65,21 @@ local function color(tree: any, text: string): string?
     return node and node.color
 end
 
+-- Whether a node in the tree has exactly this tooltip.
+local function helped(tree: any, help: string): boolean
+    if type(tree) ~= "table" then
+        return false
+    elseif tree.help == help then
+        return true
+    end
+    for _, child in tree do
+        if helped(child, help) then
+            return true
+        end
+    end
+    return false
+end
+
 -- The first node that does something on a click with this help text.
 local function button(tree: any, help: string): any
     if type(tree) ~= "table" then
@@ -490,9 +505,36 @@ do
     has("wifi: Ethernet", rows, "Ethernet")
     has("wifi: Ethernet only, no Wi-Fi", rows, "Wi-Fi", false)
 
-    -- In Control Center: one Back button, on the first header.
+    -- In Control Center: one Back button, on the header it pins; the rows
+    -- leave out the hairline Control Center draws under it.
     local back = function() end
-    rows = wifi({ wired = true, available = true, power = false }, nil, back)
+    local light = context({ appearance = "light" })
+    local header: any
+    for name, open in
+        {
+            wifi = function()
+                return panels.wifiRows(
+                    light,
+                    { available = true, power = true, actions = settings, details = {}, level = 2 },
+                    300,
+                    back
+                )
+            end,
+            bluetooth = function()
+                return panels.bluetoothRows(
+                    light,
+                    { power = true, granted = true, devices = {}, actions = settings },
+                    300,
+                    back
+                )
+            end,
+        } :: { [string]: any }
+    do
+        rows, header = open()
+        check(name .. ": the header goes back", header.onClick, back)
+        check(name .. ": no hairline under the pinned one", rows[1].decorative, nil)
+    end
+    rows, header = wifi({ wired = true, available = true, power = false }, nil, back)
     local count = 0
     local function walk(node: any)
         if type(node) == "table" then
@@ -504,7 +546,7 @@ do
             end
         end
     end
-    walk(rows)
+    walk({ rows, header })
     check("wifi: one Back", count, 1)
 
     -- Networks to join, once Location is allowed; not the connected one.
@@ -643,8 +685,7 @@ do
     handed.opensSettings = true
     local r2 = listed(on, { known = {}, other = { handed }, scanning = false })
     has("wifi: no settings line under the name", r2, "Opens Wi-Fi Settings", false)
-    local shop = host.find(r2, "wifi-network-s")
-    check("wifi: settings in the tooltip", shop and shop.help, "Shop: opens Wi-Fi Settings")
+    check("wifi: settings in the tooltip", helped(r2, "Shop: opens Wi-Fi Settings"), true)
     -- Known and Other Networks have space between them.
     local both = listed(on, { known = { net("k", "Work") }, other = { net("o", "Cafe") }, scanning = false })
     local function gapIn(node: any): boolean
@@ -706,7 +747,7 @@ do
         end
     end
     seek(r2)
-    check("wifi: list ends on a whole row", scroller and scroller.h, 22 + 8 * 34)
+    check("wifi: list ends on a whole row", scroller and scroller.h, 24 + 8 * 34)
     has("wifi: no scan while joining", rows, "wifi scan", false)
 end
 
@@ -893,11 +934,12 @@ do
             return "M0 0", "M0 1"
         end,
     }
-    local tree = stats.section(host.ctx({}), "network", { network = network }, 300)
     local graph
-    for _, node in tree do
-        if type(node) == "table" and type(node[3]) == "table" and node[3].d then
-            graph = node
+    for _, section in stats.addRows(host.ctx({}), {}, { metrics = {}, displays = {}, network = network }, 300) do
+        for _, node in if type(section) == "table" then section else {} do
+            if type(node) == "table" and type(node[3]) == "table" and node[3].d then
+                graph = node
+            end
         end
     end
     local paths, low, label = 0, true, nil

@@ -56,7 +56,7 @@ function render(ctx: Context)
             name = "power",
             size = look.controlGlyph * look.scale(ctx) * look.captionlessGlyph,
             weight = "semibold",
-            color = look.controlTint,
+            color = look.idleSymbol(ctx),
         }),
     })
 end

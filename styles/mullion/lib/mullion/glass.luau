@@ -87,6 +87,9 @@ end
 -- A pop-up panel's padding (look.panel), and the width of a panel whose
 -- content is `content` wide: the content and the padding on both sides.
 glass.PANEL_PAD = 14
+-- The height of a header or section label with a round button in it, which is
+-- the button's own: Back, Open Calendar, New Reminder, Scan for Networks.
+glass.HEADER_H = 24
 function glass.panelOuter(content: number): number
     return content + 2 * glass.PANEL_PAD
 end
@@ -95,7 +98,7 @@ end
 -- The macOS 27 UI Kit's toolbar symbols on glass are white 96% in Dark Mode
 -- and #363636 (black ~79%) in Light Mode.
 local IDLE_SYMBOL_PAIR = table.freeze({ light = "foreground/0.80", dark = "foreground/0.96" })
-glass.IDLE_SYMBOL, glass.IDLE_HINT = "foreground/0.9", "secondaryForeground"
+glass.IDLE_HINT = "secondaryForeground"
 
 function glass.idleSymbol(ctx: Context?): string
     return tint(ctx, IDLE_SYMBOL_PAIR)
@@ -165,7 +168,6 @@ local LIGHT_SEPARATOR = "foreground/0.22"
 function glass.panelSeparator(ctx: Context?): string
     return if glass.isLight(ctx) then LIGHT_SEPARATOR else glass.SEPARATOR
 end
-glass.LIGHT_SEPARATOR = LIGHT_SEPARATOR
 
 function glass.separatorFor(ctx: Context?): string
     return if glass.overWindow(ctx)
@@ -205,6 +207,13 @@ function glass.cardFill(ctx: Context?): string
     return if glass.isLight(ctx) then LIGHT_CARD_FILL else glass.CARD_FILL
 end
 
+-- Gives props that card look: its fill and corners, unless it has its own.
+function glass.card(ctx: Context?, props: any): any
+    props.fill = props.fill or glass.cardFill(ctx)
+    props.radius = props.radius or glass.RADIUS.card
+    return props
+end
+
 -- The glyph on an off badge's grey disc: secondary on dark glass, and the
 -- kit's darker over-glass symbol (#363636) on light, where secondary turns muddy.
 function glass.badgeInk(ctx: Context?): string
@@ -213,9 +222,10 @@ end
 
 -- Small status text (11-13 pt) in a semantic colour. The system green, red and
 -- orange fall under 3:1 on light glass, so Light Mode takes Apple's darker
--- accessible variants; larger shapes keep the bright ones.
+-- accessible variants (a deeper green still, as #248A3D measured 3.3:1 on a
+-- panel); larger shapes keep the bright ones.
 local LIGHT_STATUS_TEXT: { [string]: string } = table.freeze({
-    success = "#248A3D",
+    success = "#00682A",
     error = "#D70015",
     warning = "#C93400",
 }) :: any
@@ -665,10 +675,6 @@ function glass.raised(props: any): any
     return props
 end
 
--- Adds press and smooth hover motion to a button's props. The standard hover
--- on a filled control steps up from its fill (glass.raise); on a clear one it
--- is glass.HOVER, deepening to glass.PRESS_FILL while pressed, like macOS 27
--- controls.
 -- How far a clickable panel row reaches into the panel's margin on each
 -- side: its padding then puts its content on the panel's text edge, and every
 -- row's highlight starts at the same inset (list, agenda, reminder, lyric and
@@ -695,6 +701,10 @@ function glass.bleed(props: any, width: number): any
     }
 end
 
+-- Adds press and smooth hover motion to a button's props. The standard hover
+-- on a filled control steps up from its fill (glass.raise); on a clear one it
+-- is glass.HOVER, deepening to glass.PRESS_FILL while pressed, like macOS 27
+-- controls.
 function glass.pressable(props: any, scale: number?): any
     props.pressScale = scale or glass.PRESS
     props.pressAnimate = glass.SPRING

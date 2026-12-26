@@ -131,9 +131,9 @@ end
 
 local function soundSliderRow(ctx, width: number, m)
     if not m.volume then
-        return look.text{ text = "Unavailable", size = 13, color = "secondaryForeground" }
+        return look.note("Unavailable", width)
     end
-    return look.volumeRow(ctx, { key = "sound", w = width, sliderW = math.max(80, width - 66), muteH = 22,
+    return look.volumeRow(ctx, { key = "sound", w = width,
         muted = m.muted, mute = m.mute, level = m.level or 0 })
 end
 
@@ -158,7 +158,7 @@ local function microphoneRow(ctx, width: number)
         return nil
     end
     local muted = mic.muted == true
-    local row = { w = width, gap = 8 }
+    local lead
     if mic.muted ~= nil then
         local props = { key = "mic-mute", size = 13,
             color = if muted then look.statusInk("error", ctx) else "secondaryForeground",
@@ -167,33 +167,25 @@ local function microphoneRow(ctx, width: number)
         if muted then
             look.statusProps(props, "error", "muted", ctx)
         end
-        row[#row + 1] = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
-            look.circle(22, props))
+        lead = look.button(if muted then "mic.slash.fill" else "mic.fill", "microphone mute",
+            look.circle(look.SLIDER_LEAD_W, props))
     else
-        row[#row + 1] = look.glyph{ name = "mic.fill", size = 13, w = 22, h = 22, color = "secondaryForeground" }
+        lead = look.leadGlyph("mic.fill")
     end
+    local row
     if mic.volume then
-        local micLevel = drag.level(ctx.state, "micDrag", mic.volume / 100)
-        local micDragging = drag.active(ctx.state, "micDrag")
-        -- 22 pt button + two 8 pt gaps + 34 pt trailing mono percentage box.
-        row[#row + 1] = look.slider(ctx, { key = "mic-volume", w = math.max(80, width - 72), h = 28,
-            value = micLevel, muted = muted,
-            dragging = micDragging,
-            help = "Microphone input volume",
-            onChange = drag.handler("micDrag", drag.setPercent("microphone"), true) })
-        row[#row + 1] = ui.row{ w = 34, gap = 0,
-            ui.box{ grow = 1 },
-            look.text{ text = ctx.format.percent(micLevel), size = 11,
-                weight = if micDragging then "semibold" else "regular", style = "mono",
-                color = if micDragging then "foreground" else "secondaryForeground",
-                animate = look.gentle } }
+        row = look.sliderRow(ctx, { key = "mic", w = width, lead = lead, symbol = "waveform",
+            slider = { key = "mic-volume", muted = muted,
+                value = drag.level(ctx.state, "micDrag", mic.volume / 100),
+                dragging = drag.active(ctx.state, "micDrag"),
+                help = "Microphone input volume",
+                onChange = drag.handler("micDrag", drag.setPercent("microphone"), true) } })
     else
-        row[#row + 1] = look.text{ text = if muted then "Muted" else "On", size = 12,
-            grow = 1, color = "secondaryForeground" }
+        row = ui.row{ w = width, gap = 8, lead, look.note(if muted then "Muted" else "On") }
     end
     return ui.column{ key = "microphone-section", w = width, gap = 4, center = false,
         look.sectionLabel("Microphone", width),
-        ui.row(row) }
+        row }
 end
 
 function audio.content(ctx, requested: number?, m)

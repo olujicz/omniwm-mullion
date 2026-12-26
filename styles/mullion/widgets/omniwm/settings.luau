@@ -5,7 +5,7 @@
 --
 -- Modified by olujicz: 2026-12-07 to 2026-12-12. OmniWM's Default
 -- widgets/omniwm/settings.luau with one local change: the icon colour
--- defaults to empty (the bar's monochrome tint, look.controlTint) in place
+-- defaults to empty (the bar's monochrome tint, look.idleSymbol) in place
 -- of "#B66545FF".
 
 return {

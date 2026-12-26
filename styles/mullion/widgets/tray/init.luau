@@ -33,7 +33,7 @@ function render(ctx: Context)
         look.barGlyph(ctx, {
             name = "menubar.arrow.up.rectangle",
             size = look.controlGlyph * look.scale(ctx) * (if showCount then 1 else look.captionlessGlyph),
-            color = look.controlTint,
+            color = look.idleSymbol(ctx),
         }),
     }
     if showCount then
@@ -42,7 +42,7 @@ function render(ctx: Context)
             fontSmoothing = glass.fontSmoothing(ctx),
             size = if vertical then look.CAPTION_SIZE else look.barTextSize(ctx) - 1,
             weight = "semibold",
-            color = "secondaryForeground",
+            color = if vertical then "foreground/0.82" else "secondaryForeground",
             maxWidth = if vertical then w - 2 else nil,
         }
     end

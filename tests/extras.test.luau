@@ -131,7 +131,7 @@ local function buttonLabel(btn: any): string?
         return nil
     end
     for _, child in ipairs(btn) do
-        if type(child) == "table" and child.kind == "look.text" and type(child[1]) == "table" then
+        if type(child) == "table" and child.kind == "look.rowTitle" and type(child[1]) == "table" then
             return child[1].text
         end
     end
@@ -157,7 +157,7 @@ do
     ctx.state.extrasCopyFailed = "openlogi"
     local function ink(): any
         for _, child in ipairs(button()) do
-            if child.kind == "look.text" then
+            if child.kind == "look.rowTitle" then
                 return child[1].color
             end
         end

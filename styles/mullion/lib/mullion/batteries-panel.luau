@@ -8,14 +8,14 @@
 
 local look = require("../look")
 local battery = require("../battery")
-local stats = require("../stats")
 local power = require("./power")
+local gauges = require("./gauges")
 local glass = require("./glass")
 local demo = require("./vars").demo
 
 local batteries = {}
 
-local RING = 30 -- device rows
+local RING = 26 -- device rows, the size of other rows' badges
 local HERO = 48 -- the Mac
 
 -- Apple Batteries widget palette: vibrant green at normal charge (and while
@@ -31,21 +31,13 @@ local function levelText(ctx: Context, level: number, charging: boolean): string
 end
 
 -- A ring filled to the level, with the device's symbol inside.
-local function ring(symbol: string, level: number, color: string, size: number)
-    -- The ring stacks its centre at the leading edge: equal spacers on both
-    -- sides centre the symbol, whatever its own width.
-    return stats.gauge(
-        level,
-        size,
-        color,
-        ui.row {
-            w = size,
-            h = size,
-            ui.box { grow = 1 },
-            look.glyph { name = symbol, size = size * 0.42, color = "secondaryForeground" },
-            ui.box { grow = 1 },
-        }
-    )
+local function ring(ctx: Context, symbol: string, level: number, color: string, size: number)
+    return gauges.closed(ctx, {
+        size = size,
+        fraction = level / 100,
+        color = color,
+        center = look.glyph { name = symbol, size = size * 0.42, color = "secondaryForeground" },
+    })
 end
 
 local function percent(ctx: Context, level: number, charging: boolean, color: string?, size: number, rounded: boolean?)
@@ -69,19 +61,14 @@ local function row(ctx: Context, device: any, inner: number)
     -- The name gets all the room the percentage (and bolt) leaves.
     local label = ctx.format.percent(device.level / 100)
     local percentW = glass.textWidth(ctx, label, 13, "semibold") + (if device.charging then 13 * 0.8 + 2 else 0)
-    local text = inner - RING - percentW - 20
-    local labels =
-        { gap = 1, grow = 1, center = false, look.rowTitle { text = demo.device(ctx, device.name), maxWidth = text } }
-    if device.detail then
-        labels[#labels + 1] = look.caption { text = device.detail, maxWidth = text }
-    end
-    return ui.row {
+    return look.listRow(ctx, {
         w = inner,
-        gap = 10,
-        ring(device.symbol, device.level, ringColor, RING),
-        ui.column(labels),
-        percent(ctx, device.level, device.charging, labelColor, 13, true),
-    }
+        badge = ring(ctx, device.symbol, device.level, ringColor, RING),
+        title = demo.device(ctx, device.name),
+        subtitle = device.detail,
+        trailing = { percent(ctx, device.level, device.charging, labelColor, 13, true) },
+        reserve = percentW + 10,
+    })
 end
 
 -- How long the charge lasts (on battery) or takes (charging), from
@@ -163,12 +150,10 @@ local function healthCells(ctx: Context, width: number): Element?
         local cellWidth = (width - gap * (#slice - 1)) / #slice
         local cellRow = { w = width, gap = gap }
         for _, entry in slice do
-            cellRow[#cellRow + 1] = ui.column {
+            cellRow[#cellRow + 1] = ui.column(glass.card(ctx, {
                 w = cellWidth,
                 gap = 2,
                 pad = 6,
-                radius = glass.RADIUS.card,
-                fill = glass.cardFill(ctx),
                 look.glyph { name = entry.symbol, size = 12, color = entry.color or "secondaryForeground" },
                 look.text {
                     text = entry.value,
@@ -185,7 +170,7 @@ local function healthCells(ctx: Context, width: number): Element?
                     color = "secondaryForeground",
                     maxWidth = cellWidth - 12,
                 },
-            }
+            }))
         end
         return ui.row(cellRow)
     end
@@ -232,9 +217,9 @@ local function hero(ctx: Context, mac: any, width: number)
             onClick = mac.settings,
             hover = look.hover,
             help = "Open Battery Settings",
-            ring("laptopcomputer", mac.level, ringColor, HERO),
+            ring(ctx, "laptopcomputer", mac.level, ringColor, HERO),
             ui.column(lines),
-            look.glyph { name = "chevron.right", size = 11, color = "secondaryForeground" },
+            look.chevron(),
         }, glass.PRESS_ROW),
         width
     )
@@ -274,19 +259,13 @@ function batteries.panel(ctx: Context)
         if mac or btPrompt then
             props[#props + 1] = look.divider(ctx, width)
         end
-        local list = { w = width, gap = 8, center = false }
+        local list = { w = width, gap = 2, center = false }
         for _, device in devices do
             list[#list + 1] = row(ctx, device, width)
         end
         props[#props + 1] = ui.column(list)
     elseif not mac and not btPrompt then
-        props[#props + 1] = look.text {
-            text = "No connected device reports its battery.",
-            size = 13,
-            color = "secondaryForeground",
-            maxWidth = width,
-            lines = 2,
-        }
+        props[#props + 1] = look.note("No connected device reports its battery.", width, 2)
     end
     return look.panel(ctx, props)
 end

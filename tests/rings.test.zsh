@@ -32,6 +32,7 @@ done | sort)
 
 RINGS=(
     # Battery: how much charge is left.
+    'lib/mullion/batteries-panel.luau: ring: closed'
     'widgets/controls/init.luau: batteryGaugeTile: closed'
     # The meeting countdown: how much time is left before it starts.
     'widgets/live/init.luau: addAlerts: closed'

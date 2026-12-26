@@ -133,7 +133,9 @@ local look = setmetatable({
     controlGlyph = 16,
     captionlessGlyph = 16,
     CAPTION_SIZE = 10,
-    controlTint = "foreground",
+    idleSymbol = function()
+        return "foreground"
+    end,
     controlHover = "foreground/0.1",
     gentle = { spring = "gentle" },
     spring = { spring = "default" },
@@ -493,6 +495,22 @@ host.look = look
 
 function host.lib(path: string): any
     return load(STYLE .. "lib/" .. path)
+end
+
+-- Mullion's shared components are the real ones (as lib/look.luau's hooks), so
+-- a test sees the labels and clicks a panel hands them.
+for file, names in
+    {
+        parts = { "note", "chevron", "headerButton", "pushButton", "listRow" },
+        glass = { "panelOuter" },
+        ["controls-ui"] = { "sliderRow", "leadGlyph" },
+    } :: { [string]: { string } }
+do
+    for _, name in names do
+        look[name] = function(...)
+            return host.lib("mullion/" .. file)[name](...)
+        end
+    end
 end
 
 -- The names of every widget, sorted.

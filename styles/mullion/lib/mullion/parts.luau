@@ -9,8 +9,10 @@
 -- * a section's grey label ("Output", "Network", a calendar day);
 -- * a list row: a round badge, a name (and a line under it), and whatever
 --   sits on the right (Bluetooth devices, Wi-Fi networks, sound outputs);
--- * a permission prompt ("Allow Bluetooth access to list devices").
--- The panel's footer rows are in footer.luau.
+-- * a permission prompt ("Allow Bluetooth access to list devices");
+-- * a note where a list or control would be ("Not Connected", "Unavailable");
+-- * the round header button, the push button and the disclosure chevron.
+-- The panel's footer rows are in footer.luau, sliders in controls-ui.luau.
 
 local glass = require("./glass")
 -- The finished look (glass.look): lib/look.luau requires this file, so
@@ -47,6 +49,92 @@ function parts.sectionLabel(text: string, width: number?, grow: number?)
     }
 end
 
+-- What a panel says where a list or a control would be: "Not Connected",
+-- "Unavailable", "Loading…".
+function parts.note(text: string, width: number?, lines: number?)
+    return L.text { text = text, size = 13, color = "secondaryForeground", maxWidth = width, lines = lines }
+end
+
+-- The chevron at the end of a row that opens something.
+function parts.chevron()
+    return L.glyph {
+        name = "chevron.right",
+        size = 10,
+        weight = "semibold",
+        w = 12,
+        h = 12,
+        color = "secondaryForeground",
+    }
+end
+
+-- The round button in a header (glass.HEADER_H): a 10 pt symbol on a faint
+-- disc. Without an action it is disabled and dims. props adds its key and help.
+function parts.headerButton(symbol: string, action: any, props: { [any]: any })
+    props.size = 10
+    L.smallButton(glass.circle(glass.HEADER_H, props))
+    if action == nil then
+        props.opacity, props.hover, props.pressFill = 0.5, nil, nil
+    end
+    return L.button(symbol, action, props)
+end
+
+export type PushButton = {
+    label: string,
+    onClick: (string | (any, any) -> ())?,
+    key: string?,
+    help: string?,
+    symbol: string?,
+    -- As wide as its label without a width; 24 pt high without a height.
+    w: number?,
+    h: number?,
+    -- The one default action: solid accent.
+    primary: boolean?,
+    -- A fill and ink for a state of its own (Copied, Failed).
+    fill: string?,
+    ink: string?,
+    -- Dimmed and dead when false.
+    enabled: boolean?,
+}
+
+-- Between a push button's ends and its symbol and label.
+local PUSH_PAD, PUSH_GAP = 8, 4
+
+-- A capsule with a label: the kit's Regular push button, 24 pt high and SF
+-- Pro Medium 13.
+function parts.pushButton(props: PushButton)
+    local h = props.h or 24
+    local ink = props.ink or (if props.primary then "accentForeground" else nil)
+    local symbolW = if props.symbol then 14 else 0
+    local function side()
+        return if props.w then ui.box { grow = 1, h = 1 } else ui.box { w = PUSH_PAD, h = 1 }
+    end
+    local row: { [any]: any } = {
+        key = props.key,
+        w = props.w,
+        h = h,
+        gap = PUSH_GAP,
+        radius = h / 2,
+        fill = props.fill or (if props.primary then "accent" else glass.FILL.strong),
+        help = props.help,
+        side(),
+    }
+    if props.symbol then
+        row[#row + 1] = L.glyph { name = props.symbol, size = 11, weight = "semibold", color = ink }
+    end
+    row[#row + 1] = L.rowTitle {
+        text = props.label,
+        color = ink,
+        maxWidth = if props.w then props.w - 2 * PUSH_PAD - symbolW else nil,
+    }
+    row[#row + 1] = side()
+    if props.enabled == false then
+        row.opacity = 0.4
+        return ui.row(row)
+    end
+    row.onClick = props.onClick
+    return ui.row(glass.pressable(glass.raised(row), glass.PRESS_BUTTON))
+end
+
 -- The badge's width and the gap after it, taken off the name's room.
 local BADGE_ROOM = 42
 
@@ -59,6 +147,8 @@ export type ListRow = {
     selected: boolean?,
     subtitle: string?,
     subtitleLines: number?,
+    -- A state between the two ("Not installed"), in its own colour.
+    status: { text: string, color: string }?,
     -- Elements on the right, and the width they take from the name.
     trailing: { any }?,
     reserve: number?,
@@ -71,6 +161,9 @@ export type ListRow = {
     -- The subtitle's colour, "secondaryForeground" by default ("error" when
     -- joining a network failed).
     subtitleColor: string?,
+    -- Keeps the badge and the trailing elements level with the title when
+    -- the lines under it wrap.
+    top: boolean?,
 }
 
 function parts.listRow(ctx: Context, props: ListRow)
@@ -78,7 +171,7 @@ function parts.listRow(ctx: Context, props: ListRow)
     local name = L.text {
         text = props.title,
         size = 13,
-        grow = if props.subtitle then nil else 1,
+        grow = if props.subtitle or props.status then nil else 1,
         weight = "medium",
         color = "foreground",
         maxWidth = room,
@@ -87,44 +180,50 @@ function parts.listRow(ctx: Context, props: ListRow)
     if help == nil and glass.textWidth(ctx, props.title, 13, "medium") > room then
         help = props.title
     end
-    -- The row reaches PAD into the panel's margin on both sides, so its
-    -- badge lines up with the section labels and its highlight still has room.
+    -- glass.bleed lines the badge up with the section labels and leaves the
+    -- highlight its room.
     local row: { [any]: any } = {
         key = props.key,
-        w = props.w + 2 * glass.ROW_BLEED,
         gap = 10,
         pad = glass.ROW_BLEED,
         radius = glass.RADIUS.row,
         opacity = props.opacity,
+        center = if props.top then false else nil,
         props.badge,
     }
-    if props.subtitle then
-        row[#row + 1] = ui.column {
-            gap = 1,
-            grow = 1,
-            center = false,
-            name,
-            L.text {
-                text = props.subtitle,
+    if props.subtitle or props.status then
+        local lines: { [any]: any } = { gap = 1, grow = 1, center = false, name }
+        if props.status then
+            lines[#lines + 1] = L.text {
+                text = props.status.text,
                 size = 11,
-                color = props.subtitleColor or "secondaryForeground",
+                weight = "medium",
+                color = props.status.color,
+                maxWidth = room,
+            }
+        end
+        if props.subtitle then
+            lines[#lines + 1] = L.caption {
+                text = props.subtitle,
+                color = props.subtitleColor,
                 maxWidth = room,
                 lines = props.subtitleLines,
-            },
-        }
+            }
+        end
+        row[#row + 1] = ui.column(lines)
     else
         row[#row + 1] = name
     end
     for _, element in props.trailing or {} do
         row[#row + 1] = element
     end
-    -- OmniWM offsets (dx) only a stack's children.
-    row.align, row.dx = "leading", -glass.ROW_BLEED
     if props.onClick then
         row.hover, row.onClick = glass.HOVER, props.onClick
         glass.pressable(row, glass.PRESS_ROW)
     end
-    return ui.stack { w = props.w, help = help, ui.row(row) }
+    local node = glass.bleed(row, props.w)
+    node.help = help
+    return node
 end
 
 -- The lock and the gap after it, taken off the prompt's text.

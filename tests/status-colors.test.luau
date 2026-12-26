@@ -57,7 +57,12 @@ do
     local function temperature(appearance: string): any
         local metric =
             { title = "CPU", percent = "90%", value = 0.9, temperatureText = "96°C", hot = true, detail = "" }
-        local tree = stats.section(host.ctx({ appearance = appearance }), "metrics", { metrics = { metric } }, 300)
+        local tree = stats.addRows(
+            host.ctx({ appearance = appearance }),
+            {},
+            { metrics = { metric }, displays = {} },
+            300
+        )
         local function text(node: any): any
             for _, child in node do
                 if type(child) == "table" then

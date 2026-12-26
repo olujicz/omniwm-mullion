@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The panels share one set of rows, buttons, sliders and cards, so badges, chevrons, header buttons, spacing and "Not Connected" notes have the same size and weight everywhere. Small text in Light Mode has more contrast.
+
 ## 0.12.0 (2026-12-25)
 
 Needs OmniWM 0.9.7 or later.

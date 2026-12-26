@@ -18,7 +18,7 @@ local marks = {}
 local inner = glass.inner
 
 -- The vertical bar's idle monochrome tones; WORKSPACE_IDLE, for workspace
--- and scratchpad labels, is a step quieter than glass.IDLE_SYMBOL.
+-- and scratchpad labels, is a step quieter than glass.idleSymbol.
 local WORKSPACE_IDLE = "foreground/0.82"
 marks.WORKSPACE_IDLE = WORKSPACE_IDLE
 -- Label tones: inactive labels in Duo, the active one on a display without

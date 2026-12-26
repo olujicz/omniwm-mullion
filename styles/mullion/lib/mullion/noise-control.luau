@@ -65,7 +65,7 @@ function noise.chevron(ctx)
             center = true,
             rotate = if isOpen(ctx) then 90 else 0,
             animate = MOTION,
-            look.glyph { name = "chevron.right", w = 12, h = 12, color = "secondaryForeground" },
+            look.chevron(),
         },
     }
 end
@@ -170,18 +170,16 @@ function noise.section(ctx, width: number): any?
     end
     local inner = width - 2 * BAND_PAD
     -- It grows down from the AirPods row and folds back up into it.
-    local band: { [any]: any } = {
+    local band: { [any]: any } = glass.card(ctx, {
         key = "listening-mode",
         w = width,
         gap = 0,
         pad = BAND_PAD,
         center = false,
-        radius = glass.RADIUS.card,
-        fill = glass.cardFill(ctx),
         animate = MOTION,
         appear = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
         exit = { opacity = 0, scale = 0.96, anchor = { x = 0.5, y = 0 }, animate = MOTION },
-    }
+    })
     block(band, inner, "Listening Mode", "mode", "mullion-airpods-", reading.modes, shown(ctx, reading, "mode"))
     -- Conversation Awareness, on AirPods that report it.
     local awareness = shown(ctx, reading, "conversationAwareness")

@@ -312,35 +312,64 @@ function controls.trailingValue(ctx, opts)
     }
 end
 
+-- The leading slot of a slider row: a mute button, or a glyph.
+controls.LEAD_W = 22
+local ROW_GAP = 8
+
+function controls.leadGlyph(symbol: string)
+    return ui.stack {
+        w = controls.LEAD_W,
+        h = controls.LEAD_W,
+        L.glyph { name = symbol, size = 14, color = "secondaryForeground" },
+    }
+end
+
+-- One slider row, for every level in a panel (volume, microphone, display
+-- brightness): `lead` in a 22 pt slot, the track, and the max glyph that turns
+-- into the live percentage while dragging. slider: controls.slider's props
+-- without its width and height; symbol, symbolSize: the max glyph.
+function controls.sliderRow(ctx, opts)
+    local slider = opts.slider
+    slider.w = math.max(60, opts.w - controls.LEAD_W - TRAILING_W - 2 * ROW_GAP)
+    slider.h = controls.SLIDER_H
+    return ui.row {
+        w = opts.w,
+        gap = ROW_GAP,
+        onScroll = opts.onScroll,
+        opts.lead,
+        controls.slider(ctx, slider),
+        controls.trailingValue(ctx, {
+            key = opts.key,
+            symbol = opts.symbol,
+            size = opts.symbolSize,
+            level = slider.value,
+            muted = slider.muted,
+            dragging = slider.dragging,
+        }),
+    }
+end
+
 -- The output volume row of the Sound panel and Control Center: a mute button,
--- the live volume slider and a trailing max-volume glyph that dims while muted,
--- bounces at full volume, and crossfades to a live mono % while dragging.
+-- the live volume slider and a trailing max-volume glyph that dims while muted
+-- and bounces at full volume.
 function controls.volumeRow(ctx, opts)
     local key: string = opts.key
     local dragKey: string = opts.dragKey or VOLUME_DRAG
-    local level = drag.level(ctx.state, dragKey, opts.level or 0)
-    local dragging = drag.active(ctx.state, dragKey)
     local muted = opts.muted == true
-    local muteH = math.max(22, opts.muteH or 22)
-    return ui.row {
+    return controls.sliderRow(ctx, {
+        key = key,
         w = opts.w,
-        gap = 8,
-        L.muteButton(ctx, muted, opts.mute, { key = key .. "-mute", w = 22, h = muteH, radius = 11, size = 13 }),
-        controls.slider(ctx, {
+        lead = L.muteButton(ctx, muted, opts.mute, glass.circle(controls.LEAD_W, { key = key .. "-mute", size = 13 })),
+        symbol = "speaker.wave.3.fill",
+        slider = {
             key = key .. "-volume",
-            w = opts.sliderW,
-            h = controls.SLIDER_H,
-            value = level,
+            value = drag.level(ctx.state, dragKey, opts.level or 0),
             muted = muted,
-            dragging = dragging,
+            dragging = drag.active(ctx.state, dragKey),
             help = "Output volume",
             onChange = drag.handler(dragKey, drag.setPercent("volume"), true),
-        }),
-        controls.trailingValue(
-            ctx,
-            { key = key, symbol = "speaker.wave.3.fill", size = 13, level = level, muted = muted, dragging = dragging }
-        ),
-    }
+        },
+    })
 end
 
 return table.freeze(controls)

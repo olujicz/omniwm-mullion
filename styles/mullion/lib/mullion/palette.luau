@@ -12,7 +12,7 @@
 -- local changes; the search field and sections keep the Default look.
 -- add(hooks, theme) puts the palette hooks into a skin's hook table; theme
 -- gives the colours and motion (hover, pressFill, selected, selectedText,
--- separator, press, spring, popoverTint).
+-- press, spring, popoverTint).
 
 local glass = require("./glass")
 
@@ -118,7 +118,7 @@ function palette.add(hooks, theme)
         local divider = content[2]
         if type(divider) == "table" and divider.h == 1 and divider.fill == DEFAULT_DIVIDER then
             divider.h = hairline
-            divider.fill = theme.separator
+            divider.fill = glass.panelSeparator(ctx)
         end
         local last = content[#content]
         if
@@ -128,7 +128,7 @@ function palette.add(hooks, theme)
             and last[2].fill == DEFAULT_DIVIDER
         then
             last[2].w = hairline
-            last[2].fill = theme.separator
+            last[2].fill = glass.panelSeparator(ctx)
         end
         return ui.column(content)
     end

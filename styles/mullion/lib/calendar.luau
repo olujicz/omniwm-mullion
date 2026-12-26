@@ -215,16 +215,18 @@ local function agendaRow(event, width: number)
     local join = if event.join and event.soon then event.join else nil
     local textRoom = width - 22 - (if join then 32 else 0)
     local whenRoom = if event.countdown then math.max(40, textRoom - 68) else textRoom
+    -- A quieter title rather than a faded row, whose small text fell to about
+    -- 2:1; only the calendar's colour fades.
+    local title = if event.past then "foreground/0.76" else nil
     local row = { w = width, gap = 8, pad = 3, radius = glass.RADIUS.row, hover = look.hover, onClick = event.open,
         help = "Open in Calendar",
-        opacity = if event.past then 0.55 else nil,
-        ui.box{ w = 3, h = 26, radius = 1.5, fill = event.color },
+        ui.box{ w = 3, h = 26, radius = 1.5, fill = event.color, opacity = if event.past then 0.55 else nil },
         ui.column{ gap = 2, center = false,
-            look.rowTitle{ text = event.title, maxWidth = textRoom },
+            look.rowTitle{ text = event.title, color = title, maxWidth = textRoom },
             ui.row{ gap = 0,
                 look.caption{ text = event.when, maxWidth = whenRoom },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
-                    weight = "semibold", color = "accent" } else nil } } }
+                    weight = "semibold" } else nil } } }
     if join then
         row[#row + 1] = ui.box{ grow = 1 }
         row[#row + 1] = meetings.joinButton(join, true)
@@ -256,7 +258,7 @@ local function upcomingCard(event, width: number)
     local inner = width - 20
     local room = if join then inner - 84 else inner
     local text = ui.column{ gap = 3, grow = 1, center = false,
-        look.text{ text = lead, size = 11, weight = "semibold", color = "accent", maxWidth = room },
+        look.text{ text = lead, size = 11, weight = "semibold", maxWidth = room },
         ui.row{ gap = 6,
             ui.box{ w = 3, h = 14, radius = 1.5, fill = event.color },
             look.text{ text = event.title, size = 13, weight = "semibold", maxWidth = room - 9 } },
@@ -295,8 +297,7 @@ function calendar.content(ctx, width: number?, m)
                     look.button("chevron.right", m.next, { w = 22, h = 20, radius = 10, size = 10,
                         help = "Next Month" }) },
                 -- Opens the Calendar app, in place of an "Open Calendar…" footer row.
-                look.button("calendar", m.open, look.smallButton(glass.circle(24, { size = 10,
-                    help = "Open Calendar" }))) },
+                look.headerButton("calendar", m.open, { help = "Open Calendar" }) },
             grid(m.month, width) }
     end
     if m.upcoming then
@@ -321,8 +322,7 @@ function calendar.content(ctx, width: number?, m)
             agenda[#agenda + 1] = agendaRow(event, width)
         end
         if #agenda == 0 and not m.upcoming then
-            agenda[#agenda + 1] = look.text{ text = "No upcoming events", size = 13,
-                color = "secondaryForeground", maxWidth = width }
+            agenda[#agenda + 1] = look.note("No upcoming events", width)
         end
         -- The helper could not read the call links: say so, or a missing
         -- Join button would look like a meeting without a call.

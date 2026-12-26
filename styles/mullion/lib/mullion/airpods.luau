@@ -130,7 +130,7 @@ function airpods.ancPill(ctx)
                 then "accentForeground"
                 elseif pending then "accent"
                 elseif activePill then glass.sidebarActiveSymbol(ctx)
-                elseif current then look.controlTint
+                elseif current then look.idleSymbol(ctx)
                 else "secondaryForeground"
             local delay = 0
             if not shown then

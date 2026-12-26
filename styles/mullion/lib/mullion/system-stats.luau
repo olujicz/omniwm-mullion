@@ -5,7 +5,7 @@
 -- Modified by olujicz: 2026-12-08 to 2026-12-14. Based on the sections of
 -- OmniWM's Default system stats widget (widgets/system-stats), changed to:
 -- Mullion's unified macOS 27 System Stats popover: single smoky Liquid Glass sheet with hairline
--- dividers (added in look.systemStatsPanel), 28×28 circular host badge, full-
+-- dividers (stats.rows), the panels' round host badge, full-
 -- width meters, network sparkline with colour key and stable tabular rates,
 -- accurate "Not charging" battery status, and OmniWM 0.9.5's detail feeds
 -- (stats-detail.luau): a bar per CPU core, the CPU time split, the memory
@@ -63,21 +63,13 @@ local function header(ctx, m, width: number)
     return ui.row {
         w = width,
         gap = 10,
-        ui.stack(glass.circle(28, {
-            fill = glass.FILL.strong,
-            look.glyph {
-                name = hostSymbol(m.host, ctx.data.battery ~= nil),
-                w = 14,
-                h = 14,
-                color = "foreground/0.85",
-            },
-        })),
+        look.badge(ctx, hostSymbol(m.host, ctx.data.battery ~= nil), false),
         ui.column {
             gap = 1,
             center = false,
             grow = 1,
-            look.text { text = m.host.name, size = 13, weight = "bold", maxWidth = width - 116 },
-            look.caption { text = m.host.chip, maxWidth = width - 116 },
+            look.text { text = m.host.name, size = 13, weight = "bold", maxWidth = width - 114 },
+            look.caption { text = m.host.chip, maxWidth = width - 114 },
         },
         look.caption { text = m.host.uptime, maxWidth = 68 },
     }
@@ -107,12 +99,13 @@ local function cores(ctx, values: { number }, width: number)
     return ui.row(row)
 end
 
+-- metric.color sets the bar's colour (the battery's); else it follows the load.
 local function meter(ctx, metric, width: number)
     local title = {
         w = width,
         gap = 8,
         look.glyph { name = metric.symbol, w = 15, h = 15, color = "secondaryForeground" },
-        look.text { text = metric.title, size = 13, grow = 1 },
+        look.rowTitle { text = metric.title, grow = 1 },
     }
     if metric.temperatureText then
         title[#title + 1] = look.text {
@@ -123,8 +116,9 @@ local function meter(ctx, metric, width: number)
         }
     end
     title[#title + 1] = look.rowTitle { text = metric.percent, style = "mono" }
-    local barColor = if metric.hot or metric.pressure == "critical"
-        then "error"
+    local barColor = if metric.color
+        then metric.color
+        elseif metric.hot or metric.pressure == "critical" then "error"
         elseif metric.warn or metric.pressure == "warning" then "warning"
         else "accent"
     local rows = {
@@ -158,8 +152,8 @@ local function line(symbol: string, label: string, value: string, width: number,
         w = width,
         gap = 8,
         look.glyph { name = symbol, w = 15, h = 15, color = color or "secondaryForeground" },
-        look.text { text = label, size = 13, grow = 1 },
-        look.text { text = value, size = 12, weight = "medium", style = "mono" },
+        look.rowTitle { text = label, grow = 1 },
+        look.rowTitle { text = value, style = "mono" },
     }
 end
 
@@ -210,7 +204,7 @@ local function network(ctx, m, width: number)
         graph[#graph + 1] =
             ui.box { align = "top", dy = PEAK_H, w = width, h = hairline, fill = "foreground/0.06", decorative = true }
         graph[#graph + 1] =
-            ui.box { align = "bottom", w = width, h = hairline, fill = look.separator, decorative = true }
+            ui.box { align = "bottom", w = width, h = hairline, fill = glass.panelSeparator(ctx), decorative = true }
         if down then
             graph[#graph + 1] = ui.path {
                 align = "bottom",
@@ -273,36 +267,23 @@ local function battery(ctx, m, width: number)
             status = "Not charging"
         end
     end
-    return ui.column {
-        w = width,
-        gap = 5,
-        center = false,
-        ui.row {
-            w = width,
-            gap = 8,
-            look.glyph { name = level.symbol, w = 15, h = 15, color = "secondaryForeground" },
-            look.text { text = "Battery", size = 13, grow = 1 },
-            look.rowTitle { text = level.percent, style = "mono" },
-        },
-        ui.progress {
-            value = level.level,
-            w = width,
-            h = BAR_H,
-            radius = BAR_H / 2,
-            fill = glass.emptyTrack(ctx),
-            color = if level.charging
-                then "success"
-                elseif level.level <= 0.10 then "error"
-                elseif level.low then "warning"
-                else "success",
-        },
-        look.caption { text = status, maxWidth = width },
-    }
+    return meter(ctx, {
+        symbol = level.symbol,
+        title = "Battery",
+        percent = level.percent,
+        value = level.level,
+        color = if level.charging
+            then "success"
+            elseif level.level <= 0.10 then "error"
+            elseif level.low then "warning"
+            else "success",
+        detail = status,
+    }, width)
 end
 
 local function details(m, width: number)
     if not m.host then
-        return look.text { text = "Loading…", size = 13, color = "secondaryForeground" }
+        return look.note("Loading…", width)
     end
     local rows = {
         w = width,
@@ -316,8 +297,7 @@ local function details(m, width: number)
     return ui.column(rows)
 end
 
--- The hook: a unified hairline-panel section for every kind.
-function stats.section(ctx, kind: string, m, width: number)
+local function section(ctx, kind: string, m, width: number)
     if kind == "header" then
         return header(ctx, m, width)
     elseif kind == "metrics" then
@@ -330,6 +310,24 @@ function stats.section(ctx, kind: string, m, width: number)
         return details(m, width)
     end
     return nil
+end
+
+-- The sections, top to bottom.
+local SECTIONS = { "header", "metrics", "network", "battery", "details" }
+
+-- Adds the sections, with a hairline between them, to `rows` and returns it:
+-- the whole panel's content, and Control Center's System Stats detail.
+function stats.addRows(ctx, rows: { [any]: any }, m, width: number): { [any]: any }
+    for _, kind in SECTIONS do
+        local node = section(ctx, kind, m, width)
+        if node then
+            if #rows > 0 then
+                rows[#rows + 1] = look.divider(ctx, width)
+            end
+            rows[#rows + 1] = node
+        end
+    end
+    return rows
 end
 
 return table.freeze(stats)

@@ -35,6 +35,11 @@ local function slider(ctx, id: string)
     return host.find(widget.popout(ctx), "display-brightness-" .. id)
 end
 
+-- Whether its thumb is the glass lens of a drag.
+local function held(ctx, id: string): boolean
+    return host.find(widget.popout(ctx), "display-brightness-" .. id .. ":thumb-glass").opacity == 1
+end
+
 local function release(node, ctx, value: number)
     node.onChange(ctx, { phase = "began", value = value })
     node.onChange(ctx, { phase = "ended", value = value })
@@ -165,13 +170,13 @@ do
             { id = PHILIPS, name = "PHL 276E8V", value = 30, available = true },
         },
     })
-    host.check("drag: at rest", slider(ctx, BUILT_IN).dragging, false)
+    host.check("drag: at rest", held(ctx, BUILT_IN), false)
     local node = slider(ctx, BUILT_IN)
     node.onChange(ctx, { phase = "began", value = 0.6 })
-    host.check("drag: held", slider(ctx, BUILT_IN).dragging, true)
-    host.check("drag: the other one isn't", slider(ctx, PHILIPS).dragging, false)
+    host.check("drag: held", held(ctx, BUILT_IN), true)
+    host.check("drag: the other one isn't", held(ctx, PHILIPS), false)
     node.onChange(ctx, { phase = "ended", value = 0.6 })
-    host.check("drag: let go", slider(ctx, BUILT_IN).dragging, false)
+    host.check("drag: let go", held(ctx, BUILT_IN), false)
 end
 
 -- The Night Shift row switches it, with a toggle that shows its state; a Mac
@@ -183,7 +188,7 @@ do
         return host.find(widget.popout(ctx), "displays-night-shift")
     end
     local function toggle(node): boolean?
-        for _, child in node[1] do
+        for _, child in node do
             if type(child) == "table" and child.kind == "look.toggle" then
                 return child[1]
             end
@@ -260,7 +265,7 @@ local function connecting(clock: number)
         if not node then
             return nil
         end
-        local column = node[1][2]
+        local column = node[2]
         return column[1][1].text .. " | " .. column[2][1].text
     end
     local function click()

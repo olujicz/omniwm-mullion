@@ -250,12 +250,12 @@ end
 
 -- Uniform compact width across Copy, Download and Settings… so the text
 -- column aligns cleanly across rows.
-local ACTION_W = 80
+local ACTION_W = 84
 
 -- The row's button and its width, or nil when there is nothing to press.
 local function button(ctx, row: Row): (Element?, number)
     local label, onClick, help, glyph, ink
-    local fill = glass.FILL.strong
+    local fill: string? = nil
     if row.copy then
         local copied = ctx.state.extrasCopied == row.key
         local failed = ctx.state.extrasCopyFailed == row.key
@@ -282,33 +282,18 @@ local function button(ctx, row: Row): (Element?, number)
     else
         return nil, 0
     end
-    local content: { [any]: any } = {
+    return look.pushButton {
         key = "extras-action-" .. row.key,
         w = ACTION_W,
-        h = 24,
-        gap = 4,
-        radius = 12,
-        fill = fill,
-        onClick = onClick,
+        label = label,
+        symbol = glyph,
         help = help,
-        ui.box { grow = 1, h = 1 },
-    }
-    if glyph then
-        content[#content + 1] = look.glyph { name = glyph, size = 10, weight = "bold", color = ink }
-    end
-    content[#content + 1] = look.text {
-        text = label,
-        size = 12,
-        weight = "medium",
-        color = ink,
-        maxWidth = ACTION_W - (if glyph then 24 else 12),
-    }
-    content[#content + 1] = ui.box { grow = 1, h = 1 }
-    return ui.row(look.pressable(glass.raised(content), glass.PRESS_BUTTON)), ACTION_W
+        fill = fill,
+        ink = ink,
+        onClick = onClick,
+    },
+        ACTION_W
 end
-
--- The 26 pt badge and the 10 pt gap beside it (rowView has no pad).
-local BADGE_ROOM = 36
 
 local function badgeView(ctx, row: Row): Element
     if row.state == "attention" then
@@ -330,37 +315,19 @@ end
 
 local function rowView(ctx, row: Row, width: number): Element
     local action, actionW = button(ctx, row)
-    local room = width - BADGE_ROOM - (if action then actionW + 10 else 0)
     local state = STATES[row.state]
-    local help = if glass.textWidth(ctx, row.title, 13, "medium") > room then row.title else nil
-    -- Top-aligned: the badge and button stay level with the title when the
-    -- description wraps.
-    local view: { [any]: any } = {
+    return look.listRow(ctx, {
         key = "extras-" .. row.key,
         w = width,
-        gap = 10,
-        help = help,
-        center = false,
-        badgeView(ctx, row),
-        ui.column {
-            gap = 1,
-            grow = 1,
-            center = false,
-            look.rowTitle { text = row.title, maxWidth = room },
-            look.text {
-                text = state.label,
-                size = 11,
-                weight = "medium",
-                color = glass.statusText(ctx, state.color),
-                maxWidth = room,
-            },
-            look.caption { text = row.text, maxWidth = room, lines = 4 },
-        },
-    }
-    if action then
-        view[#view + 1] = action
-    end
-    return ui.row(view)
+        top = true,
+        badge = badgeView(ctx, row),
+        title = row.title,
+        status = { text = state.label, color = glass.statusText(ctx, state.color) },
+        subtitle = row.text,
+        subtitleLines = 4,
+        trailing = if action then { action } else nil,
+        reserve = if action then actionW + 10 else 0,
+    })
 end
 
 -- Adds everything under the title to `props`, `width` wide.

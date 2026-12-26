@@ -14,7 +14,7 @@ local HOVER = glass.HOVER
 -- secondaryForeground, which faded over warm light glass, and firm enough
 -- for 4.5:1 on a capsule over a white wallpaper.
 local CAPTION = "foreground/0.82"
-local IDLE_SYMBOL, IDLE_HINT = glass.IDLE_SYMBOL, glass.IDLE_HINT
+local IDLE_HINT = glass.IDLE_HINT
 local TEXT_SHADOW, TEXT_LIFT = glass.TEXT_SHADOW, glass.TEXT_LIFT
 local pressable, presence, capsulePresence, tileHeight =
     glass.pressable, glass.presence, glass.capsulePresence, glass.tileHeight
@@ -329,7 +329,7 @@ function pills.weatherBar(ctx, state)
             text = state.temp,
             size = glass.CAPTION_SIZE,
             weight = "semibold",
-            color = IDLE_HINT,
+            color = CAPTION,
             maxWidth = w - 2,
         },
     })
@@ -560,7 +560,8 @@ function pills.clockBar(ctx, m)
         local textSize = glass.barTextSize(ctx)
         local props: { [any]: any } = { gap = 0, hover = HOVER }
         if m.showIcon then
-            props[#props + 1] = L.barGlyph(ctx, { name = "calendar", size = textSize - 1, color = IDLE_SYMBOL })
+            props[#props + 1] =
+                L.barGlyph(ctx, { name = "calendar", size = textSize - 1, color = glass.idleSymbol(ctx) })
             props[#props + 1] = ui.box { w = 5, h = 1 }
         end
         if m.showDate then
@@ -632,7 +633,7 @@ function pills.clockBar(ctx, m)
     -- adds pressable motion whenever hover is set.
     local props = { gap = 0, hover = HOVER }
     if m.showIcon then
-        props[#props + 1] = L.barGlyph(ctx, { name = "calendar", size = iconSize, color = IDLE_SYMBOL })
+        props[#props + 1] = L.barGlyph(ctx, { name = "calendar", size = iconSize, color = glass.idleSymbol(ctx) })
         props[#props + 1] = ui.box { w = 1, h = 2 }
     else
         -- Clear the top 21 pt capsule curve evenly with the date at the bottom.

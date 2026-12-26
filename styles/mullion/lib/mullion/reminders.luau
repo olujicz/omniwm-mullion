@@ -163,7 +163,7 @@ local function header(width: number)
         w = width,
         gap = 8,
         look.sectionLabel("Reminders", width - 32, 1),
-        look.button("plus", openApp, look.smallButton(glass.circle(24, { size = 10, help = "New Reminder" }))),
+        look.headerButton("plus", openApp, { help = "New Reminder" }),
     }
 end
 
@@ -254,7 +254,7 @@ function reminders.section(ctx: any, width: number): Element?
         list[#list + 1] = ui.row {
             key = "reminders-none",
             w = width,
-            look.text { text = "Nothing due today", size = 13, color = "secondaryForeground", maxWidth = width },
+            look.note("Nothing due today", width),
         }
     elseif #due > shown then
         list[#list + 1] = ui.box { w = 1, h = 2 }
@@ -272,15 +272,9 @@ function reminders.section(ctx: any, width: number): Element?
                     text = string.format("%d more in Reminders…", #due - shown),
                     color = "secondaryForeground",
                     grow = 1,
-                    maxWidth = width - 26,
+                    maxWidth = width - 30,
                 },
-                look.glyph {
-                    name = "chevron.right",
-                    size = 10,
-                    weight = "semibold",
-                    color = "secondaryForeground/0.65",
-                    w = 8,
-                },
+                look.chevron(),
                 ui.box { w = glass.ROW_BLEED, h = 1 },
             }, glass.PRESS_ROW),
             width

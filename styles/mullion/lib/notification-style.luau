@@ -66,18 +66,13 @@ local function button(title: string, action, enabled: boolean?)
         return ui.stack(if active then look.pressable(glass.raised(props)) else props)
     end
     local prominent = title == "Send"
-    local props = {
-        h = 24,
-        radius = 12,
-        gap = 0,
-        fill = if prominent then "accent" else "foreground/0.17",
-        opacity = if active then 1 else 0.4,
-        onClick = if active then action else nil,
-        ui.box { w = 12, h = 1 },
-        look.rowTitle { text = title, color = if prominent then "accentForeground" else "foreground" },
-        ui.box { w = 12, h = 1 },
+    return look.pushButton {
+        label = title,
+        primary = prominent,
+        fill = if prominent then nil else "foreground/0.17",
+        enabled = active,
+        onClick = action,
     }
-    return ui.row(if active then look.pressable(glass.raised(props), glass.PRESS_BUTTON) else props)
 end
 
 -- Notification cards keep a 14 pt curve, a step over glass.RADIUS.card, so
@@ -95,7 +90,7 @@ return require("./notification-presentation")({
         return look.barGlyph(ctx, {
             name = if issue then "bell.badge" else "bell",
             size = look.controlGlyph * look.scale(ctx),
-            color = look.controlTint,
+            color = look.idleSymbol(ctx),
         })
     end,
     button = button,

@@ -38,15 +38,9 @@ function render(ctx: Context)
     return ui.stack { w = 1, h = 1, opacity = 0 }
 end
 
--- The panel's sections (lib/mullion/system-stats.luau), top to bottom.
-local SECTIONS = { "header", "metrics", "network", "battery", "details" }
-
 function popout(ctx: Context)
     local m = statsModel.read(ctx)
     local width = look.panelWidth("system-stats")
-    local props = { scroll = true }
-    for _, kind in SECTIONS do
-        props[#props + 1] = systemStats.section(ctx, kind, m, width)
-    end
-    return look.systemStatsPanel(ctx, props, m)
+    local props = { w = look.panelOuter(width), gap = 10, scroll = true }
+    return look.panel(ctx, systemStats.addRows(ctx, props, m, width))
 end

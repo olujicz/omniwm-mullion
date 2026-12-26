@@ -35,11 +35,11 @@ local EQ_BANDS = table.freeze({ 1, 27, 48 })
 local LYRIC_APPEAR = table.freeze({ opacity = 0, animate = glass.GENTLE })
 local LYRIC_EXIT = table.freeze({ opacity = 0, animate = TEXT_FADE })
 -- Lyric lines already sung, a step quieter than the ones to come. On dark
--- glass secondary at 70 % still reads; light glass needs full secondary, and
--- the lines to come step up to a darker ink to keep the step.
+-- glass secondary at 70 % still reads; light glass needs darker inks for
+-- 4.5:1, with the same step between them.
 local function lyricColors(ctx): (string, string)
     if glass.isLight(ctx) then
-        return "secondaryForeground", "foreground/0.7"
+        return "foreground/0.76", "foreground/0.88"
     end
     return "secondaryForeground/0.7", "secondaryForeground"
 end
@@ -426,7 +426,7 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
             key = "panel-lyrics-body",
             w = contentW + 2 * bleed,
             h = LYRICS_BODY_H,
-            gap = 3,
+            gap = 7,
             center = false,
             scroll = true,
             align = "leading",
@@ -453,7 +453,7 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
             list[#list + 1] = ui.row(glass.pressable({
                 key = trackKey .. ":" .. line.seek,
                 w = contentW + 2 * bleed,
-                pad = 5,
+                pad = bleed,
                 radius = glass.RADIUS.row,
                 hover = glass.HOVER,
                 fill = if lit then glass.cardFill(ctx) else nil,
@@ -467,7 +467,7 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
                 L.text {
                     text = line.text,
                     size = 12,
-                    maxWidth = contentW - 10,
+                    maxWidth = contentW,
                     lines = if line.current then 2 else 1,
                     weight = if lit then "semibold" else "regular",
                     color = if lit then "foreground" elseif sung then sungColor else comingColor,
@@ -628,7 +628,7 @@ function media.rows(ctx, fresh, contentW: number, opts: { lyrics: boolean?, titl
                 rows[#rows + 1] = row
             end
         else
-            rows[#rows + 1] = L.text { text = "Nothing is playing", size = 13, color = "secondaryForeground" }
+            rows[#rows + 1] = L.note("Nothing is playing", contentW)
         end
         return rows
     end

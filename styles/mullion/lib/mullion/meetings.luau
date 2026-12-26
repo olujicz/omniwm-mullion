@@ -81,22 +81,14 @@ function meetings.joinButton(url: string, compact: boolean?)
             look.glyph { name = "video.fill", size = 10, color = "accentForeground" },
         })))
     end
-    return ui.row(glass.raised {
+    return look.pushButton {
         h = 28,
-        gap = 6,
-        radius = 14,
-        fill = "accent",
+        label = "Join",
+        symbol = "video.fill",
+        primary = true,
         help = help,
-        hoverAnimate = "smooth",
-        pressScale = glass.PRESS,
-        pressAnimate = look.spring,
-        animate = look.gentle,
         onClick = joiner(url),
-        ui.box { w = 10, h = 1 },
-        look.glyph { name = "video.fill", size = 11, color = "accentForeground" },
-        look.rowTitle { text = "Join", color = "accentForeground" },
-        ui.box { w = 10, h = 1 },
-    })
+    }
 end
 
 -- The meeting card: a minute before a meeting with a call, the Live
@@ -115,7 +107,6 @@ local WIDTH = 344 - 2 * 14 -- the notification's width inside look.panel's paddi
 local ICON = 32
 local GAP = 12
 local TEXT = WIDTH - ICON - GAP
-local BUTTON_H = 24
 local BUTTON_GAP = 8
 local BUTTON_W = (WIDTH - BUTTON_GAP) / 2
 local BUTTON_W3 = (WIDTH - 2 * BUTTON_GAP) / 3 -- with three in the row
@@ -189,25 +180,15 @@ local function cardButton(
     onClick: any,
     help: string?
 )
-    local color = if primary then "accentForeground" else "foreground"
-    local props = {
+    return look.pushButton {
         key = key,
         w = width,
-        h = BUTTON_H,
-        gap = 6,
-        radius = BUTTON_H / 2,
-        help = help,
-        fill = if primary then "accent" else glass.FILL.strong,
+        label = label,
+        symbol = symbol,
+        primary = primary,
         onClick = onClick,
-        ui.box { key = "lead", grow = 1, h = 1 },
+        help = help,
     }
-    if symbol then
-        props[#props + 1] = look.glyph { name = symbol, size = 11, color = color }
-    end
-    props[#props + 1] = look.rowTitle { text = label, color = color, lines = 1, maxWidth = width - 24 }
-    -- Spacers on both sides centre the label, as in a push button.
-    props[#props + 1] = ui.box { key = "trail", grow = 1, h = 1 }
-    return ui.row(look.pressable(glass.raised(props), glass.PRESS_BUTTON))
 end
 
 -- What the Live Activity's meeting tile shows: the meeting the tile counts
@@ -464,7 +445,7 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
     end
 
     return look.panel(ctx, {
-        w = WIDTH + 28,
+        w = look.panelOuter(WIDTH),
         gap = 12,
         ui.row {
             key = "body",

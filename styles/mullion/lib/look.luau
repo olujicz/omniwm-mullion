@@ -40,7 +40,6 @@ local weatherPanel = require("./mullion/weather-panel")
 local parts = require("./mullion/parts")
 
 local HOVER, SEL_SYMBOL = glass.HOVER, glass.SEL_SYMBOL
-local IDLE_SYMBOL = glass.IDLE_SYMBOL
 
 -- Footer action rows, which look.panel separates with a hairline and sets
 -- closer to the panel's edge (lib/mullion/footer.luau).
@@ -102,7 +101,8 @@ local hooks = {
     -- default 48 pt bar, a step above the workspace symbols, and secondary like
     -- them so nothing at rest outshines the selection.
     controlGlyph = 12,
-    controlTint = IDLE_SYMBOL,
+    -- A bar symbol at rest: look.idleSymbol(ctx).
+    idleSymbol = glass.idleSymbol,
     -- A symbol alone in a pill tile takes the room a caption would: this
     -- times controlGlyph (pills.captionedTile, the AirPods orb).
     captionlessGlyph = 1.15,
@@ -210,7 +210,7 @@ local hooks = {
     -- crisp 20 pt corner curve used by Sound, Weather, Bluetooth and menus.
     panel = function(ctx, props)
         props.pad = props.pad or glass.PANEL_PAD
-        props.gap = props.gap or 8
+        props.gap = props.gap or 10
         props.center = false
         props.radius = props.radius or glass.RADIUS.panel
         props.material = "glass"
@@ -236,19 +236,6 @@ local hooks = {
             glass.pressable(props, glass.PRESS_ROW)
         end
         return ui.column(props)
-    end,
-    -- System Stats: single smoky Liquid Glass sheet with hairline dividers
-    -- between sections, matching Sound, Weather, Bluetooth, Wi-Fi and Batteries.
-    systemStatsPanel = function(ctx, props, _m)
-        local width = PANEL_WIDTHS["system-stats"]
-        local divided = { w = glass.panelOuter(width), pad = glass.PANEL_PAD, gap = 10, scroll = props.scroll }
-        for index, section in ipairs(props) do
-            if index > 1 then
-                divided[#divided + 1] = glass.divider(ctx, width)
-            end
-            divided[#divided + 1] = section
-        end
-        return L.panel(ctx, divided)
     end,
     -- Weather popover matching native macOS 27 Weather menu bar popover
     -- (weather-panel.luau).
@@ -421,9 +408,7 @@ local hooks = {
     separator = SEPARATOR,
     -- A panel's title, with an optional status on its right; heading matches
     -- panelTitle so stock widgets (System Stats) share one scale.
-    heading = function(text: string, width: number?)
-        return ui.row { w = width, L.text { text = text, size = 13, weight = "bold", maxWidth = width } }
-    end,
+    heading = parts.panelTitle,
     panelTitle = parts.panelTitle,
     -- A section's grey label in a panel.
     sectionLabel = parts.sectionLabel,
@@ -432,6 +417,13 @@ local hooks = {
     listRow = parts.listRow,
     -- A row asking for a permission, with a lock (parts.promptRow).
     promptRow = parts.promptRow,
+    -- A grey line where a list or control would be, the chevron of a row that
+    -- opens something, and the panels' round header button and push button
+    -- (parts.luau).
+    note = parts.note,
+    chevron = parts.chevron,
+    headerButton = parts.headerButton,
+    pushButton = parts.pushButton,
     -- A panel row's icon on a round badge, accent when on (glass.badge).
     badge = function(ctx: Context?, symbol: string, on: boolean, pulseKey: (string | number)?)
         return glass.badge(
@@ -468,6 +460,10 @@ local hooks = {
     slider = controlsUI.slider,
     -- The output volume row: mute, slider, max-volume glyph (controls-ui).
     volumeRow = controlsUI.volumeRow,
+    -- The slider row it is built on, for the other levels.
+    sliderRow = controlsUI.sliderRow,
+    SLIDER_LEAD_W = controlsUI.LEAD_W,
+    leadGlyph = controlsUI.leadGlyph,
     toggle = controlsUI.toggle,
     clockBar = pills.clockBar,
     pillWidth = glass.pillWidth,
@@ -506,7 +502,6 @@ L = require("./skin")(palette.add(hooks, {
     pressFill = glass.PRESS_FILL,
     selected = "accent/0.85",
     selectedText = SEL_SYMBOL,
-    separator = SEPARATOR,
     press = glass.PRESS,
     spring = glass.SPRING,
     popoverTint = glass.popoverTint,
