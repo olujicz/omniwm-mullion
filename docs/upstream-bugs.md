@@ -2,11 +2,11 @@
 
 Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues for [OmniNull/OmniWM](https://github.com/OmniNull/OmniWM/issues). Once one is filed, link it here and in [Known issues](known-issues.md).
 
-Last checked against OmniWM 0.9.7, build b55dc8779 (25 December 2026), by reading its source. Each entry's **Status** says whether it is filed or fixed.
+Last checked on 26 December 2026 by reading the source of OmniWM 0.9.7 (b55dc8779) and `main` (fee0cfc54). Each entry's **Status** says whether it is filed or fixed.
 
 ## A style's component goes missing after its folder is replaced
 
-- **Status:** not filed. Not seen since `just install` stopped replacing the folder; retest on a current build before filing.
+- **Status:** not filed, and may be obsolete. Not seen since `just install` stopped replacing the folder. OmniWM 0.9.6 changed how it watches and loads style folders ([#1594](https://github.com/OmniNull/OmniWM/pull/1594) and follow-ups), but replacing the folder has not been retried since. Retest on a current build, then file it or drop it with `tools/heal.sh`.
 - **Seen with:** OmniWM 0.9.0, a style installed in `~/.config/omniwm/shell/<style>/` with bar components (`widgets/<name>/component.luau`).
 - **What happens:** an install script may move the style folder away and put a new copy in its place. OmniShell then now and then reports `No component named mic is installed`. The bar then shows a warning sign that opens the component's source.
 - **Expected:** OmniShell rescans the folder and finds the component, as it does for ordinary widgets.
@@ -16,7 +16,7 @@ Last checked against OmniWM 0.9.7, build b55dc8779 (25 December 2026), by readin
 ## A panel toggled while the bar is auto-hidden opens at the top right
 
 - **Severity:** minor. Clicks aren't affected, since the bar has to show before a widget can be clicked. It takes a shortcut, a script or the command line to open a panel while the bar is hidden.
-- **Status:** not filed. Still in 0.9.7: `togglePopout` falls back to `edgeAnchor(on:)` when the bar is hidden. #1592 does not cover it, since it only changes clicked toggles: `togglePopout` now tries the explicit anchor, the click's anchor and the widget's slot before the edge.
+- **Status:** not filed. Still in 0.9.7 and on `main`: `togglePopout` falls back to `edgeAnchor(on:)` when the bar is hidden. #1592 does not cover it, since it only changes clicked toggles: `togglePopout` now tries the explicit anchor, the click's anchor and the widget's slot before the edge.
 - **Seen with:** OmniWM 0.9.5 and canaries 20261214-0416 (6809f789b) and 20261216-0412 (6dcadf1ec), a bar on the left with `autoHide = true`, and `omniwmctl shell toggle clock` while the bar is hidden.
 - **What happens:** the clock's panel opens in the top-right corner of the screen, away from the bar. Shown by the pointer first, the bar opens the same panel next to the clock, as it should.
 - **Expected:** the panel opens next to the widget, where the bar shows. Either the bar shows for as long as the panel is open (it already stays up while a panel opened from it is open), or the panel opens at the bar's edge.
@@ -32,7 +32,8 @@ Last checked against OmniWM 0.9.7, build b55dc8779 (25 December 2026), by readin
 - **Expected:** hover follows the real pointer after a render that moves or resizes the surface.
 - **Likely cause:** `ShellWidgetSurface.pointer` is in surface coordinates and only changes on mouse events. After a render, `updateHover(into:reapply:)` and `reconcileInput()` hit-test that stale point against the new layout.
 - **Proposed fix (not filed yet):** before `updateHover` and `reconcileInput` in `apply`, take the pointer again from the window (`mouseLocationOutsideOfEventStream` converted to the view) while it is inside.
-- **Effect on Mullion:** after a click on More, the other tiles in the controls capsule drop their hover until the pointer has moved and left the chevron, and the chevron ignores the stale end of its hover.
+- **Workaround:** the controls widget tracks the stale hover itself (`moreHeld` in `widgets/controls/init.luau`). After a click on More, the chevron ignores the stale end of its hover, and the other tiles go without hover until the pointer has left it. It goes once OmniWM hit-tests the real pointer.
+- **Effect on Mullion:** right after a click on More, the other tiles don't light up until the pointer has left the chevron.
 
 ## Notification cards stack their buttons and repeat the sender
 
@@ -44,9 +45,19 @@ Last checked against OmniWM 0.9.7, build b55dc8779 (25 December 2026), by readin
 - **Workaround:** none in Mullion; the widget is OmniWM's own.
 - **Effect on Mullion:** the notifications panel uses this widget, so its cards show both problems.
 
+## Notifications can't be dismissed when macOS isn't in English
+
+- **Status:** filed by another user as [#1641](https://github.com/OmniNull/OmniWM/issues/1641) (26 December 2026), open. Still on `main`. Not reproduced here.
+- **Seen with:** OmniWM 0.9.7 on macOS 27.3.1 in Norwegian, as reported there.
+- **What happens:** the close button on a notification, and Clear All, do nothing. Notification Center opens and closes for a moment and the notification stays.
+- **Expected:** the notification goes away in any language.
+- **Cause:** OmniWM looks for Notification Center's actions by their English names (`Name:Close`, `Name:Clear All`, `Name:Show Details`), which macOS translates.
+- **Workaround:** none in Mullion; the widget is OmniWM's own. Clear them in Notification Center.
+- **Effect on Mullion:** the notifications panel uses this widget, so its close and clear buttons fail the same way.
+
 ## A style cannot tell that Increase Contrast is on
 
-- **Status:** not filed. Still on `main`: only the tab rail, hover cards and the settings preview read the setting.
+- **Status:** not filed. Still on `main`: only the tab rail, the top tab bar (new in 0.9.7), hover cards and the settings preview read the setting.
 - **Seen with:** OmniWM 0.9.5 (build ecc0cf6de), macOS Accessibility > Display > Increase Contrast.
 - **What happens:** OmniWM's own tab rail and hover cards draw stronger borders and fills when Increase Contrast is on (`TabRailGeometry.swift`, `TabRailHoverCard.swift`). A style has no way to read the setting: neither `ctx.data` nor `ctx.select` carries it, so a style's hairlines and translucent fills stay as faint as ever.
 - **Expected:** the setting in `ctx.data` (for example `ctx.data.accessibility.increaseContrast`), redrawing widgets when it changes, as OmniWM already does for Reduce Motion and Reduce Transparency on its own side.
@@ -122,7 +133,7 @@ Last checked against OmniWM 0.9.7, build b55dc8779 (25 December 2026), by readin
 
 ## Tooltips show behind panels when the bar's window level is Popup
 
-- **Status:** not filed. In 0.9.6 and 0.9.7.
+- **Status:** not filed. In 0.9.6, 0.9.7 and on `main`.
 - **Seen with:** OmniWM 0.9.6 (2c3d6eee6), `workspaceBar.windowLevel = "popup"`, hovering a row with `help` in an open panel, such as a device in Mullion's Bluetooth panel (20 December 2026).
 - **What happens:** the tooltip opens behind the panel, so only its edge, or nothing, shows.
 - **Expected:** a tooltip draws above the window it belongs to.
@@ -149,5 +160,5 @@ Last checked against OmniWM 0.9.7, build b55dc8779 (25 December 2026), by readin
 - **A style could not tell a Retina display from a 1x one.** The bar context had no display scale, so Mullion guessed the hairline width from the bar's width. Reported in [#1606](https://github.com/OmniNull/OmniWM/issues/1606) and added as `bar.scale` in [#1612](https://github.com/OmniNull/OmniWM/pull/1612) (f8a2b437), in OmniWM 0.9.7. `glass.hairlineFor` reads it, and the width rule is gone.
 - **A resizing bar slot drew its widget a frame late.** When a widget's capsule grew or shrank, the slot moved first and the widget drew a frame later, so its trailing end jumped. Reported in [#1600](https://github.com/OmniNull/OmniWM/pull/1600) and fixed by the maintainer in 52bd16da0, which anchors the widget in its own slot and routes clicks to where buttons are drawn during the animation. In OmniWM 0.9.6, so Mullion dropped the controls capsule's `holdStill` workaround.
 - **`shell toggle` from a click ignored where the click was.** The panel opened at the target widget's own slot, not beside the element clicked. Fixed in [#1592](https://github.com/OmniNull/OmniWM/pull/1592) (44c9dbae, with the maintainer's follow-up 76df8d56), in OmniWM 0.9.6. The Live Activity's alerts now run `shell toggle system-stats`, so System Stats opens beside them. The controls pill still opens its panels as its own popout, since one widget holds them all.
-- **`shell toggle` on a widget without a panel broke the widget.** It marked the widget as failed ("the widget does not define a popout function") until the profile was switched. Fixed in OmniWM a24175c1 ("Reject shell toggles before rendering a missing popout"): the toggle now fails and the widget keeps working. The fix came out of #1592 and is in the installed canary.
-- **A shown tooltip kept its old text after the widget rendered again.** Hovering the volume and scrolling left the tooltip at the old percentage. Fixed in [#1595](https://github.com/OmniNull/OmniWM/pull/1595) (3adb73d2, with the maintainer's follow-up 7d43d29e): `refreshTooltip` shows the new `help` after each render. In the installed build.
+- **`shell toggle` on a widget without a panel broke the widget.** It marked the widget as failed ("the widget does not define a popout function") until the profile was switched. Fixed in OmniWM a24175c1 ("Reject shell toggles before rendering a missing popout"): the toggle now fails and the widget keeps working. The fix came out of #1592 and is in OmniWM 0.9.6.
+- **A shown tooltip kept its old text after the widget rendered again.** Hovering the volume and scrolling left the tooltip at the old percentage. Fixed in [#1595](https://github.com/OmniNull/OmniWM/pull/1595) (3adb73d2, with the maintainer's follow-up 7d43d29e): `refreshTooltip` shows the new `help` after each render. In OmniWM 0.9.6.
