@@ -394,7 +394,7 @@ local function primaryDisplay(ctx)
     return first
 end
 
-local GAP, PILL_H = 10, 56
+local GAP, PILL_H = glass.PANEL_GAP, 56
 -- Trackpad points per brightness step (a mouse wheel notch is one step),
 -- the step in percent, and how long a step builds on the last one.
 local SCROLL_POINTS, BRIGHTNESS_STEP = 12, 5

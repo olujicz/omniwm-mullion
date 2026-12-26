@@ -179,6 +179,15 @@ do
     host.check("drag: let go", held(ctx, BUILT_IN), false)
 end
 
+-- Displays spaces its sections like the other panels.
+do
+    local glass = host.lib("mullion/glass")
+    local body = widget.popout(displaysCtx(clamshell()))[1].body
+    host.check("displays: panel gap", body.gap, glass.PANEL_GAP)
+    host.check("displays: label to list", body[1].gap, glass.CONTROL_GAP)
+    host.check("displays: between displays", body[1][2].gap, glass.PANEL_GAP)
+end
+
 -- The Night Shift row switches it, with a toggle that shows its state; a Mac
 -- without Night Shift has neither.
 do

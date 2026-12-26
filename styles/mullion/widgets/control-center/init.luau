@@ -19,6 +19,7 @@ interval = 60
 local look = require("../lib/look")
 local actions = require("../lib/actions")
 local audio = require("../lib/audio")
+local glass = require("../lib/mullion/glass")
 local media = require("../lib/media")
 local controlCenter = require("../lib/mullion/control-center")
 local extras = require("../lib/mullion/extras")
@@ -57,12 +58,12 @@ end
 local function brightnessSection(ctx, unavailable: string)
     -- OmniWM's displays, plus those Dimmerly sets once connected.
     local displays = controlCenter.brightnessDisplays(ctx)
-    local rows = { w = CONTENT, gap = 8, center = false }
+    local rows = { w = CONTENT, gap = glass.PANEL_GAP, center = false }
     for _, display in displays do
         local control = if display.available then brightnessSlider(ctx, display) else look.note(unavailable, CONTENT)
         rows[#rows + 1] = ui.column {
             w = CONTENT,
-            gap = 4,
+            gap = glass.CONTROL_GAP,
             center = false,
             look.rowTitle { text = display.name, maxWidth = CONTENT },
             control,
@@ -74,7 +75,13 @@ local function brightnessSection(ctx, unavailable: string)
         rows.h = 240
         rows.scroll = true
     end
-    return ui.column { w = CONTENT, gap = 6, center = false, look.sectionLabel("Brightness", CONTENT), ui.column(rows) }
+    return ui.column {
+        w = CONTENT,
+        gap = glass.CONTROL_GAP,
+        center = false,
+        look.sectionLabel("Brightness", CONTENT),
+        ui.column(rows),
+    }
 end
 
 -- Adds Dimmerly connection rows to `sections`: what is going on, and a
@@ -122,7 +129,7 @@ local function displays(ctx)
         then "Night Shift: Unavailable"
         elseif enabled then "Turn off Night Shift"
         else "Turn on Night Shift"
-    local sections = { w = CONTENT, gap = 8, center = false, brightnessSection(ctx, unavailable) }
+    local sections = { w = CONTENT, gap = glass.PANEL_GAP, center = false, brightnessSection(ctx, unavailable) }
     addDimmerly(ctx, sections)
     sections[#sections + 1] = look.divider(ctx, CONTENT)
     sections[#sections + 1] = look.listRow(ctx, {

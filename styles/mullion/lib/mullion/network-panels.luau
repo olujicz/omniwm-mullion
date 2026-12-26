@@ -204,7 +204,7 @@ local SCROLL_AFTER = 7
 local LIST_HEIGHT = 300
 -- A section label's height, a one-line row's (26 pt badge and its padding),
 -- and the gap between them, to end the scrolling list on a whole row.
-local LABEL_H, ROW_H, LIST_GAP = glass.HEADER_H, 32, 2
+local LABEL_H, ROW_H, LIST_GAP = glass.HEADER_H, 32, glass.ROWS_GAP
 -- The space before Other Networks when Known Networks comes first.
 local SECTION_GAP = 6
 -- A row with one line under its name, and with two.
