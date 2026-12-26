@@ -10,7 +10,7 @@
 -- * a list row: a round badge, a name (and a line under it), and whatever
 --   sits on the right (Bluetooth devices, Wi-Fi networks, sound outputs);
 -- * a permission prompt ("Allow Bluetooth access to list devices");
--- * a note where a list or control would be ("Not Connected", "Unavailable");
+-- * a note where a list or control would be ("Not Connected", "Unavailable"), and a warning line;
 -- * the round header button, the push button and the disclosure chevron.
 -- The panel's footer rows are in footer.luau, sliders in controls-ui.luau.
 
@@ -53,6 +53,16 @@ end
 -- "Unavailable", "Loading…".
 function parts.note(text: string, width: number?, lines: number?)
     return L.text { text = text, size = 13, color = "secondaryForeground", maxWidth = width, lines = lines }
+end
+
+-- What a panel says when something failed or its data is old.
+function parts.warning(text: string, width: number)
+    return ui.row {
+        w = width,
+        gap = 6,
+        L.glyph { name = "exclamationmark.triangle.fill", size = 11, color = "warning" },
+        L.caption { text = text, maxWidth = width - 20, lines = 2 },
+    }
 end
 
 -- The chevron at the end of a row that opens something.

@@ -355,7 +355,7 @@ end
 -- The list without a title, for Control Center's detail, with its displays
 -- (see dimmerlyRow).
 function extras.content(ctx: Context, width: number, displays: { any }): Element
-    local props: { [any]: any } = { w = width, gap = 10, center = false }
+    local props: { [any]: any } = { w = width, gap = glass.PANEL_GAP, center = false }
     addRows(ctx, props, width, displays)
     return ui.column(props)
 end
@@ -364,7 +364,7 @@ function extras.panel(ctx: Context)
     local width = look.panelWidth("extras")
     local props: { [any]: any } = {
         w = look.panelOuter(width),
-        gap = 10,
+        gap = glass.PANEL_GAP,
         scroll = true,
         look.panelTitle("Extras", width),
         look.divider(ctx, width),

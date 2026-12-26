@@ -4,7 +4,7 @@
 
 ### Changed
 
-- The panels share one set of rows, buttons, sliders and cards, so badges, chevrons, header buttons, spacing and "Not Connected" notes have the same size and weight everywhere. Small text in Light Mode has more contrast.
+- The panels share one set of rows, buttons, sliders and cards, so badges, chevrons, header buttons, spacing and "Not Connected" notes have the same size and weight everywhere. The Now Playing and Weather titles match the other panels' titles, background players are list rows with the song first, reminder circles line up with the panel's text, and Sound and Calendar space their sections like the rest. Small text in Light Mode has more contrast.
 - Hidden Bar menus draw separators and keyboard shortcuts like the Power menu.
 
 ### Fixed

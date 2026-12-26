@@ -179,7 +179,7 @@ local function detailed(ctx, m)
 end
 
 local function metrics(ctx, m, width: number)
-    local rows = { w = width, gap = 10, center = false }
+    local rows = { w = width, gap = glass.PANEL_GAP, center = false }
     for _, metric in detailed(ctx, m) do
         rows[#rows + 1] = meter(ctx, metric, width)
     end

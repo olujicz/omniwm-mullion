@@ -18,10 +18,12 @@ local reminders = {}
 local SHOWN = 2
 -- Opens the Reminders app.
 local APP = "x-apple-reminderkit://"
--- The checkbox: 20×20 macOS hit target around a crisp 15 pt ring, optically
--- aligned with the title's first line.
-local HIT, RING = 20, 15
-local ROW_PAD, ROW_GAP = 3, 6
+-- The checkbox: a 20×20 macOS hit target around a 15 pt ring. The row makes
+-- room for the ring alone, LINE high (the title's first line): the ring then
+-- sits on the panel's text edge, level with the title, and the rest of the
+-- target reaches past it on every side.
+local HIT, RING, LINE = 20, 15, 17
+local ROW_GAP = 8
 
 local function openApp()
     omniwm.open(APP)
@@ -64,9 +66,8 @@ end
 local function checkbox(item: any, done: boolean)
     if done then
         return ui.stack {
-            w = HIT,
-            h = HIT,
-            dy = -1.5,
+            w = RING,
+            h = LINE,
             ui.stack {
                 w = RING,
                 h = RING,
@@ -82,7 +83,6 @@ local function checkbox(item: any, done: boolean)
     local props: { [any]: any } = {
         w = HIT,
         h = HIT,
-        dy = -1.5,
         radius = HIT / 2,
         help = if item.canComplete then "Complete" else "This list can't be changed",
         ui.box { w = RING, h = RING, radius = RING / 2, border = item.color, borderWidth = 1.5 },
@@ -92,13 +92,13 @@ local function checkbox(item: any, done: boolean)
         props.onClick = complete(item.id, item.due)
         look.pressable(props)
     end
-    return ui.stack(props)
+    return ui.stack { w = RING, h = LINE, ui.stack(props) }
 end
 
 -- Title (with EventKit priority marks when set), then the date (red while
 -- overdue) and, with reminders from more than one list, the list's name in grey.
 local function row(ctx: Context, item: any, when: string, overdue: boolean, list: string?, done: boolean, width: number)
-    local room = width - HIT - ROW_GAP - 2 * ROW_PAD - 2
+    local room = width - RING - ROW_GAP - 2
     local mark = priorityMark(item.priority)
     local titleNode
     if mark then
@@ -124,7 +124,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         key = "reminder:" .. item.id,
         w = width,
         gap = ROW_GAP,
-        pad = ROW_PAD,
+        pad = glass.ROW_BLEED,
         radius = glass.RADIUS.row,
         center = false,
         align = "top",
@@ -132,7 +132,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
         exit = { opacity = 0, animate = look.gentle },
         checkbox(item, done),
         ui.column {
-            gap = 2,
+            gap = 1,
             grow = 1,
             center = false,
             titleNode,
@@ -230,7 +230,8 @@ function reminders.section(ctx: any, width: number): Element?
         end
     end
     ctx.state.remindersError = data.error
-    local list = { key = "reminders", w = width, gap = 2, center = false, animate = look.gentle, header(width) }
+    local list =
+        { key = "reminders", w = width, gap = glass.ROWS_GAP, center = false, animate = look.gentle, header(width) }
     for index = 1, math.min(shown, #due) do
         local item, day = due[index].item, due[index].day
         local overdue = if item.allDay then day < today else item.due < now

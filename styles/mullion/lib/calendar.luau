@@ -221,7 +221,7 @@ local function agendaRow(event, width: number)
     local row = { w = width, gap = 8, pad = 3, radius = glass.RADIUS.row, hover = look.hover, onClick = event.open,
         help = "Open in Calendar",
         ui.box{ w = 3, h = 26, radius = 1.5, fill = event.color, opacity = if event.past then 0.55 else nil },
-        ui.column{ gap = 2, center = false,
+        ui.column{ gap = 1, center = false,
             look.rowTitle{ text = event.title, color = title, maxWidth = textRoom },
             ui.row{ gap = 0,
                 look.caption{ text = event.when, maxWidth = whenRoom },
@@ -261,7 +261,7 @@ local function upcomingCard(event, width: number)
         look.text{ text = lead, size = 11, weight = "semibold", maxWidth = room },
         ui.row{ gap = 6,
             ui.box{ w = 3, h = 14, radius = 1.5, fill = event.color },
-            look.text{ text = event.title, size = 13, weight = "semibold", maxWidth = room - 9 } },
+            look.text{ text = event.title, size = 13, weight = "bold", maxWidth = room - 9 } },
         look.caption{ text = detail, maxWidth = room } }
     return ui.column(look.pressable(glass.raised({ w = width, pad = 10, radius = glass.RADIUS.card, fill = "accent/0.14",
         center = false, onClick = event.open, help = "Open in Calendar",
@@ -282,7 +282,7 @@ function calendar.content(ctx, width: number?, m)
     local function divider()
         return look.divider(ctx, width)
     end
-    local rows = { w = width, gap = 8, center = false }
+    local rows = { w = width, gap = glass.PANEL_GAP, center = false }
     if m.month then
         local onToday = type(m.month.today) == "number" and m.month.today >= 1 and m.month.today <= m.month.days
         rows[#rows + 1] = ui.column{ w = width, gap = 8, center = false, onScroll = m.scroll,
@@ -304,7 +304,7 @@ function calendar.content(ctx, width: number?, m)
         rows[#rows + 1] = upcomingCard(m.upcoming, width)
     end
     if m.agenda then
-        local agenda = { w = width, gap = 2, center = false }
+        local agenda = { w = width, gap = glass.ROWS_GAP, center = false }
         local shown = nil
         for _, event in m.agenda do
             -- The next meeting has its own card above.
@@ -327,10 +327,7 @@ function calendar.content(ctx, width: number?, m)
         -- The helper could not read the call links: say so, or a missing
         -- Join button would look like a meeting without a call.
         if m.linksProblem then
-            agenda[#agenda + 1] = ui.row{ w = width, gap = 6,
-                look.glyph{ name = "exclamationmark.triangle.fill", size = 11, color = "warning" },
-                look.caption{ text = m.linksProblem,
-                    maxWidth = width - 20, lines = 2 } }
+            agenda[#agenda + 1] = look.warning(m.linksProblem, width)
         end
         if #agenda > 0 then
             if m.month or m.upcoming then

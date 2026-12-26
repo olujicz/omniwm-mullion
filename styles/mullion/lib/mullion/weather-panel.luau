@@ -19,7 +19,7 @@ local weather = {}
 local HERO_RIGHT = 112
 local PLACE_ROOM = 136
 -- Room the stale warning's and the details' symbols take from their text.
-local STALE_ROOM, DETAILS_ROOM = 24, 22
+local DETAILS_ROOM = 22
 -- Hours in the hourly strip, and days in the daily list.
 local HOURS, DAYS = 5, 5
 -- The daily list's columns: day label, symbol, rain chance, low and high
@@ -140,7 +140,7 @@ function weather.panel(ctx: Context, m: any, width: number)
     end
     local titleRow = {
         gap = 4,
-        L.text { text = m.place or "Weather", size = 14, weight = "semibold", maxWidth = width - PLACE_ROOM },
+        L.panelTitle(m.place or "Weather", width - PLACE_ROOM),
     }
     if m.place then
         titleRow[#titleRow + 1] = L.glyph { name = "location.fill", w = 11, h = 11, color = "foreground" }
@@ -188,8 +188,11 @@ function weather.panel(ctx: Context, m: any, width: number)
         }
     end
 
-    local rows =
-        { w = glass.panelOuter(width), gap = 10, ui.row { w = width, gap = 8, heroLeft, ui.column(heroRight) } }
+    local rows = {
+        w = glass.panelOuter(width),
+        gap = glass.PANEL_GAP,
+        ui.row { w = width, gap = 8, heroLeft, ui.column(heroRight) },
+    }
 
     local details = {}
     if m.feels then
@@ -206,12 +209,7 @@ function weather.panel(ctx: Context, m: any, width: number)
     end
     if m.stale then
         rows[#rows + 1] = glass.divider(ctx, width)
-        rows[#rows + 1] = ui.row {
-            w = width,
-            gap = 8,
-            L.glyph { name = "exclamationmark.triangle.fill", w = 15, h = 15, color = "warning" },
-            L.text { text = m.stale, size = 12, weight = "medium", maxWidth = width - STALE_ROOM, lines = 2 },
-        }
+        rows[#rows + 1] = L.warning(m.stale, width)
     elseif #details > 0 then
         rows[#rows + 1] = glass.divider(ctx, width)
         rows[#rows + 1] = ui.row {

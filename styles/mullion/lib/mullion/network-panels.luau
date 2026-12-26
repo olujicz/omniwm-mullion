@@ -88,7 +88,7 @@ end
 function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: ((any) -> ())?): (any, any?)
     -- Like Wi-Fi's, the header names the state only when it is not On.
     local status = if m and not m.power then m.status else nil
-    local rows: { [any]: any } = { w = glass.panelOuter(width), gap = 10 }
+    local rows: { [any]: any } = { w = glass.panelOuter(width), gap = glass.PANEL_GAP }
     local header: any = nil
     if backAction then
         header = backHeader("cc-bt-back", backAction, "Bluetooth", width, status)
@@ -129,7 +129,7 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
     end
     if m.power and #devices > 0 then
         rule()
-        local list = { w = width, gap = 2, center = false }
+        local list = { w = width, gap = glass.ROWS_GAP, center = false }
         for _, entry in devices do
             local verb = if entry.connected then "disconnect" else "connect"
             local name = demo.device(ctx, entry.name)
@@ -226,7 +226,7 @@ local function addNetworks(ctx: Context, rows: { [any]: any }, width: number, sc
         return
     end
     local current = if status.connected then status.ssid else nil
-    local list: { [any]: any } = { w = width, gap = 2, center = false }
+    local list: { [any]: any } = { w = width, gap = glass.ROWS_GAP, center = false }
     local count = 0
     -- The connected network shows above, so a section leaves it out.
     local function others(entries: { WiFiNetwork }): { WiFiNetwork }
@@ -324,7 +324,7 @@ function panels.wifiRows(ctx: Context, m: any, width: number, backAction: ((any)
         m = table.clone(m)
         m.name = demo.network(ctx, m.name)
     end
-    local rows: { [any]: any } = { w = glass.panelOuter(width), gap = 10 }
+    local rows: { [any]: any } = { w = glass.panelOuter(width), gap = glass.PANEL_GAP }
     local header: any = nil
     -- A title over what follows; the first is the pinned header in Control Center.
     local function title(label: string, status: string?, ruled: boolean)

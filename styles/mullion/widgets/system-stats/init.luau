@@ -41,6 +41,6 @@ end
 function popout(ctx: Context)
     local m = statsModel.read(ctx)
     local width = look.panelWidth("system-stats")
-    local props = { w = look.panelOuter(width), gap = 10, scroll = true }
+    local props = { w = look.panelOuter(width), scroll = true }
     return look.panel(ctx, systemStats.addRows(ctx, props, m, width))
 end

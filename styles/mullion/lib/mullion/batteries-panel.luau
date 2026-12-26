@@ -229,7 +229,7 @@ function batteries.panel(ctx: Context)
     local width = look.panelWidth("batteries")
     local props = {
         w = look.panelOuter(width),
-        gap = 10,
+        gap = glass.PANEL_GAP,
         scroll = true,
         look.panelTitle("Batteries", width),
         look.divider(ctx, width),
@@ -259,7 +259,7 @@ function batteries.panel(ctx: Context)
         if mac or btPrompt then
             props[#props + 1] = look.divider(ctx, width)
         end
-        local list = { w = width, gap = 2, center = false }
+        local list = { w = width, gap = glass.ROWS_GAP, center = false }
         for _, device in devices do
             list[#list + 1] = row(ctx, device, width)
         end

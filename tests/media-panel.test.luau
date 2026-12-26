@@ -138,6 +138,15 @@ do
     local behindRows = panel.rows(behindCtx, nil, 300)
     check("idle with playing app: omits Nothing is playing", hasText(behindRows, "Nothing is playing"), false)
     check("idle with playing app: shows player row", host.find(behindRows, "panel-player:spotify") ~= nil, true)
+    -- A list row as in the other panels: the song, then its app under it.
+    local player = host.find(behindRows, "panel-player:spotify")
+    check("player row: the song first", player[2][1][1].text, "Numb — Linkin Park")
+    check("player row: the app under it", player[2][2][1].text, "Spotify · Playing")
+    -- The title has the size and weight of every panel's title.
+    local title = host.find(rows(model({})), "panel-title")
+    local panelTitle = host.lib("look").panelTitle("Sound", 100)[1]
+    check("title size", title.size, panelTitle.size)
+    check("title weight", title.weight, panelTitle.weight)
 end
 
 -- An instrumental break as the current line stays quiet: no card, no bold.

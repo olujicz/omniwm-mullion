@@ -510,7 +510,7 @@ end
 -- a test sees the labels and clicks a panel hands them.
 for file, names in
     {
-        parts = { "note", "chevron", "headerButton", "pushButton", "listRow" },
+        parts = { "panelTitle", "sectionLabel", "note", "warning", "chevron", "headerButton", "pushButton", "listRow" },
         glass = { "panelOuter" },
         ["controls-ui"] = { "sliderRow", "leadGlyph" },
     } :: { [string]: { string } }

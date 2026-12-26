@@ -90,6 +90,11 @@ glass.PANEL_PAD = 14
 -- The height of a header or section label with a round button in it, which is
 -- the button's own: Back, Open Calendar, New Reminder, Scan for Networks.
 glass.HEADER_H = 24
+-- The gaps in a panel: between its sections, and from a section's label to
+-- its rows (which carry ROW_BLEED of their own) or to a control.
+glass.PANEL_GAP = 10
+glass.ROWS_GAP = 2
+glass.CONTROL_GAP = 4
 function glass.panelOuter(content: number): number
     return content + 2 * glass.PANEL_PAD
 end

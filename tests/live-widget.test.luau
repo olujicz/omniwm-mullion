@@ -810,7 +810,7 @@ do
     playerOrb.onClick(ctx)
     check("players: the orb click sends nothing", #host.calls, 0)
     local pauseRow = find(panelRows(ctx), "panel-player:spotifast")
-    check("players: pause row", pauseRow and pauseRow.help, "Pause Spotifast")
+    check("players: pause row", (find(panelRows(ctx), "panel-player:spotifast:bleed") or {}).help, "Pause Spotifast")
     if pauseRow then
         pauseRow.onClick(ctx)
     end
@@ -823,7 +823,7 @@ do
         "Spotifast: Numb is paused. Click for controls, middle-click to play"
     )
     local row = find(panelRows(ctx), "panel-player:spotifast")
-    check("players: paused row", row and row.help, "Play Spotifast")
+    check("players: paused row", (find(panelRows(ctx), "panel-player:spotifast:bleed") or {}).help, "Play Spotifast")
     host.reset()
     if row then
         row.onClick(ctx)

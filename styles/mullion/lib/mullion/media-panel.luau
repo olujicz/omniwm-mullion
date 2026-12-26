@@ -223,16 +223,14 @@ local function titleRow(ctx, m, rightW: number)
             L.text {
                 key = "panel-title",
                 text = m.title,
-                size = 14,
-                weight = "semibold",
+                size = 13,
+                weight = "bold",
                 maxWidth = textW,
                 animate = TEXT_FADE,
             },
-            L.text {
+            L.caption {
                 key = "panel-subtitle",
                 text = media.subtitle(m),
-                size = 12,
-                color = "secondaryForeground",
                 maxWidth = textW,
                 animate = TEXT_FADE,
             },
@@ -404,7 +402,7 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
         return ui.column {
             key = "panel-lyrics",
             w = contentW,
-            gap = 3,
+            gap = glass.CONTROL_GAP,
             center = false,
             L.sectionLabel("Lyrics", contentW),
             L.text {
@@ -492,7 +490,7 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
     return ui.column {
         key = "panel-lyrics",
         w = contentW,
-        gap = 3,
+        gap = glass.ROWS_GAP,
         center = false,
         L.sectionLabel("Lyrics", contentW),
         body,
@@ -552,44 +550,31 @@ end
 -- The music players besides the one in Now Playing (the Live Activity's
 -- state.playersBehind, hold.behind): each one's icon, app and song, and a
 -- button that pauses or plays it. Only in the Live Activity's panel.
-local function playerRows(ctx, contentW: number): { any }
-    local rows = {}
+local function playerRows(ctx, contentW: number): { [any]: any }
+    local rows: { [any]: any } = { w = contentW, gap = glass.ROWS_GAP, center = false }
     for _, p in ctx.state.playersBehind or {} do
         local song = if p.title and p.title ~= "" then p.title else p.app
         if p.artist and p.artist ~= "" then
             song ..= " — " .. p.artist
         end
-        rows[#rows + 1] = ui.row(glass.pressable({
+        rows[#rows + 1] = L.listRow(ctx, {
             key = "panel-player:" .. p.id,
             w = contentW,
-            h = 40,
-            gap = 10,
-            pad = 6,
-            radius = glass.RADIUS.row,
-            hover = glass.HOVER,
-            pressFill = glass.PRESS_FILL,
+            badge = ui.icon { app = p.bundle, w = 26, h = 26, placeholder = "music.note" },
+            title = song,
+            subtitle = p.app .. (if p.playing then " · Playing" else " · Paused"),
+            trailing = {
+                L.glyph {
+                    name = if p.playing then "pause.fill" else "play.fill",
+                    w = 14,
+                    h = 14,
+                    color = "foreground",
+                },
+            },
+            reserve = 24,
             onClick = hold.playerToggle(p),
             help = (if p.playing then "Pause " else "Play ") .. p.app,
-            ui.icon { app = p.bundle, w = 26, h = 26, placeholder = "music.note" },
-            ui.column {
-                grow = 1,
-                gap = 0,
-                center = false,
-                L.text {
-                    text = p.app .. (if p.playing then " · Playing" else " · Paused"),
-                    size = 11,
-                    color = "secondaryForeground",
-                },
-                L.rowTitle { text = song, maxWidth = contentW - 84 },
-            },
-            L.glyph {
-                name = if p.playing then "pause.fill" else "play.fill",
-                size = 15,
-                w = 24,
-                h = 24,
-                color = "foreground",
-            },
-        }, glass.PRESS_ROW))
+        })
     end
     return rows
 end
@@ -616,17 +601,15 @@ function media.rows(ctx, fresh, contentW: number, opts: { lyrics: boolean?, titl
         state.panelTrackAt = nil
         local players = playerRows(ctx, contentW)
         local rows: { [any]: any } = if opts and opts.title == false
-            then { w = glass.panelOuter(contentW), gap = 10 }
+            then { w = glass.panelOuter(contentW), gap = glass.PANEL_GAP }
             else {
                 w = glass.panelOuter(contentW),
-                gap = 10,
+                gap = glass.PANEL_GAP,
                 L.panelTitle("Media", contentW),
                 glass.divider(ctx, contentW),
             }
         if #players > 0 then
-            for _, row in players do
-                rows[#rows + 1] = row
-            end
+            rows[#rows + 1] = ui.column(players)
         else
             rows[#rows + 1] = L.note("Nothing is playing", contentW)
         end
@@ -658,15 +641,13 @@ function media.rows(ctx, fresh, contentW: number, opts: { lyrics: boolean?, titl
 
     local panelRows = {
         w = glass.panelOuter(contentW),
-        gap = 10,
+        gap = glass.PANEL_GAP,
         ui.row { w = contentW, gap = gap, cover(m), ui.column(rightCol) },
     }
     local players = playerRows(ctx, contentW)
     if #players > 0 then
         panelRows[#panelRows + 1] = glass.divider(ctx, contentW)
-        for _, row in players do
-            panelRows[#panelRows + 1] = row
-        end
+        panelRows[#panelRows + 1] = ui.column(players)
     end
     if opts and opts.lyrics == false then
         return panelRows

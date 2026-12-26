@@ -210,7 +210,7 @@ local hooks = {
     -- crisp 20 pt corner curve used by Sound, Weather, Bluetooth and menus.
     panel = function(ctx, props)
         props.pad = props.pad or glass.PANEL_PAD
-        props.gap = props.gap or 10
+        props.gap = props.gap or glass.PANEL_GAP
         props.center = false
         props.radius = props.radius or glass.RADIUS.panel
         props.material = "glass"
@@ -416,6 +416,7 @@ local hooks = {
     -- opens something, and the panels' round header button and push button
     -- (parts.luau).
     note = parts.note,
+    warning = parts.warning,
     chevron = parts.chevron,
     headerButton = parts.headerButton,
     pushButton = parts.pushButton,

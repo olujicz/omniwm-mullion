@@ -210,6 +210,11 @@ do
         item("undated", nil),
     })
     check("reminders: overdue from before", host.find(tree, "reminder:old") ~= nil, true)
+    -- The row makes room for the 15 pt ring, not its 20 pt target, so the ring
+    -- sits on the panel's text edge.
+    local ring = host.find(tree, "reminder:old")[1]
+    check("reminders: ring on the text edge", ring.w, 15)
+    check("reminders: 20 pt target", ring[1].w, 20)
     check("reminders: later today", host.find(tree, "reminder:soon") ~= nil, true)
     check("reminders: not tomorrow's", host.find(tree, "reminder:tomorrow"), nil)
     check("reminders: not undated ones", host.find(tree, "reminder:undated"), nil)

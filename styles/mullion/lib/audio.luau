@@ -7,6 +7,7 @@
 -- sliders and AirPods listening modes (lib/mullion/noise-control.luau).
 
 local look = require("./look")
+local glass = require("./mullion/glass")
 local actions = require("./actions")
 local drag = require("./mullion/slider-drag")
 local noise = require("./mullion/noise-control")
@@ -19,6 +20,8 @@ local audio = {}
 local PRECISE_POINTS_PER_STEP = 12
 -- A paused app's icon and name in the mixer.
 local PAUSED = 0.6
+-- The room for an app's name in the mixer.
+local MIXER_NAME = 86
 local TRANSPORT = {
     builtin = "laptopcomputer", usb = "cable.connector", bluetooth = "headphones", hdmi = "display",
     displayport = "display", airplay = "airplayaudio", thunderbolt = "bolt.horizontal",
@@ -183,7 +186,7 @@ local function microphoneRow(ctx, width: number)
     else
         row = ui.row{ w = width, gap = 8, lead, look.note(if muted then "Muted" else "On") }
     end
-    return ui.column{ key = "microphone-section", w = width, gap = 4, center = false,
+    return ui.column{ key = "microphone-section", w = width, gap = glass.CONTROL_GAP, center = false,
         look.sectionLabel("Microphone", width),
         row }
 end
@@ -191,8 +194,8 @@ end
 function audio.content(ctx, requested: number?, m)
     local width: number = requested or look.width
     m = m or audio.model(ctx)
-    local rows = { key = "sound-rows", w = width, gap = 8, center = false, animate = look.gentle,
-        ui.column{ key = "sound-header", w = width, gap = 4, center = false,
+    local rows = { key = "sound-rows", w = width, gap = glass.PANEL_GAP, center = false, animate = look.gentle,
+        ui.column{ key = "sound-header", w = width, gap = glass.CONTROL_GAP, center = false,
             look.panelTitle("Sound", width),
             soundSliderRow(ctx, width, m) } }
 
@@ -204,7 +207,7 @@ function audio.content(ctx, requested: number?, m)
     if #m.outputs > 0 then
         local hasListening = false
         rows[#rows + 1] = look.divider(ctx, width)
-        local outputs = { key = "outputs", w = width, gap = 2, center = false, animate = look.gentle,
+        local outputs = { key = "outputs", w = width, gap = glass.ROWS_GAP, center = false, animate = look.gentle,
             look.sectionLabel("Output", width) }
         for _, output in m.outputs do
             -- The AirPods row in use opens and closes its listening modes, as in
@@ -241,7 +244,7 @@ function audio.content(ctx, requested: number?, m)
         rows[#rows + 1] = ui.box{ key = "mixer-divider", w = width, animate = look.gentle,
             look.divider(ctx, width) }
         -- Keyed and animated, so it glides when the listening modes open above.
-        local mixer = { key = "mixer", w = width, gap = 6, center = false, animate = look.gentle,
+        local mixer = { key = "mixer", w = width, gap = glass.CONTROL_GAP, center = false, animate = look.gentle,
             look.sectionLabel("Applications", width) }
         for _, app in m.apps do
             local key = "volumeDrag:" .. app.id
@@ -253,13 +256,13 @@ function audio.content(ctx, requested: number?, m)
             -- as the Sound slider's max glyph does.
             mixer[#mixer + 1] = ui.row{ key = "app:" .. app.id, w = width, h = 26, pad = 0, gap = 8,
                 ui.icon{ app = app.id, w = 18, h = 18, opacity = rest, animate = look.gentle },
-                ui.stack{ key = "app-label:" .. app.id, w = 78, h = 18,
-                    look.text{ text = app.name, size = 12, w = 78, maxWidth = 78,
+                ui.stack{ key = "app-label:" .. app.id, w = MIXER_NAME, h = 18,
+                    look.rowTitle{ text = app.name, w = MIXER_NAME, maxWidth = MIXER_NAME,
                         opacity = if dragging then 0 else rest, animate = look.gentle },
                     look.text{ text = ctx.format.percent(level), size = 11, weight = "semibold",
-                        style = "mono", w = 78, color = "foreground", decorative = true,
+                        style = "mono", w = MIXER_NAME, color = "foreground", decorative = true,
                         opacity = if dragging then 1 else 0, animate = look.gentle } },
-                look.slider(ctx, { key = "app-slider:" .. app.id, w = math.max(60, width - 142), h = 24,
+                look.slider(ctx, { key = "app-slider:" .. app.id, w = math.max(60, width - MIXER_NAME - 64), h = 24,
                     trackH = 4, thumbW = 16, thumbH = 12,
                     value = level, muted = app.muted,
                     dragging = dragging,

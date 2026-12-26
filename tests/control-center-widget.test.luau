@@ -802,7 +802,7 @@ do
     -- Standalone Sound panel still keeps its "Sound" title.
     local standaloneSound = host.lib("audio").content(host.ctx({ volume = 50 }), WIDTH)
     local soundHeader = host.find(standaloneSound, "sound-header")
-    host.check("standalone sound: keeps title", soundHeader and soundHeader[1] and soundHeader[1][1], "Sound")
+    host.check("standalone sound: keeps title", soundHeader and soundHeader[1] and soundHeader[1][1].text, "Sound")
 
     -- Ethernet + Wi-Fi: "Network" is pinned with Back; "Wi-Fi" stays inside scroll body.
     do
@@ -815,10 +815,10 @@ do
         local pinned = host.find(tree, "cc-pinned-header")
         local body = host.find(tree, "cc-body-wifi")
         host.check("ethernet+wifi: Network pinned", where(pinned, function(n)
-            return n[1] == "Network"
+            return n.text == "Network"
         end) ~= nil, true)
         host.check("ethernet+wifi: Wi-Fi inside scroll body", where(body, function(n)
-            return n[1] == "Wi-Fi"
+            return n.text == "Wi-Fi"
         end) ~= nil, true)
     end
 
