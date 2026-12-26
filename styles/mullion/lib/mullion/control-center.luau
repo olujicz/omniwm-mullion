@@ -59,9 +59,21 @@ end
 -- opens it. A press that closes it leaves the detail alone, so the sheet
 -- does not flash back to the Overview on its way out.
 local ALIVE = 1
+-- Forgets which title or Back button is lit: their row leaves, or the popover
+-- closes, under the pointer, and no "ended" need follow.
+local function unlight(state)
+    state.ccTitleHover = nil
+    state.ccBackHover = nil
+    state.ccBackPress = nil
+end
+
 local function keepAlive(ctx)
     local state = ctx.state
-    state.ccAliveAt = os.clock()
+    local now = os.clock()
+    if type(state.ccAliveAt) == "number" and now - state.ccAliveAt > ALIVE * 1.5 then
+        unlight(state) -- the popover was closed until now
+    end
+    state.ccAliveAt = now
     if state.ccBeat == nil then
         state.ccBeat = omniwm.after(ALIVE, function()
             state.ccBeat = nil
@@ -80,12 +92,13 @@ function controlCenter.reset(owner, event, now: number?)
         return -- the popover is open: this press closes it
     end
     state.overviewDetail = nil
-    state.ccTitleHover = nil
+    unlight(state)
 end
 
 local function opener(detail: string)
     return function(next)
         next.state.overviewDetail = detail
+        unlight(next.state)
     end
 end
 
@@ -638,10 +651,7 @@ local function openingTitle(ctx, title: string, width: number, detail: string)
                 owner.state.ccTitleHover = nil
             end
         end,
-        onClick = function(owner)
-            owner.state.ccTitleHover = nil
-            owner.state.overviewDetail = detail
-        end,
+        onClick = opener(detail),
         L.panelTitle(title, width - 14),
         ui.box { grow = 1 },
         -- In a stack: a row ignores its children's dx.
@@ -964,6 +974,7 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
     local hasMedia = ctx.state.panelTrack ~= nil
     local function back(owner)
         owner.state.overviewDetail = nil
+        unlight(owner.state)
     end
     if detail == "wifi" then
         local rows, header = networkPanels.wifiRows(ctx, inlineWifiModel(ctx), innerW, back)
@@ -972,7 +983,7 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
         local rows, header = networkPanels.bluetoothRows(ctx, inlineBluetoothModel(ctx), innerW, back)
         return sheet(rows, hasMedia, header)
     end
-    local header = networkPanels.backHeader("cc-" .. detail .. "-back", back, DETAILS[detail], innerW)
+    local header = networkPanels.backHeader(ctx, "cc-" .. detail .. "-back", back, DETAILS[detail], innerW)
     if detail == "media" then
         local rows = {}
         for _, row in ipairs(media.rows(ctx, props.media, innerW, { title = false })) do

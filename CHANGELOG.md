@@ -9,6 +9,7 @@
 ### Changed
 
 - The panels share one set of rows, buttons, sliders and cards, so badges, chevrons, header buttons, spacing and "Not Connected" notes have the same size and weight everywhere. The Now Playing and Weather titles match the other panels' titles, background players are list rows with the song first, reminder circles line up with the panel's text, and Sound and Calendar space their sections like the rest. Small text in Light Mode has more contrast.
+- In Control Center's details, only the round Back button lights up under the pointer, not the whole title row. The title still goes back when clicked.
 - Hidden Bar menus draw separators and keyboard shortcuts like the Power menu.
 - The battery ring on a vertical bar is a little smaller, so it no longer outweighs the symbols beside it.
 - On a vertical bar, the highlight of the Wi-Fi, Bluetooth, keyboard layout, battery and volume tiles is a circle, like the other buttons', not a flattened oval.

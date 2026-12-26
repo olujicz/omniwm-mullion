@@ -65,25 +65,46 @@ end
 
 -- A detail view's title in Control Center, after a Back button running
 -- `backAction` (also Control Center's Sound, Displays and Now Playing). The
--- whole row goes back, title included, not just the round button.
-local function backHeader(key: string, backAction: (any) -> (), title: string, width: number, status: string?)
-    -- The whole header goes back, so the whole header hovers: a capsule
-    -- concentric with the back circle, which is no button of its own.
+-- whole row goes back, title included, but only the round button lights up,
+-- as look.headerButton does: a highlight across the row looked like a
+-- selected list row. It deepens and shrinks while the row is held. Control
+-- Center clears ccBackHover and ccBackPress when the row leaves.
+local function backHeader(
+    ctx: Context,
+    key: string,
+    backAction: (any) -> (),
+    title: string,
+    width: number,
+    status: string?
+)
+    local state = ctx.state :: any
+    local lit, pressed = glass.raise(glass.FILL.control)
+    local held = state.ccBackPress == key
     return ui.row(glass.pressable({
         w = width,
         h = glass.HEADER_H,
-        gap = 6,
-        radius = glass.HEADER_H / 2,
-        hover = glass.HOVER,
+        gap = 8,
+        onHover = function(owner: any, event: any)
+            if event.phase == "began" then
+                owner.state.ccBackHover = key
+            elseif event.phase == "ended" and owner.state.ccBackHover == key then
+                owner.state.ccBackHover = nil
+            end
+        end,
+        onPress = function(owner: any, event: any)
+            owner.state.ccBackPress = if event.phase == "down" then key else nil
+        end,
         onClick = backAction :: any,
         help = "Back",
         ui.stack(glass.circle(glass.HEADER_H, {
             key = key,
-            fill = glass.FILL.control,
+            fill = if held then pressed elseif state.ccBackHover == key then lit else glass.FILL.control,
+            scale = if held then glass.PRESS else 1,
+            animate = glass.SPRING,
             L.glyph { name = "chevron.left", size = 10, weight = "medium" },
         })),
-        L.panelTitle(title, width - glass.HEADER_H - 6, status),
-    }, glass.PRESS_ROW))
+        L.panelTitle(title, width - glass.HEADER_H - 8, status),
+    }, 1))
 end
 
 -- Native macOS 27 Bluetooth rows (shared by the standalone Bluetooth popover
@@ -96,7 +117,7 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
     local rows: { [any]: any } = { w = glass.panelOuter(width), gap = glass.PANEL_GAP }
     local header: any = nil
     if backAction then
-        header = backHeader("cc-bt-back", backAction, "Bluetooth", width, status)
+        header = backHeader(ctx, "cc-bt-back", backAction, "Bluetooth", width, status)
     else
         rows[1] = L.panelTitle("Bluetooth", width, status)
     end
@@ -365,7 +386,7 @@ function panels.wifiRows(ctx: Context, m: any, width: number, backAction: ((any)
     -- A title over what follows; the first is the pinned header in Control Center.
     local function title(label: string, status: string?, ruled: boolean)
         if backAction and not header then
-            header = backHeader("cc-wifi-back", backAction, label, width, status)
+            header = backHeader(ctx, "cc-wifi-back", backAction, label, width, status)
             return
         end
         rows[#rows + 1] = L.panelTitle(label, width, status)

@@ -658,9 +658,30 @@ do
         end)
         host.check(name .. ": has Back", back ~= nil, true)
         if back then
+            -- Only the round button lights up, wherever the pointer is on the row.
+            host.check(name .. ": Back's row has no highlight", back.hover, nil)
+            local rest = back[1].fill
+            back.onHover(ctx, { phase = "began" })
+            local function button()
+                return where(controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0), function(node)
+                    return node.help == "Back" and node.onClick ~= nil
+                end)[1]
+            end
+            local lit = button().fill
+            host.check(name .. ": Back's button lights up", lit ~= rest, true)
+            back.onPress(ctx, { phase = "down" })
+            host.check(name .. ": held, it steps up again", button().fill ~= lit and button().fill ~= rest, true)
+            host.check(name .. ": held, it shrinks", button().scale < 1, true)
+            back.onPress(ctx, { phase = "cancel" })
+            host.check(name .. ": let go, it is only lit", button().fill, lit)
+            -- Closed under the pointer, with no "ended", and opened again later.
+            host.clock += 10
+            host.check(name .. ": reopened, it is not lit", button().fill, rest)
+            back.onPress(ctx, { phase = "down" })
             back.onClick(ctx)
         end
         host.check(name .. ": Back opens the Overview", ctx.state.overviewDetail, nil)
+        host.check(name .. ": Back leaves no highlight behind", ctx.state.ccBackHover or ctx.state.ccBackPress, nil)
     end
 end
 
