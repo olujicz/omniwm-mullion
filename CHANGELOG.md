@@ -24,6 +24,8 @@
 - Double-clicking the arrow beside Other Networks in the Wi-Fi panel no longer joins the network that lands under the pointer.
 - The Wi-Fi list no longer cuts through its last row while a network joins or after joining failed.
 - Two keyboard layouts of one language have different labels: Serbian is "СР" and Serbian (Latin) "SR", not both "SER".
+- In Control Center, the chevron beside a title such as Sound steps right under the pointer, as it was meant to.
+- The small equalizer in Now Playing settles low when the music pauses, and its bars follow the sound when audio capture is allowed. They stayed at full height before.
 - The More chevron stops glowing when the pointer leaves it in one quick move after a click, and the other tiles light up again.
 
 ## 0.12.0 (2026-12-25)

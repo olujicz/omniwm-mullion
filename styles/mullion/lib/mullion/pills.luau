@@ -421,15 +421,17 @@ function pills.barButton(ctx, props)
     if not vertical then
         local h = props.h or size
         props.h = h
-        props.gap = props.gap or 4
         props.pad = 0
-        props.center = true
         props.radius = h / 2
         local outer
         if #props <= 1 and not fit then
+            -- A stack centers its child and has no gap.
+            props.gap, props.center = nil, nil
             props.w = props.w or h
             outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
         else
+            props.gap = props.gap or 4
+            props.center = true
             local side = explicitSide or math.max(4, math.round(h * 0.28) - props.gap)
             table.insert(props, 1, ui.box { w = side, h = 1 })
             props[#props + 1] = ui.box { w = side, h = 1 }
@@ -439,9 +441,7 @@ function pills.barButton(ctx, props)
     end
 
     props.w = size
-    props.gap = props.gap or 1
     props.pad = 0
-    props.center = true
     props.radius = size / 2
     -- A lone standalone symbol sits in a true circular macOS 27 Liquid Glass
     -- button (size x size, matching Titlebars and Toolbars XL 36x36 circles)
@@ -449,9 +449,12 @@ function pills.barButton(ctx, props)
     -- vertical breathing room concentric with the capsule pad.
     local outer
     if #props <= 1 and not fit then
+        props.gap, props.center = nil, nil
         props.h = props.h or size
         outer = capsulePresence(glass.props({ ui.stack(props) }, ctx), ctx)
     else
+        props.gap = props.gap or 1
+        props.center = true
         table.insert(props, 1, ui.box { w = 1, h = 3 })
         props[#props + 1] = ui.box { w = 1, h = 3 }
         outer = capsulePresence(glass.props({ ui.column(props) }, ctx), ctx)

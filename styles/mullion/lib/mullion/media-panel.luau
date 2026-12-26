@@ -181,16 +181,21 @@ local function equalizerButton(ctx, m)
         else
             dy = spec.rest
         end
-        row[#row + 1] = ui.box {
-            key = "eq-bar-" .. tostring(index),
+        -- In a stack: a row ignores its children's dy.
+        row[#row + 1] = ui.stack {
             w = barW,
             h = barH,
-            radius = barW / 2,
-            fill = color,
-            dy = dy,
-            loop = loopSpec,
-            animate = if liveBars then EQ_MOTION else glass.GENTLE,
-            decorative = true,
+            ui.box {
+                key = "eq-bar-" .. tostring(index),
+                w = barW,
+                h = barH,
+                radius = barW / 2,
+                fill = color,
+                dy = dy,
+                loop = loopSpec,
+                animate = if liveBars then EQ_MOTION else glass.GENTLE,
+                decorative = true,
+            },
         }
     end
     local eq = ui.stack {

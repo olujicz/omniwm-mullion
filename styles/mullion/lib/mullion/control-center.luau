@@ -644,14 +644,19 @@ local function openingTitle(ctx, title: string, width: number, detail: string)
         end,
         L.panelTitle(title, width - 14),
         ui.box { grow = 1 },
-        L.glyph {
-            key = "cc-open-" .. detail,
-            name = "chevron.right",
+        -- In a stack: a row ignores its children's dx.
+        ui.stack {
             w = 10,
             h = 10,
-            color = if hovered then "foreground" else "secondaryForeground",
-            dx = if hovered then 2 else 0,
-            animate = glass.GENTLE,
+            L.glyph {
+                key = "cc-open-" .. detail,
+                name = "chevron.right",
+                w = 10,
+                h = 10,
+                color = if hovered then "foreground" else "secondaryForeground",
+                dx = if hovered then 2 else 0,
+                animate = glass.GENTLE,
+            },
         },
     }, glass.PRESS_ROW))
 end
