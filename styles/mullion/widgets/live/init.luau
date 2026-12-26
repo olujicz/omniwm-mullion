@@ -112,12 +112,14 @@ local function alertGlyph(ctx: Context, symbol: string, glyph: number, ink: stri
         return mark
     end
     local badge = math.max(7, math.round(glyph * 0.5))
+    -- In Light Mode the disc is white on a red tile, so the mark is red.
+    local markColor = if glass.isLight(ctx) then "error" else "background"
     return ui.stack {
         w = glyph,
         h = glyph,
         decorative = true,
         mark,
-        ui.box {
+        ui.stack {
             key = "alert-critical",
             align = "bottomTrailing",
             w = badge,
@@ -127,7 +129,7 @@ local function alertGlyph(ctx: Context, symbol: string, glyph: number, ink: stri
             dy = math.round(badge / 3),
             fill = ink,
             decorative = true,
-            ui.symbol { name = "exclamationmark", size = badge * 0.68, weight = "heavy", color = "background" },
+            ui.symbol { name = "exclamationmark", size = badge * 0.68, weight = "heavy", color = markColor },
         },
     }
 end

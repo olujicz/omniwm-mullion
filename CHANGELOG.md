@@ -13,6 +13,7 @@
 - The Now Playing artwork, which opens the player, lifts a little under the pointer.
 - On a horizontal bar, the keyboard layout's highlight is as wide as its neighbours'.
 - The Secure Input tile no longer lights up under the pointer, as there is nothing to click.
+- In Light Mode the exclamation mark on a critical CPU, memory, disk or temperature alert is visible; it was white on white. It also sits in the middle of its dot, in both appearances.
 
 ## 0.12.0 (2026-12-25)
 

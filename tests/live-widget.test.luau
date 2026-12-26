@@ -146,6 +146,23 @@ do
     check("cpu: critical in the tooltip", cpu and string.find(cpu.help, ", critical.", 1, true) ~= nil, true)
     check("cpu: a critical badge", cpu and find(cpu, "alert-critical") ~= nil, true)
     check("cpu: tooltip fits", cpu and #cpu.help <= 75, true)
+    -- The badge's disc takes the symbol's colour, white in Light Mode, where
+    -- a "background" mark was white on white.
+    for appearance, mark in { light = "error", dark = "background" } do
+        local memoryTile = find(
+            live.render(
+                host.ctx({ appearance = appearance, vars = FRESH, system = { memory = { pressure = "critical" } } })
+            ),
+            "memory"
+        )
+        local badge = memoryTile and find(memoryTile, "alert-critical")
+        check("critical badge, " .. appearance .. ": mark", badge and badge[1].color, mark)
+        check(
+            "critical badge, " .. appearance .. ": differs from its disc",
+            badge and badge[1].color ~= badge.fill,
+            true
+        )
+    end
 end
 
 do
