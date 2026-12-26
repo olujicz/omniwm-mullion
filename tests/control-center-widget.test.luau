@@ -191,10 +191,24 @@ end
 -- The Night Shift row switches it, with a toggle that shows its state; a Mac
 -- without Night Shift has neither.
 do
+    -- The row, and its tooltip: a list row's is on the node around it.
     local function row(nightShift)
         local ctx = displaysCtx(clamshell())
         ctx.data.nightShift = nightShift
-        return host.find(widget.popout(ctx), "displays-night-shift")
+        local tooltip: string? = nil
+        local function walk(node: any)
+            if type(node.help) == "string" and string.match(node.help, "Night Shift") then
+                tooltip = node.help
+            end
+            for _, child in ipairs(node) do
+                if type(child) == "table" then
+                    walk(child)
+                end
+            end
+        end
+        local tree = widget.popout(ctx)
+        walk(tree[1].body)
+        return host.find(tree, "displays-night-shift"), tooltip
     end
     local function toggle(node): boolean?
         for _, child in node do
@@ -204,9 +218,10 @@ do
         end
         return nil
     end
-    local on = row({ available = true, enabled = true })
+    local on, help = row({ available = true, enabled = true })
     host.check("night shift on", toggle(on), true)
     host.check("night shift on: click", on.onClick, "night-shift off")
+    host.check("night shift on: tooltip", help, "Night Shift: On. Click to turn off")
     local off = row({ available = true, enabled = false })
     host.check("night shift off", toggle(off), false)
     host.check("night shift off: click", off.onClick, "night-shift on")

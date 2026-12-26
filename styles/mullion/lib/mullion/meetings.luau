@@ -37,7 +37,7 @@ end
 -- nothing that goes wrong with the music can keep it shut. "media pause" only
 -- while something plays, as without a player that answers it OmniWM sends
 -- the play/pause key, which would start it. Music playing in another app
--- behind it (hold.behind) is paused too, read here rather than from the
+-- behind it (hold.playersBehind) is paused too, read here rather than from the
 -- Live Activity's state, which the calendar panel's Join cannot see; only
 -- from a click, though, not from "shell trigger live join" (hold.pausePlayers).
 function meetings.joinCall(ctx: Context, url: string)
@@ -45,10 +45,7 @@ function meetings.joinCall(ctx: Context, url: string)
     if ctx.select("media", "playing") == true then
         omniwm.run("media pause")
     end
-    hold.pausePlayers(
-        ctx.state,
-        hold.behind(ctx.state, vars.read(ctx, "mullion.players", hold.PLAYERS_STALE), ctx.select("media", "bundle"))
-    )
+    hold.pausePlayers(ctx.state, hold.playersBehind(ctx))
 end
 
 -- A click handler that joins the call `url` (meetings.joinCall).

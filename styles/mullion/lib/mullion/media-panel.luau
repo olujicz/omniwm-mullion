@@ -14,6 +14,7 @@ local L = glass.look
 local controls = require("./controls-ui")
 local drag = require("./slider-drag")
 local hold = require("./media-hold")
+local parts = require("./parts")
 local seek = hold.seek
 
 local media = {}
@@ -270,7 +271,7 @@ local function transportRow(ctx, m, rightW: number)
             h = 24,
             size = 11,
             color = if m.shuffle then "accent" else "secondaryForeground/0.75",
-            help = if m.shuffle then "Shuffle: On. Click to turn off" else "Shuffle: Off. Click to turn on",
+            help = parts.switchHelp("Shuffle", m.shuffle == true),
         })
     elseif m.repeatMode ~= nil then
         transport[#transport + 1] = ui.box { w = 24, h = 1 }

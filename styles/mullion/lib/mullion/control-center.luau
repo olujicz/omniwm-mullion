@@ -16,6 +16,7 @@ local dimmerly = require("./dimmerly")
 local drag = require("./slider-drag")
 local media = require("./media-panel")
 local networkPanels = require("./network-panels")
+local parts = require("./parts")
 local pills = require("./pills")
 local power = require("./power")
 local vars = require("./vars")
@@ -141,8 +142,8 @@ local function inlineWifiModel(ctx)
             }
         end
     end
-    m.actions[#m.actions + 1] =
-        { symbol = "gearshape", text = "Wi-Fi Settings…", command = "wifi settings", wrap = true }
+    local settings = parts.ACTIONS.wifiSettings
+    m.actions[#m.actions + 1] = { symbol = "gearshape", text = settings.text, command = settings.command, wrap = true }
     return m
 end
 
@@ -179,13 +180,14 @@ local function inlineBluetoothModel(ctx)
     if not granted then
         m.actions[#m.actions + 1] = {
             symbol = "lock.fill",
-            text = "Allow Bluetooth access to list devices",
-            command = "bluetooth authorize",
+            text = parts.ACTIONS.bluetoothAccess.text,
+            command = parts.ACTIONS.bluetoothAccess.command,
             wrap = true,
             prompt = true,
         }
     end
-    m.actions[#m.actions + 1] = { symbol = "gearshape", text = "Bluetooth Settings…", command = "bluetooth settings" }
+    local settings = parts.ACTIONS.bluetoothSettings
+    m.actions[#m.actions + 1] = { symbol = "gearshape", text = settings.text, command = settings.command }
     return m
 end
 controlCenter.bluetoothModel = inlineBluetoothModel
@@ -459,7 +461,7 @@ local function heroRow(ctx, outerW: number)
             rune = true,
             title = "Bluetooth",
             subtitle = btSub,
-            onClick = if bt and not btGranted then "bluetooth authorize" else opener("bluetooth"),
+            onClick = if bt and not btGranted then parts.ACTIONS.bluetoothAccess.command else opener("bluetooth"),
             onRightClick = "bluetooth settings",
             help = if bt and not btGranted
                 then "Allow Bluetooth Access"
@@ -517,10 +519,25 @@ local function keepAwake(ctx)
         on = on,
         subtitle = subtitle,
         command = if on then "session awake off" else "session awake on",
-        help = "Keep Awake: " .. subtitle .. (if on then ". Click to turn off" else ". Click to turn on"),
+        help = parts.switchHelp("Keep Awake", on, subtitle),
     }
 end
 controlCenter.keepAwake = keepAwake
+
+-- Night Shift, for the Overview's toggle and the Displays detail's row: no
+-- command on a Mac without it.
+function controlCenter.nightShift(ctx)
+    local data = ctx.data.nightShift
+    local available = data ~= nil and data.available == true
+    local on = available and data.enabled == true
+    return {
+        available = available,
+        on = on,
+        subtitle = if not available then "Unavailable" elseif on then "On" else "Off",
+        command = if not available then nil elseif on then "night-shift off" else "night-shift on",
+        help = if available then parts.switchHelp("Night Shift", on) else "Night Shift: Unavailable",
+    }
+end
 controlCenter.DIM_STALE = DIM_STALE
 
 -- Quick toggles, two rows either way: on Macs with a battery, Dark Mode,
@@ -535,9 +552,7 @@ local function togglesRow(ctx, outerW: number)
     local dimState = if dimOn == nil then "Unknown" elseif dimOn then "On" else "Off"
     local awake = keepAwake(ctx)
     local isDark = not glass.isLight(ctx)
-    local night = ctx.data.nightShift
-    local nightAvail = night ~= nil and night.available
-    local nightOn = nightAvail and night.enabled
+    local night = controlCenter.nightShift(ctx)
     -- One spec per toggle, drawn as a circle or a half-width tile below.
     -- Tooltips: the state, then what a click does.
     local toggles = {
@@ -548,23 +563,20 @@ local function togglesRow(ctx, outerW: number)
             title = "Dark Mode",
             subtitle = if isDark then "On" else "Off",
             onClick = "appearance toggle",
-            help = "Dark Mode: " .. (if isDark then "On. Click to turn off" else "Off. Click to turn on"),
+            help = parts.switchHelp("Dark Mode", isDark),
             pulse = glass.bounce(if isDark then "cc-dark" else "cc-light"),
         },
         {
             key = "night-shift",
-            active = nightOn,
-            disabled = not nightAvail,
+            active = night.on,
+            disabled = not night.available,
             symbol = "sun.horizon.fill",
             title = "Night Shift",
-            subtitle = if not nightAvail then "Unavailable" elseif nightOn then "On" else "Off",
-            onClick = if not nightAvail then nil elseif nightOn then "night-shift off" else "night-shift on",
+            subtitle = night.subtitle,
+            onClick = night.command,
             onRightClick = "brightness settings",
-            help = if not nightAvail
-                then "Night Shift: Unavailable"
-                elseif nightOn then "Night Shift: On. Click to turn off"
-                else "Night Shift: Off. Click to turn on",
-            pulse = if nightAvail then glass.bounce(if nightOn then "cc-night-on" else "cc-night-off") else nil,
+            help = night.help,
+            pulse = if night.available then glass.bounce(if night.on then "cc-night-on" else "cc-night-off") else nil,
         },
         {
             active = dimOn == true,

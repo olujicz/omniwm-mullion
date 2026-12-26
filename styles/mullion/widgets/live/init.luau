@@ -25,7 +25,6 @@ local mediaSeek = hold.seek
 local meetings = require("../lib/mullion/meetings")
 local menubar = require("../lib/mullion/menubar")
 local util = require("../lib/mullion/util")
-local vars = require("../lib/mullion/vars")
 
 -- Redraws on timed updates at most every 5 s: often enough for the alerts,
 -- the meeting countdown and the Now Playing ring. It reads the clock on
@@ -571,8 +570,7 @@ end
 -- it is, and what a click does is written on the button. A middle click
 -- pauses or plays it from the bar, as it does on the media orb.
 local function addPlayers(ctx: Context, items, size: number)
-    local list =
-        hold.behind(ctx.state, vars.read(ctx, "mullion.players", hold.PLAYERS_STALE), ctx.select("media", "bundle"))
+    local list = hold.playersBehind(ctx)
     ctx.state.playersBehind = list
     -- A paused one only while another app is in Now Playing: with none, a
     -- paused player has nothing to make way for.

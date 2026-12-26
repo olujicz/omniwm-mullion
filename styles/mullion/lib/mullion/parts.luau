@@ -10,6 +10,8 @@
 -- * a list row: a round badge, a name (and a line under it), and whatever
 --   sits on the right (Bluetooth devices, Wi-Fi networks, sound outputs);
 -- * a permission prompt ("Allow Bluetooth access to list devices");
+-- * the settings commands and permission prompts several panels offer
+--   (parts.ACTIONS), and an on/off button's tooltip (parts.switchHelp);
 -- * a note where a list or control would be ("Not Connected", "Unavailable"), and a warning line;
 -- * the round header button, the push button and the disclosure chevron.
 -- The panel's footer rows are in footer.luau, sliders in controls-ui.luau.
@@ -47,6 +49,23 @@ function parts.sectionLabel(text: string, width: number?, grow: number?)
         maxWidth = width,
         grow = grow,
     }
+end
+
+-- What more than one panel offers, in the same words: a settings row's text
+-- and command, and the prompt that asks for Bluetooth access.
+parts.ACTIONS = table.freeze({
+    wifiSettings = table.freeze({ text = "Wi-Fi Settings…", command = "wifi settings" }),
+    bluetoothSettings = table.freeze({ text = "Bluetooth Settings…", command = "bluetooth settings" }),
+    bluetoothAccess = table.freeze({
+        text = "Allow Bluetooth access to list devices",
+        command = "bluetooth authorize",
+    }),
+})
+
+-- The tooltip of a button that turns `name` on and off: its state, or a
+-- longer one ("Until 22:30"), then what a click does.
+function parts.switchHelp(name: string, on: boolean, state: string?): string
+    return name .. ": " .. (state or if on then "On" else "Off") .. ". Click to turn " .. (if on then "off" else "on")
 end
 
 -- What a panel says where a list or a control would be: "Not Connected",

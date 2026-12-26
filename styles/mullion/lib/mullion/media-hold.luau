@@ -20,6 +20,8 @@
 -- the deadlines, not the timer, decide what shows, so a timer the host
 -- refuses or delivers late only delays the change.
 
+local vars = require("./vars")
+
 local hold = {}
 
 local DROP_GRACE = 0.85
@@ -264,6 +266,11 @@ function hold.behind(state: { [string]: any }, reading: any, bundle: string?): {
         end
     end
     return list
+end
+
+-- hold.behind from the current reading, for the Live Activity and Join.
+function hold.playersBehind(ctx: any): { any }
+    return hold.behind(ctx.state, vars.read(ctx, "mullion.players", hold.PLAYERS_STALE), ctx.select("media", "bundle"))
 end
 
 -- Pauses or plays player p (an entry of hold.behind) through the recipe.

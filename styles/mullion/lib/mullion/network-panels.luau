@@ -107,6 +107,11 @@ local function backHeader(
     }, 1))
 end
 
+-- The settings row of a panel that has nothing else to show.
+local function settingsRow(action: { read text: string, read command: string }, width: number)
+    return footer.row(action.text, action.command, width)
+end
+
 -- Native macOS 27 Bluetooth rows (shared by the standalone Bluetooth popover
 -- and Control Center's inline Bluetooth detail view). With `backAction` the
 -- title comes back apart, as the Back header Control Center pins over the
@@ -129,7 +134,7 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
     if not m then
         rule()
         rows[#rows + 1] = L.note("Unavailable", width)
-        rows[#rows + 1] = footer.row("Bluetooth Settings…", "bluetooth settings", width)
+        rows[#rows + 1] = settingsRow(parts.ACTIONS.bluetoothSettings, width)
         return rows, header
     end
     local hasPrompt = false
@@ -397,7 +402,7 @@ function panels.wifiRows(ctx: Context, m: any, width: number, backAction: ((any)
     if not m or (not m.wired and not m.available) then
         title("Wi-Fi", nil, true)
         rows[#rows + 1] = L.note("Unavailable", width)
-        rows[#rows + 1] = footer.row("Wi-Fi Settings…", "wifi settings", width)
+        rows[#rows + 1] = settingsRow(parts.ACTIONS.wifiSettings, width)
         return rows, header
     end
     if m.wired then

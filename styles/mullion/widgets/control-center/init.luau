@@ -122,24 +122,18 @@ end
 -- Unified hairline-divided Displays detail matching Sound, Wi-Fi and Bluetooth.
 local function displays(ctx)
     local unavailable = "Unavailable"
-    local nightShift = ctx.data.nightShift
-    local available = nightShift and nightShift.available
-    local enabled = available and nightShift.enabled
-    local nightShiftHelp = if not available
-        then "Night Shift: Unavailable"
-        elseif enabled then "Turn off Night Shift"
-        else "Turn on Night Shift"
+    local night = controlCenter.nightShift(ctx)
     local sections = { w = CONTENT, gap = glass.PANEL_GAP, center = false, brightnessSection(ctx, unavailable) }
     addDimmerly(ctx, sections)
     sections[#sections + 1] = look.divider(ctx, CONTENT)
     sections[#sections + 1] = look.listRow(ctx, {
         key = "displays-night-shift",
         w = CONTENT,
-        badge = look.badge(ctx, if enabled then "sun.horizon.fill" else "sun.horizon", enabled == true),
+        badge = look.badge(ctx, if night.on then "sun.horizon.fill" else "sun.horizon", night.on),
         title = "Night Shift",
-        help = nightShiftHelp,
-        onClick = if not available then nil elseif enabled then "night-shift off" else "night-shift on",
-        trailing = { if available then look.toggle(ctx, enabled == true) else look.note(unavailable) },
+        help = night.help,
+        onClick = night.command,
+        trailing = { if night.available then look.toggle(ctx, night.on) else look.note(unavailable) },
         reserve = 84,
     })
     sections[#sections + 1] = actions.row("display", "Displays Settings…", "brightness settings", CONTENT)

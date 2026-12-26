@@ -11,6 +11,7 @@ local battery = require("../battery")
 local power = require("./power")
 local gauges = require("./gauges")
 local glass = require("./glass")
+local parts = require("./parts")
 local demo = require("./vars").demo
 
 local batteries = {}
@@ -252,7 +253,8 @@ function batteries.panel(ctx: Context)
         if mac then
             props[#props + 1] = look.divider(ctx, width)
         end
-        props[#props + 1] = look.promptRow("Allow Bluetooth access to list devices", "bluetooth authorize", width)
+        local access = parts.ACTIONS.bluetoothAccess
+        props[#props + 1] = look.promptRow(access.text, access.command, width)
     end
 
     if #devices > 0 then
