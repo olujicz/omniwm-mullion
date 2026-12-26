@@ -12,7 +12,7 @@
 -- returns is read-only. The parts live in lib/mullion/:
 -- * glass.luau: the capsules' colours, sizes and motion;
 -- * workspace-hooks.luau (and workspace-*.luau): workspaces, scratchpads and their window icons;
--- * pills.luau: the bottom pills, tiles, OmniWM's bar buttons and the clock;
+-- * pills.luau: the bottom pills, tiles and OmniWM's bar buttons;
 -- * palette.luau: the command palette;
 -- * system-stats.luau: the system stats panel's sections;
 -- * controls-ui.luau: the sliders and toggles in the popovers, and
@@ -462,7 +462,6 @@ local hooks = {
     SLIDER_LEAD_W = controlsUI.LEAD_W,
     leadGlyph = controlsUI.leadGlyph,
     toggle = controlsUI.toggle,
-    clockBar = pills.clockBar,
     pillWidth = glass.pillWidth,
     pill = pills.pill,
     tile = pills.tile,

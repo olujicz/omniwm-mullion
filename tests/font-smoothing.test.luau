@@ -43,7 +43,7 @@ local PARTS: { [string]: { any } } = {
         "5",
         { clock = "8:05 PM", date = "Wed 23 Dec", settings = { date = true } },
         function(ctx)
-            return pills.clockBar(ctx, clock.render(ctx)[1])
+            return clock.render(ctx)
         end,
     },
     ["captioned tile"] = {

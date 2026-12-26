@@ -553,6 +553,9 @@ function host.ctx(data: { [string]: any }?): any
     if d.clock == nil then
         d.clock = "09:41"
     end
+    if d.date == nil then
+        d.date = "Wed 23 Dec"
+    end
     if d.bar == nil then
         d.bar = { style = {} }
     end

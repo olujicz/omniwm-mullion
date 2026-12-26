@@ -2,17 +2,48 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Tests for the clock widget (styles/mullion/widgets/clock): the hour,
--- minute and meridiem it reads from OmniWM's clock text in each locale's
+-- minute and meridiem it shows for OmniWM's clock text in each locale's
 -- form, and its calendar popout before the calendar has loaded.
 -- Run: zsh tests/sources.zsh && luau tests/clock-widget.test.luau
 
 local host = require("./host")
 local clock = host.widget("clock")
 
--- What render hands look.clockBar for ctx.data.clock = `text`.
+-- The digits a rolled number shows: each is a column of 0 to 9, slid up by
+-- as many cells as its digit.
+local function digits(row: any): string
+    local shown = ""
+    for _, cell in ipairs(row) do
+        local strip = host.find(cell, "strip")
+        shown ..= string.format("%d", -strip.dy / cell.h)
+    end
+    return shown
+end
+
+-- What a horizontal bar's clock shows for ctx.data.clock = `text`: its hour
+-- and minute, its meridiem, and whether that comes before the hour.
 local function parts(text: string)
-    local button = clock.render(host.ctx({ clock = text }))
-    return button[1]
+    local button = clock.render(host.ctx({
+        clock = text,
+        settings = { date = false },
+        bar = { style = { vertical = false } },
+    }))
+    local m = { hour = digits(host.find(button, "hour")), minute = digits(host.find(button, "minute")) } :: any
+    local pastHour = false
+    local function walk(node: any)
+        if node.key == "hour" or node.key == "minute" then
+            pastHour = true
+            return
+        end
+        if type(node.text) == "string" and node.text ~= ":" then
+            m.meridiem, m.meridiemFirst = node.text, not pastHour
+        end
+        for _, child in ipairs(node) do
+            walk(child)
+        end
+    end
+    walk(button)
+    return m
 end
 
 for _, case in
