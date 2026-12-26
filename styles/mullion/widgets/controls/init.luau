@@ -141,6 +141,8 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         -- On whole pixels at 1x, or its outline smears over two.
         pillW = glass.centred(ctx, pillW, size)
         pillH = glass.centred(ctx, pillH, tileH or size)
+        -- Never narrower than the round tiles beside it on a horizontal bar.
+        local tileW = if vertical then nil else math.max(size, pillW + 4)
         items[#items + 1] = slot(
             size,
             ui.stack {
@@ -165,7 +167,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
                     dy = -0.5,
                 },
             },
-            opens({ key = "layout", w = if vertical then nil else pillW + 4, h = tileH, help = layout.name }, "layout"),
+            opens({ key = "layout", w = tileW, h = tileH, help = layout.name }, "layout"),
             ctx
         )
     end

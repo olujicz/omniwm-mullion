@@ -343,11 +343,13 @@ local function addLiveStatus(ctx: Context, items, size: number, glyph: number)
         items[#items + 1] = slot(
             size,
             look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = warnInk }),
-            look.statusProps({
+            -- The fill alone: nothing to click, so no hover or press.
+            {
                 key = "secure-input",
                 h = size,
+                fill = look.statusFill("warning", "alert", ctx),
                 help = "Secure Input is on: a password field has it. Option shortcuts are paused",
-            }, "warning", "alert", ctx),
+            },
             ctx
         )
     end

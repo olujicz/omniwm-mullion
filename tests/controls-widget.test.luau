@@ -373,6 +373,11 @@ do
         return n.border == "foreground/0.28"
     end)
     host.check("keycap height", keycap and keycap.h, math.round(15 * size / 32))
+    -- On a horizontal bar a two-letter layout's highlight is at least as wide
+    -- as its round neighbours': it was a tall, narrow capsule.
+    data.bar = { style = { vertical = false } }
+    local level = host.find(controls.render(host.ctx(data)), "layout")
+    host.check("layout: round highlight on a horizontal bar", level and (level.w or 0) >= size, true)
     host.check("keycap radius", keycap and keycap.radius, 4)
     -- The label is nudged to the keycap's optical centre.
     local label = host.find(layout, "layout-label")

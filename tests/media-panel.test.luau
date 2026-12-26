@@ -192,6 +192,10 @@ do
         local body = host.find(rows(model({ lyrics = lyricsWith(line) })), "panel-lyrics-body")
         return body and body[1]
     end
+    -- The artwork hides a hover fill, so the cover lifts instead.
+    local cover = host.find(rows(model({})), "panel-cover")
+    check("cover: opens the player", cover and cover.onClick ~= nil, true)
+    check("cover: lifts on hover", cover and (cover.hoverScale or 1) > 1, true)
     local words = row({ text = "la la", current = true, seek = "media seek 12" })
     local pause = row({ text = "…", pause = true, current = true, seek = "media seek 20" })
     check("current words: card", words and words.fill ~= nil, true)

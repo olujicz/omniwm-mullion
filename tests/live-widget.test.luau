@@ -766,6 +766,8 @@ do
         find(live.render(host.ctx({ vars = NEVER, bar = { style = { secureInput = true } } })), "secure-input")
     check("secure input: tile", secure ~= nil, true)
     check("secure input: no click", secure and secure.onClick, nil)
+    check("secure input: no hover", secure and secure.hover, nil)
+    check("secure input: no press", secure and secure.pressFill, nil)
     check("secure input: help fits", secure and #secure.help <= 75, true)
     check("secure input: amber", secure and secure.fill, "warning/0.14")
     local omniwmShown = menubarVars({ at = host.now, items = { omniwm = false }, modes = { omniwm = "show" } })

@@ -286,11 +286,13 @@ end
 -- A module card on the Control Center sheet: glass.card, as look.group, with
 -- the hover and press of its click.
 local function floatingModule(ctx, props)
+    -- The fill first: pressable steps hover and press up from it.
+    glass.card(ctx, props)
     if props.onClick ~= nil then
         props.hover = props.hover or glass.HOVER
         glass.pressable(props, glass.PRESS_ROW)
     end
-    return glass.card(ctx, props)
+    return props
 end
 
 -- A module's 34 pt round badge, coloured as glass.badge in the Bluetooth and
@@ -899,18 +901,23 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
         end
         footer.inline(content, hairline, glass.panelSeparator(ctx))
         -- The scrolling body reaches glass.ROW_BLEED into the margin on both
-        -- sides, so it doesn't clip a settings row's highlight there.
+        -- sides, so it doesn't clip a settings row's highlight there, and
+        -- above the first row under a pinned header, for the lift of the Now
+        -- Playing artwork.
         local bleed = glass.ROW_BLEED
-        local scrollH = if pinnedHeader then totalH - (glass.HEADER_H + GAP + hairline + GAP) else totalH
-        local body = {
+        local scrollH = if pinnedHeader then totalH - (glass.HEADER_H + GAP + hairline + GAP - bleed) else totalH
+        local body: { [any]: any } = {
             key = "cc-body-" .. (detail or "overview"),
             w = innerW + 2 * bleed,
             h = scrollH,
             gap = 0,
             center = false,
             scroll = true,
-            ui.row { gap = 0, center = false, ui.box { w = bleed, h = 1 }, ui.column(content) },
         }
+        if pinnedHeader then
+            body[#body + 1] = ui.box { w = 1, h = bleed }
+        end
+        body[#body + 1] = ui.row { gap = 0, center = false, ui.box { w = bleed, h = 1 }, ui.column(content) }
         local panelProps: { [any]: any } = {
             w = outerW,
             pad = glass.PANEL_PAD - bleed,
@@ -939,7 +946,7 @@ function controlCenter.panel(ctx, props, panelOpen: number, panelClose: number)
                 ui.box { w = bleed, h = 1 },
                 glass.divider(ctx, innerW),
             }
-            panelProps[#panelProps + 1] = ui.box { w = 1, h = GAP }
+            panelProps[#panelProps + 1] = ui.box { w = 1, h = GAP - bleed }
         end
         panelProps[#panelProps + 1] = ui.column(body)
         panelProps[#panelProps + 1] = ui.box { w = 1, h = bleed }

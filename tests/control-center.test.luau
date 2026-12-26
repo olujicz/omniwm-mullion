@@ -315,4 +315,19 @@ do
     check("battery tile full width", tile and tile.w, card and card.w)
 end
 
+-- A clickable module steps up from its card's fill: hover was set before the
+-- fill, so it fell back to the fixed one, invisible on a Light Mode card.
+do
+    local host = require("./host")
+    local cc = host.lib("mullion/control-center")
+    local glass = host.lib("mullion/glass")
+    for _, appearance in { "light", "dark" } do
+        local ctx = host.ctx({ appearance = appearance })
+        local tile = host.find(cc.panel(ctx, {}, 0, 0), "dark-mode")
+        local hover, press = glass.raise(glass.cardFill(ctx))
+        check(appearance .. " module hover", tile and tile.hover, hover)
+        check(appearance .. " module press", tile and tile.pressFill, press)
+    end
+end
+
 test.done("control-center")

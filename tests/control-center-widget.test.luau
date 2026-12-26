@@ -770,6 +770,13 @@ do
                 panelHeight(tree),
                 expectedH
             )
+            -- Room above the first row for what grows on hover: the artwork's
+            -- lift lost its top edge to the scroll body's clip.
+            host.check(
+                detail .. " (media=" .. tostring(hasMedia) .. "): room above the first row",
+                body and body[1] and body[1].h,
+                3
+            )
             if detail == "sound" then
                 host.check(
                     "sound (media=" .. tostring(hasMedia) .. "): slider stays inside scroll body",
@@ -834,7 +841,8 @@ do
         ctx.state.overviewDetail = "bluetooth"
         local tree = controlCenter.panel(ctx, widget.popout(ctx)[1], 0, 0)
         local body = host.find(tree, "cc-body-bluetooth")
-        local content = body and body[1] and body[1][2]
+        local content = body and body[2] and body[2][2]
+        host.check("bluetooth (power=" .. tostring(btPower) .. "): content found", content ~= nil, true)
         local firstChild = content and content[1]
         local leadingDivider = type(firstChild) == "table"
             and firstChild.decorative == true

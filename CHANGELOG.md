@@ -10,6 +10,9 @@
 ### Fixed
 
 - The notification count on the bar and the rain chance in the weather panel are easier to read, most of all in Light Mode.
+- The Now Playing artwork, which opens the player, lifts a little under the pointer.
+- On a horizontal bar, the keyboard layout's highlight is as wide as its neighbours'.
+- The Secure Input tile no longer lights up under the pointer, as there is nothing to click.
 
 ## 0.12.0 (2026-12-25)
 

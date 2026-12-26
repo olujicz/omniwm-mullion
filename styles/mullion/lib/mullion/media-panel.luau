@@ -132,10 +132,14 @@ local function cover(m)
         }
     end
     local openHelp = if m.app and m.app ~= "" then "Open " .. m.app else "Open media player"
+    -- The artwork covers a hover fill: the cover lifts a little instead, like
+    -- the bar's music orb.
     return ui.stack(glass.pressable({
+        key = "panel-cover",
         w = ART,
         h = ART,
         radius = glass.RADIUS.card,
+        hoverScale = 1.03,
         onClick = openPlayer(m.bundle, m.open),
         help = openHelp,
         ui.stack(inner),
