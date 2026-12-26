@@ -9,6 +9,7 @@ local host = require("./host")
 local test = require("./check")
 local check = test.check
 local glass = host.lib("mullion/glass")
+local gauges = host.lib("mullion/gauges")
 
 local function hairline(scale: number, height: number): number
     return glass.hairlineFor(host.ctx({ bar = { scale = scale, style = { height = height } } }))
@@ -114,7 +115,7 @@ check("keycap at 1x", coarse.w .. "x" .. coarse.h, "20x16")
 check("keycap on Retina", fine.w .. "x" .. fine.h, "19x15")
 
 for _, volume in { 10, 40, 75, 100 } do
-    local icon = glass.speakerIcon(
+    local icon = gauges.speakerIcon(
         volume,
         false,
         20,

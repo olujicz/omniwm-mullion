@@ -7,6 +7,7 @@
 -- helpers (glyph, barGlyph, px), which they reach through glass.look.
 
 local glass = require("./glass")
+local gauges = require("./gauges")
 local menubar = require("./menubar")
 
 local HOVER = glass.HOVER
@@ -240,7 +241,7 @@ function pills.wifiIcon(ctx, state)
     local weak = state.connected and level == 0
     -- 1.05: the full fan outweighed the symbols around it at 1.15.
     local fan = glass.centred(ctx, glyph * 1.05, pillWidth(ctx))
-    return glass.wifiFan(level, fan, if weak then "warning" else idle, if weak then "warning/0.3" else nil)
+    return gauges.wifiFan(level, fan, if weak then "warning" else idle, if weak then "warning/0.3" else nil)
 end
 
 -- Monochrome Bluetooth rune (HIG › Liquid Glass › Color on glass: reserve
@@ -267,7 +268,7 @@ function pills.bluetoothIcon(ctx, state)
             w = rune,
             h = rune,
             viewBox = { 0, 0, 24, 24 },
-            d = if state.power then glass.BT_RUNE else glass.BT_RUNE_OFF,
+            d = if state.power then gauges.BT_RUNE else gauges.BT_RUNE_OFF,
             border = runeColor,
             borderWidth = 1.65,
         },
@@ -278,7 +279,7 @@ function pills.bluetoothIcon(ctx, state)
             w = rune,
             h = rune,
             viewBox = { 0, 0, 24, 24 },
-            d = glass.BT_SLASH,
+            d = gauges.BT_SLASH,
             border = runeColor,
             borderWidth = 1.65,
             decorative = true,

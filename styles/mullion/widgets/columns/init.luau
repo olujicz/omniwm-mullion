@@ -20,7 +20,7 @@
 -- it does not ask, so that display keeps the ordinary icons.
 
 local look = require("../lib/look")
-local glass = require("../lib/mullion/glass")
+local parts = require("../lib/mullion/parts")
 local util = require("../lib/mullion/util")
 
 local setting = util.setting
@@ -242,5 +242,5 @@ function popout(ctx: Context)
             onClick = "set-center-focused-column " .. choice.mode,
         }
     end
-    return glass.menu(ctx, items)
+    return parts.menu(ctx, items)
 end

@@ -3,13 +3,13 @@
 --
 -- The Hidden Bar menus (look.hiddenMenuRow and look.hiddenMenuPanel) draw
 -- separators and shortcuts as Mullion's other menus do: the parts in
--- lib/mullion/glass.luau. The rows are built as OmniWM's hidden-bar-menu
+-- lib/mullion/parts.luau. The rows are built as OmniWM's hidden-bar-menu
 -- widget (OmniWM 0.9.7) builds them. Run: just test, or
 -- zsh tests/sources.zsh && luau tests/hidden-menu.test.luau
 
 local host = require("./host")
 local check = host.check
-local glass = host.lib("mullion/glass")
+local parts = host.lib("mullion/parts")
 local look = host.lib("look")
 
 local WIDTH = 304
@@ -51,7 +51,7 @@ check(
 check("shortcut: none", table.concat(drawn(item(""), {}), " "), "Open")
 check(
     "shortcut: a named key stays whole",
-    table.concat(drawn(glass.menuShortcut("⌘F12"), {}), " "),
+    table.concat(drawn(parts.menuShortcut("⌘F12"), {}), " "),
     "symbol:command F12"
 )
 
@@ -61,11 +61,11 @@ do
     look.hiddenMenuRow(separator, { separator = true }, "separator")
     local rows = { w = 320, pad = 8, gap = 0, item(""), separator, item("") }
     local menu = look.hiddenMenuPanel(host.ctx(), rows)
-    local inner = 320 - glass.MENU.pad * 2
-    check("separator: inset to the labels", menu[2][1].w, inner - glass.MENU.inset * 2)
+    local inner = 320 - parts.MENU.pad * 2
+    check("separator: inset to the labels", menu[2][1].w, inner - parts.MENU.inset * 2)
     check("separator: does not grow past it", menu[2][1].grow, nil)
-    check("separator: height", menu[2].h, glass.MENU.separatorH)
-    check("menu: height fits its rows", menu.h, glass.MENU.pad * 2 + glass.MENU.rowH * 2 + glass.MENU.separatorH)
+    check("separator: height", menu[2].h, parts.MENU.separatorH)
+    check("menu: height fits its rows", menu.h, parts.MENU.pad * 2 + parts.MENU.rowH * 2 + parts.MENU.separatorH)
 end
 
 host.done("hidden-menu")

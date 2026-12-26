@@ -25,6 +25,7 @@
 local look = require("../look")
 local glass = require("./glass")
 local listening = require("./listening")
+local parts = require("./parts")
 local service = require("./service")
 
 local noise = {}
@@ -119,10 +120,10 @@ local function block(
         band[#band + 1] = ui.row(glass.pressable({
             key = key,
             w = inner,
-            h = glass.MENU.rowH,
+            h = parts.MENU.rowH,
             gap = 0,
             pad = 0,
-            radius = glass.MENU.rowRadius,
+            radius = parts.MENU.rowRadius,
             hover = glass.HOVER,
             appear = entrance(#band),
             onClick = function(next)

@@ -7,6 +7,7 @@
 -- Displays, System Stats, Extras), with a Back button; there are no tabs.
 
 local footer = require("./footer")
+local gauges = require("./gauges")
 local glass = require("./glass")
 -- The finished look (glass.look): lib/look.luau requires this file, so
 -- it cannot be required back.
@@ -321,7 +322,7 @@ local function moduleBadge(ctx, opts, size: number)
             w = 17,
             h = 17,
             viewBox = { 0, 0, 24, 24 },
-            d = glass.BT_RUNE,
+            d = gauges.BT_RUNE,
             border = ink,
             borderWidth = 1.8,
         }

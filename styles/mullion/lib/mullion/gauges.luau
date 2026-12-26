@@ -7,6 +7,9 @@
 -- much is left or done, never a numeral (tests/rings.test.zsh):
 -- * closed: 360° ring around a glyph (battery charge, meeting countdown);
 -- * perimeter: thin 360° ring hugging Now Playing artwork (track progress).
+--
+-- Also the bar's drawn icons: the Bluetooth rune (BT_RUNE), the Wi-Fi fan
+-- (wifiFan) and the speaker with its waves (speakerIcon).
 
 local glass = require("./glass")
 
@@ -231,6 +234,200 @@ function gauges.perimeterRing(ctx: Context?, opts: GaugeOpts): Element
     local radius, stroke = ringGeometry(ctx, opts.size, PERIM_R, thin)
     local track = if radius == PERIM_R then PERIMETER_TRACK else fullCircle(radius)
     return ui.stack(gauges.ringStack(ctx, opts, track, stroke, "-perim", "-perim", radius))
+end
+
+-- The Bluetooth rune, a stroked path in a 24 x 24 view box.
+-- When Bluetooth is off, BT_RUNE_OFF splits the rune cleanly around BT_SLASH
+-- (same top-left-to-bottom-right diagonal as wifi.slash and SPEAKER_SLASH) so
+-- the knockout stays crisp even at 40 pt bar widths without relying on color alone.
+gauges.BT_RUNE = "M7 7.5 L17 16.5 L12 21 L12 3 L17 7.5 L7 16.5"
+gauges.BT_RUNE_OFF = "M12 6.5 L12 3 L17 7.5 L14.9 9.4 M9.1 14.6 L7 16.5 M12 17.5 L12 21 L13.9 19.3"
+gauges.BT_SLASH = "M4.2 4.2 L19.8 19.8"
+
+-- Wi-Fi signal as four fan-shaped bands, lit up to level (0 to 3); dim
+-- colours the unlit bands.
+local WIFI_SPREAD = math.rad(45)
+local WIFI_BANDS = { { 0, 2.8 }, { 5.2, 7.8 }, { 10, 12.6 }, { 14.8, 17.4 } }
+
+local function wifiSector(inner: number, outer: number): string
+    local x, y = math.sin(WIFI_SPREAD), math.cos(WIFI_SPREAD)
+    return string.format(
+        "M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f Z",
+        12 - outer * x,
+        20.5 - outer * y,
+        outer,
+        outer,
+        12 + outer * x,
+        20.5 - outer * y,
+        12 + inner * x,
+        20.5 - inner * y,
+        inner,
+        inner,
+        12 - inner * x,
+        20.5 - inner * y
+    )
+end
+
+function gauges.wifiFan(level: number, size: number, color: string, dim: string?)
+    local stack = { w = size, h = size }
+    for index, band in WIFI_BANDS do
+        stack[#stack + 1] = ui.path {
+            w = size,
+            h = size,
+            viewBox = { 0, 0, 24, 24 },
+            d = wifiSector(band[1], band[2]),
+            fill = if index - 1 <= level then color else (dim or "foreground/0.2"),
+        }
+    end
+    return ui.stack(stack)
+end
+
+-- Layered vector speaker with three independent sound-wave arcs and a mute
+-- slash in a 24 x 24 view box. Waves ripple outward with progressively slower
+-- springs across volume thresholds (1%, 34%, 67%), while dim ghost arcs keep
+-- the silhouette balanced; muting or hitting 0% collapses the waves, centers
+-- the speaker cone, and springs the diagonal slash across it.
+local SPEAKER_BODY =
+    "M2.0 10.0 Q2.0 8.8 3.2 8.8 L5.5 8.8 L9.8 5.2 Q11.0 4.3 11.0 5.8 L11.0 18.2 Q11.0 19.7 9.8 18.8 L5.5 15.2 L3.2 15.2 Q2.0 15.2 2.0 14.0 Z"
+local SPEAKER_WAVES = {
+    { r = 3.8, spread = math.rad(38), lo = 0, hi = 34 },
+    { r = 7.0, spread = math.rad(43), lo = 33, hi = 67 },
+    { r = 10.2, spread = math.rad(47), lo = 66, hi = 100 },
+}
+
+local function speakerWavePath(r: number, spread: number, half: number): string
+    local cx, cy = 10.5, 12.0
+    local ro, ri = r + half, r - half
+    local cosA, sinA = math.cos(spread), math.sin(spread)
+    local otx, oty = cx + ro * cosA, cy - ro * sinA
+    local obx, oby = cx + ro * cosA, cy + ro * sinA
+    local ibx, iby = cx + ri * cosA, cy + ri * sinA
+    local itx, ity = cx + ri * cosA, cy - ri * sinA
+    return string.format(
+        "M%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f A%.2f %.2f 0 0 0 %.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f Z",
+        otx,
+        oty,
+        ro,
+        ro,
+        obx,
+        oby,
+        half,
+        half,
+        ibx,
+        iby,
+        ri,
+        ri,
+        itx,
+        ity,
+        half,
+        half,
+        otx,
+        oty
+    )
+end
+
+local function speakerSlashPath(x1: number, y1: number, x2: number, y2: number, half: number): string
+    local d = half / math.sqrt(2)
+    return string.format(
+        "M%.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f L%.2f %.2f A%.2f %.2f 0 0 1 %.2f %.2f Z",
+        x1 + d,
+        y1 - d,
+        x2 + d,
+        y2 - d,
+        half,
+        half,
+        x2 - d,
+        y2 + d,
+        x1 - d,
+        y1 + d,
+        half,
+        half,
+        x1 + d,
+        y1 - d
+    )
+end
+
+local SPEAKER_WAVE_PATHS = {
+    speakerWavePath(SPEAKER_WAVES[1].r, SPEAKER_WAVES[1].spread, 0.85),
+    speakerWavePath(SPEAKER_WAVES[2].r, SPEAKER_WAVES[2].spread, 0.85),
+    speakerWavePath(SPEAKER_WAVES[3].r, SPEAKER_WAVES[3].spread, 0.85),
+}
+local SPEAKER_SLASH = speakerSlashPath(4.2, 4.2, 19.8, 19.8, 0.95)
+local WAVE_MOTION: { Spring } = table.freeze({
+    table.freeze({ response = 0.22, bounce = 0.14 }) :: Spring,
+    glass.SPRING,
+    table.freeze({ response = 0.30, bounce = 0.14 }) :: Spring,
+})
+
+-- ctx: the bar's, to keep the drawing on whole pixels at 1x.
+function gauges.speakerIcon(
+    volume: number?,
+    muted: boolean?,
+    size: number,
+    color: string,
+    dimColor: string?,
+    ctx: Context?
+)
+    local silent = muted == true or volume == 0
+    local level = volume or 0
+    local activeColor = if silent then (dimColor or "secondaryForeground") else color
+    -- Optically center the speaker: the solid cone sits on the left half of
+    -- the 24x24 viewBox, so when muted or at low volume (dim outer waves) shift
+    -- right so the visible silhouette stays aligned with the capsule centerline.
+    local shift = if silent or volume == nil then size * 0.17 else size * (0.14 - 0.10 * math.clamp(level / 100, 0, 1))
+    local coarse = glass.displayScale(ctx) < 2
+    if coarse then
+        shift = glass.px(ctx, shift)
+    end
+    local stack: { [any]: any } = {
+        key = "speaker-icon",
+        w = size,
+        h = size,
+        pulse = glass.mutePulse(silent, "speaker"),
+        decorative = true,
+        ui.path {
+            key = "speaker-body",
+            w = size,
+            h = size,
+            viewBox = { 0, 0, 24, 24 },
+            d = SPEAKER_BODY,
+            fill = activeColor,
+            dx = shift,
+            animate = glass.SPRING,
+            decorative = true,
+        },
+    }
+    for index, wave in SPEAKER_WAVES do
+        local visible = not silent and volume ~= nil
+        local fill = if visible then math.clamp((level - wave.lo) / (wave.hi - wave.lo), 0, 1) else 0
+        local dx = if visible then (shift - size * 0.04 * (1 - fill)) else -size * 0.10
+        stack[#stack + 1] = ui.path {
+            key = "speaker-wave-" .. tostring(index),
+            w = size,
+            h = size,
+            viewBox = { 0, 0, 24, 24 },
+            d = SPEAKER_WAVE_PATHS[index],
+            fill = color,
+            opacity = if visible then (0.28 + 0.72 * fill) else 0,
+            scale = if visible then (0.90 + 0.10 * fill) else 0.65,
+            dx = if coarse then glass.px(ctx, dx) else dx,
+            animate = WAVE_MOTION[index],
+            decorative = true,
+        }
+    end
+    stack[#stack + 1] = ui.path {
+        key = "speaker-slash",
+        w = size,
+        h = size,
+        viewBox = { 0, 0, 24, 24 },
+        d = SPEAKER_SLASH,
+        fill = activeColor,
+        opacity = if silent then 1 else 0,
+        scale = if silent then 1 else 0.45,
+        animate = glass.SPRING,
+        decorative = true,
+    }
+    return ui.stack(stack)
 end
 
 return table.freeze(gauges)

@@ -14,7 +14,8 @@
 -- * the settings commands and permission prompts several panels offer
 --   (parts.ACTIONS), and an on/off button's tooltip (parts.switchHelp);
 -- * a note where a list or control would be ("Not Connected", "Unavailable"), and a warning line;
--- * the round header button, the push button and the disclosure chevron.
+-- * the round header button, the push button and the disclosure chevron;
+-- * macOS menus (parts.menu, or parts.menuRow and the pieces around it).
 -- The panel's footer rows are in footer.luau, sliders in controls-ui.luau.
 
 local glass = require("./glass")
@@ -280,6 +281,243 @@ function parts.promptRow(text: string, command: string, width: number, symbol: s
         }, glass.PRESS_ROW),
         width
     )
+end
+
+-- Menus, after the macOS 27 UI Kit's Regular menu (Menus/Dark/Regular): 24 pt
+-- rows with 8 pt corners inside a 5 pt pad of a 12 pt menu edge (concentric:
+-- 8 + 5 = 13), 13 pt medium labels 11 pt inside the highlight (16 pt from
+-- the menu's edge), and 1 pt white 8% separators inset to the labels. The
+-- hovered row is solid accent with white text.
+parts.MENU = table.freeze({
+    rowH = 24,
+    rowRadius = glass.RADIUS.row,
+    pad = 5,
+    radius = 12,
+    separatorH = 11,
+    inset = 11,
+    separator = "foreground/0.08",
+    symbolW = 13,
+    symbolGap = 6,
+})
+
+-- The empty space before and after a menu row's content.
+function parts.menuInset()
+    return ui.box { w = parts.MENU.inset, h = 1 }
+end
+
+-- A menu separator across a menu `width` wide (its rows' width): one 1 pt
+-- line, inset to the labels.
+function parts.menuSeparator(width: number)
+    return ui.stack {
+        w = width,
+        h = parts.MENU.separatorH,
+        ui.box {
+            w = math.max(1, width - parts.MENU.inset * 2),
+            h = 1,
+            fill = parts.MENU.separator,
+            decorative = true,
+        },
+    }
+end
+
+-- The SF Symbols for a menu's keyboard shortcut text such as "⌃⌘Q".
+local SHORTCUT_SYMBOLS: { [string]: string } = table.freeze({
+    ["⌃"] = "control",
+    ["⌥"] = "option",
+    ["⇧"] = "shift",
+    ["⌘"] = "command",
+}) :: any
+
+-- A menu item's keyboard shortcut drawn as the kit draws it: modifier
+-- symbols and the key in 12 x 16 pt cells at a 13.5 pt pitch, Medium 13. A
+-- key with a longer name ("F12") is one text, as wide as it needs.
+function parts.menuShortcut(shortcut: string)
+    local cells: { [any]: any } = { gap = 1.5 }
+    local key = ""
+    for _, code in utf8.codes(shortcut) do
+        local char = utf8.char(code)
+        local name = SHORTCUT_SYMBOLS[char]
+        if name then
+            cells[#cells + 1] = ui.stack {
+                w = 12,
+                h = 16,
+                ui.symbol { name = name, size = 11, weight = "medium", color = "secondaryForeground" },
+            }
+        else
+            key ..= char
+        end
+    end
+    if key ~= "" then
+        cells[#cells + 1] = ui.stack {
+            w = if utf8.len(key) == 1 then 12 else nil,
+            h = 16,
+            ui.text { text = key, size = 13, weight = "medium", color = "secondaryForeground" },
+        }
+    end
+    return ui.row(cells)
+end
+local MENU_ON = "accentForeground"
+
+local function recolor(node: any, depth: number)
+    for _, child in ipairs(node) do
+        if type(child) == "table" and child.fill == nil then
+            if child.color ~= nil or child.text ~= nil or child.name ~= nil then
+                child.color = MENU_ON
+            end
+            if depth > 1 then
+                recolor(child, depth - 1)
+            end
+        end
+    end
+end
+
+-- Makes `row` (props or a node) a menu row keyed `key` in the widget whose
+-- context is ctx: kit height and corners, and the accent hover. The hover is
+-- tracked in ctx.state.menuHover, since a hover fill cannot recolour text.
+function parts.menuRow(ctx: Context, row: any, key: string, enabled: boolean?)
+    row.h = parts.MENU.rowH
+    row.radius = parts.MENU.rowRadius
+    row.hover = nil
+    if enabled == false then
+        return row
+    end
+    row.pressFill = nil
+    row.onHover = function(c, event)
+        if event.phase == "began" then
+            c.state.menuHover = key
+        elseif event.phase == "ended" and c.state.menuHover == key then
+            c.state.menuHover = nil
+        end
+    end
+    -- Clear hover state on activation so dismissing a menu by click never
+    -- leaves the clicked row highlighted on the next open.
+    local prevPress: ((any, any) -> ())? = row.onPress
+    row.onPress = function(c, event)
+        if event.phase == "up" and c.state.menuHover == key then
+            c.state.menuHover = nil
+        end
+        if prevPress then
+            prevPress(c, event)
+        end
+    end
+    if ctx.state.menuHover == key then
+        row.fill = "accent"
+        recolor(row, 5)
+    end
+    return row
+end
+
+-- A macOS 27 menu's own background: native Liquid Glass (NSGlassEffectView),
+-- matching the system's translucent right-click menus. The material draws its
+-- own specular rim and shadow, so no manual border or opaque lift is added.
+-- Menus fade in in place, without the popovers' slide.
+local MENU_ENTER = table.freeze({ opacity = 0, curve = "fastEffects" })
+
+-- Light Mode adds the kit's Light menu backing (#E6E6E6 at 55 %) so a menu
+-- holds over bright or busy windows.
+local LIGHT_MENU_FILL = "#E6E6E68C"
+
+function parts.menuPanel(ctx: Context, props: any)
+    props.pad = parts.MENU.pad
+    props.gap = 0
+    props.center = false
+    props.radius = parts.MENU.radius
+    props.material = "glass"
+    props.fill = if glass.isLight(ctx) then LIGHT_MENU_FILL else nil
+    props.border = nil
+    props.borderWidth = nil
+    props.open = 0.12
+    props.close = 0.18
+    props.enter = MENU_ENTER
+    return ui.column(props)
+end
+
+-- The kit's menu item, measured from its highlight's leading edge: the
+-- checkmark column at 5 (SF Pro Bold, 12 pt wide), the symbol at 23 with a
+-- checkmark column or 11 without, the label 19 pt after the symbol, or where
+-- the symbol would be when no item has one; 11 pt after the label. Labels
+-- are SF Pro Medium 13.
+local MENU_CHECK_X, MENU_CHECK_W, MENU_SYMBOL_STEP = 5, 12, 19
+
+export type MenuItem = {
+    key: string,
+    title: string,
+    onClick: any?,
+    -- nil: the menu has no checkmark column unless another item sets it.
+    checked: boolean?,
+    symbol: string?,
+    -- Drawn in place of a symbol, iconW wide (a keycap badge, say).
+    icon: any?,
+    iconW: number?,
+}
+
+-- A whole macOS 27 menu from `items` (MenuItem or "separator"), as wide as
+-- its longest label needs, at least minWidth.
+function parts.menu(ctx: Context, items: { any }, minWidth: number?)
+    local menu = parts.MENU
+    local checks, iconW, labelW = false, 0, 0
+    for _, item in items do
+        if type(item) == "table" then
+            checks = checks or item.checked ~= nil
+            if item.icon or item.symbol then
+                iconW = math.max(iconW, item.iconW or menu.symbolW)
+            end
+            labelW = math.max(labelW, glass.textWidth(ctx, item.title, 13, "medium"))
+        end
+    end
+    local lead = if checks then MENU_CHECK_X + MENU_CHECK_W + 6 else menu.inset
+    local labelX = if iconW > 0 then lead + math.max(MENU_SYMBOL_STEP, iconW + 6) else lead
+    local width = math.round(math.clamp(labelX + labelW + menu.inset, minWidth or 140, 360))
+    local rows: { [any]: any } = { w = width, gap = 0 }
+    for _, item in items do
+        if type(item) ~= "table" then
+            rows[#rows + 1] = parts.menuSeparator(width)
+            continue
+        end
+        local row: { [any]: any } = { key = item.key, w = width, gap = 0, pad = 0, onClick = item.onClick }
+        if checks then
+            row[#row + 1] = ui.box { w = MENU_CHECK_X, h = 1 }
+            row[#row + 1] = ui.stack {
+                w = MENU_CHECK_W,
+                h = 16,
+                ui.symbol {
+                    name = "checkmark",
+                    size = 12,
+                    weight = "bold",
+                    color = "foreground",
+                    opacity = if item.checked then 1 else 0,
+                },
+            }
+            row[#row + 1] = ui.box { w = lead - MENU_CHECK_X - MENU_CHECK_W, h = 1 }
+        else
+            row[#row + 1] = ui.box { w = lead, h = 1 }
+        end
+        if iconW > 0 then
+            local w = item.iconW or menu.symbolW
+            row[#row + 1] = ui.stack {
+                w = w,
+                h = 16,
+                item.icon
+                    or (
+                        if item.symbol
+                            then ui.symbol { name = item.symbol, size = 12, weight = "medium", color = "foreground" }
+                            else ui.box { w = 1, h = 1 }
+                    ),
+            }
+            row[#row + 1] = ui.box { w = labelX - lead - w, h = 1 }
+        end
+        row[#row + 1] = ui.text {
+            text = item.title,
+            size = 13,
+            weight = "medium",
+            color = "foreground",
+            grow = 1,
+            maxWidth = width - labelX - menu.inset,
+        }
+        row[#row + 1] = parts.menuInset()
+        rows[#rows + 1] = ui.row(parts.menuRow(ctx, row, item.key))
+    end
+    return parts.menuPanel(ctx, { ui.column(rows) })
 end
 
 return table.freeze(parts)

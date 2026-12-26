@@ -10,6 +10,7 @@ local glass = require("./glass")
 -- it cannot be required back.
 local L = glass.look
 local footer = require("./footer")
+local gauges = require("./gauges")
 local power = require("./power")
 local parts = require("./parts")
 local pills = require("./pills")
@@ -251,7 +252,7 @@ local function networkRow(ctx: Context, entry: WiFiNetwork, data: WiFiNetworks, 
     return L.listRow(ctx, {
         key = "wifi-network-" .. entry.id,
         w = width,
-        badge = glass.badge(false, glass.wifiFan(pills.wifiBars(entry.rssi), 15, "foreground", "foreground/0.25")),
+        badge = glass.badge(false, gauges.wifiFan(pills.wifiBars(entry.rssi), 15, "foreground", "foreground/0.25")),
         title = entry.ssid,
         subtitle = note,
         subtitleLines = 2,
@@ -434,7 +435,7 @@ function panels.wifiRows(ctx: Context, m: any, width: number, backAction: ((any)
                 end
                 rows[#rows + 1] = L.listRow(ctx, {
                     w = width,
-                    badge = glass.badge(true, glass.wifiFan(m.level, 15, "accentForeground", "accentForeground/0.32")),
+                    badge = glass.badge(true, gauges.wifiFan(m.level, 15, "accentForeground", "accentForeground/0.32")),
                     title = m.name,
                     selected = true,
                     subtitle = summary,

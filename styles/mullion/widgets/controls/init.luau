@@ -25,6 +25,7 @@ local bluetooth: any = require("../lib/bluetooth")
 local wifi: any = require("../lib/wifi")
 local battery: any = require("../lib/battery")
 local menubar = require("../lib/mullion/menubar")
+local parts = require("../lib/mullion/parts")
 local power = require("../lib/mullion/power")
 local scrollHud = require("../lib/mullion/scroll-hud")
 local util = require("../lib/mullion/util")
@@ -652,7 +653,7 @@ function render(ctx: Context)
 end
 
 -- Clicking the keyboard layout keycap opens a macOS 27 Input Source
--- menu (glass.menu) with solid keycap badges and a checkmark on the active
+-- menu (parts.menu) with solid keycap badges and a checkmark on the active
 -- layout.
 local function layoutMenu(ctx: Context): Element?
     local layout = ctx.data.inputSource
@@ -687,7 +688,7 @@ local function layoutMenu(ctx: Context): Element?
             },
         }
     end
-    return glass.menu(ctx, items)
+    return parts.menu(ctx, items)
 end
 
 -- Right-clicking the volume tile opens the Sound menu, as the macOS menu
@@ -715,7 +716,7 @@ local function outputMenu(ctx: Context): Element?
         checked = false,
         onClick = audio.openSoundSettings,
     }
-    return glass.menu(ctx, items)
+    return parts.menu(ctx, items)
 end
 
 local panelDrew, togglePanel = util.panelToggle("controls-panel", "shell toggle controls")

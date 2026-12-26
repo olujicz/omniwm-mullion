@@ -276,7 +276,7 @@ end
 -- Bluetooth icon in the System capsule: off splits the rune around a diagonal
 -- slash; on-idle keeps the full rune dimmed; connected is full strength, no dot.
 do
-    local glass = host.lib("mullion/glass")
+    local gauges = host.lib("mullion/gauges")
     local pills = host.lib("mullion/pills")
     local btLib = host.lib("bluetooth")
     local prevBtState = btLib.state
@@ -293,20 +293,20 @@ do
     local off = renderBt({ power = false, connected = 0, help = "Bluetooth: Off" })
     local offRune = host.find(off, "bt-rune")
     local offSlash = host.find(off, "bt-slash")
-    host.check("bluetooth off: gapped rune", offRune and offRune.d, glass.BT_RUNE_OFF)
-    host.check("bluetooth off: slash present", offSlash and offSlash.d, glass.BT_SLASH)
+    host.check("bluetooth off: gapped rune", offRune and offRune.d, gauges.BT_RUNE_OFF)
+    host.check("bluetooth off: slash present", offSlash and offSlash.d, gauges.BT_SLASH)
     host.check("bluetooth off: no connected dot", host.find(off, "bt-connected-dot"), nil)
 
     local idle = renderBt({ power = true, connected = 0, help = "Bluetooth: On" })
     local idleRune = host.find(idle, "bt-rune")
-    host.check("bluetooth on-idle: full rune", idleRune and idleRune.d, glass.BT_RUNE)
+    host.check("bluetooth on-idle: full rune", idleRune and idleRune.d, gauges.BT_RUNE)
     host.check("bluetooth on-idle: dimmed color", idleRune and idleRune.border, "foreground/0.45")
     host.check("bluetooth on-idle: no slash", host.find(idle, "bt-slash"), nil)
     host.check("bluetooth on-idle: no connected dot", host.find(idle, "bt-connected-dot"), nil)
 
     local conn = renderBt({ power = true, connected = 1, help = "Bluetooth: 1 connected" })
     local connRune = host.find(conn, "bt-rune")
-    host.check("bluetooth connected: full rune", connRune and connRune.d, glass.BT_RUNE)
+    host.check("bluetooth connected: full rune", connRune and connRune.d, gauges.BT_RUNE)
     host.check("bluetooth connected: full vibrancy", connRune and connRune.border, "foreground/0.96")
     host.check("bluetooth connected: no slash", host.find(conn, "bt-slash"), nil)
     -- No badge: connection shows through the rune's strength alone (2026-12-18).
@@ -647,6 +647,7 @@ do
     end
     host.check("divider: after the input tiles", table.concat(sequence, ","), "layout,controls-divider,battery,volume")
     local glass = host.lib("mullion/glass")
+    local gauges = host.lib("mullion/gauges")
     host.check("divider: 1 pt across", glass.insetRule(host.ctx({}), 36, false).h, 1)
     host.check("divider: 1 pt upright", glass.insetRule(host.ctx({}), 36, true).w, 1)
     -- Popovers a shade lighter, capsules a shade denser over the wallpaper.
@@ -654,7 +655,7 @@ do
     local capsule = glass.props({}, host.ctx({}))
     host.check("capsule tint: denser", capsule.fill, "#2C2C2EB8")
     -- The low-volume speaker sits further right, its faint waves firmer.
-    local quiet = glass.speakerIcon(10, false, 20, "foreground")
+    local quiet = gauges.speakerIcon(10, false, 20, "foreground")
     host.check("speaker: optical shift at low volume", quiet[1].dx, 20 * (0.14 - 0.10 * 0.1))
     host.check("speaker: ghost waves at 0.28", quiet[4].opacity, 0.28)
     -- The Bluetooth rune stays centred, connected or not, in light mode too.

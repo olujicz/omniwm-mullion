@@ -38,6 +38,7 @@ local palette = require("./mullion/palette")
 local weatherPanel = require("./mullion/weather-panel")
 -- Panel titles, section labels and list rows (lib/mullion/parts.luau).
 local parts = require("./mullion/parts")
+local gauges = require("./mullion/gauges")
 
 local HOVER, SEL_SYMBOL = glass.HOVER, glass.SEL_SYMBOL
 
@@ -259,11 +260,11 @@ local hooks = {
     controlCenterPanel = function(ctx, props)
         return controlCenter.panel(ctx, props, PANEL_OPEN, PANEL_CLOSE)
     end,
-    -- Hidden Bar menus styled like native macOS 27 menus (glass.MENU, as in
+    -- Hidden Bar menus styled like native macOS 27 menus (parts.MENU, as in
     -- Power): 24 pt rows with 8 pt corners, solid accent hover with white
     -- text, 11 pt separators and a 13 pt menu curve.
     hiddenMenuPanel = function(ctx, rows)
-        local menu = glass.MENU
+        local menu = parts.MENU
         rows.radius = menu.radius
         rows.pad = menu.pad
         rows.gap = 0
@@ -275,11 +276,11 @@ local hooks = {
                     child.w = inner
                 end
                 if child.h == HIDDEN_SEPARATOR_H and type(child[1]) == "table" then
-                    child = glass.menuSeparator(child.w)
+                    child = parts.menuSeparator(child.w)
                     rows[index] = child
                 elseif child.h == HIDDEN_ROW_H then
                     if child.onClick ~= nil then
-                        glass.menuRow(ctx, child, child.key or ("row" .. index))
+                        parts.menuRow(ctx, child, child.key or ("row" .. index))
                     else
                         child.h = menu.rowH
                     end
@@ -290,7 +291,7 @@ local hooks = {
         local hidden = ctx.data.hiddenBar
         local most = hidden and hidden.maxHeight or 0
         rows.h = if most > 0 then math.min(height, most) else height
-        return glass.menuPanel(ctx, rows)
+        return parts.menuPanel(ctx, rows)
     end,
     hiddenMenuRow = function(row, item, kind)
         if kind == "title" or kind == "empty" then
@@ -299,7 +300,7 @@ local hooks = {
             -- kit's side insets instead of inserting sibling boxes into the
             -- ui.box. Titles are the kit's menu Header: Bold 13, grey.
             local label = row[1]
-            local inset = glass.MENU.inset
+            local inset = parts.MENU.inset
             row.pad = 0
             if type(label) == "table" then
                 if kind == "title" then
@@ -325,7 +326,7 @@ local hooks = {
                 end
                 -- OmniWM draws the shortcut as plain 12 pt text.
                 if kind == "item" and not noShortcut and type(child) == "table" and child.text == item.shortcut then
-                    child = glass.menuShortcut(item.shortcut)
+                    child = parts.menuShortcut(item.shortcut)
                 end
                 inner[index] = child
             end
@@ -334,9 +335,9 @@ local hooks = {
             end
             row.pad = 0
             row.gap = 0
-            row[1] = glass.menuInset()
+            row[1] = parts.menuInset()
             row[2] = ui.row(inner)
-            row[3] = glass.menuInset()
+            row[3] = parts.menuInset()
         end
     end,
     -- Multi-window picker: lead the header with the app's icon and make rows
@@ -470,7 +471,7 @@ local hooks = {
     presence = glass.presence,
     bounce = glass.bounce,
     mutePulse = glass.mutePulse,
-    speakerIcon = glass.speakerIcon,
+    speakerIcon = gauges.speakerIcon,
     spring = glass.SPRING,
     gentle = glass.GENTLE,
 

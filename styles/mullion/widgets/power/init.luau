@@ -12,8 +12,8 @@ interval = 60
 
 local look = require("../lib/look")
 local menubar = require("../lib/mullion/menubar")
+local parts = require("../lib/mullion/parts")
 local util = require("../lib/mullion/util")
-local glass = require("../lib/mullion/glass")
 
 -- Grouped like the macOS Apple menu: power state first, then session,
 -- carrying macOS's standard keyboard shortcut hints.
@@ -69,12 +69,12 @@ function popout(ctx: Context)
         for _, action in group do
             if util.setting(ctx, action.option, true) then
                 if added == 0 and groupsShown > 0 then
-                    rows[#rows + 1] = glass.menuSeparator(WIDTH)
+                    rows[#rows + 1] = parts.menuSeparator(WIDTH)
                 end
                 added += 1
                 -- Horizontal spacers instead of all-sides pad so the 24 pt
                 -- menu row keeps its full vertical height for 13 pt text.
-                local menu = glass.MENU
+                local menu = parts.MENU
                 local inner = {
                     gap = menu.symbolGap,
                     grow = 1,
@@ -82,7 +82,7 @@ function popout(ctx: Context)
                     look.rowTitle { text = action.title, grow = 1, color = "foreground" },
                 }
                 if action.shortcut then
-                    inner[#inner + 1] = glass.menuShortcut(action.shortcut)
+                    inner[#inner + 1] = parts.menuShortcut(action.shortcut)
                 end
                 local row = {
                     key = action.option,
@@ -90,11 +90,11 @@ function popout(ctx: Context)
                     gap = 0,
                     pad = 0,
                     onClick = action.command,
-                    glass.menuInset(),
+                    parts.menuInset(),
                     ui.row(inner),
-                    glass.menuInset(),
+                    parts.menuInset(),
                 }
-                rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, action.option))
+                rows[#rows + 1] = ui.row(parts.menuRow(ctx, row, action.option))
             end
         end
         if added > 0 then
@@ -104,10 +104,10 @@ function popout(ctx: Context)
     if #rows == 0 then
         rows[1] = ui.stack {
             w = WIDTH,
-            h = glass.MENU.rowH,
+            h = parts.MENU.rowH,
             look.note("No actions turned on"),
         }
     end
-    -- A macOS 27 menu (glass.MENU), matching the Hidden Bar menus.
-    return glass.menuPanel(ctx, { ui.column(rows) })
+    -- A macOS 27 menu (parts.MENU), matching the Hidden Bar menus.
+    return parts.menuPanel(ctx, { ui.column(rows) })
 end
