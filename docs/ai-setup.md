@@ -68,22 +68,28 @@ OmniWM's own settings are typed in `~/.config/omniwm/omniwm-config.d.luau`.
 
 ## Check your work
 
-OmniWM loads a file as soon as you save it, so check the new version before you save. A mistake in `settings.luau` makes OmniWM reject the whole file. It keeps the last good settings while it runs, but a restart then resets them to the defaults. Never restart OmniWM with a broken file.
+OmniWM loads a file as soon as you save it, so edit and check a copy first. A mistake in `settings.luau` makes OmniWM reject the whole file. It keeps the last good settings while it runs, but a restart then resets them to the defaults. Never restart OmniWM with a broken file.
 
-1. If `luau-lsp` is installed, check a changed `settings.luau` or `init.luau` from `~/.config/omniwm/`:
+1. Copy the whole folder, so the check finds the files it needs, and make your changes in the copy:
+
+   ```sh
+   check=$(mktemp -d) && cp -R ~/.config/omniwm "$check/" && echo "$check/omniwm"
+   ```
+
+2. If `luau-lsp` is installed, check a changed `settings.luau` or `init.luau` from the copied folder:
 
    ```sh
    luau-lsp analyze --flag:LuauSolverV2=true --definitions=omniwm-config.d.luau settings.luau
    ```
 
-   For `shell.luau` and `workspaces.luau`, it finds syntax errors but not misspelled options. Compare those with the pages above.
-2. After you save, wait a few seconds and look for errors:
+   It finds syntax errors and values of the wrong type, but can miss a misspelled option. In `shell.luau` and `workspaces.luau`, it finds only syntax errors. Compare the options with the pages above.
+3. Copy only the files you changed back to `~/.config/omniwm/`. Wait a few seconds and look for errors:
 
    ```sh
    /usr/bin/log show --last 2m --style compact --predicate 'subsystem == "com.barut.OmniWM" AND (category == "config" OR category == "shell")'
    ```
 
-3. Ask the user whether the bar looks right, or take a screenshot if they allow it. No errors in the log doesn't prove that the change shows.
+4. Ask the user whether the bar looks right, or take a screenshot if they allow it. No errors in the log doesn't prove that the change shows.
 
 If something broke, put the backup back.
 
