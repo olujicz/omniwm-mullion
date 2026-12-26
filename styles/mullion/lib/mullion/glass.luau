@@ -833,6 +833,10 @@ function glass.paintGroup(node: any, active: boolean, away: boolean?, ctx: Conte
     glass.pressable(node, glass.PRESS_BUTTON)
 end
 
+-- What moves on a track (a slider's or switch's knob, today's temperature):
+-- white in both appearances.
+glass.THUMB = "#FFFFFFFF"
+
 -- The empty part of a track over glass (sliders, switches, progress bars),
 -- from the macOS 27 UI Kit's "Over-glass" controls: white 4% + 3%
 -- (plus-lighter) in Dark Mode, black 20% + 7% in Light. Plain foreground at a
@@ -857,6 +861,11 @@ glass.MENU = table.freeze({
     symbolW = 13,
     symbolGap = 6,
 })
+
+-- The empty space before and after a menu row's content.
+function glass.menuInset()
+    return ui.box { w = glass.MENU.inset, h = 1 }
+end
 
 -- A menu separator across a menu `width` wide (its rows' width): one 1 pt
 -- line, inset to the labels.
@@ -1073,7 +1082,7 @@ function glass.menu(ctx: Context, items: { any }, minWidth: number?)
             grow = 1,
             maxWidth = width - labelX - menu.inset,
         }
-        row[#row + 1] = ui.box { w = menu.inset, h = 1 }
+        row[#row + 1] = glass.menuInset()
         rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, item.key))
     end
     return glass.menuPanel(ctx, { ui.column(rows) })

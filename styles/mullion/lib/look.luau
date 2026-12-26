@@ -334,9 +334,9 @@ local hooks = {
             end
             row.pad = 0
             row.gap = 0
-            row[1] = ui.box { w = glass.MENU.inset, h = 1 }
+            row[1] = glass.menuInset()
             row[2] = ui.row(inner)
-            row[3] = ui.box { w = glass.MENU.inset, h = 1 }
+            row[3] = glass.menuInset()
         end
     end,
     -- Multi-window picker: lead the header with the app's icon and make rows
@@ -405,6 +405,7 @@ local hooks = {
     -- panelTitle so stock widgets (System Stats) share one scale.
     heading = parts.panelTitle,
     panelTitle = parts.panelTitle,
+    headline = parts.headline,
     -- A section's grey label in a panel.
     sectionLabel = parts.sectionLabel,
     -- A panel's list row: badge, name, optional line under it and trailing

@@ -90,9 +90,9 @@ function popout(ctx: Context)
                     gap = 0,
                     pad = 0,
                     onClick = action.command,
-                    ui.box { w = menu.inset, h = 1 },
+                    glass.menuInset(),
                     ui.row(inner),
-                    ui.box { w = menu.inset, h = 1 },
+                    glass.menuInset(),
                 }
                 rows[#rows + 1] = ui.row(glass.menuRow(ctx, row, action.option))
             end

@@ -68,7 +68,7 @@ local function header(ctx, m, width: number)
             gap = 1,
             center = false,
             grow = 1,
-            look.text { text = m.host.name, size = 13, weight = "bold", maxWidth = width - 114 },
+            look.headline { text = m.host.name, maxWidth = width - 114 },
             look.caption { text = m.host.chip, maxWidth = width - 114 },
         },
         look.caption { text = m.host.uptime, maxWidth = 68 },

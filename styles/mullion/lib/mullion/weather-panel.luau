@@ -318,7 +318,7 @@ function weather.panel(ctx: Context, m: any, width: number)
                         w = 6,
                         h = 6,
                         radius = 3,
-                        fill = "#FFFFFFFF",
+                        fill = glass.THUMB,
                         border = "background/0.55",
                         borderWidth = 1,
                         shadow = "shadow/0.22",

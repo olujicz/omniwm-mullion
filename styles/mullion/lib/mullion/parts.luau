@@ -5,7 +5,8 @@
 -- The pieces every pop-up panel repeats, so they keep one size and spacing
 -- everywhere; look.luau hands them out as look.panelTitle,
 -- look.sectionLabel and look.listRow:
--- * a panel's title, with its status on the right ("Bluetooth … On");
+-- * the bold 13 pt text of titles (look.headline), and a panel's title with
+--   its status on the right ("Bluetooth … On");
 -- * a section's grey label ("Output", "Network", a calendar day);
 -- * a list row: a round badge, a name (and a line under it), and whatever
 --   sits on the right (Bluetooth devices, Wi-Fi networks, sound outputs);
@@ -27,24 +28,28 @@ local parts = {}
 local STATUS_ROOM = 80
 
 -- Titles and section labels use the kit's menu Header weight (Bold 13), as
--- in macOS 27's own Bluetooth, Wi-Fi and Sound menus.
+-- in macOS 27's own Bluetooth, Wi-Fi and Sound menus. `props` are look.text's.
+function parts.headline(props: any)
+    props.size = 13
+    props.weight = "bold"
+    return L.text(props)
+end
+
 function parts.panelTitle(text: string, width: number, status: string?)
     if not status then
-        return L.text { text = text, size = 13, weight = "bold", maxWidth = width }
+        return parts.headline { text = text, maxWidth = width }
     end
     return ui.row {
         w = width,
         gap = 8,
-        L.text { text = text, size = 13, weight = "bold", grow = 1, maxWidth = width - STATUS_ROOM - 8 },
+        parts.headline { text = text, grow = 1, maxWidth = width - STATUS_ROOM - 8 },
         L.text { text = status, size = 12, color = "secondaryForeground", maxWidth = STATUS_ROOM },
     }
 end
 
 function parts.sectionLabel(text: string, width: number?, grow: number?)
-    return L.text {
+    return parts.headline {
         text = text,
-        size = 13,
-        weight = "bold",
         color = "secondaryForeground",
         maxWidth = width,
         grow = grow,

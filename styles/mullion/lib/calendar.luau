@@ -261,7 +261,7 @@ local function upcomingCard(event, width: number)
         look.text{ text = lead, size = 11, weight = "semibold", maxWidth = room },
         ui.row{ gap = 6,
             ui.box{ w = 3, h = 14, radius = 1.5, fill = event.color },
-            look.text{ text = event.title, size = 13, weight = "bold", maxWidth = room - 9 } },
+            look.headline{ text = event.title, maxWidth = room - 9 } },
         look.caption{ text = detail, maxWidth = room } }
     return ui.column(look.pressable(glass.raised({ w = width, pad = 10, radius = glass.RADIUS.card, fill = "accent/0.14",
         center = false, onClick = event.open, help = "Open in Calendar",
@@ -287,7 +287,7 @@ function calendar.content(ctx, width: number?, m)
         local onToday = type(m.month.today) == "number" and m.month.today >= 1 and m.month.today <= m.month.days
         rows[#rows + 1] = ui.column{ w = width, gap = 8, center = false, onScroll = m.scroll,
             ui.row{ w = width, gap = 8,
-                look.text{ text = m.month.title, size = 13, weight = "bold", grow = 1, maxWidth = width - 112 },
+                look.headline{ text = m.month.title, grow = 1, maxWidth = width - 112 },
                 -- macOS 27 toolbar button group: 24 pt capsule holding 20 pt buttons (2 pt inset).
                 ui.row{ h = 24, pad = 2, gap = 0, radius = 12, fill = glass.FILL.control,
                     look.button("chevron.left", m.previous, { w = 22, h = 20, radius = 10, size = 10,

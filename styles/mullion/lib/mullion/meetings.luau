@@ -380,7 +380,7 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
         w = TEXT,
         gap = 1,
         center = false,
-        look.text { key = "title", text = a.title, size = 13, weight = "bold", lines = 2, maxWidth = TEXT },
+        look.headline { key = "title", text = a.title, lines = 2, maxWidth = TEXT },
         look.text { key = "lead", text = lead, size = 13, maxWidth = TEXT },
     }
     if detail ~= "" then

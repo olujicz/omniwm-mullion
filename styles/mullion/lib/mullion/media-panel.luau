@@ -230,11 +230,9 @@ local function titleRow(ctx, m, rightW: number)
             gap = 1,
             grow = 1,
             center = false,
-            L.text {
+            parts.headline {
                 key = "panel-title",
                 text = m.title,
-                size = 13,
-                weight = "bold",
                 maxWidth = textW,
                 animate = TEXT_FADE,
             },
