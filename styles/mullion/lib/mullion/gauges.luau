@@ -206,10 +206,17 @@ local function ringGeometry(ctx: Context?, size: number, radius: number, stroke:
     return (outer - whole / 2) * 24 / size, whole
 end
 
+-- A closed ring's empty part: about 3:1 on dark glass, where a slider's
+-- fainter track (glass.emptyTrack) made a nearly full ring look chipped.
+local function closedTrack(ctx: Context?): string
+    return if glass.isLight(ctx) then glass.emptyTrack(ctx) else "foreground/0.42"
+end
+
 -- Closed 360° circular gauge with an optional centered glyph.
 function gauges.closed(ctx: Context?, opts: GaugeOpts): Element
     local radius, stroke = ringGeometry(ctx, opts.size, R, gauges.strokeWidth(opts.size))
     local track = if radius == R then CLOSED_TRACK else fullCircle(radius)
+    opts.trackColor = opts.trackColor or closedTrack(ctx)
     local stack = gauges.ringStack(ctx, opts, track, stroke, "-ring", "", radius)
     if opts.center then
         stack[#stack + 1] = opts.center

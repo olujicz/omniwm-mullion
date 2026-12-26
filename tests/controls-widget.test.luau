@@ -443,7 +443,16 @@ do
     local glyph = first(battery, function(n)
         return type(n.name) == "string" and type(n.size) == "number"
     end)
-    host.check("battery glyph", glyph and glyph.size, math.round(gauges.compactRingSize(size) * 0.5))
+    -- The battery's ring is a step smaller than the meeting countdown's, so
+    -- it does not outweigh the symbols beside it.
+    local ringSize = math.max(20, gauges.compactRingSize(size) - 2)
+    local ring = host.find(battery, "battery-ring")
+    host.check("battery ring size", ring and ring.w, ringSize)
+    -- At 1x the ring snaps to whole pixels, which undid a 2 pt step.
+    local coarse = host.ctx({ battery = 80, bar = { scale = 1, style = { vertical = true } } })
+    local coarseRing = host.find(controls.render(coarse), "battery-ring")
+    host.check("battery ring size at 1x", coarseRing and coarseRing.w, math.max(20, gauges.compactRingSize(size) - 4))
+    host.check("battery glyph", glyph and glyph.size, math.max(10, math.round(ringSize * 0.5)))
 end
 
 -- Tiles set to "more" wait behind the chevron at the

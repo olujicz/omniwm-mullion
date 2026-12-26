@@ -113,7 +113,8 @@ do
 
     local emptyClosed = gauges.closed(darkCtx, { key = "bat", size = 30, fraction = 0, color = "success" })
     check("empty closed has track only", #emptyClosed, 1)
-    check("dark empty track", emptyClosed[1].border, "foreground/0.16")
+    -- Brighter than a slider's track: at 0.16 a nearly full ring looked chipped.
+    check("dark empty track", emptyClosed[1].border, "foreground/0.42")
 
     local filledClosed = gauges.closed(lightCtx, {
         key = "bat",

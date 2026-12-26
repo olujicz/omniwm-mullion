@@ -193,7 +193,12 @@ local function batteryGaugeTile(
         settings: string?,
     }
 )
-    local ringSize = gauges.compactRingSize(size)
+    -- A step under the meeting countdown's ring, which holds a number: at
+    -- that size it outweighed the symbols beside it.
+    -- 4 pt at 1x: there the ring snaps to whole pixels, and 2 pt less snapped
+    -- back to the old size.
+    local step = if glass.displayScale(ctx) < 2 then 4 else 2
+    local ringSize = math.max(20, gauges.compactRingSize(size) - step)
     local tint = power.tint(opts.level, opts.charging)
     local ringColor = tint or glass.idleSymbol(ctx)
     local props = opens({ key = opts.key, h = rowHeight(ctx, size), help = opts.help }, "batteries", opts.settings)
