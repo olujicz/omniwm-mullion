@@ -19,6 +19,7 @@ const PAGES = [
 	{ file: 'README.md', slug: 'install', title: 'Install', from: '## Install', to: '## Help and docs', description: 'Install, update or remove Mullion in OmniWM, and approve the Mullion helper.' },
 	{ file: 'styles/mullion/README.md', slug: 'bar', title: "What's on the bar", description: 'Overview of Mullion’s Liquid Glass capsules, clicks, gestures and keyboard shortcut commands.' },
 	{ file: 'docs/options.md', slug: 'options', description: 'Configure Mullion widgets, workspace labels, bar edge placement and auto-hide.' },
+	{ file: 'docs/ai-setup.md', slug: 'ai-setup', description: 'A prompt and instructions for an AI agent that configures Mullion: which files to edit, how to check them and what to leave to you.' },
 	{ file: 'docs/shortcuts.md', slug: 'shortcuts', description: 'omniwmctl commands that open Mullion panels, join a meeting or mute the microphone from a key or script.' },
 	{ file: 'docs/bar-size.md', slug: 'bar-size', description: 'Set Mullion bar width per display for Retina and 1x monitors.' },
 	{ file: 'docs/optional-dependencies.md', slug: 'optional-dependencies', description: 'Optional tools for AirPods noise control, iOS and Logitech batteries, Hyper hints and Dimmerly.' },
@@ -33,6 +34,29 @@ const PAGES = [
 ];
 // README.md links into its own sections; they all land on the install page.
 const slugOf = new Map(PAGES.map((p) => [p.file, p.slug]));
+
+// llms.txt (https://llmstxt.org): an index of the docs for AI tools, linking
+// to the Markdown on GitHub. Pages in LLMS_OPTIONAL can be skipped.
+const LLMS_OPTIONAL = ['upstream-bugs', 'changelog', 'credits'];
+function llmsTxt(titles) {
+	const raw = github.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/');
+	const list = (pages) => pages.map((p) => `- [${titles.get(p.slug)}](${raw}/${p.file}): ${p.description}`).join('\n');
+	const optional = (p) => LLMS_OPTIONAL.includes(p.slug);
+	return `# Mullion
+
+> A slim Liquid Glass bar style for OmniWM, the tiling window manager for macOS.
+
+To configure Mullion for someone, read "${titles.get('ai-setup')}" first.
+
+## Docs
+
+${list(PAGES.filter((p) => !optional(p)))}
+
+## Optional
+
+${list(PAGES.filter(optional))}
+`;
+}
 
 const isExternal = (target) => /^[a-z]+:|^#|^\//i.test(target);
 
@@ -87,8 +111,11 @@ function convert(page, text) {
 for (const name of await readdir(out)) {
 	if (name.endsWith('.md')) await rm(path.join(out, name));
 }
+const titles = new Map();
 for (const page of PAGES) {
 	const text = await readFile(path.join(repo, page.file), 'utf8');
+	titles.set(page.slug, page.title ?? text.match(/^# (.+)\n/m)?.[1].trim());
 	await writeFile(path.join(out, page.slug + '.md'), convert(page, text));
 }
-console.log(`sync-docs: ${PAGES.length} pages`);
+await writeFile(path.join(site, 'public/llms.txt'), llmsTxt(titles));
+console.log(`sync-docs: ${PAGES.length} pages and llms.txt`);

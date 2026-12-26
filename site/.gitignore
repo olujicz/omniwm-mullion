@@ -4,6 +4,7 @@ dist/
 .astro/
 # pages copied from the repository by scripts/sync-docs.mjs
 src/content/docs/*.md
+public/llms.txt
 
 # dependencies
 node_modules/

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- [Set up with an AI agent](docs/ai-setup.md): a prompt to paste into an AI agent, and the instructions it needs to configure Mullion.
+
 ### Changed
 
 - The panels share one set of rows, buttons, sliders and cards, so badges, chevrons, header buttons, spacing and "Not Connected" notes have the same size and weight everywhere. The Now Playing and Weather titles match the other panels' titles, background players are list rows with the song first, reminder circles line up with the panel's text, and Sound and Calendar space their sections like the rest. Small text in Light Mode has more contrast.

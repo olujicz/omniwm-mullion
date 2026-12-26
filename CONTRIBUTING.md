@@ -57,7 +57,7 @@ To check the meeting card on screen without a real meeting, turn on **Open the m
 
 ## Documentation site
 
-The site at <https://olujicz.github.io/omniwm-mullion/> is built from this repository by `site/` (Astro Starlight). `site/scripts/sync-docs.mjs` copies the pages it lists (the README's install steps, the style's README, the public `docs/*.md` and the changelog) into the site, so `docs/` stays the only copy. A new doc shows up once you add it to that list and to the sidebar in `site/astro.config.mjs`. The look, after Mullion's own glass, is `site/src/styles/macos.css`. Run it locally with `cd site && npm install && npm run dev`. `.github/workflows/pages.yml` builds and publishes it from `main` on a Linux runner; the other checks skip pushes that change only the site or Markdown.
+The site at <https://olujicz.github.io/omniwm-mullion/> is built from this repository by `site/` (Astro Starlight). `site/scripts/sync-docs.mjs` copies the pages it lists (the README's install steps, the style's README, the public `docs/*.md` and the changelog) into the site, so `docs/` stays the only copy. It also writes `llms.txt`, an index of those pages for AI tools. A new doc shows up once you add it to that list and to the sidebar in `site/astro.config.mjs`. The look, after Mullion's own glass, is `site/src/styles/macos.css`. Run it locally with `cd site && npm install && npm run dev`. `.github/workflows/pages.yml` builds and publishes it from `main` on a Linux runner; the other checks skip pushes that change only the site or Markdown.
 
 ## CI
 
