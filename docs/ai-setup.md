@@ -83,6 +83,8 @@ OmniWM loads a file as soon as you save it, so edit and check a copy first. A mi
    ```
 
    It finds syntax errors and values of the wrong type, but can miss a misspelled option. In `shell.luau` and `workspaces.luau`, it finds only syntax errors. Compare the options with the pages above.
+
+   Ignore `Unknown require` for a `./` path in `init.luau` if the file exists. `luau-lsp` looks one folder too high there, but OmniWM finds the file. Don't change the path to `@self/`: OmniWM rejects it in `init.luau`.
 3. Copy only the files you changed back to `~/.config/omniwm/`. Wait a few seconds and look for errors:
 
    ```sh
