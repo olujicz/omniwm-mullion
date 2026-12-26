@@ -380,8 +380,9 @@ do
     host.check("capsule rule: firmer in Dark Mode", glass.ruleFor(host.ctx({})), "foreground/0.28")
 end
 
--- The capsule's rows are 4 pt under the tile's width on the vertical bar,
--- the keycap 17 pt tall with 4 pt corners, and the battery ring's symbol half
+-- The capsule's tiles are as tall as they are wide on every vertical bar, so
+-- each highlight is a circle (it was a flattened oval), and they touch, which
+-- keeps the symbols close. The keycap is 17 pt tall with 4 pt corners, and the battery ring's symbol half
 -- the ring (visual review 2026-12-18).
 do
     local data = {
@@ -391,10 +392,40 @@ do
     }
     local tree = controls.render(host.ctx(data))
     local size = host.look.pillWidth()
-    local volume, battery, layout = host.find(tree, "volume"), host.find(tree, "battery"), host.find(tree, "layout")
-    host.check("rows: volume", volume and volume.h, size - 4)
-    host.check("rows: battery", battery and battery.h, size - 4)
-    host.check("rows: layout", layout and layout.h, size - 4)
+    local battery, layout = host.find(tree, "battery"), host.find(tree, "layout")
+    -- The fake look has one width; give it the real one at each bar size.
+    local fakeWidth = host.look.pillWidth
+    for _, height in { 40, 44, 48, 50 } do
+        data.bar = { style = { height = height, vertical = true } }
+        local at = host.ctx(data)
+        local side = host.lib("mullion/glass").pillWidth(at)
+        host.look.pillWidth = function()
+            return side
+        end
+        local bar = controls.render(at)
+        for _, key in { "volume", "battery", "layout" } do
+            local tile = host.find(bar, key)
+            local name = "round highlight: " .. key .. " at " .. height
+            host.check(name, tile and `{tile.w} {tile.h} {tile.radius}`, `{side} {side} {side / 2}`)
+        end
+    end
+    host.look.pillWidth = fakeWidth
+    data.bar = nil
+    local function gapOf(node: any): number?
+        for _, child in ipairs(node) do
+            if type(child) == "table" then
+                if child.key == "volume" then
+                    return node.gap
+                end
+                local found = gapOf(child)
+                if found then
+                    return found
+                end
+            end
+        end
+        return nil
+    end
+    host.check("tiles touch on a vertical bar", gapOf(tree), 0)
     local function first(node, test)
         if type(node) ~= "table" then
             return nil

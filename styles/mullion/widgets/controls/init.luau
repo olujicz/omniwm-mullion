@@ -53,13 +53,6 @@ local function volumeHelp(state: string, device: string?): string
     return util.fitHelp("", device, " · " .. rest)
 end
 
--- A row's height: on the vertical bar 4 pt under the tile's width, so the
--- small marks sit 34 pt apart centre to centre instead of 38.
-local ROW_TRIM = 4
-local function rowHeight(ctx: Context, size: number): number
-    return if look.isVertical(ctx) then size - ROW_TRIM else size
-end
-
 -- A tile that opens `panel` (see popout below) next to itself: the click
 -- names the panel first, then OmniWM opens this widget's popout anchored at
 -- the tile. `settings`, when given, is the command right-click runs (the
@@ -93,7 +86,6 @@ end
 -- from its bottom.
 local function addConnectivityAndInput(ctx: Context, items: { any }, size: number)
     local vertical = look.isVertical(ctx)
-    local tileH = if vertical then rowHeight(ctx, size) else nil
     local wifiState = wifi.state(ctx)
     if wifiState and wifiState.ssid and wifiState.help == wifiState.ssid then
         -- The tooltip is the SSID: demo mode's screenshots show a made-up one.
@@ -104,7 +96,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         items[#items + 1] = slot(
             size,
             look.wifiIcon(ctx, wifiState),
-            opens({ key = "wifi", h = tileH, help = wifiState.help }, "wifi"),
+            opens({ key = "wifi", h = size, help = wifiState.help }, "wifi"),
             ctx
         )
     end
@@ -114,7 +106,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         items[#items + 1] = slot(
             size,
             look.bluetoothIcon(ctx, bluetoothState),
-            opens({ key = "bluetooth", h = tileH, help = bluetoothState.help }, "bluetooth"),
+            opens({ key = "bluetooth", h = size, help = bluetoothState.help }, "bluetooth"),
             ctx
         )
     end
@@ -142,7 +134,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
         local radius = math.min(4, math.round(pillH * 0.28))
         -- On whole pixels at 1x, or its outline smears over two.
         pillW = glass.centred(ctx, pillW, size)
-        pillH = glass.centred(ctx, pillH, tileH or size)
+        pillH = glass.centred(ctx, pillH, size)
         -- Never narrower than the round tiles beside it on a horizontal bar.
         local tileW = if vertical then nil else math.max(size, pillW + 4)
         items[#items + 1] = slot(
@@ -169,7 +161,7 @@ local function addConnectivityAndInput(ctx: Context, items: { any }, size: numbe
                     dy = -0.5,
                 },
             },
-            opens({ key = "layout", w = tileW, h = tileH, help = layout.name }, "layout"),
+            opens({ key = "layout", w = tileW, h = size, help = layout.name }, "layout"),
             ctx
         )
     end
@@ -201,7 +193,7 @@ local function batteryGaugeTile(
     local ringSize = math.max(20, gauges.compactRingSize(size) - step)
     local tint = power.tint(opts.level, opts.charging)
     local ringColor = tint or glass.idleSymbol(ctx)
-    local props = opens({ key = opts.key, h = rowHeight(ctx, size), help = opts.help }, "batteries", opts.settings)
+    local props = opens({ key = opts.key, h = size, help = opts.help }, "batteries", opts.settings)
     local ring = gauges.closed(ctx, {
         key = opts.key,
         size = ringSize,
@@ -322,7 +314,7 @@ local function addVolume(ctx: Context, items: { any }, size: number, glyph: numb
         "outputs"
     )
     if look.isVertical(ctx) then
-        volumeProps.h = rowHeight(ctx, size)
+        volumeProps.h = size
     end
     local volumeGlyph = glass.centred(ctx, glyph * look.volumeGlyph, size)
     local isBluetooth = output ~= nil and output.transport == "bluetooth"
@@ -592,7 +584,9 @@ function render(ctx: Context)
     local size = look.pillWidth(ctx)
     local glyph = look.controlGlyph * look.scale(ctx)
     local expanded = ctx.state.more == true
-    local items = { gap = 2, center = true }
+    -- On a vertical bar the tiles are full circles that touch: only one lights
+    -- up at a time, and a gap would spread the symbols out.
+    local items = { gap = if look.isVertical(ctx) then 0 else 2, center = true }
     local hidden = {}
     local urgent: { [string]: boolean } = { wifi = wifiDown(ctx) }
 
