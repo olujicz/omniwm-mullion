@@ -131,6 +131,19 @@ Last checked against OmniWM 0.9.7, build b55dc8779 (25 December 2026), by readin
 - **Workaround:** Mullion's `shell.luau` sets **Window Level** to **Status Bar** (`windowLevel = "status"`). That puts panels at `.popUpMenu`, level with the tooltip, which then draws on top (checked on 0.9.6). It lets the revealed macOS menu bar cover the bar's top edge while it shows.
 - **Effect on Mullion:** every `help` tooltip inside a Mullion panel is hidden for users whose own settings put the bar at Popup.
 
+## A tile shown during a config reload can overlap its neighbour or stay blank
+
+- **Status:** not filed. Read in the source of b55dc8779; no newer change to it on `main` as of 26 December 2026.
+- **Seen with:** OmniWM 0.9.7 (b55dc8779), a bar on the left, and a style reload in which hidden widgets (a 0 x 0 box) become visible. It is intermittent. The same tiles hidden and shown 30 times without a reload were always drawn correctly.
+- **What happens:** one of two things, for one or more tiles.
+  - The tile is drawn too high by its own height (45 pt), over the tile before it. It stayed there through three more reloads.
+  - The tile's slot is there but nothing is drawn in it.
+- **Expected:** the tile is drawn in its slot.
+- **Likely cause of the overlap (from the source, not proven with a test):** `ShellWidgetSurface.apply` calls `resizeBar`, which moves the drawing by the size change, and `placeBarContent()` moves it back only while `isResizingBar` is set. A widget that was hidden has no slot, so its view enters the window at that moment, and `viewWillMove(toWindow:)` calls `endBarResize()`, which clears the flag without placing the content. Added in 52bd16da0.
+- **Cause of the blank slot:** not known. It also happens when the tile's root has no `animate`, so it is not the same offset.
+- **Workaround:** none in the style. Taking `animate` off the tile's root left blank slots in 3 of 17 reloads, against 1 of 9 without the change. Hiding and showing the tile again cleared the overlap.
+- **Effect on Mullion:** after an install or a style reload, a tile that appears in that same reload can overlap its neighbour or be missing.
+
 ## Fixed upstream
 
 - **A style could not tell a Retina display from a 1x one.** The bar context had no display scale, so Mullion guessed the hairline width from the bar's width. Reported in [#1606](https://github.com/OmniNull/OmniWM/issues/1606) and added as `bar.scale` in [#1612](https://github.com/OmniNull/OmniWM/pull/1612) (f8a2b437), in OmniWM 0.9.7. `glass.hairlineFor` reads it, and the width rule is gone.
