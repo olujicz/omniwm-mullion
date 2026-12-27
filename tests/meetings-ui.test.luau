@@ -33,6 +33,21 @@ host.reset()
 meetings.joinCall(host.ctx({}), URL)
 check("join without a player", commands(), "open " .. URL)
 
+-- Why there are no call links: the panel's hint for each error of the
+-- helper's (meetings.zsh).
+for reason, want in
+    {
+        ["no-access"] = "Call links need Full Disk Access for OmniWM",
+        ["no-calendar"] = "Call links need Calendars access for OmniWM",
+        ["query-failed"] = "Could not read call links from Calendar",
+    }
+do
+    local reading = host.encode({ at = NOW, error = reason, meetings = {} })
+    check("problem: " .. reason, meetings.problem(host.ctx({ vars = { ["mullion.meetings"] = reading } })), want)
+end
+local fine = host.encode({ at = NOW, meetings = {} })
+check("problem: none", meetings.problem(host.ctx({ vars = { ["mullion.meetings"] = fine } })), nil)
+
 -- Music behind a video is paused from any widget's Join: the calendar
 -- panel's has none of the Live Activity's state.
 host.reset()

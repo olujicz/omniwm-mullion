@@ -670,7 +670,7 @@ check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1; p
 # $WORK/mh-args and lists an iPhone and its watch on USB while $WORK/usb
 # exists, else on Wi-Fi; with $WORK/nolib it cannot load libimobiledevice,
 # with $WORK/untrusted a device on USB doesn't trust this Mac. meetings notes
-# its arguments in $WORK/mh-meet and prints $WORK/mh-rows, or exits with the
+# its arguments, one a line, in $WORK/mh-meet and prints $WORK/mh-rows, or exits with the
 # code in $WORK/mh-fails.
 mkdir -p $WORK/mh
 # The stand-ins are not signed: the signature check is tested on its own
@@ -693,7 +693,7 @@ case "$1" in
             echo "not json"
         fi ;;
     meetings)
-        echo "$*" >>'${(qq)WORK}'/mh-meet
+        printf "%s\n" "$@" >>'${(qq)WORK}'/mh-meet
         [ -e '${(qq)WORK}'/mh-fails ] && exit "$(cat '${(qq)WORK}'/mh-fails)"
         cat '${(qq)WORK}'/mh-rows ;;
     *) exit 64 ;;
@@ -915,16 +915,26 @@ calendar_checked=
 meetings_pass
 check "mh meetings: read without the database" "$(meetings_sent)" '{"error":null,"titles":["Via EventKit"]}'
 check "mh meetings: may alert" "${#meeting_starts}" "1"
-asked=(${=$(<$WORK/mh-meet)})
+asked=("${(@f)$(<$WORK/mh-meet)}")
 check "mh meetings: 48 hours" "$(( asked[5] - asked[3] ))" "172800"
-check "mh meetings: hidden calendars" "${asked[6,-1]}" "--hide it's --hide CAL W"
+check "mh meetings: hidden calendars" "${(j:|:)asked[6,-1]}" "--hide|it's|--hide|CAL W"
 check "mh meetings: rows removed" "$(print -l $JOBS/calendar.*(N))" ""
 meetings_refresh >/dev/null
-check "mh meetings: asked at each pass" "$(wc -l <$WORK/mh-meet | tr -d ' ')" "2"
+check "mh meetings: asked at each pass" "$(grep -cx meetings $WORK/mh-meet)" "2"
 # Late, not refused: the last reading still alerts.
 print 1 >|$WORK/mh-fails
 meetings_pass
 check "mh meetings: failed" "$(meetings_sent) ${#meeting_starts}" '{"error":"query-failed","titles":[]} 1'
+# Gone for a moment (brew upgrade), then for good.
+saved_mh=$MH
+MH=
+meetings_pass
+check "mh meetings: upgrading" "$(meetings_sent) ${#meeting_starts}" '{"error":"query-failed","titles":[]} 1'
+saved_starts=("${meeting_starts[@]}")
+mh_meetings_at=$(( SECONDS - MH_MEETINGS_GRACE ))
+meetings_pass
+check "mh meetings: removed" "$(meetings_sent) ${#meeting_starts}" '{"error":"no-access","titles":[]} 0'
+MH=$saved_mh meeting_starts=("${saved_starts[@]}")
 print 77 >|$WORK/mh-fails
 meetings_pass
 check "mh meetings: no Calendars access" "$(meetings_sent) ${#meeting_starts}" '{"error":"no-calendar","titles":[]} 0'
@@ -940,6 +950,16 @@ CALENDAR_DB=$WORK/bad.sqlitedb calendar_checked=
 print 'not a database' >|$CALENDAR_DB
 meetings_pass
 check "mh meetings: a failed query" "$(meetings_sent) $([[ -e $WORK/mh-meet ]] && print asked)" '{"error":"query-failed","titles":[]} '
+# Nor when a database macOS allows cannot be opened for a moment: here its
+# write-ahead log is on, but the side files are gone.
+CALENDAR_DB=$DB calendar_checked=
+meetings_pass
+CALENDAR_DB=$WORK/wal.sqlitedb calendar_checked=
+sqlite3 $CALENDAR_DB 'pragma journal_mode=wal; create table t(x);' >/dev/null
+rm -f $CALENDAR_DB-wal $CALENDAR_DB-shm
+meetings_pass
+check "mh meetings: a database that fails to open" \
+    "$(meetings_sent) $([[ -e $WORK/mh-meet ]] && print asked) $(( ${#meeting_starts} > 0 ))" '{"error":"query-failed","titles":[]}  1'
 saved_error=$functions[meetings_error]
 meetings_error() { print -r -- no-access }
 meetings_pass

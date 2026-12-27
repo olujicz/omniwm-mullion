@@ -18,27 +18,38 @@ func readMeetings(_ request: MeetingsCommand.Request) -> Never {
     exit(Exit.noPermission)
   }
   let store = EKEventStore()
+  // nil reads every calendar, and so may an empty list: with all of them
+  // hidden there is nothing to ask for.
+  var calendars: [EKCalendar]?
+  if !request.hidden.isEmpty {
+    let shown = store.calendars(for: .event).filter {
+      !request.hidden.contains($0.calendarIdentifier)
+    }
+    if shown.isEmpty {
+      print(MeetingsCommand.json([]))
+      exit(Exit.ok)
+    }
+    calendars = shown
+  }
   let events = store.events(
     matching: store.predicateForEvents(
       withStart: Date(timeIntervalSince1970: TimeInterval(request.from)),
       end: Date(timeIntervalSince1970: TimeInterval(request.to)),
-      calendars: nil))
+      calendars: calendars))
   let rows = events.compactMap { event -> MeetingsCommand.Row? in
     // Imported as never nil, but null in Objective-C for a broken event.
     let startDate: Date? = event.startDate
     let endDate: Date? = event.endDate
-    guard let startDate else { return nil }
-    let start = Int(startDate.timeIntervalSince1970)
-    let declined =
-      event.attendees?.contains { $0.isCurrentUser && $0.participantStatus == .declined } ?? false
-    guard
+    guard let start = startDate.flatMap({ MeetingsCommand.seconds($0.timeIntervalSince1970) }),
       request.keeps(
-        start: start, calendar: event.calendar?.calendarIdentifier, allDay: event.isAllDay,
-        cancelled: event.status == .canceled, declined: declined)
+        start: start, allDay: event.isAllDay, cancelled: event.status == .canceled,
+        declined: event.attendees?.contains {
+          $0.isCurrentUser && $0.participantStatus == .declined
+        } ?? false)
     else { return nil }
     return MeetingsCommand.Row(
       start: start,
-      finish: endDate.map { Int($0.timeIntervalSince1970) } ?? start,
+      finish: endDate.flatMap { MeetingsCommand.seconds($0.timeIntervalSince1970) } ?? start,
       title: event.title,
       calendar: event.calendar?.title,
       item: event.calendarItemIdentifier,

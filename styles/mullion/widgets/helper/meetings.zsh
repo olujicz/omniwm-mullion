@@ -169,10 +169,12 @@ meetings_failed() {
 }
 
 # Calendar's database cannot be read: no-access when macOS refuses it (no
-# Full Disk Access for the helper) or it is not there, else query-failed.
-# $1: sqlite3's error output.
+# Full Disk Access for the helper: "authorization denied") or it is not
+# there, else query-failed. "unable to open database file" on its own is not
+# a refusal: sqlite3 also says it when the write-ahead log's files are
+# missing. $1: sqlite3's error output.
 meetings_error() {
-    if [[ ! -e $CALENDAR_DB || $1 == *(authoriz|ermission|unable to open|not permitted)* ]]; then
+    if [[ ! -e $CALENDAR_DB || $1 == *(authoriz|ermission|not permitted)* ]]; then
         print -r -- no-access
     else
         print -r -- query-failed
@@ -188,7 +190,12 @@ LOUD='def loud: select((.calendar // "" | gsub("^\\s+|\\s+$"; "") | ascii_downca
 # of the meetings starting from $1 to $2 (Unix seconds), into
 # $JOBS/calendar.out; on failure returns 1 with the error in REPLY.
 # meetings_rows_db reads Calendar's database, meetings_rows_mh asks
-# mullion-helper, which exits 77 without Calendars access.
+# mullion-helper, which exits 77 without Calendars access. When one that
+# answered in the last MH_MEETINGS_GRACE seconds cannot be asked (a brew
+# upgrade, or a slow signature check of the new one), that is late, not
+# refused. mh_meetings_at: when it last answered.
+MH_MEETINGS_GRACE=300
+mh_meetings_at=
 meetings_rows_db() {
     REPLY=no-access
     [[ -r $CALENDAR_DB ]] || return 1
@@ -232,8 +239,12 @@ meetings_rows_db() {
     fi
 }
 meetings_rows_mh() {
-    REPLY=no-access
-    [[ -n $MH && -n ${mh_features[meetings]:-} ]] || return 1
+    if [[ -z $MH || -z ${mh_features[meetings]:-} ]]; then
+        REPLY=no-access
+        [[ -n $mh_meetings_at ]] && (( SECONDS - mh_meetings_at < MH_MEETINGS_GRACE )) &&
+            REPLY=query-failed
+        return 1
+    fi
     local id result
     local -a hide
     for id in $hidden_calendars; do
@@ -242,10 +253,16 @@ meetings_rows_mh() {
     TOOL_TIMEOUT=$CALENDAR_TIMEOUT TIMED_ERR=/dev/null timed $JOBS/calendar.out \
         "$MH" meetings --from $1 --to $2 $hide
     result=$?
-    (( result )) || return 0
+    if (( ! result )); then
+        mh_meetings_at=$SECONDS
+        return 0
+    fi
     calendar_read out
     REPLY=query-failed
-    (( result == 77 )) && REPLY=no-calendar
+    if (( result == 77 )); then
+        REPLY=no-calendar
+        mh_meetings_at=
+    fi
     return 1
 }
 
@@ -283,7 +300,7 @@ meetings_refresh() {
         # rather than drop the links that only the database has.
         if [[ $REPLY != no-access ]] || ! meetings_rows_mh $from $to; then
             # Access is gone, not just late: no alerts from the last reading.
-            if [[ $REPLY == no-calendar || ($REPLY == no-access && ! -r $CALENDAR_DB) ]]; then
+            if [[ $REPLY == (no-access|no-calendar) ]]; then
                 meeting_reading="{\"at\":$EPOCHSECONDS,\"meetings\":[]}"
                 meeting_starts=()
             fi

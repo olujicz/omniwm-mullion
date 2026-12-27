@@ -34,22 +34,46 @@ func refusesBadMeetingsArguments(_ args: [String]) {
 }
 
 @Test func keepsOnlyMeetings() {
-  let request = MeetingsCommand.Request(from: 100, to: 200, hidden: ["H"])
+  let request = MeetingsCommand.Request(from: 100, to: 200, hidden: [])
   func keeps(
-    start: Int = 150, calendar: String? = "W", allDay: Bool = false, cancelled: Bool = false,
-    declined: Bool = false
+    start: Int = 150, allDay: Bool = false, cancelled: Bool = false, declined: Bool = false
   ) -> Bool {
-    request.keeps(
-      start: start, calendar: calendar, allDay: allDay, cancelled: cancelled, declined: declined)
+    request.keeps(start: start, allDay: allDay, cancelled: cancelled, declined: declined)
   }
   #expect(keeps())
-  #expect(keeps(calendar: nil))
-  #expect(!keeps(calendar: "H"))
   #expect(!keeps(start: 99))
   #expect(!keeps(start: 201))
   #expect(!keeps(allDay: true))
   #expect(!keeps(cancelled: true))
   #expect(!keeps(declined: true))
+}
+
+// Attendees are loaded only for an event that passes the rest.
+@Test func asksForAttendeesLast() {
+  let request = MeetingsCommand.Request(from: 100, to: 200, hidden: [])
+  var asked = 0
+  func declined() -> Bool {
+    asked += 1
+    return false
+  }
+  // Outside #expect, which evaluates the arguments of a call itself.
+  let refused = [
+    request.keeps(start: 99, allDay: false, cancelled: false, declined: declined()),
+    request.keeps(start: 150, allDay: true, cancelled: false, declined: declined()),
+    request.keeps(start: 150, allDay: false, cancelled: true, declined: declined()),
+  ]
+  #expect(refused == [false, false, false])
+  #expect(asked == 0)
+  let kept = request.keeps(start: 150, allDay: false, cancelled: false, declined: declined())
+  #expect(kept)
+  #expect(asked == 1)
+}
+
+@Test func refusesDatesOutOfRange() {
+  #expect(MeetingsCommand.seconds(150.9) == 150)
+  #expect(MeetingsCommand.seconds(1e300) == nil)
+  #expect(MeetingsCommand.seconds(.infinity) == nil)
+  #expect(MeetingsCommand.seconds(.nan) == nil)
 }
 
 // The rows meetings.jq reads, with every text escaped: an invite's title or

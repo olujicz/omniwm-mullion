@@ -19,13 +19,13 @@ public enum MeetingsCommand {
     public var hidden: Set<String>
 
     /// Whether an event can be a meeting: it starts in the window (EventKit
-    /// also gives those already on by then), is not all-day, cancelled or
-    /// declined by you, and its calendar is not hidden.
+    /// also gives those already on by then) and is not all-day, cancelled or
+    /// declined by you. `declined` comes last, and only when the rest holds:
+    /// it loads the event's attendees.
     public func keeps(
-      start: Int, calendar: String?, allDay: Bool, cancelled: Bool, declined: Bool
+      start: Int, allDay: Bool, cancelled: Bool, declined: @autoclosure () -> Bool
     ) -> Bool {
-      guard (from...to).contains(start), !allDay, !cancelled, !declined else { return false }
-      return calendar.map { !hidden.contains($0) } ?? true
+      (from...to).contains(start) && !allDay && !cancelled && !declined()
     }
   }
 
@@ -57,6 +57,12 @@ public enum MeetingsCommand {
   /// Digits only: Int also takes a sign.
   private static func seconds(_ text: String) -> Int? {
     text.allSatisfy { ("0"..."9").contains($0) } ? Int(text) : nil
+  }
+
+  /// A date's Unix time in whole seconds; nil for one an Int cannot hold (a
+  /// broken event), which would otherwise end the whole reading.
+  public static func seconds(_ time: Double) -> Int? {
+    Int(exactly: time.rounded(.towardZero))
   }
 
   public struct Row: Sendable {

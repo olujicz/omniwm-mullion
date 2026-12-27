@@ -466,6 +466,7 @@ check "meetings: query fails" "$(grep 'shell set mullion.meetings' $CALLS | sed 
     '{"error":"query-failed","meetings":[]}'
 check "meetings: error removed" "$(print -l $JOBS/calendar.*(N))" ""
 check "meetings: error kinds" "$(CALENDAR_DB=$WORK/bad.sqlitedb meetings_error 'Error: authorization denied')" "no-access"
+check "meetings: not opened is no refusal" "$(CALENDAR_DB=$WORK/bad.sqlitedb meetings_error 'Error: unable to open database file (14)')" "query-failed"
 
 # ---- Background jobs: one at a time, and stopped ones hand on nothing ----
 
