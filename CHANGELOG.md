@@ -36,6 +36,10 @@ Approve **Mullion helper** again after updating: its provider changed.
 - The small equalizer in Now Playing settles low when the music pauses, and its bars follow the sound when audio capture is allowed. They stayed at full height before.
 - The More chevron stops glowing when the pointer leaves it in one quick move after a click, and the other tiles light up again.
 
+### mullion-helper 0.2.0
+
+- `mullion-helper meetings` reads today's and upcoming events through OmniWM's Calendars access, so call links work without Full Disk Access.
+
 ## 0.12.0 (2026-12-25)
 
 Needs OmniWM 0.9.7 or later.

@@ -48,7 +48,7 @@ There are two binaries because turning library validation off lets a process loa
 ## The capabilities handshake
 
 ```json
-{"protocol":1,"version":"0.1.7","features":["watch-hyper","idevices","meetings"]}
+{"protocol":1,"version":"0.2.0","features":["watch-hyper","idevices","meetings"]}
 ```
 
 The provider asks each binary once, by its resolved path, which `brew upgrade` changes. It uses only the features listed, and only when `protocol` is the one it speaks (`MH_PROTOCOL` in `devices.zsh`).
