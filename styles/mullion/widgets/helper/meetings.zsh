@@ -6,14 +6,20 @@
 # mullion.meetings, within MEETING_POLL seconds of a change in Calendar's
 # database, else every MEETING_REQUERY seconds: the video-call link of each
 # meeting still on or starting within 36 hours (one without an end counts as
-# on for ENDLESS seconds after it starts), read from macOS Calendar's
-# database (OmniWM's Full Disk Access covers this helper), for the calendar
-# panel's Join buttons:
+# on for ENDLESS seconds after it starts), for the calendar panel's Join
+# buttons. They are read from macOS Calendar's database (OmniWM's Full Disk
+# Access covers this helper), or where macOS refuses that, with
+# mullion-helper meetings (EventKit, with OmniWM's Calendars access). The
+# database comes first: it also holds the conference links that EventKit
+# does not give, and tells when it changed.
 #   {"at": seconds, "meetings": [{start, finish, end, title, calendar, url}]}
-#   When the database cannot be read, the reading says so, with no meetings:
-#   {"at": seconds, "error": "no-access" | "query-failed", "meetings": []}
-#   no-access: OmniWM's Full Disk Access does not reach the helper;
-#   query-failed: the query or meetings.jq failed.
+#   When neither can be read, the reading says so, with no meetings:
+#   {"at": seconds, "error": "no-access" | "no-calendar" | "query-failed",
+#   "meetings": []}
+#   no-access: OmniWM's Full Disk Access does not reach the helper, and there
+#   is no mullion-helper that reads meetings;
+#   no-calendar: there is one, but OmniWM has no full Calendars access either;
+#   query-failed: the query, mullion-helper or meetings.jq failed.
 #   start, finish: Unix seconds, as OmniWM's calendar events give them; end:
 #   when the meeting is over (finish, or ENDLESS after start without a
 #   valid finish, see meetings.jq). A
@@ -141,26 +147,21 @@ calendar_filters() {
     [[ -z $failed && $item == *[a-z]* ]] && calendar_checked=1
 }
 
-# The condition that leaves out the calendars hidden in OmniWM's settings
-# (All styles > Calendars), in REPLY; empty when none is. OmniWM keeps their
-# EKCalendar.calendarIdentifier, the UUID column, in the top-level
-# hiddenCalendars of shell.luau. Its own calendar data leaves them out
-# already, but the helper reads Calendar's database itself.
+# The calendars hidden in OmniWM's settings (All styles > Calendars), into
+# hidden_calendars. OmniWM keeps their EKCalendar.calendarIdentifier, the
+# UUID column of Calendar's database, in the top-level hiddenCalendars of
+# shell.luau. Its own calendar data leaves them out already, but the helper
+# reads the meetings itself.
 SHELL_CONFIG=${SETTINGS:h}/shell/shell.luau
+typeset -a hidden_calendars
 calendars_hidden() {
-    local id
-    local -a ids
-    REPLY=
-    [[ -n $calendar_id && -r $SHELL_CONFIG ]] && source_ok settings.awk || return 0
-    for id in ${(f)"$(awk -v only=calendars -f "$(source_path settings.awk)" $SHELL_CONFIG 2>/dev/null)"}; do
-        ids+="'${id//\'/''}'"
-    done
-    (( ${#ids} )) && REPLY=" and $calendar_id not in (${(j:, :)ids})"
-    return 0
+    hidden_calendars=()
+    [[ -r $SHELL_CONFIG ]] && source_ok settings.awk || return 0
+    hidden_calendars=(${(f)"$(awk -v only=calendars -f "$(source_path settings.awk)" $SHELL_CONFIG 2>/dev/null)"})
 }
 
-# A reading that says the meetings cannot be read ($1: no-access or
-# query-failed). Alerts go on from the last good reading meanwhile.
+# A reading that says the meetings cannot be read ($1: no-access, no-calendar
+# or query-failed). Alerts go on from the last good reading meanwhile.
 meetings_failed() {
     meetings_key=
     publish_kept mullion.meetings "{\"at\":$EPOCHSECONDS,\"error\":\"$1\",\"meetings\":[]}" \
@@ -183,41 +184,23 @@ meetings_error() {
 # meetings in a quiet calendar are left out.
 LOUD='def loud: select((.calendar // "" | gsub("^\\s+|\\s+$"; "") | ascii_downcase) as $c | $quiet | index($c) | not);'
 
-# Calendar's database is queried only when it changed (the database or its
-# write-ahead log, where Calendar writes first), shell.luau did (the hidden
-# calendars), or the reading was last sent MEETING_REQUERY seconds ago, and
-# the reading is sent only when it changed or then (publish_kept): a meeting that ended may stay in the reading that
-# long, but the widgets judge it by its end (links.luau) and meetings_due by
-# the time now. meetings_key: the files' keys at the last good reading; a
-# failed one is tried again at the next pass.
-meetings_key=
-meetings_refresh() {
-    next_meetings=$(( SECONDS + MEETING_POLL ))
-    local REPLY key
-    file_key $CALENDAR_DB
-    key=$REPLY
-    file_key $CALENDAR_DB-wal
-    key+=" / $REPLY"
-    file_key $SHELL_CONFIG
-    key+=" / $REPLY"
-    [[ -n $meetings_key && $key == "$meetings_key" ]] &&
-        (( SECONDS - ${sent_at[mullion.meetings]:-0} < MEETING_REQUERY )) && return
-    if [[ ! -r $CALENDAR_DB ]]; then
-        meeting_reading="{\"at\":$EPOCHSECONDS,\"meetings\":[]}"
-        meeting_starts=()
-        meetings_failed no-access
-        return
-    fi
-    if ! source_ok meetings.jq; then
-        meetings_failed query-failed
-        return
-    fi
+# The rows meetings.jq reads, [{start, finish, title, calendar, item, text}],
+# of the meetings starting from $1 to $2 (Unix seconds), into
+# $JOBS/calendar.out; on failure returns 1 with the error in REPLY.
+# meetings_rows_db reads Calendar's database, meetings_rows_mh asks
+# mullion-helper, which exits 77 without Calendars access.
+meetings_rows_db() {
+    REPLY=no-access
+    [[ -r $CALENDAR_DB ]] || return 1
     [[ -n $calendar_checked ]] || calendar_filters
-    calendars_hidden
-    local hidden=$REPLY
-    # From 12 hours back, so a meeting that is still on keeps its Join
-    # button until it ends (meetings.jq drops the finished ones).
-    local from=$(( EPOCHSECONDS - 12 * 3600 - APPLE_EPOCH )) to=$(( EPOCHSECONDS + 36 * 3600 - APPLE_EPOCH ))
+    local from=$(( $1 - APPLE_EPOCH )) to=$(( $2 - APPLE_EPOCH )) hidden= id
+    if [[ -n $calendar_id ]] && (( ${#hidden_calendars} )); then
+        local -a ids
+        for id in $hidden_calendars; do
+            ids+="'${id//\'/''}'"
+        done
+        hidden=" and $calendar_id not in (${(j:, :)ids})"
+    fi
     # Occurrences, so repeating meetings count too, with the text a link can
     # be in. Read-only: Calendar keeps writing the database meanwhile.
     calendar_sql "
@@ -237,15 +220,77 @@ meetings_refresh() {
         -json
     if (( $? )); then
         calendar_read err
-        meetings_failed $(meetings_error "$REPLY")
-        return
+        REPLY=$(meetings_error "$REPLY")
+        return 1
     fi
     # Without all the filters, declined meetings and quiet calendars would
     # alert: tried again at the next pass.
     if [[ -z $calendar_checked ]]; then
         calendar_read out
+        REPLY=query-failed
+        return 1
+    fi
+}
+meetings_rows_mh() {
+    REPLY=no-access
+    [[ -n $MH && -n ${mh_features[meetings]:-} ]] || return 1
+    local id result
+    local -a hide
+    for id in $hidden_calendars; do
+        hide+=(--hide "$id")
+    done
+    TOOL_TIMEOUT=$CALENDAR_TIMEOUT TIMED_ERR=/dev/null timed $JOBS/calendar.out \
+        "$MH" meetings --from $1 --to $2 $hide
+    result=$?
+    (( result )) || return 0
+    calendar_read out
+    REPLY=query-failed
+    (( result == 77 )) && REPLY=no-calendar
+    return 1
+}
+
+# Calendar's database is queried only when it changed (the database or its
+# write-ahead log, where Calendar writes first), shell.luau did (the hidden
+# calendars), or the reading was last sent MEETING_REQUERY seconds ago, and
+# the reading is sent only when it changed or then (publish_kept): a meeting that ended may stay in the reading that
+# long, but the widgets judge it by its end (links.luau) and meetings_due by
+# the time now. meetings_key: the files' keys at the last good reading; a
+# failed one is tried again at the next pass. So is one from mullion-helper:
+# where the database cannot be read, its files need not tell of a change.
+meetings_key=
+meetings_refresh() {
+    next_meetings=$(( SECONDS + MEETING_POLL ))
+    local REPLY key
+    file_key $CALENDAR_DB
+    key=$REPLY
+    file_key $CALENDAR_DB-wal
+    key+=" / $REPLY"
+    file_key $SHELL_CONFIG
+    key+=" / $REPLY"
+    [[ -n $meetings_key && $key == "$meetings_key" ]] &&
+        (( SECONDS - ${sent_at[mullion.meetings]:-0} < MEETING_REQUERY )) && return
+    if ! source_ok meetings.jq; then
         meetings_failed query-failed
         return
+    fi
+    calendars_hidden
+    # From 12 hours back, so a meeting that is still on keeps its Join
+    # button until it ends (meetings.jq drops the finished ones).
+    local from=$(( EPOCHSECONDS - 12 * 3600 )) to=$(( EPOCHSECONDS + 36 * 3600 ))
+    if ! meetings_rows_db $from $to; then
+        # mullion-helper only where macOS refuses the database: when a query
+        # fails (Calendar holds its lock, say), the next pass tries again,
+        # rather than drop the links that only the database has.
+        if [[ $REPLY != no-access ]] || ! meetings_rows_mh $from $to; then
+            # Access is gone, not just late: no alerts from the last reading.
+            if [[ $REPLY == no-calendar || ($REPLY == no-access && ! -r $CALENDAR_DB) ]]; then
+                meeting_reading="{\"at\":$EPOCHSECONDS,\"meetings\":[]}"
+                meeting_starts=()
+            fi
+            meetings_failed $REPLY
+            return
+        fi
+        key=
     fi
     # sqlite3 prints nothing for no rows. Timed like sqlite3, as the texts are
     # other people's.

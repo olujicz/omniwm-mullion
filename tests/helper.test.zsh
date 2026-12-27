@@ -669,7 +669,9 @@ check "service lookalike suffix" "$(call_service https://zoom.us.evil.com/j/1; p
 # call noted in $WORK/mh-caps); idevices notes its arguments in
 # $WORK/mh-args and lists an iPhone and its watch on USB while $WORK/usb
 # exists, else on Wi-Fi; with $WORK/nolib it cannot load libimobiledevice,
-# with $WORK/untrusted a device on USB doesn't trust this Mac.
+# with $WORK/untrusted a device on USB doesn't trust this Mac. meetings notes
+# its arguments in $WORK/mh-meet and prints $WORK/mh-rows, or exits with the
+# code in $WORK/mh-fails.
 mkdir -p $WORK/mh
 # The stand-ins are not signed: the signature check is tested on its own
 # below, with the real one.
@@ -690,6 +692,10 @@ case "$1" in
             echo "{\"id\":\"w1\",\"name\":\"My Watch\",\"kind\":\"watch\",\"level\":77,\"charging\":true}"
             echo "not json"
         fi ;;
+    meetings)
+        echo "$*" >>'${(qq)WORK}'/mh-meet
+        [ -e '${(qq)WORK}'/mh-fails ] && exit "$(cat '${(qq)WORK}'/mh-fails)"
+        cat '${(qq)WORK}'/mh-rows ;;
     *) exit 64 ;;
 esac' >|$WORK/mh/stub1
 print -r -- '#!/bin/sh
@@ -884,6 +890,66 @@ mh_find >|$WORK/mh-out
 check "mh: changed file still reported" "$(cat $WORK/mh-out)" \
     '["state","error","meetings.jq is not the file this helper was approved with: reinstall Mullion"]'
 source_state[meetings.jq]=ok
+
+# Meetings with mullion-helper meetings (EventKit, OmniWM's Calendars access)
+# where macOS refuses Calendar's database.
+meetings_sent() { grep 'shell set mullion.meetings' $CALLS | tail -1 | sed 's/.*mullion.meetings //' | $JQ -c '{error, titles: [.meetings[].title] | sort}' }
+meetings_pass() { # a pass that has nothing kept from the one before
+    : >|$CALLS
+    rm -f $WORK/mh-meet
+    meetings_key= sent_at=()
+    meetings_refresh >/dev/null
+}
+saved_ctl=$CTL
+CTL=$WORK/omniwmctl
+start=$(( EPOCHSECONDS + 600 ))
+print -r -- "[{\"start\":$start,\"finish\":$(( start + 1800 )),\"title\":\"Via EventKit\",\"calendar\":\"Work\",\"item\":\"E1\",\"text\":\"https://zoom.us/j/7\"}]" >|$WORK/mh-rows
+CALENDAR_DB=$WORK/none.sqlitedb
+meetings_pass
+check "mh meetings: not offered, not asked" "$(meetings_sent) $([[ -e $WORK/mh-meet ]] && print asked)" '{"error":"no-access","titles":[]} '
+print -r -- '{"protocol":1,"version":"0.2.0","features":["watch-hyper","idevices","meetings"]}' >|$WORK/mh-caps-answer
+ln -sf stub2 $WORK/mh/mullion-helper
+mh_find >/dev/null
+print -r -- "return { hiddenCalendars = { \"it's\", \"CAL W\" } }" >|$SHELL_LUAU
+calendar_checked=
+meetings_pass
+check "mh meetings: read without the database" "$(meetings_sent)" '{"error":null,"titles":["Via EventKit"]}'
+check "mh meetings: may alert" "${#meeting_starts}" "1"
+asked=(${=$(<$WORK/mh-meet)})
+check "mh meetings: 48 hours" "$(( asked[5] - asked[3] ))" "172800"
+check "mh meetings: hidden calendars" "${asked[6,-1]}" "--hide it's --hide CAL W"
+check "mh meetings: rows removed" "$(print -l $JOBS/calendar.*(N))" ""
+meetings_refresh >/dev/null
+check "mh meetings: asked at each pass" "$(wc -l <$WORK/mh-meet | tr -d ' ')" "2"
+# Late, not refused: the last reading still alerts.
+print 1 >|$WORK/mh-fails
+meetings_pass
+check "mh meetings: failed" "$(meetings_sent) ${#meeting_starts}" '{"error":"query-failed","titles":[]} 1'
+print 77 >|$WORK/mh-fails
+meetings_pass
+check "mh meetings: no Calendars access" "$(meetings_sent) ${#meeting_starts}" '{"error":"no-calendar","titles":[]} 0'
+check "mh meetings: failed, no rows left" "$(print -l $JOBS/calendar.*(N))" ""
+rm $WORK/mh-fails $SHELL_LUAU
+# A database that opens is used, and mullion-helper is not asked, not even
+# when a query fails; one that macOS refuses to open is not.
+CALENDAR_DB=$DB calendar_checked=
+meetings_pass
+check "mh meetings: the database first" "$(meetings_sent) $([[ -e $WORK/mh-meet ]] && print asked)" \
+    '{"error":null,"titles":["Accepted","Standup","Standup"]} '
+CALENDAR_DB=$WORK/bad.sqlitedb calendar_checked=
+print 'not a database' >|$CALENDAR_DB
+meetings_pass
+check "mh meetings: a failed query" "$(meetings_sent) $([[ -e $WORK/mh-meet ]] && print asked)" '{"error":"query-failed","titles":[]} '
+saved_error=$functions[meetings_error]
+meetings_error() { print -r -- no-access }
+meetings_pass
+check "mh meetings: database refused" "$(meetings_sent)" '{"error":null,"titles":["Via EventKit"]}'
+functions[meetings_error]=$saved_error
+CALENDAR_DB=$DB calendar_checked= meetings_key= sent_at=()
+CTL=$saved_ctl
+print -r -- '{"protocol":1,"version":"0.1.0","features":["watch-hyper","idevices"]}' >|$WORK/mh-caps-answer
+ln -sf stub1 $WORK/mh/mullion-helper
+mh_find >/dev/null
 
 # The Hyper watcher's pid counts only while its job runs: once it has
 # exited, or for a pid that is not this shell's job (one the system handed

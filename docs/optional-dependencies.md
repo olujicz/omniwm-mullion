@@ -7,6 +7,7 @@ Mullion needs only OmniWM. The extras below are optional, and most take one comm
 | [AirPods noise control](#airpods-noise-control-pods-control) | `brew trust --formula raulgg/tap/pods-control; brew install raulgg/tap/pods-control` |
 | [iPhone, iPad and Apple Watch batteries](#iphone-ipad-and-apple-watch-batteries-mullion-helper) | `brew trust --formula olujicz/tap/mullion-helper; brew install olujicz/tap/mullion-helper` |
 | [Shortcut hints while holding Hyper](#shortcut-hints-mullion-helper) | The same `mullion-helper` |
+| [Call links without Full Disk Access](#call-links-without-full-disk-access-mullion-helper) | The same `mullion-helper`, 0.2.0 or later |
 | [Logitech batteries](#logitech-batteries-openlogi) | `brew install --cask openlogi` |
 | [Brightness of monitors macOS can't dim](#external-monitor-brightness-dimmerly) | No command: [download Dimmerly](https://github.com/olujicz/Dimmerly/releases/latest) 1.6.0 or later |
 | [Pause music behind a video or call](players.md) | No command: [install the recipe **Mullion Players**](players.md#install) |
@@ -38,6 +39,12 @@ Homebrew installs [libimobiledevice](https://libimobiledevice.org) along with mu
 
 While you hold Hyper, workspace and scratchpad symbols turn into their shortcut keys (see [Workspace labels](options.md#workspace-labels)). This works when OmniWM's Hyper trigger is Caps Lock or F18, or when you hold all of Hyper's modifiers. With any other trigger key or mouse button, holding it shows no hints. Allow **OmniWM** under **System Settings > Privacy & Security > Input Monitoring**. Hints also work without it, but the helper then checks the keyboard every 25 ms. To turn hints off, use the helper's option **Show shortcut hints on Hyper hold** (`shortcutHints`).
 
+## Call links without Full Disk Access (mullion-helper)
+
+Mullion reads meetings' call links from Calendar's database, which needs **Full Disk Access** for OmniWM. Without that access, mullion-helper 0.2.0 or later reads them through the **Calendars** access OmniWM already has for the calendar panel.
+
+Calendar keeps some conference links in a field only the database has. If a call has no **Join** button and its link isn't in the event's URL, location or notes, turn on Full Disk Access.
+
 ## Logitech batteries (OpenLogi)
 
 Open OpenLogi once and grant **Accessibility** and **Input Monitoring** when macOS asks. Keep it running; it can start at login.
@@ -66,7 +73,7 @@ The helper reads what the menu bar shows (see [Mullion helper](options.md#mullio
 
 The approval doesn't cover the tools, which run because you installed them. Mullion uses `mullion-helper` only when it is signed with Mullion's Developer ID. A copy built or changed elsewhere is refused, and the bar says to run `brew reinstall olujicz/tap/mullion-helper`. The formula installs two programs:
 
-- `mullion-helper` watches the Hyper key. macOS counts it as part of OmniWM, so you allow Input Monitoring for OmniWM. It loads no outside library.
+- `mullion-helper` watches the Hyper key and can read call links from Calendar. macOS counts it as part of OmniWM, so you allow Input Monitoring and Calendars for OmniWM. It loads no outside library.
 - `mullion-helper-idevices` reads the batteries. It runs without OmniWM's permissions. Before it loads libimobiledevice, it checks every library that one brings in.
 
 ---

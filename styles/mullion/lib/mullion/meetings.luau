@@ -19,13 +19,15 @@ local vars = require("./vars")
 local meetings = {}
 
 -- Why the helper could not read the call links, as a short hint, or nil.
--- It publishes { error = "no-access" | "query-failed", at } instead of a
--- list then, so the panel can tell that apart from a day without calls.
+-- It publishes { error = "no-access" | "no-calendar" | "query-failed", at }
+-- instead of a list then, so the panel can tell that apart from a day without calls.
 function meetings.problem(ctx): string?
     local value = vars.read(ctx, "mullion.meetings", links.STALE)
     local reason = if value then value.error else nil
     if reason == "no-access" then
         return "Call links need Full Disk Access for OmniWM"
+    elseif reason == "no-calendar" then
+        return "Call links need Calendars access for OmniWM"
     elseif type(reason) == "string" then
         return "Could not read call links from Calendar"
     end

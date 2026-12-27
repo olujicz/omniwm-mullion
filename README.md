@@ -22,7 +22,7 @@ You need **OmniWM 0.9.7** or later, on an Apple Silicon Mac with macOS 26 or lat
 2. Search for **Mullion**. If it isn't there, choose **Add from GitHub…**, paste `https://github.com/olujicz/omniwm-mullion` and click **Load**.
 3. Click **Install**, then **Use Style**.
 4. When OmniWM asks about **Mullion helper**, click **Allow** (Return means **Deny**). If you missed it, approve it under **Settings > Network & Permissions > Programs**.
-5. For the calendar, click the clock and choose **Allow Calendar access**. For **Join** and the meeting card, also turn on OmniWM in macOS **System Settings > Privacy & Security > Full Disk Access**.
+5. For the calendar, click the clock and choose **Allow Calendar access**. For **Join** and the meeting card, also turn on OmniWM in macOS **System Settings > Privacy & Security > Full Disk Access**, or install [mullion-helper](docs/optional-dependencies.md#call-links-without-full-disk-access-mullion-helper).
 
 The helper powers meeting links and device batteries. It also hides bar tiles your menu bar already shows. Without it the rest of the bar still works, and an orb on the bar takes you to the approval.
 

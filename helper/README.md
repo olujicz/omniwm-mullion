@@ -16,13 +16,16 @@ Apple Silicon, macOS 15 or later.
 | `mullion-helper capabilities` | Prints one JSON line for the handshake (below) |
 | `mullion-helper watch-hyper <omniwmctl> [modifiers]` | Publishes `mullion.hyper` while Hyper is held 80 ms, until its parent exits or a signal stops it (on SIGTERM it leaves the last state to its stopper); a failed publish of the latest state is retried after 0.25, 0.5 and 1 s |
 | `mullion-helper idevices --route usb\|network` | One JSON line per iPhone, iPad and paired Apple Watch on the route; a device that does not trust this Mac (no pair record) is never asked to pair: on USB it prints `{"untrusted":"<id>"}`, on Wi-Fi nothing |
+| `mullion-helper meetings --from <unix-seconds> --to <unix-seconds> [--hide <calendar-id>]...` | One JSON array of the events that start in the window, read with EventKit: `[{start, finish, title, calendar, item, text}]`, where `text` is the URL, location and notes. All-day, cancelled and declined events are left out, and so are the calendars named with `--hide` |
 | `mullion-helper --version` | Prints the version |
 
 `watch-hyper` runs omniwmctl with `posix_spawn`, which does not search `PATH`: give it the absolute path of the executable. It checks the path when it starts and exits 64, with a message on stderr, when it is not one. omniwmctl also starts responsible for itself, with the same short environment and no open files: it only talks to OmniWM.
 
 `idevices` loads libimobiledevice and libplist at run time from `/opt/homebrew/lib`, then `/usr/local/lib`, and exits 69 when it cannot. [Two executables](#two-executables) lists the checks it makes first.
 
-Exit codes: 0 ok, 64 usage, 69 a library is missing or not trusted, 72 `mullion-helper idevices` cannot find or start `mullion-helper-idevices` (reinstall). Extra arguments are a usage error.
+`meetings` uses the Calendars access of the app that runs it (OmniWM) and never asks for it. Mullion runs it only when OmniWM has no Full Disk Access, since Calendar's database also holds conference links that EventKit doesn't give.
+
+Exit codes: 0 ok, 64 usage, 69 a library is missing or not trusted, 72 `mullion-helper idevices` cannot find or start `mullion-helper-idevices` (reinstall), 77 `meetings` has no full Calendars access. Extra arguments are a usage error.
 
 ## Two executables
 
@@ -30,7 +33,7 @@ The package installs two binaries side by side in the same `bin`, each signed on
 
 | Binary | Runs | Holds | Library validation |
 | --- | --- | --- | --- |
-| `mullion-helper` (`rs.in.olujic.mullion-helper`) | `capabilities`, `watch-hyper`, and `idevices` as a launcher | OmniWM's permissions, Input Monitoring included when OmniWM has it | On: no entitlements, loads only Apple's libraries |
+| `mullion-helper` (`rs.in.olujic.mullion-helper`) | `capabilities`, `watch-hyper`, `meetings`, and `idevices` as a launcher | OmniWM's permissions, Input Monitoring and Calendars included when OmniWM has them | On: only the Calendars entitlement (`mullion-helper.entitlements`), loads only Apple's libraries |
 | `mullion-helper-idevices` (`rs.in.olujic.mullion-helper-idevices`) | the `idevices` reading | Only its own Local Network access: it disclaims OmniWM's permissions | Off (`mullion-helper-idevices.entitlements`), to load Homebrew's libimobiledevice |
 
 macOS checks privacy permissions against the responsible process: the app that started the program, here OmniWM, which runs Mullion's helper script. So `watch-hyper` uses OmniWM's Input Monitoring, and macOS lists OmniWM, not `mullion-helper`, under Input Monitoring.
@@ -45,7 +48,7 @@ There are two binaries because turning library validation off lets a process loa
 ## The capabilities handshake
 
 ```json
-{"protocol":1,"version":"0.1.7","features":["watch-hyper","idevices"]}
+{"protocol":1,"version":"0.1.7","features":["watch-hyper","idevices","meetings"]}
 ```
 
 The provider asks each binary once, by its resolved path, which `brew upgrade` changes. It uses only the features listed, and only when `protocol` is the one it speaks (`MH_PROTOCOL` in `devices.zsh`).
@@ -64,7 +67,7 @@ swift test          # the core logic in Sources/MullionHelperCore
 
 At the repository root, `just ci` builds it with warnings as errors, checks its format with the toolchain's swift-format (`.swift-format`) and lints it with SwiftLint (`.swiftlint.yml`, `just check swift`), then runs its tests. `just format` formats it in place.
 
-`Sources/MullionHelperCore` holds the logic, free of system frameworks and tested. `Sources/mullion-helper` holds the glue for `capabilities`, `watch-hyper` (event taps, `posix_spawn`) and the `idevices` launcher. `Sources/mullion-helper-idevices` holds the `dlopen` glue for libimobiledevice. Nothing that loads a third-party library belongs in `mullion-helper`.
+`Sources/MullionHelperCore` holds the logic, free of system frameworks and tested. `Sources/mullion-helper` holds the glue for `capabilities`, `watch-hyper` (event taps, `posix_spawn`), `meetings` (EventKit) and the `idevices` launcher. `Sources/mullion-helper-idevices` holds the `dlopen` glue for libimobiledevice. Nothing that loads a third-party library belongs in `mullion-helper`.
 
 To try `idevices` from a build, run `.build/debug/mullion-helper idevices --route usb`: it finds `mullion-helper-idevices` next to it. A checkout under a folder that others (or a group other than admin) can write is refused, like a library there would be.
 
@@ -79,7 +82,7 @@ To try `idevices` from a build, run `.build/debug/mullion-helper idevices --rout
 ## Release
 
 1. Raise `Capabilities.version` (semantic versioning, separate from the style's version).
-2. Tag `helper-v<version>` on that commit and push the tag. `.github/workflows/helper-release.yml` waits for approval in the `release` environment, then builds both binaries. It signs each with its own identifier (entitlements only on `mullion-helper-idevices`) and notarizes them. A separate job with no secrets installs libimobiledevice and checks that the packaged binaries load it. Only then does it attach `mullion-helper-<version>-arm64.tar.gz` (both binaries, LICENSE, README) and its `.sha256` to a GitHub release. A published archive never changes, since the tap pins its SHA-256 and the repository's releases are immutable: a re-run that builds different bytes fails, so raise the version and tag again instead.
+2. Tag `helper-v<version>` on that commit and push the tag. `.github/workflows/helper-release.yml` waits for approval in the `release` environment, then builds both binaries. It signs each with its own identifier and entitlements and notarizes them. A separate job with no secrets installs libimobiledevice and checks that the packaged binaries load it. Only then does it attach `mullion-helper-<version>-arm64.tar.gz` (both binaries, LICENSE, README) and its `.sha256` to a GitHub release. A published archive never changes, since the tap pins its SHA-256 and the repository's releases are immutable: a re-run that builds different bytes fails, so raise the version and tag again instead.
 3. In `Formula/mullion-helper.rb` in [olujicz/homebrew-tap](https://github.com/olujicz/homebrew-tap), update `url`, `version` and `sha256`. Set `version` by hand: Homebrew would read `64` from `arm64` in the file name.
 
 ## Licence

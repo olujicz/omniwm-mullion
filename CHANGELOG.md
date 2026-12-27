@@ -5,6 +5,7 @@
 ### Added
 
 - [Set up with an AI agent](docs/ai-setup.md): a prompt to paste into an AI agent, and the instructions it needs to configure Mullion.
+- **Join** and the meeting card work without Full Disk Access when [mullion-helper](docs/optional-dependencies.md#call-links-without-full-disk-access-mullion-helper) 0.2.0 or later is installed: it reads call links through OmniWM's Calendars access. With Full Disk Access nothing changes.
 
 ### Changed
 

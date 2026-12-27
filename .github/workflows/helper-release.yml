@@ -7,8 +7,9 @@ name: Release mullion-helper
 # update Formula/mullion-helper.rb in olujicz/homebrew-tap.
 #
 # Two executables, each signed on its own: mullion-helper uses OmniWM's Input
-# Monitoring (watch-hyper), so it keeps library validation on and gets no
-# entitlements; mullion-helper-idevices loads Homebrew's libimobiledevice,
+# Monitoring (watch-hyper) and Calendars access (meetings), so it keeps
+# library validation on and gets only mullion-helper.entitlements (the
+# hardened runtime's Calendars one); mullion-helper-idevices loads Homebrew's libimobiledevice,
 # so only it gets mullion-helper-idevices.entitlements
 # (disable-library-validation). See helper/README.md.
 #
@@ -106,9 +107,11 @@ jobs:
           fi
           main="$RUNNER_TEMP/out/mullion-helper"
           idevices="$RUNNER_TEMP/out/mullion-helper-idevices"
-          # mullion-helper uses OmniWM's Input Monitoring: no entitlements, so
-          # the hardened runtime's library validation stays on.
+          # mullion-helper uses OmniWM's Input Monitoring and Calendars
+          # access: only the Calendars entitlement, so the hardened runtime's
+          # library validation stays on.
           codesign --force --options runtime --timestamp --keychain "$keychain" \
+            --entitlements helper/mullion-helper.entitlements \
             --identifier rs.in.olujic.mullion-helper --sign "$hash" "$main"
           # mullion-helper-idevices loads Homebrew's libimobiledevice: its
           # entitlements turn library validation off.
@@ -130,6 +133,15 @@ jobs:
             if [ "$bin" = "$idevices" ]; then want=yes; fi
             if [ "$has" != "$want" ]; then
               echo "::error::disable-library-validation on $bin: $has, expected $want"
+              exit 1
+            fi
+            # The Calendars entitlement only on mullion-helper.
+            has=no
+            if grep -q 'com.apple.security.personal-information.calendars' <<<"$details"; then has=yes; fi
+            want=no
+            if [ "$bin" = "$main" ]; then want=yes; fi
+            if [ "$has" != "$want" ]; then
+              echo "::error::personal-information.calendars on $bin: $has, expected $want"
               exit 1
             fi
           done

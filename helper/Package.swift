@@ -35,8 +35,9 @@ let package = Package(
   targets: [
     // Logic without system frameworks, so it can be tested on its own.
     .target(name: "MullionHelperCore", swiftSettings: shipped),
-    // capabilities and watch-hyper (with OmniWM's Input Monitoring):
-    // signed with library validation on. Its idevices command runs
+    // capabilities, watch-hyper (with OmniWM's Input Monitoring) and
+    // meetings (with its Calendars access): signed with library validation
+    // on. Its idevices command runs
     // mullion-helper-idevices.
     .executableTarget(
       name: "mullion-helper", dependencies: ["MullionHelperCore"], swiftSettings: shipped),

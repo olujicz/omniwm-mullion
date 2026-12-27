@@ -6,7 +6,8 @@
 // see helper/README.md for the commands and the capabilities handshake.
 //
 // This executable runs with OmniWM's permissions (macOS checks the app that
-// started it), Input Monitoring for watch-hyper included, so it keeps
+// started it), Input Monitoring for watch-hyper and Calendars for meetings
+// (Meetings.swift) included, so it keeps
 // library validation on and loads no third-party library: idevices runs
 // mullion-helper-idevices, installed next to it, which does, after
 // disclaiming those permissions (Launcher.swift).
@@ -18,6 +19,7 @@ let usage = """
   usage: mullion-helper capabilities
          mullion-helper watch-hyper <absolute-path-to-omniwmctl> [modifiers]
          mullion-helper idevices \(IDevicesCommand.usageArguments)
+         mullion-helper meetings \(MeetingsCommand.usageArguments)
          mullion-helper --version
 
   """
@@ -44,6 +46,11 @@ case "idevices":
   let rest = Array(args.dropFirst())
   guard IDevicesCommand.route(rest) != nil else { fail(usage, Exit.usage) }
   launchIDevices(rest)
+case "meetings":
+  guard let request = MeetingsCommand.request(Array(args.dropFirst())) else {
+    fail(usage, Exit.usage)
+  }
+  readMeetings(request)
 default:
   fail(usage, Exit.usage)
 }

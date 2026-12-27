@@ -11,6 +11,8 @@ public enum Exit {
   /// EX_OSFILE: mullion-helper idevices cannot find or start
   /// mullion-helper-idevices, which belongs next to it: reinstall.
   public static let incomplete: Int32 = 72
+  /// EX_NOPERM: meetings has no Calendars access.
+  public static let noPermission: Int32 = 77
 
   /// The code a child exited with, from a waitpid status: WIFEXITED and
   /// WEXITSTATUS, which Swift does not import. Nil after a signal or a

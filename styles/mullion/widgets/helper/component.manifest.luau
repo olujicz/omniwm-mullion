@@ -24,7 +24,7 @@ return {
     capabilities = {
         provider = true,
         -- Shown in the approval prompt. At most 300 characters.
-        purpose = "Reads the menu bar settings, macOS Calendar's database (through OmniWM's Full Disk Access) for meeting links, and device batteries, and sends readings to the bar with omniwmctl. Optional tools: mullion-helper, libimobiledevice, OpenLogi, pods-control.",
+        purpose = "Reads the menu bar settings, meeting links from macOS Calendar (through OmniWM's Full Disk Access, or its Calendars access with mullion-helper) and device batteries, and sends readings to the bar with omniwmctl. Optional tools: mullion-helper, libimobiledevice, OpenLogi, pods-control.",
     },
     provider = {
         command = { "provider.zsh" },

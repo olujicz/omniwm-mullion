@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- mullion-helper meetings reads Calendar with EventKit, under OmniWM's
+	     Calendars access; the hardened runtime needs this to allow it. Library
+	     validation stays on: mullion-helper loads only Apple's libraries. -->
+	<key>com.apple.security.personal-information.calendars</key>
+	<true/>
+</dict>
+</plist>
