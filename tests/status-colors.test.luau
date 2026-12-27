@@ -144,7 +144,7 @@ do
         local note = contrast(host.text(parts.note("Unavailable"), "Unavailable").color, appearance)
         check("note reads, " .. appearance, note >= 4.5, true)
     end
-    for _, status in { "error", "warning" } do
+    for _, status in { "error", "warning", "success" } do
         local ink = glass.statusText(host.ctx({ appearance = "light" }), status)
         check(status .. " text reads, light", contrast(ink, "light") >= 4.5, true)
     end

@@ -236,7 +236,7 @@ end
 -- are deeper than Apple's accessible variants, which reach only 2.9 to 3.3:1 on
 -- a panel's darkest glass. Larger shapes keep the bright ones.
 local LIGHT_STATUS_TEXT: { [string]: string } = table.freeze({
-    success = "#00682A",
+    success = "#005A24",
     error = "#9E0010",
     warning = "#8F2500",
 }) :: any
