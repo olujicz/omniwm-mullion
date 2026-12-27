@@ -574,7 +574,7 @@ read -r noted <$JOBS/pid
 check "jobs: pid noted" "$noted" "$$"
 TMPD=$WORK/tmp
 mkdir -p $TMPD/mullion-helper.dead $TMPD/mullion-helper.live $TMPD/mullion-helper.old \
-    $TMPD/mullion-helper.fresh $TMPD/other.dead
+    $TMPD/mullion-helper.fresh $TMPD/mullion-helper.refused $TMPD/other.dead
 zsh -c 'exit 0' &
 dead=$!
 wait $dead
@@ -582,13 +582,15 @@ print -r -- $dead >|$TMPD/mullion-helper.dead/pid
 print -r -- secret >|$TMPD/mullion-helper.dead/calendar.out
 print -r -- $dead >|$TMPD/other.dead/pid
 print -r -- $$ >|$TMPD/mullion-helper.live/pid
+# launchd runs, but refuses this user's signals, as a sandbox does.
+print -r -- 1 >|$TMPD/mullion-helper.refused/pid
 touch -t 202001010000 $TMPD/mullion-helper.old
 jobs_prune $TMPD
-check "jobs: pruned" "$(cd $TMPD && print -r -- *(N))" "mullion-helper.fresh mullion-helper.live other.dead"
+check "jobs: pruned" "$(cd $TMPD && print -r -- *(N))" "mullion-helper.fresh mullion-helper.live mullion-helper.refused other.dead"
 saved_jobs=$JOBS
 JOBS=$TMPD/mullion-helper.live
 jobs_prune $TMPD
-check "jobs: own kept" "$(cd $TMPD && print -r -- mullion-helper.*(N))" "mullion-helper.fresh mullion-helper.live"
+check "jobs: own kept" "$(cd $TMPD && print -r -- mullion-helper.*(N))" "mullion-helper.fresh mullion-helper.live mullion-helper.refused"
 JOBS=$saved_jobs
 jobs_prune ${JOBS:h}
 check "jobs: this run's kept" "$([[ -d $JOBS ]] && print kept)" "kept"

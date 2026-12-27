@@ -557,7 +557,9 @@ jobs_prune() {
         pid=
         [[ -r $dir/pid ]] && pid=$(<$dir/pid)
         if [[ $pid == <-> ]]; then
-            kill -0 $pid 2>/dev/null && continue
+            # Only "no such process" means gone: a sandbox may refuse the
+            # signal ("operation not permitted") to a live provider.
+            [[ $(kill -0 $pid 2>&1) == *"no such process"* ]] || continue
         else
             zstat -A mtime +mtime -- $dir 2>/dev/null || continue
             (( EPOCHSECONDS - mtime[1] >= JOBS_STALE )) || continue
