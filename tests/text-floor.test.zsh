@@ -97,8 +97,8 @@ scan() {
 }
 
 # Each ui.text(props) call and what holds it to the floor:
-# - widgets/clock rolling: the clock's digits, rendered by the Luau test;
-# - widgets/clock rolling's literal (":"), the same;
+# - pills.luau rolling: the clock's digits, rendered by the Luau test;
+# - pills.luau rolling's literal (":"), the same;
 # - workspace-badges.luau countCapsule: the badge counts, rendered by the
 #   Luau test;
 # - workspace-marks.luau labelNode (props, and its layers): the shortcut
@@ -110,8 +110,8 @@ scan() {
 KNOWN=$'lib/look.luau\t(props)
 lib/look.luau\t(props)
 lib/mullion/parts.luau\t(props)
-widgets/clock/init.luau\t(props)
-widgets/clock/init.luau\t(props)
+lib/mullion/pills.luau\t(props)
+lib/mullion/pills.luau\t(props)
 lib/mullion/workspace-marks.luau\t(props)
 lib/mullion/workspace-marks.luau\t(layer)
 lib/mullion/workspace-badges.luau\t(label)'

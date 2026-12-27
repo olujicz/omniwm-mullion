@@ -2,48 +2,17 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Tests for the clock widget (styles/mullion/widgets/clock): the hour,
--- minute and meridiem it shows for OmniWM's clock text in each locale's
+-- minute and meridiem it reads from OmniWM's clock text in each locale's
 -- form, and its calendar popout before the calendar has loaded.
 -- Run: zsh tests/sources.zsh && luau tests/clock-widget.test.luau
 
 local host = require("./host")
 local clock = host.widget("clock")
 
--- The digits a rolled number shows: each is a column of 0 to 9, slid up by
--- as many cells as its digit.
-local function digits(row: any): string
-    local shown = ""
-    for _, cell in ipairs(row) do
-        local strip = host.find(cell, "strip")
-        shown ..= string.format("%d", -strip.dy / cell.h)
-    end
-    return shown
-end
-
--- What a horizontal bar's clock shows for ctx.data.clock = `text`: its hour
--- and minute, its meridiem, and whether that comes before the hour.
+-- What render hands look.clockBar for ctx.data.clock = `text`.
 local function parts(text: string)
-    local button = clock.render(host.ctx({
-        clock = text,
-        settings = { date = false },
-        bar = { style = { vertical = false } },
-    }))
-    local m = { hour = digits(host.find(button, "hour")), minute = digits(host.find(button, "minute")) } :: any
-    local pastHour = false
-    local function walk(node: any)
-        if node.key == "hour" or node.key == "minute" then
-            pastHour = true
-            return
-        end
-        if type(node.text) == "string" and node.text ~= ":" then
-            m.meridiem, m.meridiemFirst = node.text, not pastHour
-        end
-        for _, child in ipairs(node) do
-            walk(child)
-        end
-    end
-    walk(button)
-    return m
+    local button = clock.render(host.ctx({ clock = text }))
+    return button[1]
 end
 
 for _, case in
@@ -83,6 +52,17 @@ do
     local panel = clock.popout(host.ctx())
     host.check("no calendar: a panel", panel ~= nil, true)
     host.check("no calendar: loading", says(panel, "Loading…"), true)
+end
+
+-- OmniWM's own clock widget, for someone who uses it with Mullion, asks
+-- look.clockBar for the clock and draws a plain one without it. It hands over
+-- no meridiemFirst.
+do
+    local look = host.lib("look")
+    host.check("look offers the clock", look.clockBar, host.lib("mullion/pills").clockBar)
+    local ctx = host.ctx({ bar = { style = { vertical = true } } })
+    local m = { time = "8:05 PM", date = "Wed 23 Dec", hour = "08", minute = "05", meridiem = "pm", showDate = true }
+    host.check("OmniWM's clock: tooltip", look.clockBar(ctx, m).help, "Wed 23 Dec 8:05 PM")
 end
 
 host.done("clock-widget")

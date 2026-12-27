@@ -41,6 +41,7 @@ end
 -- The clock's rule starts on a whole pixel at 1x, and its spacers keep their
 -- half points on Retina.
 local clock = host.widget("clock")
+local pills = host.lib("mullion/pills")
 local function spacers(scale: number, date: boolean): { number }
     local ctx = host.ctx({
         clock = "20:05",
@@ -60,7 +61,7 @@ local function spacers(scale: number, date: boolean): { number }
             walk(child)
         end
     end
-    walk(clock.render(ctx))
+    walk(pills.clockBar(ctx, clock.render(ctx)[1]))
     return heights
 end
 for _, date in { true, false } do

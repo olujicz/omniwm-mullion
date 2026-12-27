@@ -77,7 +77,9 @@ local function brightnessSection(ctx, unavailable: string)
     end
     return ui.column {
         w = CONTENT,
-        gap = glass.CONTROL_GAP,
+        -- Twice the gap between a name and its slider, so the label heads the
+        -- list and not only the first display.
+        gap = 2 * glass.CONTROL_GAP,
         center = false,
         look.sectionLabel("Brightness", CONTENT),
         ui.column(rows),

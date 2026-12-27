@@ -352,8 +352,10 @@ do
     local glass = host.lib("mullion/glass")
     local bar =
         host.ctx({ clock = "09:41", date = "Thu 17 Dec", bar = { style = { vertical = true, autoHide = true } } })
+    local pills = host.lib("mullion/pills")
     local rule = nil
-    local shown = host.widget("clock").render(bar)
+    local shown =
+        pills.clockBar(bar, { time = "09:41", date = "Thu 17 Dec", hour = "09", minute = "41", showDate = true })
     local function walk(node)
         if type(node) ~= "table" then
             return

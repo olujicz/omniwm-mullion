@@ -10,8 +10,8 @@
 
 local test = require("./check")
 local glass = require("../styles/mullion/lib/mullion/glass")
+local pills = require("../styles/mullion/lib/mullion/pills")
 local hooks = require("../styles/mullion/lib/mullion/workspace-hooks")
-local clock = require("./host").widget("clock")
 
 local FLOOR = 10
 
@@ -27,10 +27,9 @@ local ui = setmetatable({}, {
         end
     end,
 })
-for _, fn in { glass.divider, hooks.countBadge } do
+for _, fn in { glass.divider, pills.clockBar, hooks.countBadge } do
     (getfenv(fn) :: any).ui = ui
 end
-clock.ui = ui
 
 local check = test.check
 
@@ -48,8 +47,7 @@ local function floorHolds(name: string): string
     return table.concat(drawn, " ")
 end
 
--- `data` is ctx.data, for the clock: its time and date.
-local function context(height: number, vertical: boolean, data: { [string]: any }?, showDate: boolean?)
+local function context(height: number, vertical: boolean)
     return {
         select = function(...)
             local path = { ... }
@@ -59,8 +57,6 @@ local function context(height: number, vertical: boolean, data: { [string]: any 
                 elseif path[3] == "vertical" then
                     return vertical
                 end
-            elseif path[1] == "settings" and path[2] == "date" then
-                return showDate
             end
             return nil
         end,
@@ -69,7 +65,7 @@ local function context(height: number, vertical: boolean, data: { [string]: any 
                 return if pattern == "d" then "28" else "Wed"
             end,
         },
-        data = data or {},
+        data = {},
         state = {},
     }
 end
@@ -102,13 +98,18 @@ check("caption size", glass.CAPTION_SIZE, FLOOR)
 -- Every vertical bar has room for counts; horizontal ones this slim do not.
 for _, bar in BARS do
     local name = string.format("%s %d pt", if bar.vertical then "vertical" else "horizontal", bar.height)
-    clock.render(context(bar.height, bar.vertical, { clock = "10:42 PM", date = "Wed 28" }))
+    local ctx = context(bar.height, bar.vertical)
+
+    pills.clockBar(
+        ctx,
+        { hour = "10", minute = "42", meridiem = "pm", showDate = true, date = "Wed 28", time = "10:42 pm" }
+    )
     -- The clock keeps its AM/PM and its date (the digits roll, so each
     -- digit 0-9 is drawn per place).
-    local shown = " " .. floorHolds(name .. " clock") .. " "
+    local clock = " " .. floorHolds(name .. " clock") .. " "
     local parts: { string } = if bar.vertical then { "pm", "Wed", "28" } else { "pm", "Wed" }
     for _, part in parts do
-        check(name .. " clock shows " .. part, string.find(shown, " " .. part .. " ", 1, true) ~= nil, true)
+        check(name .. " clock shows " .. part, string.find(clock, " " .. part .. " ", 1, true) ~= nil, true)
     end
 
     local m = metrics(bar.height)
@@ -146,12 +147,21 @@ do
         end
         return out
     end
-    local function order(time: string): { string }
-        return inOrder(clock.render(context(32, false, { clock = time, date = "Wed 28" }, false)), {})
+    local function order(first: boolean): { string }
+        local drawn = pills.clockBar(context(32, false), {
+            hour = "08",
+            minute = "05",
+            meridiem = "오후",
+            meridiemFirst = first,
+            showDate = false,
+            date = "Wed 28",
+            time = "오후 8:05",
+        })
+        return inOrder(drawn, {})
     end
-    local first, after = order("오후 8:05"), order("8:05 PM")
+    local first, after = order(true), order(false)
     check("meridiem first: leads", first[1], "오후")
-    check("meridiem after: trails", after[#after], "pm")
+    check("meridiem after: trails", after[#after], "오후")
 end
 
 -- White ink at the given opacity on a Dark Mode capsule over a white
@@ -173,7 +183,7 @@ end
 -- The vertical clock's texts keep 4.5:1 on a capsule over a white wallpaper.
 do
     table.clear(texts)
-    clock.render(context(48, true, { clock = "10:42", date = "Wed 28" }))
+    pills.clockBar(context(48, true), { hour = "10", minute = "42", showDate = true, date = "Wed 28", time = "10:42" })
     for _, props in texts do
         check("clock " .. tostring(props.text) .. ": 4.5:1 over white", contrastOnBright(props.color) >= 4.5, true)
     end
@@ -192,10 +202,14 @@ do
             return os.time(...)
         end,
     }, { __index = os })
-    clock.os = counting
+    local env = getfenv(pills.clockBar) :: any
+    env.os = counting
     local function draw(vertical: boolean, date: string): number
         calls = 0
-        clock.render(context(48, vertical, { clock = "10:42", date = date }))
+        pills.clockBar(
+            context(48, vertical),
+            { hour = "10", minute = "42", showDate = true, date = date, time = "10:42" }
+        )
         table.clear(texts)
         return calls
     end
@@ -204,7 +218,7 @@ do
     check("horizontal clock: no time read", draw(false, "Wed 28"), 0)
     check("vertical clock: date changed", draw(true, "Thu 29"), 1)
     check("vertical clock: then none", draw(true, "Thu 29"), 0)
-    clock.os = nil
+    env.os = nil
 end
 
 test.done("text-floor (luau)")

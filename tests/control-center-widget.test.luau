@@ -184,7 +184,7 @@ do
     local glass = host.lib("mullion/glass")
     local body = widget.popout(displaysCtx(clamshell()))[1].body
     host.check("displays: panel gap", body.gap, glass.PANEL_GAP)
-    host.check("displays: label to list", body[1].gap, glass.CONTROL_GAP)
+    host.check("displays: label to list", body[1].gap, 2 * glass.CONTROL_GAP)
     host.check("displays: between displays", body[1][2].gap, glass.PANEL_GAP)
 end
 
