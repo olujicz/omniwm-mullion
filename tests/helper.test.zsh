@@ -925,6 +925,18 @@ check "mh meetings: asked at each pass" "$(grep -cx meetings $WORK/mh-meet)" "2"
 print 1 >|$WORK/mh-fails
 meetings_pass
 check "mh meetings: failed" "$(meetings_sent) ${#meeting_starts}" '{"error":"query-failed","titles":[]} 1'
+# But not for good, nor once a calendar was hidden: its meetings may be in there.
+saved_starts=("${meeting_starts[@]}") saved_reading=$meeting_reading saved_read_at=$meetings_read_at
+meetings_read_at=$(( SECONDS - MEETINGS_KEEP ))
+meetings_pass
+check "mh meetings: failing too long" "${#meeting_starts} $($JQ '.meetings | length' <<<$meeting_reading)" "0 0"
+meeting_starts=("${saved_starts[@]}") meeting_reading=$saved_reading meetings_read_at=$saved_read_at
+cp $SHELL_LUAU $WORK/shell-before
+print -r -- "return { hiddenCalendars = { \"it's\", \"CAL W\", \"NEW\" } }" >|$SHELL_LUAU
+meetings_pass
+check "mh meetings: failing, a calendar hidden since" "${#meeting_starts} $($JQ '.meetings | length' <<<$meeting_reading)" "0 0"
+meeting_starts=("${saved_starts[@]}") meeting_reading=$saved_reading
+cp $WORK/shell-before $SHELL_LUAU
 # Gone for a moment (brew upgrade), then for good.
 saved_mh=$MH
 MH=

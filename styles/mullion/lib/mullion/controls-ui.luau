@@ -327,7 +327,8 @@ end
 -- One slider row, for every level in a panel (volume, microphone, display
 -- brightness): `lead` in a 22 pt slot, the track, and the max glyph that turns
 -- into the live percentage while dragging. slider: controls.slider's props
--- without its width and height; symbol, symbolSize: the max glyph.
+-- without its width and height; symbol, symbolSize: the max glyph; onScroll:
+-- over the track only, so scrolling the panel beside it changes nothing.
 function controls.sliderRow(ctx, opts)
     local slider = opts.slider
     slider.w = math.max(60, opts.w - controls.LEAD_W - TRAILING_W - 2 * ROW_GAP)
@@ -335,9 +336,10 @@ function controls.sliderRow(ctx, opts)
     return ui.row {
         w = opts.w,
         gap = ROW_GAP,
-        onScroll = opts.onScroll,
         opts.lead,
-        controls.slider(ctx, slider),
+        if opts.onScroll
+            then ui.row { onScroll = opts.onScroll, controls.slider(ctx, slider) }
+            else controls.slider(ctx, slider),
         controls.trailingValue(ctx, {
             key = opts.key,
             symbol = opts.symbol,

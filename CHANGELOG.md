@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Approve **Mullion helper** again after updating: its provider changed.
+
 ### Added
 
 - [Set up with an AI agent](docs/ai-setup.md): a prompt to paste into an AI agent, and the instructions it needs to configure Mullion.
@@ -11,6 +13,7 @@
 
 - The panels share one set of rows, buttons, sliders and cards, so badges, chevrons, header buttons, spacing and "Not Connected" notes have the same size and weight everywhere. The Now Playing and Weather titles match the other panels' titles, background players are list rows with the song first, reminder circles line up with the panel's text, and Sound, Calendar and Displays space their sections like the rest. Small text in Light Mode has more contrast.
 - In Control Center's details, only the round Back button lights up under the pointer, not the whole title row. The title still goes back when clicked.
+- The microphone slider and the brightness sliders in Displays show their percentage only while you drag them, as the volume slider does.
 - The Night Shift row in the Displays panel has the same tooltip as Control Center's Night Shift button.
 - Hidden Bar menus draw separators and keyboard shortcuts like the Power menu.
 - The battery ring on a vertical bar is a little smaller, so it no longer outweighs the symbols beside it.
@@ -18,6 +21,7 @@
 
 ### Fixed
 
+- When Calendar can't be read, meeting alerts from the last reading stop after 10 minutes, or as soon as you hide another calendar. They could go on for a cancelled or hidden meeting.
 - In Dark Mode the empty part of a battery or meeting ring is easy to see; a nearly full ring looked chipped.
 - The notification count on the bar and the rain chance in the weather panel are easier to read, most of all in Light Mode.
 - Section labels and other small grey text, overdue reminder times, lyrics already sung and a paused app's name in Sound are easier to read, and so are the equalizer button while the music is paused and Shuffle and Repeat when they are off. Orange and green status text is darker in Light Mode.

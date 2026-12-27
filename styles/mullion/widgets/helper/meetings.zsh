@@ -55,6 +55,7 @@
 
 MEETING_POLL=60 # how often Calendar's database is checked for a change
 MEETING_REQUERY=300 # queried again without a change, and the reading sent (links.luau STALE: 600)
+MEETINGS_KEEP=600 # how long the last good reading may still alert when newer ones fail (as links.luau STALE)
 ALERT_BEFORE=60
 ALERT_AFTER=60
 ALERT_KEEP=86400 # how long an alerted meeting is remembered
@@ -161,9 +162,21 @@ calendars_hidden() {
 }
 
 # A reading that says the meetings cannot be read ($1: no-access, no-calendar
-# or query-failed). Alerts go on from the last good reading meanwhile.
+# or query-failed). After a failed query, alerts go on from the last good
+# reading for MEETINGS_KEEP seconds, unless a calendar was hidden since.
+# Without access they stop at once: that is gone, not just late.
+# meetings_read_at, meetings_read_hidden: when that reading was made, and the
+# calendars hidden then.
+meetings_read_at=0
+typeset -a meetings_read_hidden
 meetings_failed() {
     meetings_key=
+    local -a newly_hidden=(${hidden_calendars:|meetings_read_hidden})
+    if [[ $1 != query-failed ]] ||
+        (( ${#newly_hidden} || SECONDS - meetings_read_at >= MEETINGS_KEEP )); then
+        meeting_reading="{\"at\":$EPOCHSECONDS,\"meetings\":[]}"
+        meeting_starts=()
+    fi
     publish_kept mullion.meetings "{\"at\":$EPOCHSECONDS,\"error\":\"$1\",\"meetings\":[]}" \
         $MEETING_REQUERY "error $1"
 }
@@ -299,11 +312,6 @@ meetings_refresh() {
         # fails (Calendar holds its lock, say), the next pass tries again,
         # rather than drop the links that only the database has.
         if [[ $REPLY != no-access ]] || ! meetings_rows_mh $from $to; then
-            # Access is gone, not just late: no alerts from the last reading.
-            if [[ $REPLY == (no-access|no-calendar) ]]; then
-                meeting_reading="{\"at\":$EPOCHSECONDS,\"meetings\":[]}"
-                meeting_starts=()
-            fi
             meetings_failed $REPLY
             return
         fi
@@ -323,6 +331,8 @@ meetings_refresh() {
         return
     fi
     meeting_reading=$reading
+    meetings_read_at=$SECONDS
+    meetings_read_hidden=("${hidden_calendars[@]}")
     # meetings.jq keeps the reading under OmniWM's limit, but should OmniWM
     # still refuse it, the panel would go on showing the last reading it
     # took: replace that with an error, and say why in the provider's log.

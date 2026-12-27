@@ -37,7 +37,7 @@ check("join without a player", commands(), "open " .. URL)
 -- helper's (meetings.zsh).
 for reason, want in
     {
-        ["no-access"] = "Call links need Full Disk Access for OmniWM",
+        ["no-access"] = "Call links need Full Disk Access for OmniWM, or mullion-helper 0.2.0",
         ["no-calendar"] = "Call links need Calendars access for OmniWM",
         ["query-failed"] = "Could not read call links from Calendar",
     }

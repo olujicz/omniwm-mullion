@@ -25,7 +25,7 @@ function meetings.problem(ctx): string?
     local value = vars.read(ctx, "mullion.meetings", links.STALE)
     local reason = if value then value.error else nil
     if reason == "no-access" then
-        return "Call links need Full Disk Access for OmniWM"
+        return "Call links need Full Disk Access for OmniWM, or mullion-helper 0.2.0"
     elseif reason == "no-calendar" then
         return "Call links need Calendars access for OmniWM"
     elseif type(reason) == "string" then

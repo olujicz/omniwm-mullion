@@ -245,6 +245,26 @@ do
     host.check("pill: slider", node ~= nil, true)
     release(node, ctx, 0.55)
     host.check("pill: PUT", host.calls[#host.calls][4], '{"brightness":55}')
+
+    -- Scrolling sets the brightness over the slider only, not over the glyphs
+    -- beside it.
+    local function scrollable(tree: any): any
+        if type(tree) ~= "table" then
+            return nil
+        elseif tree.onScroll and host.find(tree, "cc-display-brightness-" .. PHILIPS) then
+            return tree
+        end
+        for _, child in tree do
+            local found = scrollable(child)
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
+    local over = scrollable(panel())
+    host.check("pill: scrolls over the slider", over ~= nil, true)
+    host.check("pill: and nothing beside it", over and #over, 1)
 end
 
 -- Lid open, the monitor is the main display: the pill sets the monitor
