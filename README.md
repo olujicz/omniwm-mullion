@@ -48,7 +48,7 @@ All of it is also on the [Mullion site](https://olujicz.github.io/omniwm-mullion
 
 - Using Mullion: [what's on the bar](styles/mullion/README.md), [options](docs/options.md), [commands for shortcuts](docs/shortcuts.md), [bar size per display](docs/bar-size.md), [set up with an AI agent](docs/ai-setup.md)
 - Features: [batteries](docs/batteries.md), [AirPods noise control](docs/noise-control.md), [music behind a video or call](docs/players.md), [Dimmerly](docs/dimmerly.md)
-- When something's wrong: [known issues](docs/known-issues.md), [OmniWM bugs to report](docs/upstream-bugs.md)
+- When something's wrong: [known issues](docs/known-issues.md), [OmniWM bugs to report](docs/upstream-bugs.md), [report a bug in Mullion](https://github.com/olujicz/omniwm-mullion/issues/new/choose), [report a security problem](SECURITY.md)
 - Project: [changelog](CHANGELOG.md), [credits](docs/credits.md), [developing Mullion](CONTRIBUTING.md)
 
 ## Licence

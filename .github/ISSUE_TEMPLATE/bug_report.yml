@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in Mullion looks wrong or doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look through the [known issues](https://github.com/olujicz/omniwm-mullion/blob/main/docs/known-issues.md) first. For a security problem, [report it privately](https://github.com/olujicz/omniwm-mullion/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you saw and what you expected. A screenshot helps; hide anything private in it.
+    validations:
+      required: true
+  - type: input
+    id: mullion
+    attributes:
+      label: Mullion version
+      description: In OmniWM, open Community and look at Mullion.
+      placeholder: "0.12.0"
+    validations:
+      required: true
+  - type: input
+    id: omniwm
+    attributes:
+      label: OmniWM version
+      description: The output of `omniwmctl version`, or the version OmniWM shows.
+      placeholder: "0.9.7"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "27.3"
+    validations:
+      required: true
+  - type: input
+    id: helper
+    attributes:
+      label: mullion-helper version
+      description: The output of `mullion-helper --version`, if you installed it.
+  - type: dropdown
+    id: bar
+    attributes:
+      label: Bar position
+      options: [Left, Right, Top, Bottom]
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: If a tile is missing or stopped, the output of `omniwmctl query shell-widgets`. Remove anything private.
+      render: text
