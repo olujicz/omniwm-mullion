@@ -219,6 +219,12 @@ function glass.card(ctx: Context?, props: any): any
     return props
 end
 
+-- Grey text on a panel (section labels, captions, notes, values): a step under
+-- the titles in both appearances. secondaryForeground measured 3.5 to 3.9:1 on
+-- light glass and 4.4:1 on dark, under the 4.5:1 small text needs; symbols need
+-- 3:1 and keep it.
+glass.SECONDARY_TEXT = "foreground/0.7"
+
 -- The glyph on an off badge's grey disc: secondary on dark glass, and the
 -- kit's darker over-glass symbol (#363636) on light, where secondary turns muddy.
 function glass.badgeInk(ctx: Context?): string
@@ -226,12 +232,13 @@ function glass.badgeInk(ctx: Context?): string
 end
 
 -- Small status text (11-13 pt) in a semantic colour. The system green, red and
--- orange fall under 3:1 on light glass, so Light Mode takes Apple's darker
--- accessible variants (a deeper green still, as #248A3D measured 3.3:1 on a
--- panel); larger shapes keep the bright ones.
+-- orange fall under 3:1 on light glass, so Light Mode takes darker ones: Apple's
+-- accessible orange, and a green and a red deeper still, as Apple's #248A3D
+-- and #D70015 measured 3.3:1 and 2.9:1 on a panel. Larger shapes keep the
+-- bright ones.
 local LIGHT_STATUS_TEXT: { [string]: string } = table.freeze({
     success = "#00682A",
-    error = "#D70015",
+    error = "#9E0010",
     warning = "#C93400",
 }) :: any
 function glass.statusText(ctx: Context?, color: string): string

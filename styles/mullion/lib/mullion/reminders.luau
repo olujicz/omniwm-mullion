@@ -142,7 +142,7 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
                     text = when,
                     size = 11,
                     maxWidth = whenRoom,
-                    color = if overdue then glass.statusText(ctx, "error") else "secondaryForeground",
+                    color = if overdue then glass.statusText(ctx, "error") else glass.SECONDARY_TEXT,
                 },
                 listNode,
             },
@@ -271,7 +271,7 @@ function reminders.section(ctx: any, width: number): Element?
                 ui.box { w = glass.ROW_BLEED, h = 1 },
                 look.rowTitle {
                     text = string.format("%d more in Reminders…", #due - shown),
-                    color = "secondaryForeground",
+                    color = glass.SECONDARY_TEXT,
                     grow = 1,
                     maxWidth = width - 30,
                 },

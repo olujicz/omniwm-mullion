@@ -35,15 +35,9 @@ local EQ_BARS = table.freeze({
 local EQ_BANDS = table.freeze({ 1, 27, 48 })
 local LYRIC_APPEAR = table.freeze({ opacity = 0, animate = glass.GENTLE })
 local LYRIC_EXIT = table.freeze({ opacity = 0, animate = TEXT_FADE })
--- Lyric lines already sung, a step quieter than the ones to come. On dark
--- glass secondary at 70 % still reads; light glass needs darker inks for
--- 4.5:1, with the same step between them.
-local function lyricColors(ctx): (string, string)
-    if glass.isLight(ctx) then
-        return "foreground/0.76", "foreground/0.88"
-    end
-    return "secondaryForeground/0.7", "secondaryForeground"
-end
+-- Lyric lines already sung, a step quieter than the ones to come. Both read
+-- at 4.5:1 on light and dark glass; the current line is bold, on a card.
+local SUNG, COMING = "foreground/0.76", "foreground/0.88"
 -- Lyric lines shown before and after the current one, as lib/media shows.
 local LYRIC_LINES = 2
 
@@ -165,7 +159,7 @@ local function equalizerButton(ctx, m)
         end
     end
 
-    local color = if m.playing then "foreground/0.72" else "secondaryForeground/0.48"
+    local color = if m.playing then "foreground/0.72" else "secondaryForeground"
     local barW, barH, gap = 2.5, 12, 1.5
     local eqW = barW * 3 + gap * 2
     local row: { [any]: any } = { key = "eq-bars", w = eqW, h = barH, gap = gap, center = false }
@@ -346,7 +340,7 @@ local function scrubRow(ctx, m, rightW: number)
     local onSeek = drag.handler("mediaDrag", function(level: number)
         seek.run(ctx.state, ctx.data.media, level * duration)
     end)
-    local timeColor = if dragging then "foreground" else "secondaryForeground"
+    local timeColor = if dragging then "foreground" else glass.SECONDARY_TEXT
     local timeWeight = if dragging then "semibold" else "regular"
     return ui.column {
         key = "panel-scrub",
@@ -417,7 +411,7 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
                 key = "lyrics-msg",
                 text = lyric.message,
                 size = 12,
-                color = "secondaryForeground",
+                color = glass.SECONDARY_TEXT,
                 maxWidth = contentW,
                 lines = 2,
             },
@@ -441,7 +435,6 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
         -- Lines before the current one are already sung and recede further,
         -- as in Music; with no current line yet, none are.
         local sung = false
-        local sungColor, comingColor = lyricColors(ctx)
         for _, line in lyric.visible do
             if line.current then
                 sung = true
@@ -476,7 +469,7 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
                     maxWidth = contentW,
                     lines = if line.current then 2 else 1,
                     weight = if lit then "semibold" else "regular",
-                    color = if lit then "foreground" elseif sung then sungColor else comingColor,
+                    color = if lit then "foreground" elseif sung then SUNG else COMING,
                     animate = glass.GENTLE,
                 },
             }, glass.PRESS_ROW))
@@ -491,7 +484,7 @@ local function lyricsSection(ctx, lyric, contentW: number, trackKey: string)
                 key = "lyrics-msg",
                 text = lyric.message or "Loading lyrics…",
                 size = 12,
-                color = "secondaryForeground",
+                color = glass.SECONDARY_TEXT,
             },
         }
     end

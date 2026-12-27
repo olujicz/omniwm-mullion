@@ -180,7 +180,7 @@ function panels.bluetoothRows(ctx: Context, m: any, width: number, backAction: (
                     then {
                         ui.row {
                             gap = 5,
-                            L.text { text = entry.batteryText, size = 12, color = "secondaryForeground" },
+                            L.text { text = entry.batteryText, size = 12, color = glass.SECONDARY_TEXT },
                             batteryPill(ctx, entry.battery, entry.lowBattery == true),
                         },
                     }

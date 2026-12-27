@@ -157,7 +157,7 @@ local hooks = {
     -- otherwise (subtitles, details, times, notes).
     caption = function(props)
         props.size = 11
-        props.color = props.color or "secondaryForeground"
+        props.color = props.color or glass.SECONDARY_TEXT
         return L.text(props)
     end,
     -- The title of a list row, card or button: 13 pt medium. props keeps its
@@ -305,7 +305,7 @@ local hooks = {
             if type(label) == "table" then
                 if kind == "title" then
                     label.weight = "bold"
-                    label.color = "secondaryForeground"
+                    label.color = glass.SECONDARY_TEXT
                 end
                 row[1] = ui.row { gap = 0, ui.box { w = inset, h = 1 }, label, ui.box { w = inset, h = 1 } }
             end

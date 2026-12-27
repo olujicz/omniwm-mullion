@@ -8,6 +8,7 @@
 
 local host = require("./host")
 local check = host.check
+local glass = host.lib("mullion/glass")
 
 -- Every text drawn in a tree, joined with "|", in order.
 local function texts(tree: any): string
@@ -45,20 +46,7 @@ local function has(name: string, tree: any, text: string, want: boolean?)
 end
 
 -- The first node holding exactly this text, for its colour.
-local function textNode(tree: any, text: string): any
-    if type(tree) ~= "table" then
-        return nil
-    elseif tree.text == text then
-        return tree
-    end
-    for _, child in tree do
-        local found = textNode(child, text)
-        if found then
-            return found
-        end
-    end
-    return nil
-end
+local textNode = host.text
 
 local function color(tree: any, text: string): string?
     local node = textNode(tree, text)
@@ -184,7 +172,7 @@ do
         reminders = { access = "full", items = {}, error = "read_failed" },
         settings = { reminders = 5 },
     })
-    check("reminders: read failed, light", color(reminders.section(light, 300), "Couldn't read Reminders"), "#D70015")
+    check("reminders: read failed, light", color(reminders.section(light, 300), "Couldn't read Reminders"), "#9E0010")
     -- OmniWM keeps an action's error until the next action ends: a tick
     -- made after it survives the next draw.
     do
@@ -228,14 +216,14 @@ do
         "error"
     )
     check("reminders: overdue today in red", whenColor("late", "11:59"), "error")
-    check("reminders: not yet due in grey", whenColor("soon", "12:01"), "secondaryForeground")
+    check("reminders: not yet due in grey", whenColor("soon", "12:01"), glass.SECONDARY_TEXT)
     has("reminders: one list, not named", tree, "Home", false)
 
     tree = draw({ item("a", midnight, { allDay = true, priority = 1 }), item("b", noon, { list = "Work" }) })
     check(
         "reminders: all day today is not overdue",
         color(host.find(tree, "reminder:a"), "Today"),
-        "secondaryForeground"
+        glass.SECONDARY_TEXT
     )
     has("reminders: priority", host.find(tree, "reminder:a"), "!!!")
     has("reminders: two lists, named", host.find(tree, "reminder:b"), " · Work")
@@ -700,7 +688,7 @@ do
         on,
         { known = {}, other = { net("c", "Cafe") }, scanning = false, failure = { id = "c", message = "Wrong" } }
     )
-    has("wifi: a failure, light", host.find(rows, "wifi-network-c"), "#D70015")
+    has("wifi: a failure, light", host.find(rows, "wifi-network-c"), "#9E0010")
     appearance = nil
     rows = listed(on, { known = { net("a", "Attic") }, other = {}, scanning = false })
     has("wifi: no empty known heading", rows, "Known Networks", false)
@@ -787,7 +775,6 @@ do
     local function headed(m: { [string]: any }): string?
         shown = nil
         m.actions, m.details, m.level = settings, {}, 2
-        local glass = host.lib("mullion/glass")
         glass.bindLook(spy)
         panels.wifiRows(context({ wifi = { power = m.power } }), m, 300)
         glass.bindLook(L)
@@ -976,7 +963,7 @@ do
         )
         local days = {}
         for day = 1, 7 do
-            if color(tree, tostring(day)) == "secondaryForeground" then
+            if color(tree, tostring(day)) == glass.SECONDARY_TEXT then
                 table.insert(days, day)
             end
         end

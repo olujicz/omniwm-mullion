@@ -78,7 +78,7 @@ do
         return found and found.color
     end
     check("system stats: hot, dark", temperature("dark"), "error")
-    check("system stats: hot, light", temperature("light"), "#D70015")
+    check("system stats: hot, light", temperature("light"), "#9E0010")
 end
 
 -- AirPods: a mode that failed to change is sent again by a click.
@@ -110,6 +110,42 @@ do
     check("airpods: retry sends the change", host.calls[3] and host.calls[3][2], "airpods-set")
     check("airpods: retry sends the mode", host.calls[3] and host.calls[3][3], "noise-cancellation")
     check("airpods: no error while it retries", host.find(draw(), "airpods-error"), nil)
+end
+
+-- Small text in a panel reads at 4.5:1 on the glass measured on screen: light
+-- glass at its darkest and dark glass at its lightest.
+do
+    local GLASS = { light = { 197, 189, 186 }, dark = { 67, 65, 95 } }
+    local function luminance(rgb: { number }): number
+        local sum = 0
+        for index, weight in { 0.2126, 0.7152, 0.0722 } do
+            local v = rgb[index] / 255
+            sum += weight * (if v <= 0.03928 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4)
+        end
+        return sum
+    end
+    local function contrast(ink: string, appearance: string): number
+        local back = GLASS[appearance]
+        local rgb = {}
+        local alpha = string.match(ink, "^foreground/([%d.]+)$")
+        for index = 1, 3 do
+            rgb[index] = if alpha
+                then back[index] + ((if appearance == "light" then 0 else 255) - back[index]) * tonumber(alpha)
+                else tonumber(string.sub(ink, 2 * index, 2 * index + 1), 16)
+        end
+        local a, b = luminance(back), luminance(rgb)
+        return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
+    end
+    local glass = host.lib("mullion/glass")
+    local parts = host.lib("mullion/parts")
+    for _, appearance in { "light", "dark" } do
+        local label = contrast(host.text(parts.sectionLabel("Output"), "Output").color, appearance)
+        check("section label reads, " .. appearance, label >= 4.5, true)
+        local note = contrast(host.text(parts.note("Unavailable"), "Unavailable").color, appearance)
+        check("note reads, " .. appearance, note >= 4.5, true)
+    end
+    local late = contrast(glass.statusText(host.ctx({ appearance = "light" }), "error"), "light")
+    check("overdue reads, light", late >= 4.5, true)
 end
 
 host.done("status-colors")

@@ -182,7 +182,7 @@ local function grid(month, width: number)
     local header = { gap = 0 }
     for _, symbol in month.weekdays do
         header[#header + 1] = ui.stack{ w = cell, h = 20,
-            look.text{ text = symbol, size = 11, weight = "semibold", color = "secondaryForeground" } }
+            look.text{ text = symbol, size = 11, weight = "semibold", color = glass.SECONDARY_TEXT } }
     end
     rows[#rows + 1] = ui.row(header)
     local week = { gap = 0 }
@@ -194,7 +194,7 @@ local function grid(month, width: number)
         week[#week + 1] = ui.column{ w = cell, h = 30, gap = 1.5, center = true,
             ui.stack(glass.circle(24, { fill = if today then "accent" else nil,
                 look.text{ text = tostring(day), size = 12, weight = if today then "semibold" else nil,
-                    color = if today then "accentForeground" elseif weekend[#week] then "secondaryForeground" else "foreground" } })),
+                    color = if today then "accentForeground" elseif weekend[#week] then glass.SECONDARY_TEXT else "foreground" } })),
             ui.box{ w = 3, h = 3, radius = 1.5,
                 fill = if not month.marked[day] then nil elseif today then "accent" else "secondaryForeground/0.72" } }
         if #week == 7 then

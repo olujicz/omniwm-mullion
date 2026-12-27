@@ -168,7 +168,7 @@ local function healthCells(ctx: Context, width: number): Element?
                     text = entry.label,
                     size = 10,
                     weight = "medium",
-                    color = "secondaryForeground",
+                    color = glass.SECONDARY_TEXT,
                     maxWidth = cellWidth - 12,
                 },
             }))

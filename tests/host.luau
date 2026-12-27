@@ -613,6 +613,22 @@ function host.find(tree: any, key: string): any
     return nil
 end
 
+-- The first node that draws exactly this text.
+function host.text(tree: any, text: string): any
+    if type(tree) ~= "table" then
+        return nil
+    elseif tree.text == text then
+        return tree
+    end
+    for _, child in tree do
+        local found = host.text(child, text)
+        if found then
+            return found
+        end
+    end
+    return nil
+end
+
 -- The test reporter every test file shares (check.luau).
 local test = require("./check")
 host.check = test.check

@@ -216,10 +216,10 @@ end
 
 local STATES: { [string]: { label: string, color: string } } = table.freeze({
     ready = { label = "Ready", color = "success" },
-    missing = { label = "Not installed", color = "secondaryForeground" },
+    missing = { label = "Not installed", color = glass.SECONDARY_TEXT },
     attention = { label = "Needs attention", color = "warning" },
-    optional = { label = "Optional", color = "secondaryForeground" },
-    checking = { label = "Checking…", color = "secondaryForeground" },
+    optional = { label = "Optional", color = glass.SECONDARY_TEXT },
+    checking = { label = "Checking…", color = glass.SECONDARY_TEXT },
 }) :: any
 
 -- How long the button says Copied or Failed, in seconds.

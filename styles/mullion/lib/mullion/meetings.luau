@@ -388,7 +388,7 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
             key = "detail",
             text = detail,
             size = 13,
-            color = "secondaryForeground",
+            color = glass.SECONDARY_TEXT,
             lines = 1,
             maxWidth = TEXT,
         }
@@ -398,7 +398,7 @@ function meetings.alertCard(ctx: Context, a: Card, close: string)
             key = "also",
             text = "Also starting: " .. a.also,
             size = 13,
-            color = "secondaryForeground",
+            color = glass.SECONDARY_TEXT,
             lines = 1,
             maxWidth = TEXT,
         }

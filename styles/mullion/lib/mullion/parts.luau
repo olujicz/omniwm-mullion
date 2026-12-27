@@ -44,14 +44,14 @@ function parts.panelTitle(text: string, width: number, status: string?)
         w = width,
         gap = 8,
         parts.headline { text = text, grow = 1, maxWidth = width - STATUS_ROOM - 8 },
-        L.text { text = status, size = 12, color = "secondaryForeground", maxWidth = STATUS_ROOM },
+        L.text { text = status, size = 12, color = glass.SECONDARY_TEXT, maxWidth = STATUS_ROOM },
     }
 end
 
 function parts.sectionLabel(text: string, width: number?, grow: number?)
     return parts.headline {
         text = text,
-        color = "secondaryForeground",
+        color = glass.SECONDARY_TEXT,
         maxWidth = width,
         grow = grow,
     }
@@ -77,7 +77,7 @@ end
 -- What a panel says where a list or a control would be: "Not Connected",
 -- "Unavailable", "Loading…".
 function parts.note(text: string, width: number?, lines: number?)
-    return L.text { text = text, size = 13, color = "secondaryForeground", maxWidth = width, lines = lines }
+    return L.text { text = text, size = 13, color = glass.SECONDARY_TEXT, maxWidth = width, lines = lines }
 end
 
 -- What a panel says when something failed or its data is old.

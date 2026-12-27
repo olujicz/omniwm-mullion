@@ -80,6 +80,14 @@ do
     }
     local body = host.find(rows(model({ lyrics = lyrics })), "panel-lyrics-body")
     check("lyric line help", body[1].help, "Click to play from this line")
+    -- A sung line and a paused player's equalizer still read on dark glass.
+    lyrics.visible = {
+        { text = "sung", current = false, seek = "media seek 1" },
+        { text = "now", current = true, seek = "media seek 12" },
+    }
+    local paused = rows(model({ lyrics = lyrics, playing = false }))
+    check("lyrics: sung ink", host.text(paused, "sung").color, "foreground/0.76")
+    check("equalizer: paused ink", host.find(paused, "eq-bar-1").fill, "secondaryForeground")
     -- No lyrics found: a music player keeps the section, another app (a
     -- video in Viber) has none; found lyrics show for either.
     local none = { access = "ok", status = "none", message = "No lyrics found" }

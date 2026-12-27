@@ -3,7 +3,8 @@
 --
 -- Tests for audio.openSoundSettings and audio.openInputSettings in
 -- styles/mullion/lib/audio.luau: OmniWM calls a click handler with the
--- click's context and event, so neither may read them as a tab name.
+-- click's context and event, so neither may read them as a tab name. And a
+-- paused app's name in the mixer, which dims less than its icon.
 -- Run: zsh tests/sources.zsh && luau tests/sound-settings.test.luau
 
 local test = require("./check")
@@ -30,5 +31,18 @@ check("opens Output", opened(), SOUND .. "output")
 ok, err = pcall(audio.openInputSettings, ctx, event)
 check("Input settings as a click handler", ok, true)
 check("opens Input", opened(), SOUND .. "input")
+
+-- Over 0.7 the name reads at 4.5:1 on light and dark glass.
+do
+    local paused = host.ctx({
+        volume = 50,
+        audioApps = {
+            access = "granted",
+            apps = { { id = "com.example.player", name = "Player", playing = false, muted = false, volume = 40 } },
+        },
+    })
+    local name = host.text(audio.content(paused, 300, audio.model(paused)), "Player")
+    check("paused app: name reads", name.opacity > 0.7 and name.opacity < 1, true)
+end
 
 test.done("sound settings")

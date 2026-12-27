@@ -165,7 +165,7 @@ do
     end
     check("copy: failed", ink(), "error")
     ctx.data.appearance = "light"
-    check("copy: failed, light", ink(), "#D70015")
+    check("copy: failed, light", ink(), "#9E0010")
 end
 
 -- Button labels name what they open.

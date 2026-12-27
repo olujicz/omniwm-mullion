@@ -243,7 +243,7 @@ function weather.panel(ctx: Context, m: any, width: number)
                     text = hour.label,
                     size = 11,
                     weight = "semibold",
-                    color = if index == 1 then "foreground" else "secondaryForeground",
+                    color = if index == 1 then "foreground" else glass.SECONDARY_TEXT,
                     maxWidth = colW,
                 },
                 L.glyph { name = hour.symbol, w = 20, h = 20, color = "foreground" },
@@ -298,7 +298,7 @@ function weather.panel(ctx: Context, m: any, width: number)
             row[#row + 1] = ui.row {
                 w = DAY_TEMP,
                 ui.box { grow = 1 },
-                L.text { text = day.low, size = 12, color = "secondaryForeground", maxWidth = DAY_TEMP },
+                L.text { text = day.low, size = 12, color = glass.SECONDARY_TEXT, maxWidth = DAY_TEMP },
             }
             local barW = math.clamp((day.to - day.from) * track, 4, track)
             local barX = math.clamp(day.from * track, 0, track - barW)

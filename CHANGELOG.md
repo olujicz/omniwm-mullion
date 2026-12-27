@@ -19,6 +19,7 @@
 
 - In Dark Mode the empty part of a battery or meeting ring is easy to see; a nearly full ring looked chipped.
 - The notification count on the bar and the rain chance in the weather panel are easier to read, most of all in Light Mode.
+- Section labels and other small grey text, overdue reminder times, lyrics already sung and a paused app's name in Sound are easier to read, and so is the equalizer button while the music is paused.
 - The Now Playing artwork, which opens the player, lifts a little under the pointer.
 - On a horizontal bar, the keyboard layout's highlight is as wide as its neighbours'.
 - The Secure Input tile no longer lights up under the pointer, as there is nothing to click.

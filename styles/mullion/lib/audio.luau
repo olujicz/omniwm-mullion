@@ -18,8 +18,8 @@ local scrollHud = require("./mullion/scroll-hud")
 
 local audio = {}
 local PRECISE_POINTS_PER_STEP = 12
--- A paused app's icon and name in the mixer.
-local PAUSED = 0.6
+-- A paused app's icon in the mixer, and its name, which must stay readable.
+local PAUSED, PAUSED_NAME = 0.6, 0.78
 -- The room for an app's name in the mixer.
 local MIXER_NAME = 86
 local TRANSPORT = {
@@ -251,6 +251,7 @@ function audio.content(ctx, requested: number?, m)
             local level = drag.level(ctx.state, key, app.level)
             local dragging = drag.active(ctx.state, key)
             local rest = if app.playing then 1 else PAUSED
+            local nameRest = if app.playing then 1 else PAUSED_NAME
             -- A paused app's name dims with its icon. While its slider is
             -- dragged, the name crossfades in place to the live percentage,
             -- as the Sound slider's max glyph does.
@@ -258,7 +259,7 @@ function audio.content(ctx, requested: number?, m)
                 ui.icon{ app = app.id, w = 18, h = 18, opacity = rest, animate = look.gentle },
                 ui.stack{ key = "app-label:" .. app.id, w = MIXER_NAME, h = 18,
                     look.rowTitle{ text = app.name, w = MIXER_NAME, maxWidth = MIXER_NAME,
-                        opacity = if dragging then 0 else rest, animate = look.gentle },
+                        opacity = if dragging then 0 else nameRest, animate = look.gentle },
                     look.text{ text = ctx.format.percent(level), size = 11, weight = "semibold",
                         style = "mono", w = MIXER_NAME, color = "foreground", decorative = true,
                         opacity = if dragging then 1 else 0, animate = look.gentle } },
