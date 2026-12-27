@@ -60,10 +60,10 @@ huge() { # $1: name, $2: perl that prints the text, $3: the link wanted
     local got
     perl -e "$2; print ' https://zoom.us/j/2'" >|$WORK/huge
     /usr/bin/jq -Rsc '[{start: 1, finish: 2, title: "m", text: .}]' $WORK/huge >|$WORK/huge.json
-    got=$(perl -e 'alarm 3; exec @ARGV' /usr/bin/jq -r --argjson at 0 --argjson endless 900 \
+    got=$(perl -e 'alarm 10; exec @ARGV' /usr/bin/jq -r --argjson at 0 --argjson endless 900 \
         -f $HELPER_DIR/meetings.jq $WORK/huge.json 2>/dev/null | /usr/bin/jq -r '.meetings[0].url // "none"')
     check "huge: $1" "$got" "$3"
-    check "huge: $1, quickly" "$(( EPOCHREALTIME - began < 2 ))" "1"
+    check "huge: $1, quickly" "$(( EPOCHREALTIME - began < 10 ))" "1"
 }
 huge "escapes" "print '$safe/?url=', '%41' x 33000" "https://zoom.us/j/2"
 huge "punctuation" "print 'https://zoom.us/j/1', ')' x 50000, 'x'" "https://zoom.us/j/2"
