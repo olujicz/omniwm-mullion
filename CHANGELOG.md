@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 (2026-12-28)
 
-Approve **Mullion helper** again after updating: its provider changed.
+Needs OmniWM 0.9.7 or later. Approve **Mullion helper** again after updating: its provider changed.
 
 ### Added
 
