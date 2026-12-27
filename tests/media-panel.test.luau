@@ -88,6 +88,10 @@ do
     local paused = rows(model({ lyrics = lyrics, playing = false }))
     check("lyrics: sung ink", host.text(paused, "sung").color, "foreground/0.76")
     check("equalizer: paused ink", host.find(paused, "eq-bar-1").fill, "secondaryForeground")
+    -- Shuffle and Repeat, off: the system grey at full strength, 3:1 on light glass.
+    for _, key in { "shuffle", "repeat" } do
+        check(key .. ": off ink", host.find(paused, key).color, "secondaryForeground")
+    end
     -- No lyrics found: a music player keeps the section, another app (a
     -- video in Viber) has none; found lyrics show for either.
     local none = { access = "ok", status = "none", message = "No lyrics found" }

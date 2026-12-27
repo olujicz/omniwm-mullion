@@ -232,14 +232,13 @@ function glass.badgeInk(ctx: Context?): string
 end
 
 -- Small status text (11-13 pt) in a semantic colour. The system green, red and
--- orange fall under 3:1 on light glass, so Light Mode takes darker ones: Apple's
--- accessible orange, and a green and a red deeper still, as Apple's #248A3D
--- and #D70015 measured 3.3:1 and 2.9:1 on a panel. Larger shapes keep the
--- bright ones.
+-- orange fall under 3:1 on light glass, so Light Mode takes darker ones. They
+-- are deeper than Apple's accessible variants, which reach only 2.9 to 3.3:1 on
+-- a panel's darkest glass. Larger shapes keep the bright ones.
 local LIGHT_STATUS_TEXT: { [string]: string } = table.freeze({
     success = "#00682A",
     error = "#9E0010",
-    warning = "#C93400",
+    warning = "#8F2500",
 }) :: any
 function glass.statusText(ctx: Context?, color: string): string
     return if glass.isLight(ctx) then (LIGHT_STATUS_TEXT[color] or color) else color

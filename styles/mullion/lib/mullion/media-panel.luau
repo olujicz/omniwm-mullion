@@ -262,7 +262,7 @@ local function transportRow(ctx, m, rightW: number)
             w = 24,
             h = 24,
             size = 11,
-            color = if m.shuffle then "accent" else "secondaryForeground/0.75",
+            color = if m.shuffle then "accent" else "secondaryForeground",
             help = parts.switchHelp("Shuffle", m.shuffle == true),
         })
     elseif m.repeatMode ~= nil then
@@ -321,7 +321,7 @@ local function transportRow(ctx, m, rightW: number)
             w = 24,
             h = 24,
             size = 11,
-            color = if m.repeating then "accent" else "secondaryForeground/0.75",
+            color = if m.repeating then "accent" else "secondaryForeground",
             help = REPEAT_HELP[m.repeatMode] or REPEAT_HELP.off,
         })
     elseif m.shuffle ~= nil then

@@ -327,8 +327,8 @@ do
     check("batteries: low power in orange", color(tree, "On"), "warning")
     -- On light glass the system orange is too faint for text.
     local light = panel(context({ appearance = "light", battery = 18, power = { source = "battery", health = 75 } }))
-    check("batteries: low, light", color(light, "18%"), "#C93400")
-    check("batteries: worn health, light", color(light, "75%"), "#C93400")
+    check("batteries: low, light", color(light, "18%"), "#8F2500")
+    check("batteries: worn health, light", color(light, "75%"), "#8F2500")
     check("batteries: worn health in orange", color(tree, "75%"), "warning")
     check("batteries: opens settings", (button(tree, "Open Battery Settings") or {} :: any).onClick, "battery settings")
     has("batteries: with a Mac, no empty text", tree, "No connected device", false)

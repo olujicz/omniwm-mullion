@@ -20,7 +20,7 @@ do
     check("paused, dark: fill", dark.fill, "warning/0.14")
     check("paused, dark: ink", dark[1].color, "warning")
     check("paused, light: a wash", light.fill, "warning/0.20")
-    check("paused, light: amber ink, not white", light[1].color, "#C93400")
+    check("paused, light: amber ink, not white", light[1].color, "#8F2500")
     check("window mode: green", chip("window", "dark")[1].color, "success")
     check("normal: no chip", chip("normal", "dark"), nil)
 end
@@ -144,8 +144,10 @@ do
         local note = contrast(host.text(parts.note("Unavailable"), "Unavailable").color, appearance)
         check("note reads, " .. appearance, note >= 4.5, true)
     end
-    local late = contrast(glass.statusText(host.ctx({ appearance = "light" }), "error"), "light")
-    check("overdue reads, light", late >= 4.5, true)
+    for _, status in { "error", "warning" } do
+        local ink = glass.statusText(host.ctx({ appearance = "light" }), status)
+        check(status .. " text reads, light", contrast(ink, "light") >= 4.5, true)
+    end
 end
 
 host.done("status-colors")

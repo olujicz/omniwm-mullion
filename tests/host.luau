@@ -167,7 +167,7 @@ local look = setmetatable({
     end,
     statusInk = function(color, ctx)
         if ctx ~= nil and ctx.data.appearance == "light" then
-            return if color == "warning" then "#C93400" else "accentForeground"
+            return if color == "warning" then "#8F2500" else "accentForeground"
         end
         return color
     end,
