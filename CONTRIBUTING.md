@@ -110,6 +110,8 @@ Both only carry forward an approval you already gave from this install folder. T
 - `just switch main`, `just switch develop` or `just switch community` installs that branch, or puts back the version from OmniWM's Community gallery; `just status` says which one is installed (`tools/switch.sh`).
 - When OmniWM releases a stable version, fast-forward `main` to `develop` (`git merge --ff-only develop`), then raise `minOmniWM` in `styles/mullion/style.luau` and the oldest commit in CI's `matrix.omniwm` to that release.
 
+GitHub refuses a force-push to `main` or its deletion, and moving or deleting a `v*` or `helper-v*` tag. Direct pushes to `main` are allowed.
+
 ## Versions and releases
 
 `version` in `styles/mullion/style.luau` follows [semantic versioning](https://semver.org); raising it offers gallery users an update. Pushing to `main` does not need a new version: changes collect there and go out together, only once they are worth an update:

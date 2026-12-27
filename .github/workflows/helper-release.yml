@@ -227,6 +227,14 @@ jobs:
           version="${TAG#helper-v}"
           archive="mullion-helper-$version-arm64.tar.gz"
           (cd dist && shasum -a 256 -c "$archive.sha256")
+          # Immutable releases are on: assets go in while the release is a
+          # draft, and publishing locks them and the tag. gh release create
+          # does both; this publishes a draft an earlier run left behind.
+          publish_draft() {
+            if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+              gh release edit "$TAG" --draft=false --latest
+            fi
+          }
           # A re-run finds the release made the first time. Its archive is
           # never replaced: the Homebrew tap pins its SHA-256, and a re-run
           # signs again, which gives different bytes. Same SHA-256: nothing
@@ -244,6 +252,7 @@ jobs:
                 if ! grep -qxF "$archive" <<<"$published"; then
                   gh release upload "$TAG" "dist/$archive"
                 fi
+                publish_draft
                 echo "$TAG already has this $archive; nothing replaced"
                 exit 0
               fi
@@ -251,8 +260,9 @@ jobs:
               exit 1
             fi
             gh release upload "$TAG" "dist/$archive" "dist/$archive.sha256"
+            publish_draft
           else
             gh release create "$TAG" "dist/$archive" "dist/$archive.sha256" \
-              --title "mullion-helper $version" --latest=false \
+              --title "mullion-helper $version" --latest \
               --notes "mullion-helper $version for Apple Silicon, GPL-2.0-only. Install with: brew install olujicz/tap/mullion-helper. The source code archives attached to this release are its complete corresponding source."
           fi
