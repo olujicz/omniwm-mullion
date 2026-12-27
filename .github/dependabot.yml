@@ -1,4 +1,5 @@
-# Keeps the pinned action SHAs current. mise.toml pins the tools.
+# Keeps the pinned action SHAs and the site's packages current. mise.toml pins
+# the tools.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,4 +10,13 @@ updates:
       default-days: 7
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      site:
         patterns: ["*"]
