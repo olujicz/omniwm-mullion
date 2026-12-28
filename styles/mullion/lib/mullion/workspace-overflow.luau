@@ -156,9 +156,7 @@ local function scrollBody(ctx, cells, nodes, m, horizontal: boolean, length: num
     local spaced = withSeparators(ctx, nodes, cells, m, horizontal)
     spaced.onScroll = nil
     local selection = slidingSelection(ctx, cells, nodes, m, GROUP_STEP, horizontal)
-    local body = if selection
-        then ui.stack { align = if horizontal then "leading" else "top", selection, line(spaced) }
-        else line(spaced)
+    local body = if selection then ui.stack { selection, line(spaced) } else line(spaced)
     if length then
         local scroller: { [any]: any } = { scroll = true, body }
         if horizontal then
@@ -179,7 +177,6 @@ end
 -- the badge color when an off-screen workspace has an unread dot.
 function overflow.wrap(ctx, cells, nodes, m, horizontal: boolean)
     local line = if horizontal then ui.row else ui.column
-    local align = if horizontal then "leading" else "top"
     local room = ctx.data.bar and ctx.data.bar.workspacesRoom
     local contentLength, lengths = groupLengths(cells, GROUP_STEP)
     local capsulePad = glass.capsulePad(ctx) * 2
@@ -278,7 +275,7 @@ function overflow.wrap(ctx, cells, nodes, m, horizontal: boolean)
     if not selection then
         return panel(spaced, ctx, horizontal)
     end
-    return panel({ ui.stack { align = align, selection, line(spaced) } }, ctx, horizontal)
+    return panel({ ui.stack { selection, line(spaced) } }, ctx, horizontal)
 end
 
 return table.freeze(overflow)

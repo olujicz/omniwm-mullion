@@ -3,13 +3,15 @@
 --
 -- Properties OmniWM ignores: gap and center on a stack, dx, dy and align on a
 -- child of a row or column, and active, which no element has. Checked on the
--- bar buttons, the clock, Control Center's first page and Now Playing.
+-- bar buttons, the clock, the workspace capsule, Control Center's first page
+-- and Now Playing.
 -- Run: zsh tests/sources.zsh && luau tests/ignored-props.test.luau
 
 local host = require("./host")
 local pills = host.lib("mullion/pills")
 local controlCenter = host.lib("mullion/control-center")
 local mediaPanel = host.lib("mullion/media-panel")
+local overflow = host.lib("mullion/workspace-overflow")
 
 -- A look call's props are its first argument.
 local function propsOf(node: any): any
@@ -57,6 +59,36 @@ for _, vertical in { true, false } do
     check(side .. " button, two children", pills.barButton(ctx, { { kind = "ui.symbol" }, { kind = "ui.text" } }))
     local time = { time = "8:05 PM", date = "Wed 23 Dec", hour = "08", minute = "05", meridiem = "pm", showDate = true }
     check(side .. " clock", pills.clockBar(ctx, time))
+end
+
+-- The workspace capsule: whole, scrolled with cues, and in a room too small
+-- for the cues.
+for _, vertical in { true, false } do
+    for name, room in { whole = 2000, cues = 200, tiny = 60 } do
+        local cells, nodes, workspaces = {}, {}, {}
+        for index = 1, 8 do
+            local id = tostring(index)
+            local workspace = { id = id, name = id, focused = index == 1, windows = {} }
+            workspaces[index] = workspace
+            cells[index] = { workspace = workspace, length = 40 }
+            nodes[index] = { kind = "ui.box", key = "ws-" .. id }
+        end
+        local ctx = host.ctx({
+            bar = {
+                workspaces = workspaces,
+                workspacesRoom = room,
+                badges = "count",
+                style = { height = 48, vertical = vertical },
+            },
+            workspaces = { { id = "1", focused = true } },
+        })
+        local metrics = { icon = 24.75, slot = 29.25, item = 44, vertical = vertical }
+        local tree = overflow.wrap(ctx, cells, nodes, metrics, not vertical)
+        local label = (if vertical then "vertical" else "horizontal") .. " workspaces, " .. name
+        host.check(label .. ": has the selection", host.find(tree, "selection") ~= nil, true)
+        host.check(label .. ": has cues", host.find(tree, "ws-overflow-trail") ~= nil, name == "cues")
+        check(label, tree)
+    end
 end
 
 do
