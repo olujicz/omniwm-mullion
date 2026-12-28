@@ -156,7 +156,7 @@ local function block(
                     opacity = if on then 1 else 0,
                 },
                 look.glyph { name = entry.symbol, w = 16, h = 14, color = "secondaryForeground" },
-                look.rowTitle { text = entry.name, grow = 1, maxWidth = inner - 56 },
+                look.rowTitle { text = entry.name, grow = 1, wrap = true, lines = 1 },
             },
             ui.box { w = 6, h = 1 },
         }, glass.PRESS_ROW))

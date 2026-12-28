@@ -14,12 +14,8 @@ local L = glass.look
 
 local weather = {}
 
--- Room the hero's right column (symbol, condition, H:L) takes, and what the
--- place name leaves for it and the gap beside it.
+-- Room the hero's right column (symbol, condition, H:L) takes.
 local HERO_RIGHT = 112
-local PLACE_ROOM = 136
--- Room the details' symbols take from their text.
-local DETAILS_ROOM = 22
 -- Hours in the hourly strip, and days in the daily list.
 local HOURS, DAYS = 5, 5
 -- The daily list's columns: day label, symbol, rain chance, low and high
@@ -140,7 +136,7 @@ function weather.panel(ctx: Context, m: any, width: number)
     end
     local titleRow = {
         gap = 4,
-        L.panelTitle(m.place or "Weather", width - PLACE_ROOM),
+        L.panelTitle(m.place or "Weather", width),
     }
     if m.place then
         titleRow[#titleRow + 1] = L.glyph { name = "location.fill", w = 11, h = 11, color = "foreground" }
@@ -220,7 +216,7 @@ function weather.panel(ctx: Context, m: any, width: number)
                 text = table.concat(details, " · "),
                 size = 12,
                 color = "foreground/0.85",
-                maxWidth = width - DETAILS_ROOM,
+                wrap = true,
                 lines = 2,
             },
         }

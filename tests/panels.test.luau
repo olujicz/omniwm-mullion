@@ -407,6 +407,19 @@ do
     check("batteries: no bolt, more room", (idle or 0) > (charging or 0), true)
 end
 
+-- ---- Text fitting ----
+
+-- A long title gives way to its status: the layout finds the width, on one
+-- line, and the status stays whole.
+do
+    local title = host.lib("mullion/parts").panelTitle("A long name", 280, "Connected")
+    local name, status = host.text(title, "A long name"), host.text(title, "Connected")
+    check("fitting: the title gives way", name.wrap, true)
+    check("fitting: on one line", name.lines, 1)
+    check("fitting: no width of its own", name.maxWidth, nil)
+    check("fitting: the status stays whole", status.wrap or status.maxWidth, nil)
+end
+
 -- ---- Bluetooth and Wi-Fi ----
 
 do

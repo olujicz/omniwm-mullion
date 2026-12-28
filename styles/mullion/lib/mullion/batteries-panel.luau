@@ -148,11 +148,12 @@ local function healthCells(ctx: Context, width: number): Element?
     end
     local gap = 6
     local function buildRow(slice: { any }): Element
-        local cellWidth = (width - gap * (#slice - 1)) / #slice
         local cellRow = { w = width, gap = gap }
         for _, entry in slice do
             cellRow[#cellRow + 1] = ui.column(glass.card(ctx, {
-                w = cellWidth,
+                -- Equal shares of the row.
+                w = 0,
+                grow = 1,
                 gap = 2,
                 pad = 6,
                 look.glyph { name = entry.symbol, size = 12, color = entry.color or "secondaryForeground" },
@@ -162,14 +163,16 @@ local function healthCells(ctx: Context, width: number): Element?
                     weight = "semibold",
                     style = "rounded",
                     color = entry.color,
-                    maxWidth = cellWidth - 12,
+                    wrap = true,
+                    lines = 1,
                 },
                 look.text {
                     text = entry.label,
                     size = 10,
                     weight = "medium",
                     color = glass.SECONDARY_TEXT,
-                    maxWidth = cellWidth - 12,
+                    wrap = true,
+                    lines = 1,
                 },
             }))
         end
@@ -197,18 +200,17 @@ local function hero(ctx: Context, mac: any, width: number)
     local charging = mac.charging == true
     local ringColor = ringTint(mac.level, charging)
     local labelColor = levelText(ctx, mac.level, charging)
-    local textWidth = width - HERO - 44
     local lines = {
         gap = 2,
         grow = 1,
         center = false,
-        look.sectionLabel("This Mac", textWidth),
+        look.sectionLabel("This Mac"),
         percent(ctx, mac.level, charging, labelColor, 22, true),
-        look.caption { text = mac.status, maxWidth = textWidth },
+        look.caption { text = mac.status, wrap = true, lines = 1 },
     }
     local time = timeLine(ctx, charging)
     if time then
-        lines[#lines + 1] = look.caption { text = time, maxWidth = textWidth }
+        lines[#lines + 1] = look.caption { text = time, wrap = true, lines = 1 }
     end
     return glass.bleed(
         look.pressable({

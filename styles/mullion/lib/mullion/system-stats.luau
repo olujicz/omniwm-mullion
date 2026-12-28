@@ -64,7 +64,12 @@ local function header(ctx, m, width: number)
         size = 12,
     })
     if not m.host then
-        return ui.row { w = width, gap = 10, look.headline { text = "System", grow = 1, maxWidth = width - 34 }, monitor }
+        return ui.row {
+            w = width,
+            gap = 10,
+            look.headline { text = "System", grow = 1, wrap = true, lines = 1 },
+            monitor,
+        }
     end
     return ui.row {
         w = width,
@@ -74,8 +79,8 @@ local function header(ctx, m, width: number)
             gap = 1,
             center = false,
             grow = 1,
-            look.headline { text = m.host.name, maxWidth = width - 70 },
-            look.caption { text = m.host.chip .. " · Up " .. m.host.uptime, maxWidth = width - 70 },
+            look.headline { text = m.host.name, wrap = true, lines = 1 },
+            look.caption { text = m.host.chip .. " · Up " .. m.host.uptime, wrap = true, lines = 1 },
         },
         monitor,
     }

@@ -338,7 +338,6 @@ end
 local function moduleTile(ctx, opts)
     local w: number = opts.w
     local h: number = opts.h or 54
-    local textW = math.max(40, w - 58)
     return ui.row(floatingModule(ctx, {
         key = opts.key,
         w = w,
@@ -355,8 +354,8 @@ local function moduleTile(ctx, opts)
             gap = 1,
             grow = 1,
             center = false,
-            L.text { text = opts.title, size = 13, weight = "semibold", maxWidth = textW },
-            L.caption { text = opts.subtitle, maxWidth = textW },
+            L.text { text = opts.title, size = 13, weight = "semibold", wrap = true, lines = 1 },
+            L.caption { text = opts.subtitle, wrap = true, lines = 1 },
         },
     }))
 end
