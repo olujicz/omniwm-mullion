@@ -72,7 +72,7 @@ local PANEL_WIDTHS = table.freeze({
 
 -- Tile fills behind status symbols in the bottom pills, by kind: an alert
 -- (the Live Activity's CPU, memory, meeting, Wi-Fi, Keep Awake and Secure
--- Input tiles), a privacy indicator in use (camera, microphone), and muted.
+-- Input tiles), a privacy indicator in use (widgets/mic), and muted.
 -- In Light Mode, translucent semantic washes over warm wallpapers blend into
 -- the symbol (orange-on-pale-orange), so status tiles step up to a solid
 -- semantic disc with crisp white ink (matching macOS's menu bar privacy
@@ -85,10 +85,14 @@ local STATUS_SHADES = table.freeze({
     press = table.freeze({ wash = 0.36, solid = 0.70, alert = 0.28, privacy = 0.30, muted = 0.32 }),
 })
 
--- A status tile's fill, hover or press (STATUS_SHADES) for `color`.
+-- A status tile's fill, hover or press (STATUS_SHADES) for `color`, a role or
+-- "#RRGGBB". OmniWM takes "/alpha" only after a role.
 local function statusShade(shade: string, color: string, kind: string, ctx: Context?): string
     local alphas = STATUS_SHADES[shade]
     local alpha = if lightWash(color, ctx) then alphas.wash elseif glass.isLight(ctx) then alphas.solid else alphas[kind]
+    if string.sub(color, 1, 1) == "#" then
+        return color .. string.format("%02X", math.round(alpha * 255))
+    end
     return color .. "/" .. string.format("%.2f", alpha)
 end
 

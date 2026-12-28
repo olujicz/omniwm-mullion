@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+Needs OmniWM 0.9.7 or later.
+
 ### Added
 
+- On OmniWM builds after 0.9.7, the microphone and camera pill also shows screen recording and system audio recording (purple) and location (blue). The tooltips name the apps behind each one, and a use shorter than two seconds still shows briefly. macOS tells OmniWM about recording, location and most app names only in an administrator's account.
 - System Stats has a button at the top that opens **Activity Monitor**. The uptime moved next to the chip's name.
 
 ### Changed

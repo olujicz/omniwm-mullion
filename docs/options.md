@@ -137,7 +137,7 @@ OmniWM's **Auto-Hide Reveal Delay** and **Auto-Hide Hide Delay** settings keep t
 While the bar is hidden:
 
 - Panels opened by a shortcut or `omniwmctl shell toggle` show at the screen's top right instead of next to the bar ([OmniWM bugs to report](upstream-bugs.md#a-panel-toggled-while-the-bar-is-auto-hidden-opens-at-the-top-right)).
-- The Live Activity zone (microphone in use, meeting countdown, alerts) is hidden with the bar. macOS still shows its own microphone and camera dots in the menu bar.
+- The Live Activity zone (privacy indicators, meeting countdown, alerts) is hidden with the bar. macOS still shows its own privacy indicators in the menu bar.
 
 ## OmniWM settings that suit Mullion
 

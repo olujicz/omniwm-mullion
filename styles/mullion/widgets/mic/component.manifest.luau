@@ -2,11 +2,12 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Microphone and camera: one pill while an app uses either. Green camera;
--- orange mic when live, red and slashed when muted; click the mic to mute or
--- unmute the default input.
+-- Privacy indicators: one pill while an app uses the camera, the microphone,
+-- screen or system audio recording, or location. Green camera; orange mic when
+-- live, red and slashed when muted; click the mic to mute or unmute the default
+-- input. Purple recording, blue location.
 return {
-    title = "Microphone",
+    title = "Microphone and Privacy",
     icon = "mic.fill",
     views = { "bar" },
     -- The right-click opens Sound settings: OmniWM lets a component open a

@@ -22,7 +22,7 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 
 - Workspaces and scratchpads share one tall capsule. The active workspace sits in a frosted lens with an accent symbol, app icons and a focus dot. Other workspaces with windows shrink to one mini-icon or a 2×2 cluster, and empty ones fade back.
 - With the optional Column map on the bar, the tabs behind in a tabbed column are dimmed.
-- The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, lasting high CPU, heat, memory pressure, a full disk, a keyboard mode, Keep Awake or Secure Input.
+- The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, screen or system audio recording, location in use, lasting high CPU, heat, memory pressure, a full disk, a keyboard mode, Keep Awake or Secure Input.
 - Tiles that repeat the macOS menu bar (notifications, Wi-Fi, Bluetooth, OmniWM, hidden menu bar items, power) step aside while it shows them; Wi-Fi and Bluetooth go behind the More chevron. The clock and Control Center show whatever the menu bar does, unless you set them to hide. Hiding them needs the approved [Mullion helper](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 - Buttons dip when pressed, alerts grow in with a spring, the clock's digits roll, and panels open as one Liquid Glass sheet.
 
@@ -38,6 +38,7 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 | Keyboard layout | Input Source menu | — | — |
 | AirPods orb (recipe off) | Noise control | — | — |
 | Microphone | Mute or unmute | — | Input settings |
+| Camera, recording, location | — (hover for the apps) | — | — |
 | Now Playing | Media panel (middle-click: play or pause) | — | — |
 | Music behind a video or call ([recipe](https://github.com/olujicz/omniwm-mullion/blob/main/docs/players.md)) | Media panel (middle-click: play or pause) | — | — |
 | Meeting countdown | Meeting card: Join, Hide | — | Open the event |

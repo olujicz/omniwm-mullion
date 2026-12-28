@@ -85,6 +85,40 @@ do
     check("mic: camera stays without an input device", camera, true)
     local volumeOnly = tiles({ privacy = { microphone = true, camera = false }, microphone = { volume = 50 } })
     check("mic: volume but no mute still shows", volumeOnly, true)
+
+    -- OmniWM after 0.9.7 also reports recording and location, and the apps.
+    local function mic(privacy: any, appearance: string?): any
+        return host.widget("mic")
+            .render(context({ privacy = privacy, microphone = { muted = false }, appearance = appearance or "dark" }))
+    end
+    local function help(drawn: any, key: string): string?
+        local found = host.find(drawn, key)
+        return found and found.help
+    end
+    local call = mic({
+        microphone = true,
+        camera = true,
+        screenRecording = true,
+        systemAudio = true,
+        location = true,
+        apps = { microphone = { "Zoom" }, camera = { "FaceTime", "Zoom" }, screenRecording = { "Zoom" } },
+        recent = {},
+    })
+    check("mic: names the microphone's app", help(call, "mic"), "Microphone in use: Zoom (click to mute)")
+    check("mic: names the camera's apps", help(call, "camera"), "Camera in use: FaceTime, Zoom")
+    check("mic: screen recording", help(call, "screenRecording"), "Screen recording in use: Zoom")
+    check("mic: system audio without an app's name", help(call, "systemAudio"), "System audio recording in use")
+    check("mic: location", help(call, "location"), "Location in use")
+    check("mic: location only shows", host.find(call, "location").onClick, nil)
+
+    local short = mic({ microphone = false, camera = false, apps = {}, recent = { location = { "Weather" } } })
+    check("mic: a short use still shows", help(short, "location"), "Location just used: Weather")
+    check("mic: a short use shows alone", host.find(short, "mic") or host.find(short, "camera"), nil)
+    local off = mic({ microphone = false, camera = false, screenRecording = false, apps = {}, recent = {} })
+    check("mic: nothing in use, no pill", off.w, 0)
+    local unknown = mic({ microphone = true, camera = false })
+    check("mic: 0.9.7 reports no apps", help(unknown, "mic"), "Microphone in use (click to mute)")
+    check("mic: 0.9.7 reports no location", host.find(unknown, "location"), nil)
 end
 
 -- columns: a bar per Niri column; a click focuses its focused window, or
