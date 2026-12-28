@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.13.1 (2026-12-28)
+
+Needs OmniWM 0.9.7 or later.
 
 ### Fixed
 
-- OmniWM builds after 0.9.7 no longer show a yellow warning triangle on the bar because of the workspaces: Mullion set a layout property there that OmniWM ignores. Nothing else looks different.
+- OmniWM builds after 0.9.7 no longer show a yellow warning triangle on the bar because of the workspaces, the clock or Now Playing: Mullion set properties there that OmniWM ignores. Nothing else looks different.
 
 ## 0.13.0 (2026-12-28)
 
