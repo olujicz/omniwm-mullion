@@ -554,14 +554,14 @@ do
     host.check("more left: hover back", host.find(controls.render(moreCtx), "battery").hover ~= nil, true)
     -- One quick jump away gives the chevron no event of its own. After the
     -- click: its stale end, then `events` on the battery tile.
-    local function jump(events: { { phase: string, wait: number } }, rest: number)
+    local function jump(events: { { phase: string, wait: number, tile: string? } }, rest: number)
         local c = host.ctx(data)
         host.find(controls.render(c), "more").onHover(c, { phase = "began" })
         host.find(controls.render(c), "more").onClick(c)
         host.find(controls.render(c), "more").onHover(c, { phase = "ended" })
         for _, event in events do
             host.fire(event.wait)
-            local tile = host.find(controls.render(c), "battery")
+            local tile = host.find(controls.render(c), event.tile or "battery")
             if tile.onHover then
                 tile.onHover(c, { phase = event.phase })
             end
@@ -578,6 +578,17 @@ do
     glowing, back = jump({ { phase = "began", wait = 5 } }, 0)
     host.check("more: a jump to another tile lets go", glowing, false)
     host.check("more: a jump to another tile, hover back", back, true)
+    -- Too soon after the click to be sure, so it lets go a moment later.
+    glowing, back = jump({ { phase = "began", wait = 0.1 } }, 1)
+    host.check("more: a quick jump to another tile lets go", glowing, false)
+    host.check("more: a quick jump to another tile, hover back", back, true)
+    glowing, back = jump({
+        { phase = "began", wait = 0 },
+        { phase = "ended", wait = 0.1 },
+        { phase = "began", wait = 0, tile = "volume" },
+    }, 1)
+    host.check("more: a quick jump past the stale tile lets go", glowing, false)
+    host.check("more: a quick jump past the stale tile, hover back", back, true)
     glowing, back = jump({}, 1)
     host.check("more: nothing hovered lets go", glowing, false)
     -- OmniWM refuses a decorative element with a handler, and shows a warning

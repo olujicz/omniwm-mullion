@@ -490,8 +490,12 @@ local MORE_INK = table.freeze({ light = "foreground/0.72", dark = "foreground/0.
 --   "stale"  the chevron's hover ended; nothing else is hovered
 --   "other"  another tile got the hover
 --   "moved"  the mouse moved on the chevron, so its next end is real
--- Hover changes sooner than SETTLE after the click come from the new layout.
+-- OmniWM sends that end and the tile's start together: a start within TOGETHER
+-- of the end leaves the pointer on the chevron. Any other start sooner than
+-- SETTLE after the click may be a real move or the capsule still resizing, so
+-- the timer lets go unless the chevron is hovered again first.
 local SETTLE = 0.5
+local TOGETHER = 0.05
 
 local function letGo(state: any)
     state.moreHover = nil
@@ -515,7 +519,7 @@ local function otherHover(next: any, event: any)
     if event.phase == "began" and (held == true or held == "stale") then
         if os.clock() - (state.moreClicked or 0) > SETTLE then
             letGo(state)
-        else
+        elseif held == true or os.clock() - (state.moreEnded or 0) < TOGETHER then
             state.moreHeld = "other"
         end
     elseif event.phase == "ended" and held == "other" then
@@ -561,6 +565,7 @@ local function moreTile(ctx: Context, size: number, glyph: number, expanded: boo
                     end
                 elseif event.phase == "ended" then
                     if next.state.moreHeld == true then
+                        next.state.moreEnded = os.clock()
                         letGoSoon(next.state)
                     else
                         letGo(next.state)

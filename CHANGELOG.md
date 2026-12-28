@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The **More** chevron no longer stays lit when you click it and quickly move to another tile.
+
 ## 0.13.1 (2026-12-28)
 
 Needs OmniWM 0.9.7 or later.
