@@ -47,7 +47,7 @@ Last checked on 26 December 2026 by reading the source of OmniWM 0.9.7 (b55dc877
 
 ## Notifications can't be dismissed when macOS isn't in English
 
-- **Status:** filed by another user as [#1641](https://github.com/OmniNull/OmniWM/issues/1641) (26 December 2026), open. Still on `main`. Not reproduced here.
+- **Status:** filed by another user as [#1641](https://github.com/OmniNull/OmniWM/issues/1641) (26 December 2026) and fixed on `main` ([#1643](https://github.com/OmniNull/OmniWM/pull/1643), with the maintainer's follow-up 49dd48d0), in canary 20261228-0414. Still in 0.9.7. Not reproduced here.
 - **Seen with:** OmniWM 0.9.7 on macOS 27.3.1 in Norwegian, as reported there.
 - **What happens:** the close button on a notification, and Clear All, do nothing. Notification Center opens and closes for a moment and the notification stays.
 - **Expected:** the notification goes away in any language.
@@ -133,12 +133,12 @@ Last checked on 26 December 2026 by reading the source of OmniWM 0.9.7 (b55dc877
 
 ## Tooltips show behind panels when the bar's window level is Popup
 
-- **Status:** fix proposed in [#1642](https://github.com/OmniNull/OmniWM/pull/1642) (26 December 2026), open and not yet reviewed. Still in 0.9.6, 0.9.7 and on `main` (23178dca7).
+- **Status:** fixed on `main` by [#1642](https://github.com/OmniNull/OmniWM/pull/1642) (1c1d0c04, with the maintainer's follow-up dcef6b37), in canary 20261228-0414. Still in 0.9.6 and 0.9.7.
 - **Seen with:** OmniWM 0.9.6 (2c3d6eee6), `workspaceBar.windowLevel = "popup"`, hovering a row with `help` in an open panel, such as a device in Mullion's Bluetooth panel (20 December 2026).
 - **What happens:** the tooltip opens behind the panel, so only its edge, or nothing, shows.
 - **Expected:** a tooltip draws above the window it belongs to.
 - **Likely cause:** `ShellTooltip` always uses `.popUpMenu` (`Core/Shell/ShellTooltip.swift:29`), while a popout opens one level above its anchor, at least `.popUpMenu` (`ShellPopout.level(above:)`, `Core/Shell/ShellPopout.swift:438`). With the bar at Popup, every panel is at `.popUpMenu + 1`, above every tooltip.
-- **Proposed fix (#1642):** the tooltip opens in front of the window that asked for it, at the same level and never below `.popUpMenu`. It also hides when its element opens a menu or its panel starts to close.
+- **Fix (#1642):** the tooltip opens in front of the window that asked for it, at the same level and never below `.popUpMenu`. It also hides when its element opens a menu or its panel starts to close.
 - **Workaround:** Mullion's `shell.luau` sets **Window Level** to **Status Bar** (`windowLevel = "status"`). That puts panels at `.popUpMenu`, level with the tooltip, which then draws on top (checked on 0.9.6). It lets the revealed macOS menu bar cover the bar's top edge while it shows.
 - **Effect on Mullion:** every `help` tooltip inside a Mullion panel is hidden for users whose own settings put the bar at Popup.
 
