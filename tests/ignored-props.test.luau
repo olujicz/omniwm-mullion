@@ -1,14 +1,15 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Properties OmniWM ignores: gap and center on a stack, and dx, dy and align
--- on a child of a row or column. Checked on the bar buttons and on Control
--- Center's first page.
+-- Properties OmniWM ignores: gap and center on a stack, dx, dy and align on a
+-- child of a row or column, and active, which no element has. Checked on the
+-- bar buttons, the clock, Control Center's first page and Now Playing.
 -- Run: zsh tests/sources.zsh && luau tests/ignored-props.test.luau
 
 local host = require("./host")
 local pills = host.lib("mullion/pills")
 local controlCenter = host.lib("mullion/control-center")
+local mediaPanel = host.lib("mullion/media-panel")
 
 -- A look call's props are its first argument.
 local function propsOf(node: any): any
@@ -26,6 +27,9 @@ local function ignored(node: any, found: { string }): { string }
                 table.insert(found, name .. " on ui.stack")
             end
         end
+    end
+    if propsOf(node).active ~= nil then
+        table.insert(found, "active on " .. tostring(propsOf(node).key or node.kind))
     end
     local lays = node.kind == "ui.row" or node.kind == "ui.column"
     for _, child in ipairs(node) do
@@ -51,6 +55,8 @@ for _, vertical in { true, false } do
     local side = if vertical then "vertical" else "horizontal"
     check(side .. " button, one symbol", pills.barButton(ctx, { gap = 2, { kind = "ui.symbol" } }))
     check(side .. " button, two children", pills.barButton(ctx, { { kind = "ui.symbol" }, { kind = "ui.text" } }))
+    local time = { time = "8:05 PM", date = "Wed 23 Dec", hour = "08", minute = "05", meridiem = "pm", showDate = true }
+    check(side .. " clock", pills.clockBar(ctx, time))
 end
 
 do
@@ -69,6 +75,28 @@ do
     host.check("sound title: has its chevron", chevron ~= nil, true)
     host.check("sound title: chevron steps right on hover", chevron and chevron.dx, 2)
     check("control center", page)
+end
+
+do
+    local page = mediaPanel.rows(host.ctx(), {
+        title = "Song",
+        artist = "Artist",
+        bundle = "com.apple.Music",
+        playing = true,
+        shuffle = true,
+        repeatMode = "all",
+        repeating = true,
+        repeatSymbol = "repeat",
+        toggle = "media toggle",
+        previous = "media previous",
+        next = "media next",
+        shuffleCommand = "media shuffle",
+        repeatCommand = "media repeat",
+    }, 300, {})
+    for _, key in { "shuffle", "repeat" } do
+        host.check("now playing: has " .. key, host.find(page, key) ~= nil, true)
+    end
+    check("now playing", page)
 end
 
 host.done("ignored-props")

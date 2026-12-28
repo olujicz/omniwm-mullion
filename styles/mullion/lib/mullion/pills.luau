@@ -607,7 +607,6 @@ function pills.clockBar(ctx, m)
             size = textSize,
             weight = "semibold",
             style = "rounded",
-            dy = -0.5,
             color = "foreground/0.72",
             shadow = shadow,
             shadowRadius = shadowRadius,

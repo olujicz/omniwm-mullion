@@ -258,7 +258,6 @@ local function transportRow(ctx, m, rightW: number)
     if m.shuffle ~= nil then
         transport[#transport + 1] = L.button("shuffle", m.shuffleCommand, {
             key = "shuffle",
-            active = m.shuffle,
             w = 24,
             h = 24,
             size = 11,
@@ -317,7 +316,6 @@ local function transportRow(ctx, m, rightW: number)
     if m.repeatMode ~= nil then
         transport[#transport + 1] = L.button(m.repeatSymbol, m.repeatCommand, {
             key = "repeat",
-            active = m.repeating,
             w = 24,
             h = 24,
             size = 11,
