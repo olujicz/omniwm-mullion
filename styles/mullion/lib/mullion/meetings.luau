@@ -92,10 +92,10 @@ end
 
 -- The meeting card: a minute before a meeting with a call, the Live
 -- Activity capsule (widgets/live) opens it beside its meeting tile, like a
--- macOS Calendar notification with Join and Dismiss. When it shows and
+-- macOS Calendar notification with Join and Hide. When it shows and
 -- what it says: "The meeting alert" in links.luau. Like any popover, a
 -- click elsewhere closes it; the meeting tile keeps the countdown, and a
--- click on it opens the card again (meetings.cardOf). Dismiss ignores the
+-- click on it opens the card again (meetings.cardOf). Hide ignores the
 -- meeting: no tile and no alert for it any more (meetings.ignore).
 --
 -- Sizes from the macOS 27 UI Kit's notification: 344 pt wide, 20 pt
@@ -111,10 +111,10 @@ local BUTTON_W = (WIDTH - BUTTON_GAP) / 2
 local BUTTON_W3 = (WIDTH - 2 * BUTTON_GAP) / 3 -- with three in the row
 
 -- The store key that remembers the last alert answered (its `at`), so the
--- panel goes back to Now Playing once Join or Dismiss was clicked.
+-- panel goes back to Now Playing once Join or Hide was clicked.
 meetings.ALERT_ANSWERED = "meetingAnswered"
 
--- The store key of the meetings Dismiss was clicked for, [{title, start,
+-- The store key of the meetings Hide was clicked for, [{title, start,
 -- finish, url}], kept until they end, so a reload does not bring them back.
 meetings.IGNORED = "meetingsIgnored"
 
@@ -129,7 +129,7 @@ local function sameMeeting(a: Meeting, b: Meeting): boolean
     return if a.url ~= nil and b.url ~= nil then a.url == b.url else a.title == b.title
 end
 
--- Whether Dismiss was clicked for `m`. A meeting moved to another time
+-- Whether Hide was clicked for `m`. A meeting moved to another time
 -- counts as new.
 function meetings.ignored(m: Meeting): boolean
     for _, one in omniwm.store.get(meetings.IGNORED) or {} do
@@ -207,7 +207,7 @@ export type Shown = {
 --    current meeting" in agenda.luau), looking meetingMinutes ahead;
 -- 2. else, with Live's meetingCard on, the fresh helper alert (freshAlert),
 --    so the card has a tile.
--- Either way, not a meeting Dismiss was clicked for (meetings.ignored).
+-- Either way, not a meeting Hide was clicked for (meetings.ignored).
 function meetings.shown(ctx: Context): Shown?
     local minutes = util.setting(ctx, "meetingMinutes", 15)
     local cardOn = util.setting(ctx, "meetingCard", false)
@@ -351,7 +351,7 @@ function meetings.freshAlert(ctx: Context): links.Alert?
 end
 
 -- The card for `a`. `close` is the command that closes the panel it sits
--- in ("shell toggle live"). Dismiss ignores the meeting (meetings.ignore);
+-- in ("shell toggle live"). Hide ignores the meeting (meetings.ignore);
 -- Join opens the call and pauses what plays (meetings.joinCall). For an
 -- alert (`a.at` set) both answer it; both then run `close`. A card opened by
 -- hand also has Open in Calendar for a calendar event.

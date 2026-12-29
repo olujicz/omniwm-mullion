@@ -376,7 +376,7 @@ do
     check("tie + alert: join opens B", (host.calls[#host.calls] or {})[2], URL_B)
 end
 
--- Card off, a matching fresh alert: the tile's manual card has Dismiss too.
+-- Card off, a matching fresh alert: the tile's manual card has Hide too.
 host.clock += 1
 do
     local offAlert = {
@@ -497,7 +497,7 @@ check("manual Join: opens the link first", host.calls[1] and host.calls[1][2], U
 check("manual Join: then pauses", host.calls[2] and host.calls[2][2], "media pause")
 check("manual Join: an earlier answer survives", host.store[meetings.ALERT_ANSWERED], 12345)
 
--- Dismiss on the manual card ignores the meeting: no tile, no card, and the
+-- Hide on the manual card ignores the meeting: no tile, no card, and the
 -- alert the helper publishes for it later opens nothing. The next one shows.
 do
     local t = later(600)

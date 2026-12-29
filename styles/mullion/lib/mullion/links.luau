@@ -281,7 +281,7 @@ links.ALERT_FRESH = 180
 
 -- Whether the Live Activity panel shows the card at `now` (Unix seconds):
 -- an alert published under ALERT_FRESH seconds ago, for a meeting not yet over,
--- that Join or Dismiss has not answered (`answered`: the `at` of the last
+-- that Join or Hide has not answered (`answered`: the `at` of the last
 -- alert answered).
 function links.alertFresh(a: Alert, now: number, answered: any): boolean
     return answered ~= a.at and now - a.at < links.ALERT_FRESH and now >= a.at - 5 and now < a.finish
