@@ -75,6 +75,11 @@ switch BRANCH:
 status:
     sh tools/switch.sh status
 
+# Rebase develop onto main, run ci and push it; stops at a conflict
+[group("develop")]
+sync-develop:
+    sh tools/sync-develop.sh
+
 # Format the Luau (StyLua) and mullion-helper's Swift in place
 [group("develop")]
 format:
