@@ -81,6 +81,22 @@ format:
     stylua styles flex tests
     swift format --in-place --recursive --configuration helper/.swift-format {{ swift_sources }}
 
+# A copy, not core.hooksPath: checking out someone's branch must not be able to
+# add or change a hook.
+
+# Check before each push from this clone and its worktrees; again after editing tools/pre-push.sh
+[group("develop")]
+[script]
+hooks:
+    hook=$(git rev-parse --git-path hooks)/pre-push
+    if [ -e "$hook" ] && ! grep -q "just hooks" "$hook"; then
+        echo "hooks: $hook is not Mullion's; move it away first" >&2
+        exit 1
+    fi
+    mkdir -p "$(dirname "$hook")"
+    install -m 755 tools/pre-push.sh "$hook"
+    echo "hooks: installed $hook"
+
 # Record the new SHA-256 of a file provider.zsh loads, after editing it
 [group("develop")]
 pin:

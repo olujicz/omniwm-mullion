@@ -37,6 +37,11 @@ the requests made so far as Dimmerly's Local Control would, and
 `server.decide(true)` is the click on Allow. Keep it to what Dimmerly's API
 description says (`Dimmerly/Services/LocalControlServer.swift` there).
 
+`host.reset()` does not reset what a lib keeps in its own locals. For one,
+`service.luau` logs a refusal once until that service works again, across
+tests too. A test that expects the log first makes a call that works, such as
+`service.after(1, function() end)`.
+
 Grow the fake only as far as a test needs: a widget that reads a new
 `look` value or OmniWM module may need a line in `host.luau`.
 

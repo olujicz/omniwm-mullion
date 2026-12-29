@@ -102,6 +102,20 @@ if [ -n "$seconds" ]; then
     status=1
 fi
 
+# omniwm.after and omniwm.store.set return nil and an error when OmniWM
+# refuses them, which is easy to miss. lib/mullion/service.luau handles that,
+# so only it may use them. Comments do not count.
+if [ -f "$style/lib/mullion/service.luau" ]; then
+    direct=$(cd "$style" && grep -rnE --include='*.luau' 'omniwm[.](after|store[.]set)' . \
+        | grep -v '^\./lib/mullion/service[.]luau:' | sed 's/--.*//' \
+        | grep -E 'omniwm[.](after|store[.]set)')
+    if [ -n "$direct" ]; then
+        printf '%s\n' "$direct"
+        echo "check: use after, rearm or save from lib/mullion/service.luau, which log when OmniWM refuses"
+        status=1
+    fi
+fi
+
 # lib/look.luau's table comes through OmniWM's untyped skin.luau, and the
 # tests' fake look answers to any name, so neither catches a misspelled
 # look.<name> (L.<name> in the libs look.luau loads): each must be set in one

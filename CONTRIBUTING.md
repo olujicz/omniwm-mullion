@@ -27,12 +27,15 @@ just check style      # one part: scripts, style, lua, swift, or community
 just format           # format the Luau (StyLua) and the helper's Swift in place
 just test             # unit tests: all of tests/ (zsh and Luau, needs luau) plus swift test for the helper
 just test scripts     # one part: scripts (zsh and Luau), zsh, luau, or swift
+just hooks            # once per clone: run just check before each push
 just check community  # before a push: would OmniWM Community accept the last commit? Publishes nothing
 just install          # check, back up the installed copy, then update ~/.config/omniwm/shell/mullion in place, and flex/ recipes in ~/.config/omniwm/flex
 just uninstall        # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/dev-mullion-<date>, and the recipes to ~/.config/omniwm/flex/.backups
 ```
 
 `check` and `test` are groups: their parts follow after a space, and a group's own name runs every part. The group files live in `just/`.
+
+`just hooks` installs `tools/pre-push.sh` as this clone's pre-push hook, worktrees included; run it again after that file changes. It runs `just check` before you push a branch, and all of `just ci` when the push changes the `version` of the style or a recipe. A failure stops the push. It runs the checked-out branch's own recipes, so a branch you push from elsewhere is left to CI. `git push --no-verify` skips the hook, which you want for someone else's branch you have not read.
 
 `just check style` (`tools/check.sh`) type-checks the style laid over OmniWM's default style, the way OmniShell loads it, against OmniWM's `omniwm.d.luau`, and the Flex recipes in strict mode against `omniwm-config.d.luau`. It reads those from `~/.config/omniwm/shell` (`OMNIWM_SHELL` overrides it) and `omniwm-config.d.luau` beside that folder (`OMNIWM_CONFIG_DEFINITIONS`); without them it checks only the syntax. A check whose tool is missing is skipped with a warning.
 

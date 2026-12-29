@@ -4,7 +4,8 @@
 #
 # Tests for tools/check.sh's count of the Luau files OmniWM loads with a
 # widget: its settings.luau, style.luau and component.manifest.luau are
-# metadata and do not count, as in OmniWM's ShellWidgetSourceLoader.
+# metadata and do not count, as in OmniWM's ShellWidgetSourceLoader. Also for
+# its source lints and its Luau pass.
 # Run: zsh tests/check.test.zsh
 
 source ${0:A:h}/lib.zsh
@@ -34,6 +35,17 @@ look=$(sh $ROOT/tools/check.sh $WORK/style; print "exit $?")
 check "look: misspelled names" "$(print -r -- $look | grep 'is not defined' | sed 's/.*: //')" \
     $'look.fromLok is not defined\nlook.fromSkni is not defined'
 check "look: misspelled name fails" "${look##*$'\n'}" "exit 1"
+
+# ---- Timers and saves go through lib/mullion/service.luau ----
+rm $OMNIWM_SHELL/default/lib/d{1..9}.luau # under the file limit again
+print -r -- 'f(omniwm.after, omniwm.store.set)' >|$WORK/style/lib/mullion/service.luau
+print -rl -- 'f(omniwm.store.get("a")) -- not omniwm.after' '-- nor omniwm.store.set' >|$WORK/style/widgets/w/two.luau
+check "service: allowed" "$(sh $ROOT/tools/check.sh $WORK/style; print "exit $?")" \
+    $'check: Luau skipped (luau-lsp not installed)\nexit 0'
+print -rl -- 'omniwm.after(1, f)' 'omniwm.store.set("a", 1) -- save' 'local later = omniwm.after' >|$WORK/style/widgets/w/two.luau
+service=$(sh $ROOT/tools/check.sh $WORK/style; print "exit $?")
+check "service: direct calls" "$(print -r -- $service | grep -c '^\./widgets/w/two.luau:')" "3"
+check "service: direct call fails" "${service##*$'\n'}" "exit 1"
 
 # ---- The Luau pass, with a fake luau-lsp ----
 # It prints $LSP_OUT after its banner (the one OmniWM's definitions give, or
