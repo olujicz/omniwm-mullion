@@ -20,6 +20,7 @@
 -- the deadlines, not the timer, decide what shows, so a timer the host
 -- refuses or delivers late only delays the change.
 
+local service = require("./service")
 local vars = require("./vars")
 
 local hold = {}
@@ -126,7 +127,7 @@ local function wake(state: { [string]: any }, name: string, h: any, now: number)
         h.wakeTimer:cancel()
     end
     h.wakeAt = due
-    h.wakeTimer = omniwm.after(math.max(0.01, due - now + 0.02), function()
+    h.wakeTimer = service.after(math.max(0.01, due - now + 0.02), function()
         h.wakeTimer, h.wakeAt = nil, nil
         state[name .. "Woke"] = os.clock()
     end)

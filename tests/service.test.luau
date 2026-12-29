@@ -83,6 +83,25 @@ do
     check("ignore, refused: logged", logs(), 1)
 end
 
+-- So do the timers of Now Playing's holds and of Control Center's sheet.
+do
+    host.reset()
+    service.after(1, function() end) -- timers work, so a refusal is news
+    local hold = host.lib("mullion/media-hold")
+    local ctx: any = { state = {} }
+    hold.media(ctx, "live", { title = "The Pot", bundle = "com.apple.Music", playing = true })
+    host.refuse.after = "too many jobs"
+    hold.media(ctx, "live", nil)
+    check("media hold, refused timer: logged", logs(), 1)
+    host.refuse.after = nil
+    service.after(1, function() end)
+
+    host.reset()
+    host.refuse.after = "too many jobs"
+    host.lib("mullion/control-center").panel(host.ctx({}), { w = 308 }, 0, 0)
+    check("control center, refused timer: logged", logs(), 1)
+end
+
 -- util.setting reads the one option through ctx.select, and falls back on
 -- NaN and on a value of another type.
 do

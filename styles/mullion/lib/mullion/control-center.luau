@@ -20,6 +20,7 @@ local networkPanels = require("./network-panels")
 local parts = require("./parts")
 local pills = require("./pills")
 local power = require("./power")
+local service = require("./service")
 local vars = require("./vars")
 local scrollHud = require("./scroll-hud")
 local statsModel = require("./stats-model")
@@ -77,7 +78,7 @@ local function keepAlive(ctx)
     end
     state.ccAliveAt = now
     if state.ccBeat == nil then
-        state.ccBeat = omniwm.after(ALIVE, function()
+        state.ccBeat = service.after(ALIVE, function()
             state.ccBeat = nil
             state.ccBeatAt = os.clock()
         end)
@@ -255,7 +256,7 @@ function controlCenter.brightnessDisplays(ctx)
 end
 
 -- What to say about connecting Dimmerly, or nil: OmniWM reports no display
--- it could help with, or its displays are there.
+-- it could help with, or its displays are there and took the last level.
 function controlCenter.dimmerlyStatus(ctx): dimmerly.Status?
     if not ctx.data.brightness then
         return nil
@@ -266,7 +267,7 @@ function controlCenter.dimmerlyStatus(ctx): dimmerly.Status?
             return dimmerly.status(ctx.state)
         end
     end
-    return if #rows == 0 then dimmerly.status(ctx.state) else nil
+    return if #rows == 0 or dimmerly.failure(ctx.state) then dimmerly.status(ctx.state) else nil
 end
 
 -- The click on Connect in the Displays detail.
@@ -649,14 +650,14 @@ end
 -- pointer and touch. On hover the chevron brightens and steps 2 pt right,
 -- the way a disclosure answers on macOS.
 local TITLE_H = 22
-local function openingTitle(ctx, title: string, width: number, detail: string)
+local function openingTitle(ctx, title: string, width: number, detail: string, help: string?)
     local hovered = ctx.state.ccTitleHover == detail
     return ui.row(glass.pressable({
         w = width,
         h = TITLE_H,
         gap = 4,
         radius = glass.RADIUS.chip,
-        help = "Show " .. title,
+        help = help or "Show " .. title,
         onHover = function(owner, event)
             if event.phase == "began" then
                 owner.state.ccTitleHover = detail
@@ -688,7 +689,7 @@ end
 -- title that opens `detail`, 4 pt and the 24 pt slider row, held fixed for
 -- overviewHeight.
 local SLIDER_PILL_H = 12 + TITLE_H + 4 + controls.SLIDER_H + 12
-local function sliderPill(ctx, outerW: number, title: string, detail: string, row)
+local function sliderPill(ctx, outerW: number, title: string, detail: string, row, help: string?)
     return ui.column(floatingModule(ctx, {
         w = outerW,
         h = SLIDER_PILL_H,
@@ -696,7 +697,7 @@ local function sliderPill(ctx, outerW: number, title: string, detail: string, ro
         pad = 12,
         gap = 4,
         center = false,
-        openingTitle(ctx, title, outerW - 24, detail),
+        openingTitle(ctx, title, outerW - 24, detail, help),
         row,
     }))
 end
@@ -761,10 +762,13 @@ local function displayPill(ctx, outerW: number)
     local function apply(value: number)
         controlCenter.dragBrightness(state, disp, value)
     end
+    -- A level Dimmerly didn't take: the title says so and opens Displays, which
+    -- says why.
+    local failure = if disp.dimmerly then dimmerly.failure(state, disp.dimmerly) else nil
     return sliderPill(
         ctx,
         outerW,
-        "Display",
+        if failure then dimmerly.FAILED_TITLE else "Display",
         "displays",
         controls.sliderRow(ctx, {
             key = "cc-display",
@@ -779,7 +783,8 @@ local function displayPill(ctx, outerW: number)
                 help = "Display brightness",
                 onChange = drag.handler(dragKey, apply),
             },
-        })
+        }),
+        failure
     )
 end
 

@@ -616,6 +616,107 @@ do
     host.check("offline: key kept", host.store.dimmerlyKey, KEY)
 end
 
+-- A level Dimmerly doesn't take: Displays says so and why, though the slider
+-- is still there, until a level works or the note has had its time.
+do
+    local server, ctx, _, words = connecting(1350)
+    host.store.dimmerlyKey = KEY
+    server.keys[KEY] = true
+    widget.popout(ctx)
+    server.serve()
+    host.check("set works: nothing to say", words(), nil)
+    local FAILED = "Brightness Not Changed | "
+
+    server.running = false
+    release(slider(ctx, PHILIPS), ctx, 0.4)
+    server.serve()
+    host.check("set fails: slider kept", slider(ctx, PHILIPS) ~= nil, true)
+    host.check("set fails: says so", words(), FAILED .. "Dimmerly isn't running, or its Local Control is off.")
+    local function pillTitle(title: string): boolean
+        local function has(node: any): boolean
+            if type(node) ~= "table" then
+                return node == title
+            end
+            for _, child in node do
+                if has(child) then
+                    return true
+                end
+            end
+            return false
+        end
+        ctx.state.overviewDetail = nil
+        local found = has(controlCenter.panel(ctx, { w = 308 }, 0, 0))
+        ctx.state.overviewDetail = "displays"
+        return found
+    end
+    host.check("set fails: the pill says so", pillTitle("Brightness Not Changed"), true)
+
+    server.running = true
+    release(slider(ctx, PHILIPS), ctx, 0.5)
+    server.serve()
+    host.check("set works again: note gone", words(), nil)
+    host.check("set works again: pill as before", pillTitle("Brightness Not Changed"), false)
+
+    -- Only the last level sent counts: an older one's failure comes late.
+    local node = slider(ctx, PHILIPS)
+    local first = #host.http + 1
+    release(node, ctx, 0.6)
+    release(node, ctx, 0.7)
+    host.http[first + 1]({ ok = true, status = 200, json = { uuid = PHILIPS, brightness = 70 } })
+    host.http[first]({ ok = false, status = 0, error = "timeout" })
+    host.check("set fails late: a later level worked", words(), nil)
+    server.answered = #host.http
+
+    -- A poll answered in between doesn't hide it, and it goes away by itself.
+    host.clock += 2
+    release(slider(ctx, PHILIPS), ctx, 0.8)
+    widget.popout(ctx)
+    local poll, put = host.http[#host.http - 1], host.http[#host.http]
+    put({ ok = false, status = 500, error = "http_status" })
+    poll({
+        ok = true,
+        status = 200,
+        json = { displays = { { uuid = PHILIPS, name = "PHL 276E8V", brightness = 70 } } },
+    })
+    server.answered = #host.http
+    host.check("set fails, then a poll: says so", words(), FAILED .. "Dimmerly gave an unexpected answer.")
+    host.clock += 9
+    widget.popout(ctx)
+    server.serve()
+    host.clock += 2
+    host.check("set fails: note goes away", words(), nil)
+end
+
+-- OmniWM can't delete the key Dimmerly refused: it is not sent again, and
+-- Connect is offered as if it were gone.
+do
+    local server, ctx, card, words, click = connecting(1380)
+    local dead = string.rep("9d", 32)
+    host.store.dimmerlyKey = dead
+    host.refuse.store = "disk full"
+    widget.popout(ctx)
+    server.serve()
+    host.check("undeletable key: still stored", host.store.dimmerlyKey, dead)
+    host.check("undeletable key: logged", count("log"), 1)
+    host.check("undeletable key: Connect", words(), CONNECT .. "Dimmerly no longer accepts Mullion's key.")
+    host.check("undeletable key: Connect works", card().onClick ~= nil, true)
+    local asked = count("http")
+    host.clock += 10
+    words()
+    host.check("undeletable key: not sent again", count("http"), asked)
+    for _, call in host.calls do
+        host.check("undeletable key: not in the log", call[1] == "log" and string.find(call[2], dead) ~= nil, false)
+    end
+    host.refuse.store = nil
+    click()
+    server.serve()
+    server.decide(true)
+    host.clock += 2
+    words()
+    server.serve()
+    host.check("undeletable key: replaced", server.keys[host.store.dimmerlyKey], true)
+end
+
 -- The Overview's Display pill says what to do, and opens Displays for it
 -- rather than asking itself.
 do

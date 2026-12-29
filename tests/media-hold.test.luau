@@ -15,6 +15,7 @@
 
 local test = require("./check")
 local hold = require("../styles/mullion/lib/mullion/media-hold")
+local service = require("../styles/mullion/lib/mullion/service")
 
 local now = 1000
 local moduleEnv = getfenv(hold.media) :: any
@@ -23,7 +24,8 @@ moduleEnv.os = setmetatable({
         return now
     end,
 }, { __index = os })
-moduleEnv.omniwm = {
+local serviceEnv = getfenv(service.after) :: any
+serviceEnv.omniwm = {
     after = function(_delay: number, _fn: () -> ())
         return { cancel = function() end }
     end,

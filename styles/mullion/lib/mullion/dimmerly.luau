@@ -23,6 +23,8 @@
 -- limit is for polls only: a click on Connect and every set level go out at
 -- once, also while a poll is open.
 
+local service = require("./service")
+
 local dimmerly = {}
 
 local URL = "http://127.0.0.1:47321/v1/"
@@ -30,6 +32,8 @@ local POLL, STALE = 2, 10
 local MAX_DISPLAYS = 16
 -- How long Dimmerly keeps an approved key for the app to collect.
 local COLLECT = 300
+-- How long a level that could not be set is reported.
+local FAILED = 10
 local STORE_KEY = "dimmerlyKey"
 
 -- Keys and request ids: 64 hex digits.
@@ -37,9 +41,12 @@ local function isToken(value): boolean
     return type(value) == "string" and #value == 64 and string.find(value, "%X") == nil
 end
 
+-- A key Dimmerly refused that OmniWM could not delete: as good as deleted.
+local undeleted: string? = nil
+
 local function savedKey(): string?
     local key = omniwm.store.get(STORE_KEY)
-    return if isToken(key) then key else nil
+    return if isToken(key) and key ~= undeleted then key else nil
 end
 
 -- A display as Dimmerly last reported it, and the number of the request
@@ -102,7 +109,9 @@ local function refused(state, result, key: string): boolean
         return false
     end
     if savedKey() == key then
-        omniwm.store.set(STORE_KEY, nil)
+        if not service.save(STORE_KEY, nil) then
+            undeleted = key
+        end
         state.dimmerlyDisplays = nil
         state.dimmerlyNote = "removed"
     end
@@ -161,7 +170,7 @@ local function pollPairing(state, pairing)
             local answer = if type(result.json) == "table" then result.json else {}
             if result.ok and answer.status == "approved" then
                 -- The key is sent only this once. Unsaved, it is lost: connect again.
-                finish(if isToken(answer.key) and omniwm.store.set(STORE_KEY, answer.key) then nil else "error")
+                finish(if isToken(answer.key) and service.save(STORE_KEY, answer.key) then nil else "error")
             elseif result.ok and (answer.status == "denied" or answer.status == "expired") then
                 finish(answer.status)
             elseif result.status == 404 then
@@ -247,14 +256,28 @@ end
 
 -- Sets a display to value (0-100). The answer (Dimmerly keeps displays at
 -- 10 % or more) becomes its level at once, so a released slider settles,
--- unless the key has changed or a later request was answered meanwhile.
+-- unless the key has changed or a later request was answered meanwhile. When
+-- the last level sent to a display fails, dimmerly.failure says so.
 function dimmerly.set(state, uuid: string, value: number)
     local key = savedKey()
     if not key then
         return
     end
     local request = nextRequest(state)
-    omniwm.http({
+    local id = string.upper(uuid)
+    state.dimmerlyLastSet = state.dimmerlyLastSet or {}
+    state.dimmerlyLastSet[id] = request
+    local function settle(note: string?)
+        local failed = state.dimmerlyFailed
+        if state.dimmerlyLastSet[id] ~= request then
+            return -- a later level is on its way, or answered
+        elseif note then
+            state.dimmerlyFailed = { id = id, note = note, at = os.clock() }
+        elseif failed and failed.id == id then
+            state.dimmerlyFailed = nil
+        end
+    end
+    local sent = omniwm.http({
         url = URL .. "displays/" .. uuid,
         method = "PUT",
         headers = { ["Content-Type"] = "application/json", Authorization = "Bearer " .. key },
@@ -266,15 +289,21 @@ function dimmerly.set(state, uuid: string, value: number)
         if refused(state, result, key) or savedKey() ~= key then
             return
         end
-        local shown = type(state.dimmerlyDisplays) == "table" and state.dimmerlyDisplays[string.upper(uuid)]
-        if not shown or shown.request > request then
+        local level = if result.ok and type(result.json) == "table" then result.json.brightness else nil
+        if type(level) ~= "number" then
+            settle(unanswered(result) or "error")
             return
         end
-        if result.ok and type(result.json) == "table" and type(result.json.brightness) == "number" then
-            shown.value = math.clamp(result.json.brightness, 0, 100)
+        settle(nil)
+        local shown = type(state.dimmerlyDisplays) == "table" and state.dimmerlyDisplays[id]
+        if shown and shown.request <= request then
+            shown.value = math.clamp(level, 0, 100)
             shown.request = request
         end
     end)
+    if not sent then
+        settle("refused") -- OmniWM took no request
+    end
 end
 
 local NOTES = table.freeze({
@@ -285,12 +314,26 @@ local NOTES = table.freeze({
     permission = "Allow 127.0.0.1 for Control Center in OmniWM: Settings > Network & Permissions.",
     blocked = "This Mac's OmniWM policy blocks 127.0.0.1.",
     error = "Dimmerly gave an unexpected answer.",
+    refused = "OmniWM is busy. Try again.",
 })
+
+-- Why the last level set failed, in the last FAILED seconds: on the display
+-- `uuid`, or on any without one. Nil when it worked.
+function dimmerly.failure(state, uuid: string?): string?
+    local failed = state.dimmerlyFailed
+    if not failed or os.clock() - failed.at > FAILED or (uuid and string.upper(uuid) ~= failed.id) then
+        return nil
+    end
+    return NOTES[failed.note]
+end
+
+dimmerly.FAILED_TITLE = "Brightness Not Changed"
 
 export type Status = { title: string, text: string, connect: boolean, permission: boolean }
 
--- What Control Center says while Dimmerly's displays aren't there, or nil
--- when there is nothing to say. `connect`: a click asks for approval.
+-- What Control Center says while Dimmerly's displays aren't there or a level
+-- could not be set, or nil when there is nothing to say. `connect`: a click
+-- asks for approval.
 function dimmerly.status(state): Status?
     local function status(title: string, text: string, connect: boolean?): Status
         return {
@@ -304,8 +347,20 @@ function dimmerly.status(state): Status?
     if savedKey() then
         local seen = state.dimmerlySeenAt
         local fresh = type(seen) == "number" and os.clock() - seen <= STALE and state.dimmerlyDisplays ~= nil
+        if fresh then
+            local failure = dimmerly.failure(state)
+            if not failure then
+                return nil
+            end
+            return {
+                title = dimmerly.FAILED_TITLE,
+                text = failure,
+                connect = false,
+                permission = state.dimmerlyFailed.note == "permission",
+            }
+        end
         local text = NOTES[note]
-        return if fresh or not text then nil else status("Dimmerly", text)
+        return if text then status("Dimmerly", text) else nil
     elseif state.dimmerlyAsking or state.dimmerlyPairing then
         return status("Waiting for Dimmerly…", "Choose Allow in Dimmerly's window.")
     end
