@@ -16,7 +16,7 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A vertical bar of Liquid Glass capsules floats over the wallpaper along the left (or right) edge of every display, or [across it](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md#bar-at-the-top-or-bottom). Its space is reserved, so windows tile beside it. At rest the bar holds Workspaces at the top, System & Connectivity (Wi-Fi, Bluetooth, keyboard layout, batteries, volume) lower down, then Control Center and a Clock pill near the bottom. If your menu bar hides itself, the OmniWM, notifications and power tiles show too. A Live Activity capsule appears in the middle only while media, a call, a meeting or an alert is active. Colours follow the macOS appearance and your accent colour.
+A vertical bar of Liquid Glass capsules floats over the wallpaper along the left (or right) edge of every display, or [across it](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md#bar-at-the-top-or-bottom). Its space is reserved, so windows tile beside it. At rest the bar holds Workspaces at the top, one capsule for Wi-Fi, Bluetooth, keyboard layout, batteries and volume lower down, then Control Center and a Clock pill near the bottom. If your menu bar hides itself, the OmniWM, notifications and power tiles show too. A Live Activity capsule appears in the middle only while media, a call, a meeting or an alert is active. Colours follow the macOS appearance and your accent colour.
 
 ### Look and motion
 
@@ -47,7 +47,7 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 | Control Center | Its panel | — | — |
 | Notifications | The list | — | The list, when the click opens Notification Center |
 | Clock | Calendar and reminders | — | — |
-| Hidden menu bar items | Hidden Bar panel | — | — |
+| Hidden icons | Hidden Bar panel | — | — |
 | Power | Lock, Sleep, Log Out, Restart, Shut Down | — | — |
 | Menu bar apps | Its menu, or the app's own | — | The app's own menu |
 | Weather | Forecast | — | — |

@@ -142,7 +142,7 @@ Last checked on 26 December 2026 by reading the source of OmniWM 0.9.7 (b55dc877
 - **Expected:** the manifest's title, a `title` and `icon` in `settings.luau`, and a way to set the order of the options.
 - **Cause:** `displayTitle(for:)` (`UI/ShellDesktopEditor+Edits.swift`) falls back to `ShellBarLayout.title(of:)` without looking at the descriptor, `BarEditor.icon(of:)` finds icons only for its own list and for components, and `BarWidgetPage` sorts `options.keys`.
 - **Workaround:** for the names only: `displayTitle` uses a widget's `label` setting first, so Mullion's `shell.luau` sets one for each widget. Renaming option keys would put them in order, but lose what people saved under the old ones.
-- **Effect on Mullion:** Live Activity, System & Connectivity, Hidden Menu Bar Items, Power Menu and Column Map show a puzzle piece, and their options are in alphabetical order of their keys.
+- **Effect on Mullion:** Live Activities, Wi-Fi, Battery & Sound, Hidden Icons, Power Menu and Column Map show a puzzle piece, and their options are in alphabetical order of their keys.
 
 ## Tooltips show behind panels when the bar's window level is Popup
 

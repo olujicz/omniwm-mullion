@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Unified System & Connectivity capsule at the bottom of the vertical bar
+-- The Wi-Fi, Battery & Sound capsule at the bottom of the vertical bar
 -- (see look.pill): Wi-Fi, Bluetooth, keyboard layout, batteries, and
 -- volume. Settings put each tile in the capsule, behind the
 -- More chevron at its start, or nowhere (see PLACES). Transient live states (Now Playing,

@@ -33,7 +33,7 @@ function render(ctx: Context)
     local showCount = not empty and util.setting(ctx, "count", true)
     local props = {
         onClick = "hidden-bar panel",
-        help = "Hidden menu bar items",
+        help = "Hidden icons",
         look.barGlyph(ctx, {
             name = "menubar.arrow.up.rectangle",
             size = look.controlGlyph * look.scale(ctx) * (if showCount then 1 else look.captionlessGlyph),

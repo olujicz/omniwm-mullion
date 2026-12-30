@@ -11,9 +11,9 @@ return {
         -- a title in its manifest. The names are docs/options.md's; the
         -- widgets themselves never read them.
         mic = { label = "Privacy Indicators" },
-        live = { label = "Live Activity" },
-        controls = { label = "System & Connectivity" },
-        tray = { label = "Hidden Menu Bar Items" },
+        live = { label = "Live Activities" },
+        controls = { label = "Wi-Fi, Battery & Sound" },
+        tray = { label = "Hidden Icons" },
         columns = { label = "Column Map" },
         power = { label = "Power Menu" },
         workspaces = { occupiedBackground = true, showColumnGroups = false, compact = false },
@@ -71,7 +71,7 @@ return {
         "tray",
         -- Notifications bell (hidden while in the macOS menu bar).
         "notifications",
-        -- Unified System & Connectivity capsule (Wi-Fi, Bluetooth, keyboard
+        -- The Wi-Fi, Battery & Sound capsule (Wi-Fi, Bluetooth, keyboard
         -- layout, batteries, volume).
         "controls",
         -- Control Center, by the clock as in the macOS menu bar. It always
