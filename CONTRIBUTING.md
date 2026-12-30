@@ -104,7 +104,7 @@ Both only carry forward an approval you already gave from this install folder. T
 
 `just install` puts each recipe in `flex/` into `~/.config/omniwm/flex/<name>/<version>/`, with an install receipt, and lists it in `flex/recipes.json`, on unless you turned it off. OmniWM runs it only once this Mac has reviewed that exact version. After a change, `just install` says so, and you choose **Review…** in **Community** on your copy, the entry named after the folder (`mullion-airpods` or `mullion-players`). Don't use the catalog's **Mullion AirPods** or **Mullion Players**: their **Replace…** would swap your copy for Community's. When nothing changed, `just install` writes nothing. It never touches a recipe installed from Community.
 
-`just install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`.
+`just install` does not select the style. Choose it from the style's name at the top of **Settings > Bar** (**Settings > Styles & Widgets** in OmniWM 0.9.7), or run `omniwmctl shell profile mullion`.
 
 ## Branches
 

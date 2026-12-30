@@ -99,7 +99,7 @@ If something broke, put the backup back.
 
 Tell the user what to click for these, and don't work around them:
 
-- Approving **Mullion helper** under **Settings > Network & Permissions > Programs**. Never write an approval into `shellPermissions` in `settings.luau`.
+- Approving **Mullion helper** under **Settings > Permissions > Programs that come with widgets** (**Settings > Network & Permissions > Programs** in OmniWM 0.9.7). Never write an approval into `shellPermissions` in `settings.luau`.
 - macOS permissions, such as Calendar, Full Disk Access and Input Monitoring.
 - Installing Homebrew tools or apps, unless they agree to it first.
 - Restarting OmniWM, which can move their windows.

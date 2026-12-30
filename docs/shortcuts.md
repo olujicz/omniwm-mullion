@@ -17,4 +17,4 @@ omniwmctl shell toggle system-stats        # open or close System Stats
 
 A panel's command opens it even while its tile is behind **More**.
 
-`join` opens the same call link as the calendar's **Join** button, so it needs the [Mullion helper](optional-dependencies.md). A style opens links by itself only after you allow it (**Settings > Network & Permissions > Opening Links**). It pauses only what plays in Now Playing, not music behind a video or call; see [Players](players.md).
+`join` opens the same call link as the calendar's **Join** button, so it needs the [Mullion helper](optional-dependencies.md). A style opens links by itself only after you allow it (**Settings > Permissions > Opening links**, or **Settings > Network & Permissions > Opening Links** in OmniWM 0.9.7). It pauses only what plays in Now Playing, not music behind a video or call; see [Players](players.md).
