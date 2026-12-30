@@ -194,10 +194,11 @@ meetings_error() {
     fi
 }
 
-# jq: the meetings that may alert ($quiet: the quietCalendars, trimmed and
-# lower case, so the calendar's name is too);
-# meetings in a quiet calendar are left out.
-LOUD='def loud: select((.calendar // "" | gsub("^\\s+|\\s+$"; "") | ascii_downcase) as $c | $quiet | index($c) | not);'
+# jq: the meetings that may alert ($quiet: the quietCalendars, trimmed);
+# meetings in a quiet calendar are left out. Names match in any case with a
+# regex, as jq's own ascii_downcase leaves letters such as Ü alone.
+LOUD='def loud: select((.calendar // "" | gsub("^\\s+|\\s+$"; "")) as $c
+    | any($quiet[]; gsub("(?<c>[\\[\\](){}.*+?^$|\\\\])"; "\\\(.c)") as $name | $c | test("\\A" + $name + "\\z"; "i")) | not);'
 
 # The rows meetings.jq reads, [{start, finish, title, calendar, item, text}],
 # of the meetings starting from $1 to $2 (Unix seconds), into

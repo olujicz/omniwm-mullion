@@ -516,6 +516,10 @@ reset_alerts
 meetings_alert
 check "quiet calendar" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup"
 check "quiet calendar: outer spaces" "$($JQ -nc --argjson quiet "$quiet" "$LOUD"'[{calendar: " Holidays "}, {calendar: "Work"}] | map(loud | .calendar)')" '["Work"]'
+# Any case, in any alphabet, and the whole name as it is written.
+check "quiet calendar: any alphabet" "$($JQ -nc --argjson quiet '["übungen", "ДОМ", "Team (A.B)"]' "$LOUD"'
+    [{calendar: "ÜBUNGEN"}, {calendar: "Дом"}, {calendar: "team (a.b)"}, {calendar: "Übungen 2"}, {calendar: "Team (AxB)"}, {}]
+    | map(loud | .calendar)')" '["Übungen 2","Team (AxB)",null]'
 quiet='[]'
 
 # Alerts survive a restart: a fresh provider reads them back.

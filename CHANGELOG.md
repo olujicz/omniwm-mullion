@@ -39,6 +39,8 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 - The **More** chevron no longer stays lit when you click it and quickly move to another tile.
 - When Dimmerly can't change a monitor's brightness, Control Center says so and why. The slider used to jump back without a word.
 - **Connect Dimmerly…** comes back after Dimmerly stops accepting Mullion's key, also when OmniWM can't delete that key.
+- **Calendars without meeting alerts** finds a calendar whatever the case of its letters, also for letters such as Ü or Д.
+- The Mullion helper keeps its readings and meeting alerts on time while you change noise control many times in a row.
 
 ## 0.13.1 (2026-12-28)
 
