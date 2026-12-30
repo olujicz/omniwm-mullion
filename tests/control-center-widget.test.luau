@@ -968,6 +968,10 @@ do
         host.check("stats: CPU", shows("CPU"), true)
         host.check("stats: Download", shows("Download"), true)
         host.check("stats: Battery", shows("Battery"), battery ~= false)
+        local monitor = where(body, function(n)
+            return n[2] == "notifications open com.apple.ActivityMonitor"
+        end)
+        host.check("stats: Activity Monitor", monitor ~= nil, true)
         host.find(tree, "cc-pinned-header")[2].onClick(ctx)
         host.check("stats: Back", ctx.state.overviewDetail, nil)
     end

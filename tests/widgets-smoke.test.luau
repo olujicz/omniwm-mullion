@@ -246,4 +246,30 @@ do
     check("stats anchor: no tooltip", anchor and anchor.help, nil)
 end
 
+local SYSTEM = {
+    host = { name = "Studio Mac", chip = "Apple M4", model = "Mac16,10", os = "27.3" },
+    uptime = 90000,
+    memory = { pressure = "normal", used = 1, total = 2 },
+    disk = { used = 1, total = 2 },
+    displays = {},
+}
+-- Its header opens Activity Monitor, also before the Mac's details arrive.
+for _, loaded in { false, true } do
+    local ctx = host.ctx({ cpu = 42, memory = 50, disk = 60, system = if loaded then SYSTEM else nil })
+    local function opens(node: any): boolean
+        if type(node) ~= "table" then
+            return false
+        elseif node[2] == "notifications open com.apple.ActivityMonitor" then
+            return true
+        end
+        for _, child in ipairs(node) do
+            if opens(child) then
+                return true
+            end
+        end
+        return false
+    end
+    check("stats: Activity Monitor, details " .. tostring(loaded), opens(host.widget("system-stats").popout(ctx)), true)
+end
+
 host.done("widgets-smoke")
