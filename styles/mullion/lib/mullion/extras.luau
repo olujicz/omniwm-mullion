@@ -193,7 +193,7 @@ function extras.model(ctx: any, displays: { any }?): { Row }
             title = "Mullion helper",
             symbol = "puzzlepiece.extension",
             state = "attention",
-            text = "Not on the bar. Add it in OmniWM Settings > Styles & Widgets > Bar.",
+            text = "Not on the bar. In OmniWM Settings > Bar, click Edit Bar… to add it.",
             run = "open-settings",
         }
     else
@@ -204,7 +204,7 @@ function extras.model(ctx: any, displays: { any }?): { Row }
             state = "attention",
             run = "open-settings",
             text = (if helper == "stopped" then "Stopped. Approve it again" else "Approve it")
-                .. " in OmniWM Settings > Network & Permissions > Programs.",
+                .. " in OmniWM Settings > Permissions.",
         }
     end
     local dimmerly = dimmerlyRow(ctx, displays)

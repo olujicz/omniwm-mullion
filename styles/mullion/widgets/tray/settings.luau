@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Settings for the hidden menu bar items button, shown in Settings > Styles & Widgets.
+-- Settings for the hidden menu bar items button, shown in Edit Bar.
 return {
     options = {
         count = {

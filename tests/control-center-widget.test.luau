@@ -636,7 +636,7 @@ end
 -- allow it, before and after Mullion has a key.
 do
     local server, ctx, _, words, click = connecting(1200)
-    local ALLOW = "Allow 127.0.0.1 for Control Center in OmniWM: Settings > Network & Permissions."
+    local ALLOW = "Allow 127.0.0.1 for Control Center in OmniWM: Settings > Permissions."
     server.refusal = "network_not_approved"
     click()
     server.serve()

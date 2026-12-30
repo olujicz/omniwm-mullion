@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Settings for the System & Connectivity capsule, shown in Settings >
--- Styles & Widgets: where each tile sits (widgets/controls/init.luau,
+-- Settings for the System & Connectivity capsule, shown in Edit
+-- Bar: where each tile sits (widgets/controls/init.luau,
 -- PLACES). "show" keeps it in the capsule, "more" puts it behind the More
 -- chevron at the capsule's start, "hide" leaves it out. A Wi-Fi or Bluetooth
 -- tile on "show" waits behind More while the macOS menu bar shows the same

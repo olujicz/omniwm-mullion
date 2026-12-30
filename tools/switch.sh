@@ -117,14 +117,14 @@ to_community() {
         [ -d "$dir" ] && printf '%s\n' "$dir"
     done | sort -V | tail -n 1)
     if [ -z "$latest" ]; then
-        say "no copy from Community to put back: install Mullion in OmniWM's Settings > Styles & Widgets > Community"
+        say "no copy from Community to put back: open Community from OmniWM's menu and install Mullion there"
         if command -v omniwmctl >/dev/null 2>&1; then ctl command open-settings >/dev/null 2>&1 || true; fi
         return
     fi
     mv "$latest" "$dest"
     say "put back Community's copy from $latest"
     if [ "$was" = mullion ]; then
-        ctl shell profile mullion >/dev/null 2>&1 || say "switch OmniWM back to Mullion in Settings > Styles & Widgets"
+        ctl shell profile mullion >/dev/null 2>&1 || say "switch OmniWM back to Mullion in Settings > Bar"
     fi
 }
 

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Settings for the column map, shown in Settings > Styles & Widgets.
+-- Settings for the column map, shown in Edit Bar.
 return {
     options = {
         minColumns = {

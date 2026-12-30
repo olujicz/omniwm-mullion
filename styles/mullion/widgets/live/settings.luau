@@ -3,7 +3,7 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Settings for the center-lane Live Activity capsule, shown in
--- Settings > Styles & Widgets.
+-- Edit Bar.
 return {
     options = {
         -- CPU, CPU temperature and disk from the levels below, and memory

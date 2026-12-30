@@ -12,6 +12,7 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 ### Changed
 
 - Long names in the panels (events, reminders, places, the Mac's name, Control Center's tiles) use all the room beside them before they end in an ellipsis. A panel title's status and the Mac's uptime are never cut short.
+- The messages about approving the Mullion helper, adding it to the bar and allowing Dimmerly name the pages of OmniWM's redesigned Settings (canary 20261230-0413 or later).
 - The brightness sliders change the display while you drag, like the volume. They used to wait until you let go.
 
 ### Fixed

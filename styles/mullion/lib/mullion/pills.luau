@@ -366,7 +366,7 @@ end
 -- Bar button of any OmniWM widget (clock, weather, notifications, Control
 -- Center…) on vertical and horizontal bars: one tile on its own Liquid Glass
 -- capsule, the same cross-axis footprint as the shared pills, so any widget
--- added in Settings > Styles & Widgets > Bar fits in. The widget sets its
+-- added in Edit Bar fits in. The widget sets its
 -- click and tooltip on the returned capsule.
 function pills.barButton(ctx, props)
     if props.symbol then

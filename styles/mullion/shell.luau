@@ -22,15 +22,15 @@ return {
         -- widgets/live/settings.luau and edited in Settings, like those of
         -- power, tray and the column map.
     },
-    -- Every entry is its own widget: remove, add or reorder them in Settings >
-    -- Styles & Widgets > Bar, or right-click one on the bar. Also there to
+    -- Every entry is its own widget: remove, add or reorder them with
+    -- Edit Bar (right-click the bar), or right-click one of them. Also there to
     -- add: Mullion's weather and column map (columns), and
     -- OmniWM's own widgets (Calendar, World Clock, Active Window…), all on
     -- the same glass tile (lib/look.luau). Tiles that repeat a menu bar item
     -- (OmniWM, tray, Wi-Fi, Bluetooth, Control Center, notifications, power)
     -- show as the helper's choice for each says; see "helper" below.
     leading = {
-        -- OmniWM menu, with the layout mark while Show Layout is on.
+        -- OmniWM menu, with the layout mark while "The layout" is on.
         "omniwm",
         "workspaces",
         "scratchpads",

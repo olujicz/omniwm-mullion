@@ -16,7 +16,7 @@
 -- (context-data: "Workspace and bar snapshots"). With the column map on
 -- the bar, the workspaces widget therefore shows each window of a stacked
 -- Niri column instead of one icon per app. On a display whose active
--- workspace OmniWM reports as Dwindle (bar.layout, while Show Layout is on)
+-- workspace OmniWM reports as Dwindle (bar.layout, while "The layout" is on)
 -- it does not ask, so that display keeps the ordinary icons.
 
 local look = require("../lib/look")
