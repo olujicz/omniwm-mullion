@@ -34,9 +34,9 @@ for _, name in { "mic", "helper" } do
 end
 
 -- A context with the instance OmniWM gives a component.
-local function context(data: { [string]: any })
+local function context(data: { [string]: any }, options: { [string]: any }?)
     local ctx = host.ctx(data)
-    ctx.instance = { options = {}, state = {}, provider = { status = "stopped", state = {} } }
+    ctx.instance = { options = options or {}, state = {}, provider = { status = "stopped", state = {} } }
     return ctx
 end
 
@@ -53,10 +53,11 @@ for _, name in widgets do
     end
 end
 
--- mic: a tile per device in use, the microphone's muting it.
+-- mic: with `separate`, a tile per device in use, the microphone's muting it.
 do
+    local SEPARATE = { separate = true }
     local tree = host.widget("mic")
-        .render(context({ privacy = { microphone = true, camera = true }, microphone = { muted = false } }))
+        .render(context({ privacy = { microphone = true, camera = true }, microphone = { muted = false } }, SEPARATE))
     check("mic: camera", host.find(tree, "camera") ~= nil, true)
     local tile = host.find(tree, "mic")
     check("mic: click mutes", tile and tile.onClick, "microphone mute")
@@ -75,7 +76,7 @@ do
     -- Without an input device OmniWM sends neither control, yet an app
     -- (Spotifast) can still count as using the microphone: no mic tile.
     local function tiles(data: { [string]: any }): (boolean, boolean)
-        local drawn = host.widget("mic").render(context(data))
+        local drawn = host.widget("mic").render(context(data, SEPARATE))
         return host.find(drawn, "mic") ~= nil, host.find(drawn, "camera") ~= nil
     end
     local micShown = tiles({ privacy = { microphone = true, camera = false }, microphone = {} })
@@ -87,15 +88,19 @@ do
     check("mic: volume but no mute still shows", volumeOnly, true)
 
     -- OmniWM after 0.9.7 also reports recording and location, and the apps.
-    local function mic(privacy: any, appearance: string?): any
-        return host.widget("mic")
-            .render(context({ privacy = privacy, microphone = { muted = false }, appearance = appearance or "dark" }))
+    local function mic(privacy: any, options: { [string]: any }?, muted: boolean?): any
+        return host.widget("mic").render(
+            context(
+                { privacy = privacy, microphone = { muted = muted == true }, appearance = "dark" },
+                options or SEPARATE
+            )
+        )
     end
     local function help(drawn: any, key: string): string?
         local found = host.find(drawn, key)
         return found and found.help
     end
-    local call = mic({
+    local everything = {
         microphone = true,
         camera = true,
         screenRecording = true,
@@ -103,7 +108,8 @@ do
         location = true,
         apps = { microphone = { "Zoom" }, camera = { "FaceTime", "Zoom" }, screenRecording = { "Zoom" } },
         recent = {},
-    })
+    }
+    local call = mic(everything)
     check("mic: names the microphone's app", help(call, "mic"), "Microphone in use: Zoom (click to mute)")
     check("mic: names the camera's apps", help(call, "camera"), "Camera in use: FaceTime, Zoom")
     check("mic: screen recording", help(call, "screenRecording"), "Screen recording in use: Zoom")
@@ -119,6 +125,36 @@ do
     local unknown = mic({ microphone = true, camera = false })
     check("mic: 0.9.7 reports no apps", help(unknown, "mic"), "Microphone in use (click to mute)")
     check("mic: 0.9.7 reports no location", host.find(unknown, "location"), nil)
+
+    -- By default one tile stands for all: the microphone, with a dot per
+    -- color for the others and every one of them in its tooltip.
+    check("mic: together unless asked", host.manifest("mic").options.separate.default, false)
+    local together = mic(everything, {})
+    local lead = host.find(together, "mic")
+    check("mic: together, the click mutes", lead and lead.onClick, "microphone mute")
+    check(
+        "mic: together, the tooltip lists all",
+        lead and lead.help,
+        "Microphone in use: Zoom (click to mute)\nCamera in use: FaceTime, Zoom\nScreen recording in use: Zoom\n"
+            .. "System audio recording in use\nLocation in use"
+    )
+    local marks = host.find(together, "dots")
+    check("mic: together, recording shares a dot", marks and #marks, 3)
+    local mutedLead = host.find(mic(everything, {}, true), "mic")
+    check(
+        "mic: together, still says muted",
+        mutedLead and mutedLead.help:match("^[^\n]+"),
+        "Microphone muted (click to unmute)"
+    )
+    local watching = mic({ microphone = false, camera = true, systemAudio = true, apps = {}, recent = {} }, {})
+    local camera1 = host.find(watching, "camera")
+    check(
+        "mic: without a microphone the camera leads",
+        camera1 and camera1.help,
+        "Camera in use\nSystem audio recording in use"
+    )
+    check("mic: and has nothing to click", camera1 and camera1.onClick, nil)
+    check("mic: alone, no dots", host.find(mic({ microphone = true, camera = false }, {}), "dots"), nil)
 end
 
 -- columns: a bar per Niri column; a click focuses its focused window, or

@@ -2,8 +2,11 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- The privacy indicators (see component.manifest.luau): one pill in the center
--- lane while an app uses any of them, so a call shows as one group.
+-- The privacy indicators (see component.manifest.luau): one tile in the center
+-- lane while an app uses any of them. It shows the microphone, or else the
+-- first one in use, and a colored dot under it for the others: a call with
+-- camera and recording takes the room of one symbol. The option `separate`
+-- gives each its own tile instead, in one pill.
 -- Camera: a green camera, like macOS. Microphone: orange when live, red
 -- slashed when muted; click toggles the mute of the default input device
 -- through OmniWM's own microphone control; right-click opens the Input tab
@@ -48,88 +51,137 @@ local function usage(ctx: Context, key: string, name: string): (boolean, string)
     return on or recent ~= nil, help
 end
 
--- A tile that only shows: nothing to click.
-local function indicator(
-    ctx: Context,
-    size: number,
+-- The dots under the combined tile's symbol, before the bar scale.
+local DOT, DOT_GAP = 4, 2
+
+type Indicator = {
     key: string,
     symbol: string,
     glyph: number,
+    -- A role or "#RRGGBB", and the kind of its fill (look.statusFill).
     color: string,
-    help: string
-)
-    return look.tile(
-        size,
-        look.barGlyph(ctx, { name = symbol, size = glyph, color = look.statusInk(color, ctx) }),
-        look.presence({
-            key = key,
+    kind: string,
+    help: string,
+    muted: boolean?,
+    canMute: boolean?,
+}
+
+-- One dot per color among `others`: screen and system audio recording share
+-- purple, as in macOS. White rims part them from Light Mode's solid discs.
+local function dots(ctx: Context, others: { Indicator })
+    local scale = look.scale(ctx)
+    local row: { [any]: any } = { key = "dots", gap = DOT_GAP * scale, center = true, decorative = true }
+    local seen = {}
+    for _, other in others do
+        if not seen[other.color] then
+            seen[other.color] = true
+            row[#row + 1] = ui.box {
+                key = other.key,
+                w = DOT * scale,
+                h = DOT * scale,
+                radius = DOT * scale / 2,
+                fill = other.color,
+                border = if glass.isLight(ctx) then "#FFFFFF" else nil,
+                borderWidth = if glass.isLight(ctx) then 1 else nil,
+            }
+        end
+    end
+    return ui.row(row)
+end
+
+-- The tile of `shown`, with the dots of `others`. Only the microphone's
+-- answers clicks.
+local function tile(ctx: Context, size: number, shown: Indicator, others: { Indicator })
+    local help = shown.help
+    for _, other in others do
+        help ..= "\n" .. other.help
+    end
+    local props: { [any]: any } = { key = shown.key, h = size, help = help }
+    if shown.key == "mic" then
+        props = {
+            key = "mic",
             h = size,
-            fill = look.statusFill(color, "privacy", ctx),
             help = help,
-        }),
-        ctx
-    )
+            onClick = if shown.canMute then "microphone mute" else nil,
+            onRightClick = audio.openInputSettings,
+        }
+    end
+    if shown.canMute then
+        look.statusProps(props, shown.color, shown.kind, ctx)
+    else
+        props.fill = look.statusFill(shown.color, shown.kind, ctx)
+    end
+    local symbol = look.barGlyph(ctx, {
+        name = shown.symbol,
+        size = look.controlGlyph * look.scale(ctx) * shown.glyph * (if #others > 0 then 0.9 else 1),
+        color = look.statusInk(shown.color, ctx),
+        pulse = if shown.key == "mic" then look.mutePulse(shown.muted == true, "mic") else nil,
+    })
+    local child = if #others > 0
+        then ui.column { gap = DOT_GAP * look.scale(ctx) / 2, center = true, symbol, dots(ctx, others) }
+        else symbol
+    return look.tile(size, child, look.presence(props), ctx)
+end
+
+-- The microphone, or nil when none is in use. An app can hold audio input
+-- open with no input device (Spotifast does). OmniWM then sends neither a
+-- volume nor a mute; a device with neither control looks the same and is left
+-- out too.
+local function microphone(ctx: Context): Indicator?
+    local muted = ctx.select("microphone", "muted")
+    local used, help = usage(ctx, "microphone", "Microphone")
+    if not used or (muted == nil and ctx.select("microphone", "volume") == nil) then
+        return nil
+    end
+    -- nil: the default input has no mute control, so there is nothing to click.
+    local canMute = muted ~= nil
+    return {
+        key = "mic",
+        symbol = if muted then "mic.slash.fill" else "mic.fill",
+        glyph = 1,
+        color = if muted then "error" else "warning",
+        kind = if muted then "muted" else "privacy",
+        help = if not canMute
+            then help .. "; it has no mute control"
+            elseif muted then "Microphone muted (click to unmute)"
+            else help .. " (click to mute)",
+        muted = muted == true,
+        canMute = canMute,
+    }
 end
 
 return {
     views = {
         bar = function(ctx)
-            -- An app can hold audio input open with no input device (Spotifast
-            -- does). OmniWM then sends neither a volume nor a mute; a device
-            -- with neither control looks the same and is left out too.
-            local hasMic = ctx.select("microphone", "volume") ~= nil or ctx.select("microphone", "muted") ~= nil
-            local micUsed, micHelp = usage(ctx, "microphone", "Microphone")
-            local micOn = hasMic and micUsed
-            local cameraOn, cameraHelp = usage(ctx, "camera", "Camera")
             local size = look.pillWidth(ctx) -- same cross-axis size as the controls pill
-            local glyph = look.controlGlyph * look.scale(ctx)
-            local items = { gap = 2, center = true }
-
-            if cameraOn then
-                items[#items + 1] = indicator(ctx, size, "camera", "video.fill", glyph * 0.85, "success", cameraHelp)
-            end
-
-            if micOn then
-                local muted = ctx.select("microphone", "muted")
-                -- nil: the default input has no mute control, so there is nothing to click.
-                local canMute = muted ~= nil
-                local statusColor = if muted then "error" else "warning"
-                local statusKind = if muted then "muted" else "privacy"
-                local help = if not canMute
-                    then micHelp .. "; it has no mute control"
-                    elseif muted then "Microphone muted (click to unmute)"
-                    else micHelp .. " (click to mute)"
-                local props = look.statusProps({
-                    key = "mic",
-                    h = size,
-                    help = help,
-                    onClick = if canMute then "microphone mute" else nil,
-                    onRightClick = audio.openInputSettings,
-                }, statusColor, statusKind, ctx)
-                if not canMute then
-                    props.hover, props.pressFill = nil, nil
+            local shown: { Indicator } = {}
+            local function add(key: string, name: string, symbol: string, color: string)
+                local on, help = usage(ctx, key, name)
+                if on then
+                    shown[#shown + 1] =
+                        { key = key, symbol = symbol, glyph = 0.85, color = color, kind = "privacy", help = help }
                 end
-                items[#items + 1] = look.tile(
-                    size,
-                    look.barGlyph(ctx, {
-                        name = if muted then "mic.slash.fill" else "mic.fill",
-                        size = glyph,
-                        color = look.statusInk(statusColor, ctx),
-                        pulse = look.mutePulse(muted == true, "mic"),
-                    }),
-                    look.presence(props),
-                    ctx
-                )
             end
-
+            add("camera", "Camera", "video.fill", "success")
+            local mic = microphone(ctx)
+            local separate = ctx.instance ~= nil and ctx.instance.options.separate == true
+            if mic then
+                -- The one with a click leads the combined tile.
+                table.insert(shown, if separate then #shown + 1 else 1, mic)
+            end
             for _, other in OTHERS do
-                local shown, help = usage(ctx, other.key, other.name)
-                if shown then
-                    local color = if glass.isLight(ctx) then other.color.light else other.color.dark
-                    items[#items + 1] = indicator(ctx, size, other.key, other.symbol, glyph * 0.85, color, help)
-                end
+                local color = if glass.isLight(ctx) then other.color.light else other.color.dark
+                add(other.key, other.name, other.symbol, color)
             end
 
+            local items = { gap = 2, center = true }
+            if separate then
+                for _, indicator in shown do
+                    items[#items + 1] = tile(ctx, size, indicator, {})
+                end
+            elseif shown[1] then
+                items[1] = tile(ctx, size, shown[1], table.move(shown, 2, #shown, 1, {}))
+            end
             -- A lone indicator renders as a round orb, none as nothing.
             return util.pill(items, size, ctx)
         end,

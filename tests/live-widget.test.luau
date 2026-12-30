@@ -1127,7 +1127,12 @@ do
 
     -- Light Mode status contrast: privacy/alert tiles use solid semantic discs
     -- with white ink so orange/green/red glyphs stay crisp over warm wallpapers.
-    local mic = host.widget("mic")
+    local function drawMic(appearance: string): any
+        local ctx =
+            host.ctx({ appearance = appearance, privacy = { microphone = true }, microphone = { muted = false } })
+        ctx.instance = { options = {} }
+        return host.widget("mic").render(ctx)
+    end
     local function findGlyph(node: any, name: string): any
         if type(node) ~= "table" then
             return nil
@@ -1145,14 +1150,12 @@ do
         end
         return nil
     end
-    local lightMicTree =
-        mic.render(host.ctx({ appearance = "light", privacy = { microphone = true }, microphone = { muted = false } }))
+    local lightMicTree = drawMic("light")
     local lightMic = find(lightMicTree, "mic")
     local lightGlyph = findGlyph(lightMicTree, "mic.fill")
     check("light mode mic: warning wash", lightMic and lightMic.fill, "warning/0.20")
     check("light mode mic: amber glyph ink", lightGlyph and lightGlyph.color, "#8F2500")
-    local darkMicTree =
-        mic.render(host.ctx({ appearance = "dark", privacy = { microphone = true }, microphone = { muted = false } }))
+    local darkMicTree = drawMic("dark")
     local darkMic = find(darkMicTree, "mic")
     local darkGlyph = findGlyph(darkMicTree, "mic.fill")
     check("dark mode mic: translucent warning fill", darkMic and darkMic.fill, "warning/0.16")

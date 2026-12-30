@@ -16,7 +16,7 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 - The Live Activity shows the Secure Input lock also while the OmniWM tile shows it. To have it once, turn off **Show when Secure Input pauses shortcuts**.
 - Long names in the panels (events, reminders, places, the Mac's name, Control Center's tiles) use all the room beside them before they end in an ellipsis. A panel title's status and the Mac's uptime are never cut short.
 - The bar's window level is **Popup** again, OmniWM's own default, so the macOS menu bar no longer covers the bar's top edge while it shows. Tooltips inside panels still show in front of them, as OmniWM has fixed that. A level you set yourself stays.
-- The **Microphone and Privacy** widget is now called **Privacy Indicators**, as it also shows the camera, recording and location. Its key is still `mic`.
+- The **Microphone and Privacy** widget is now called **Privacy Indicators**, and takes the room of one tile: the microphone, with a colored dot for the camera, recording and location. Hover to see them all with their apps. For a tile each, turn on **Show each indicator separately**. Its key is still `mic`.
 - The messages about approving the Mullion helper, adding it to the bar and allowing Dimmerly name the pages of OmniWM's redesigned Settings (canary 20261230-0413 or later).
 - The brightness sliders change the display while you drag, like the volume. They used to wait until you let go.
 
