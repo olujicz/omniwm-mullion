@@ -6,10 +6,10 @@
 -- and the next step when it isn't, with a button that copies the command to
 -- paste in Terminal or opens what is needed. Mullion never runs Homebrew
 -- itself. Opened by the Live Activity's helper orb, Control Center (in place),
--- and "shell trigger controls extras".
+-- and "shell trigger mullion-controls extras".
 --
 -- What is installed comes from the helper's readings (mullion.airpods,
--- mullion.idevices, mullion.logitech; widgets/helper), so until the helper
+-- mullion.idevices, mullion.logitech; widgets/mullion-helper), so until the helper
 -- runs the panel shows only how to approve it. Dimmerly is not read by the
 -- helper: it is suggested while macOS can't dim a display. Only Control
 -- Center knows whether it is connected (OmniWM keeps each widget's store

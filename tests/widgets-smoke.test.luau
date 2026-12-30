@@ -29,7 +29,7 @@ end
 
 local widgets = host.widgets()
 check("widgets found", #widgets > 0, true)
-for _, name in { "mic", "helper" } do
+for _, name in { "mullion-privacy", "mullion-helper" } do
     check(name .. ": a component is found", table.find(widgets, name) ~= nil, true)
 end
 
@@ -56,7 +56,7 @@ end
 -- mic: with `separate`, a tile per device in use, the microphone's muting it.
 do
     local SEPARATE = { separate = true }
-    local tree = host.widget("mic")
+    local tree = host.widget("mullion-privacy")
         .render(context({ privacy = { microphone = true, camera = true }, microphone = { muted = false } }, SEPARATE))
     check("mic: camera", host.find(tree, "camera") ~= nil, true)
     local tile = host.find(tree, "mic")
@@ -70,13 +70,13 @@ do
         host.calls[1] and host.calls[1][2],
         "x-apple.systempreferences:com.apple.Sound-Settings.extension?input"
     )
-    local capabilities = host.manifest("mic").capabilities
+    local capabilities = host.manifest("mullion-privacy").capabilities
     check("mic: may open links", capabilities and capabilities.files, true)
 
     -- Without an input device OmniWM sends neither control, yet an app
     -- (Spotifast) can still count as using the microphone: no mic tile.
     local function tiles(data: { [string]: any }): (boolean, boolean)
-        local drawn = host.widget("mic").render(context(data, SEPARATE))
+        local drawn = host.widget("mullion-privacy").render(context(data, SEPARATE))
         return host.find(drawn, "mic") ~= nil, host.find(drawn, "camera") ~= nil
     end
     local micShown = tiles({ privacy = { microphone = true, camera = false }, microphone = {} })
@@ -89,7 +89,7 @@ do
 
     -- OmniWM after 0.9.7 also reports recording and location, and the apps.
     local function mic(privacy: any, options: { [string]: any }?, muted: boolean?): any
-        return host.widget("mic").render(
+        return host.widget("mullion-privacy").render(
             context(
                 { privacy = privacy, microphone = { muted = muted == true }, appearance = "dark" },
                 options or SEPARATE
@@ -128,7 +128,7 @@ do
 
     -- By default one tile stands for all: the microphone, with a dot per
     -- color for the others and every one of them in its tooltip.
-    check("mic: together unless asked", host.manifest("mic").options.separate.default, false)
+    check("mic: together unless asked", host.manifest("mullion-privacy").options.separate.default, false)
     local together = mic(everything, {})
     local lead = host.find(together, "mic")
     check("mic: together, the click mutes", lead and lead.onClick, "microphone mute")
@@ -165,7 +165,7 @@ do
         { id = "b", name = "B", column = 2 },
         { id = "c", name = "C", column = 2, focused = true },
     }
-    local tree = host.widget("columns").render(context({
+    local tree = host.widget("mullion-columns").render(context({
         barWindowLayout = true,
         bar = { style = {}, workspaces = { { focused = true, windows = windows } } },
     }))
@@ -174,7 +174,7 @@ do
     check("columns: stacked", second and second.onClick, "window focus c")
     check("columns: names", second and second.help, "Column 2: B, C")
     check("columns: right-click opens the menu", second and second.onRightClick, "ui.popout")
-    local menu = host.widget("columns").popout(context({}))
+    local menu = host.widget("mullion-columns").popout(context({}))
     check(
         "columns: menu sets the centering",
         host.find(menu, "center-on-overflow") and host.find(menu, "center-on-overflow").onClick,
@@ -194,7 +194,7 @@ do
     for index = 1, 5 do
         four[index] = { id = "w" .. index, name = "W" .. index, focused = index == 4 }
     end
-    local wrapped = host.widget("columns").render(
+    local wrapped = host.widget("mullion-columns").render(
         context({ barWindowLayout = true, bar = { style = {}, workspaces = { { focused = true, windows = four } } } })
     )
     check("columns: short row padded", host.find(wrapped, "column-pad-3") ~= nil, true)
@@ -219,7 +219,7 @@ do
         host.look.pillWidth = function()
             return width
         end
-        local tree = host.widget("columns").render(context({
+        local tree = host.widget("mullion-columns").render(context({
             barWindowLayout = true,
             bar = { style = {}, workspaces = { { focused = true, windows = three } } },
         }))
@@ -235,7 +235,7 @@ end
 -- in its column is still a column, after the one before it.
 do
     local function render(windows)
-        return host.widget("columns").render(context({
+        return host.widget("mullion-columns").render(context({
             barWindowLayout = true,
             bar = { style = {}, workspaces = { { focused = true, windows = windows } } },
         }))
@@ -263,15 +263,16 @@ end
 
 -- tray: opens the Hidden Bar, with how many items it hides.
 do
-    local tree = host.widget("tray")
+    local tree = host.widget("mullion-tray")
         .render(context({ hiddenBar = { available = true, enabled = true, items = { {}, {}, {} } } }))
     local tile = tree[1]
     check("tray: click", tile and tile.onClick, "hidden-bar panel")
     check("tray: count", tile and tile[2] and tile[2].text, "3")
-    local empty = host.widget("tray").render(context({ hiddenBar = { available = true, enabled = true, items = {} } }))
+    local empty = host.widget("mullion-tray")
+        .render(context({ hiddenBar = { available = true, enabled = true, items = {} } }))
     check("tray: nothing hidden, no tile", empty.w == 0 and empty.h == 0, true)
     local function kept(hiddenBar): any
-        return host.widget("tray").render(context({ hiddenBar = hiddenBar, settings = { showEmpty = true } }))
+        return host.widget("mullion-tray").render(context({ hiddenBar = hiddenBar, settings = { showEmpty = true } }))
     end
     local tile0 = kept({ available = true, enabled = true, items = {} })[1]
     check("tray: kept while empty, click", tile0 and tile0.onClick, "hidden-bar panel")
@@ -291,7 +292,7 @@ do
     check("notifications: count's ink", count and count.color, glass.CAPTION_COLOR)
     check("notifications: count unsmoothed in Dark Mode", count and count.fontSmoothing, false)
     local hidden = { available = true, enabled = true, items = { {} } }
-    local tray = host.widget("tray").render(context({ hiddenBar = hidden }))[1]
+    local tray = host.widget("mullion-tray").render(context({ hiddenBar = hidden }))[1]
     check("tray: count's ink", tray and tray[2] and tray[2].color, glass.CAPTION_COLOR)
 end
 
@@ -306,7 +307,7 @@ do
             }),
         },
     })
-    local power = host.widget("power").render(hidden)
+    local power = host.widget("mullion-power").render(hidden)
     check("power hidden: no room", power and power.w == 0 and power.h == 0, true)
     local cc = host.lib("mullion/pills").controlCenterBar(hidden, { symbol = "switch.2" })
     check("control center: shows beside the menu bar's", cc and cc.w ~= 0, true)

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Tests for the helper provider's own loop (styles/mullion/widgets/helper):
+# Tests for the helper provider's own loop (styles/mullion/widgets/mullion-helper):
 # reading actions from stdin, telling the end of input from a quiet spell,
 # stopping, the menu bar reading only when its files change, meeting
 # reading errors, the quietCalendars option and background jobs.
@@ -10,7 +10,7 @@
 
 source ${0:A:h}/lib.zsh
 zmodload zsh/datetime zsh/zselect
-PROVIDER=$ROOT/styles/mullion/widgets/helper/provider.zsh
+PROVIDER=$ROOT/styles/mullion/widgets/mullion-helper/provider.zsh
 
 export HOME=$WORK/home
 mkdir -p $HOME

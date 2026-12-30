@@ -7,7 +7,7 @@
 return {
     options = {
         -- CPU, CPU temperature and disk from the levels below, and memory
-        -- pressure (widgets/live/init.luau, ALERTS).
+        -- pressure (widgets/mullion-live/init.luau, ALERTS).
         systemAlerts = {
             type = "boolean",
             title = "Show system alerts",

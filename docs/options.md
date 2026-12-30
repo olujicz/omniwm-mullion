@@ -10,8 +10,8 @@ Right-click a tile to remove it, add a widget or move one. On a tile that uses r
 
 Some of OmniWM's own widgets repeat what Mullion already shows, so you can skip them:
 
-- **Wi-Fi**, **Wi-Fi Networks**, **Bluetooth**, **Battery**, **Battery Details**, **Volume** and **Input Source**: in [Wi-Fi, Battery & Sound](#wi-fi-battery--sound-controls).
-- **Media**: Now Playing, in [Live Activities](#live-activities-live).
+- **Wi-Fi**, **Wi-Fi Networks**, **Bluetooth**, **Battery**, **Battery Details**, **Volume** and **Input Source**: in [Wi-Fi, Battery & Sound](#wi-fi-battery--sound-mullion-controls).
+- **Media**: Now Playing, in [Live Activities](#live-activities-mullion-live).
 - **Calendar**: click the [clock](#clock-clock).
 - **Privacy**: Privacy Indicators.
 - **Stats**: System Stats, in Control Center.
@@ -37,7 +37,7 @@ Click the meeting tile for its card at any time: **Join** when the meeting has a
 
 **Join**, on the card or the calendar panel, opens the call and pauses music or a video playing in Now Playing. It also pauses music playing behind it ([Music behind a video or call](players.md)). If the card should open by itself but OmniWM can't show it, a macOS notification comes instead, and with [terminal-notifier](https://github.com/julienXX/terminal-notifier) installed, clicking it joins the call. Cancelled and all-day events and meetings you declined get no alert.
 
-## Live Activities (`live`)
+## Live Activities (`mullion-live`)
 
 - **Show system alerts** (`systemAlerts`, on): high CPU, temperature and disk use from the levels below, and memory pressure as macOS reports it. Off, those levels do nothing. An alert stays until the value drops a little below its level, so it doesn't flicker.
 - **CPU alert from (%)** (`cpuAlert`, 85), **Temperature alert from (°C)** (`thermalAlert`, 95) and **Disk alert from (% full)** (`diskAlert`, 90): when each alert shows. The CPU alert waits until the load has lasted about 15 seconds. An alert turns red at 95 % CPU, 100 °C or 97 % full, or at your level if that is higher.
@@ -51,7 +51,7 @@ Click the meeting tile for its card at any time: **Join** when the meeting has a
 With the recipe `mullion-players`, music playing behind a video or call app gets its own orb beside Now Playing. It also gets a row in the Now Playing panel to pause or play it; see [Music behind a video or call](players.md).
 
 
-## Wi-Fi, Battery & Sound (`controls`)
+## Wi-Fi, Battery & Sound (`mullion-controls`)
 
 Each tile is set to **show** (in the capsule), **more** (behind the **More** chevron at the capsule's start, its top on a vertical bar) or **hide**. Click the chevron to show the tiles behind it: they open beyond it (above, on a vertical bar), so the chevron stays under the pointer and parts them from the rest, pointing the way they fold back. Click again to tuck them away. With nothing behind it there is no chevron.
 
@@ -59,11 +59,11 @@ The tiles are **Wi-Fi tile** (`wifi`), **Bluetooth tile** (`bluetooth`), **Keybo
 
 Wi-Fi and Bluetooth on **show** go behind More while the macOS menu bar shows them, so no icon shows twice. That follows the menu bar's auto-hide, the item's own switch and the Hidden Bar, through the Mullion helper; without the helper they stay in the capsule. A tile behind More comes out while it needs attention: Wi-Fi off or not connected, or a low battery.
 
-`omniwmctl shell trigger controls more` shows or hides them from a shortcut, and each panel's own trigger opens it even while its tile is tucked away.
+`omniwmctl shell trigger mullion-controls more` shows or hides them from a shortcut, and each panel's own trigger opens it even while its tile is tucked away.
 
-## Mullion helper (`helper`)
+## Mullion helper (`mullion-helper`)
 
-The helper watches the macOS menu bar, so no icon shows twice. The OmniWM, notifications, hidden items and power tiles step aside while the menu bar shows theirs. Wi-Fi and Bluetooth go behind [More](#wi-fi-battery--sound-controls) instead. The menu bar shows an item unless the bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**), the Hidden Bar hides it, or it is off in the menu bar (OmniWM's icon, which also stands for the hidden items tile). Changes show within a few seconds. The clock and Control Center always show, since macOS can't turn its own off.
+The helper watches the macOS menu bar, so no icon shows twice. The OmniWM, notifications, hidden items and power tiles step aside while the menu bar shows theirs. Wi-Fi and Bluetooth go behind [More](#wi-fi-battery--sound-mullion-controls) instead. The menu bar shows an item unless the bar hides itself (**System Settings > Menu Bar > Automatically hide and show the menu bar**), the Hidden Bar hides it, or it is off in the menu bar (OmniWM's icon, which also stands for the hidden items tile). Changes show within a few seconds. The clock and Control Center always show, since macOS can't turn its own off.
 
 To keep a tile beside the menu bar, turn off **Hide while the menu bar shows it** (`stepAside`, on) in the OmniWM, hidden items or power tile's options. The notifications tile is OmniWM's own widget and has no such option. To take a tile away altogether, remove it from the bar.
 
@@ -73,19 +73,19 @@ The helper's options:
 - **Show AirPods noise control** (`noiseControl`, on): while AirPods are the sound output, their modes in the sound panel, or the orb in the middle of the bar without the recipe **Mullion AirPods**. It needs [pods-control](optional-dependencies.md#airpods-noise-control-pods-control); see [AirPods noise control](noise-control.md).
 - **Show shortcut hints on Hyper hold** (`shortcutHints`, on): see [Workspace labels](#workspace-labels).
 
-Approve **Mullion helper** under **Settings > Permissions > Programs that come with widgets** (**Settings > Network & Permissions > Programs** in OmniWM 0.9.7). Until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The Live Activity shows an orb that opens **Extras**, with the way to Settings, until the helper is approved, and when it stops publishing. A helper you took off the bar shows none. To hide the orb, turn off **Remind me to approve Mullion helper** (`helperPrompt`). The helper also reads the iPhone, iPad, Apple Watch and Logitech batteries ([Batteries](batteries.md)). If your own `shell.luau` lists the bar's widgets, keep `helper` in `center`, after `live`.
+Approve **Mullion helper** under **Settings > Permissions > Programs that come with widgets** (**Settings > Network & Permissions > Programs** in OmniWM 0.9.7). Until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The Live Activity shows an orb that opens **Extras**, with the way to Settings, until the helper is approved, and when it stops publishing. A helper you took off the bar shows none. To hide the orb, turn off **Remind me to approve Mullion helper** (`helperPrompt`). The helper also reads the iPhone, iPad, Apple Watch and Logitech batteries ([Batteries](batteries.md)). If your own `shell.luau` lists the bar's widgets, keep `mullion-helper` in `center`, after `mullion-live`.
 
 ## Other widgets
 
 - **Control Center** (`control-center`) has no options. With a monitor macOS can't dim, **Display** offers **Connect Dimmerly…**; see [External monitor brightness](optional-dependencies.md#external-monitor-brightness-dimmerly).
 - **Notifications** (`notifications`): **Click opens Notification Center** (`native`, off). While it is on, right-click the bell for Mullion's list.
-- **OmniWM** (`omniwm`): **Icon color** (`iconColor`) sets the logo's colour, and **Hide while the menu bar shows it** (`stepAside`, on) is [explained above](#mullion-helper-helper). The layout (Niri or Dwindle) shows under the logo while **The layout** is on in **Settings > Menu Bar** (**Show Layout** in OmniWM 0.9.7).
-- **Hidden Icons** (`tray`): **Show how many items are hidden** (`count`, on) and **Show even when nothing is hidden** (`showEmpty`, off), and **Hide while the menu bar shows it** (`stepAside`, on). The tile shows while OmniWM's Hidden Bar is on and hides at least one item, or always with the second option (**Settings > Menu Bar > Icons of other apps > Tuck them away**, or **Enable Hidden Bar** in OmniWM 0.9.7; needs macOS 27 and Full Disk Access).
-- **Privacy Indicators** (`mic`): **Show each indicator separately** (`separate`, off). One tile shows while an app uses the microphone, the camera, screen or system audio recording, or your location. It has the microphone's symbol, or else that of the first one in use, with a dot under it for the others: green for the camera, purple for recording, blue for location. Hover to see which apps use what. Click it to mute or unmute the microphone; right-click for the Sound settings. With the option on, each one has its own tile.
-- **Power Menu** (`power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on, and **Hide while the menu bar shows it** (`stepAside`, on).
+- **OmniWM** (`omniwm`): **Icon color** (`iconColor`) sets the logo's colour, and **Hide while the menu bar shows it** (`stepAside`, on) is [explained above](#mullion-helper-mullion-helper). The layout (Niri or Dwindle) shows under the logo while **The layout** is on in **Settings > Menu Bar** (**Show Layout** in OmniWM 0.9.7).
+- **Hidden Icons** (`mullion-tray`): **Show how many items are hidden** (`count`, on) and **Show even when nothing is hidden** (`showEmpty`, off), and **Hide while the menu bar shows it** (`stepAside`, on). The tile shows while OmniWM's Hidden Bar is on and hides at least one item, or always with the second option (**Settings > Menu Bar > Icons of other apps > Tuck them away**, or **Enable Hidden Bar** in OmniWM 0.9.7; needs macOS 27 and Full Disk Access).
+- **Privacy Indicators** (`mullion-privacy`): **Show each indicator separately** (`separate`, off). One tile shows while an app uses the microphone, the camera, screen or system audio recording, or your location. It has the microphone's symbol, or else that of the first one in use, with a dot under it for the others: green for the camera, purple for recording, blue for location. Hover to see which apps use what. Click it to mute or unmute the microphone; right-click for the Sound settings. With the option on, each one has its own tile.
+- **Power Menu** (`mullion-power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on, and **Hide while the menu bar shows it** (`stepAside`, on).
 - **System Stats** (`system-stats`) has no options. Open the stats from Control Center. The Live Activity's alerts open the System Stats panel beside the alert. `omniwmctl shell toggle system-stats` opens it at this widget's hidden slot, or at the screen's top right while the System Stats button is off.
 - **Workspaces** (`workspaces`): **Hide icons on inactive workspaces** (`hideInactiveIcons`, off) leaves only the name or symbol of every workspace but the active one; hover for its apps. It is OmniWM's own option.
-- **Column Map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). Right-click it to choose when OmniWM centers the focused column: never, always or on overflow. While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
+- **Column Map** (`mullion-columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). Right-click it to choose when OmniWM centers the focused column: never, always or on overflow. While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
 - **Weather** (`weather`): set a city in its options.
 
 ## Workspace labels
@@ -121,7 +121,7 @@ Mullion is made for a bar on the side, and that's where it's tested most. It als
 profiles = { mullion = { workspaceBar = { position = "overlappingMenuBar", height = 40 } } },
 ```
 
-For the bottom, use `position = "bottom"`. The panels open toward the middle of the screen: below a bar at the top, above one at the bottom. With the bar off the menu bar, tiles the menu bar already shows step aside as usual ([Mullion helper](#mullion-helper-helper)).
+For the bottom, use `position = "bottom"`. The panels open toward the middle of the screen: below a bar at the top, above one at the bottom. With the bar off the menu bar, tiles the menu bar already shows step aside as usual ([Mullion helper](#mullion-helper-mullion-helper)).
 
 ![The bar across the top, 40 points high, with the Sound panel open](../styles/mullion/previews/menu-bar.png)
 

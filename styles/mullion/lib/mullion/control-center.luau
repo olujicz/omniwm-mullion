@@ -473,7 +473,7 @@ end
 
 -- OmniWM's Dim Inactive Windows: whether it is on, and the tile's click.
 -- Widgets cannot read the setting, so the Mullion helper publishes it as
--- mullion.dimming (widgets/helper/menubar.zsh), within a few seconds of a
+-- mullion.dimming (widgets/mullion-helper/menubar.zsh), within a few seconds of a
 -- change. Without a reading (the helper not running) the state is unknown:
 -- nil, and the tile claims neither On nor Off. A click still toggles it.
 -- With a reading, a click flips the tile at once (ctx.state.ccDim) and keeps

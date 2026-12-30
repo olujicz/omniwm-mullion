@@ -10,7 +10,7 @@ setopt no_unset pipe_fail
 
 ROOT=${0:A:h:h}
 STYLE=$ROOT/styles/mullion
-HELPER_DIR=$STYLE/widgets/helper
+HELPER_DIR=$STYLE/widgets/mullion-helper
 # By its real path (/private/var/…): the tools under test resolve theirs.
 WORK=$(mktemp -d -t mullion-test) || exit 1
 WORK=${WORK:A}

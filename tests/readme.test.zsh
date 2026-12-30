@@ -22,7 +22,7 @@ check "README at most $WORDS words" $(( words <= WORDS )) 1
 # helper manifest's options block.
 titles=$(
     { cat $STYLE/widgets/*/settings.luau
-      awk '/^    options = \{/ { on = 1 } on' $STYLE/widgets/helper/component.manifest.luau
+      awk '/^    options = \{/ { on = 1 } on' $STYLE/widgets/mullion-helper/component.manifest.luau
     } | sed -n -E 's/^[[:space:]]*title = "(.*)",$/\1/p' | sort -u)
 check "option titles found" $(( $(print -r -- $titles | wc -l) >= 30 )) 1
 [[ -f $OPTIONS ]] || fail "docs/options.md missing"

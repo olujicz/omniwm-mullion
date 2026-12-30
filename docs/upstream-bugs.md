@@ -32,7 +32,7 @@ Last checked on 30 December 2026 by reading the source of OmniWM `main` (3579748
 - **Expected:** hover follows the real pointer after a render that moves or resizes the surface.
 - **Likely cause:** `ShellWidgetSurface.pointer` is in surface coordinates and only changes on mouse events. After a render, `updateHover(into:reapply:)` and `reconcileInput()` hit-test that stale point against the new layout.
 - **Proposed fix (not filed yet):** before `updateHover` and `reconcileInput` in `apply`, take the pointer again from the window (`mouseLocationOutsideOfEventStream` converted to the view) while it is inside.
-- **Workaround:** the controls widget tracks the stale hover itself (`moreHeld` in `widgets/controls/init.luau`). After a click on More, the chevron ignores the stale end of its hover, and the other tiles go without hover until the pointer has left it. It goes once OmniWM hit-tests the real pointer.
+- **Workaround:** the controls widget tracks the stale hover itself (`moreHeld` in `widgets/mullion-controls/init.luau`). After a click on More, the chevron ignores the stale end of its hover, and the other tiles go without hover until the pointer has left it. It goes once OmniWM hit-tests the real pointer.
 - **Effect on Mullion:** right after a click on More, the other tiles don't light up until the pointer has left the chevron.
 
 ## Notification cards stack their buttons and repeat the sender
@@ -136,7 +136,7 @@ Last checked on 30 December 2026 by reading the source of OmniWM `main` (3579748
 - **Status:** not filed. In canary 20261230-0413 (be2b84bb6) and on `main` (3579748ba).
 - **Seen with:** the source of that canary, which added **Edit Bar**.
 - **What happens:**
-  - A widget's name comes from its folder's name, also for a component whose manifest has a `title`: Mullion's `mic` reads "Mic", not "Privacy Indicators".
+  - A widget's name comes from its folder's name, also for a component whose manifest has a `title`: without its `label`, Mullion's `mullion-privacy` reads "Mullion Privacy", not "Privacy Indicators".
   - A widget that is not a component gets a puzzle piece as its icon, unless OmniWM knows its folder's name. `settings.luau` allows only `options` and `capabilities`, so it cannot name one.
   - Options are listed by key in alphabetical order, so the Live Activity's CPU and disk levels come before the switch that turns the alerts on.
 - **Expected:** the manifest's title, a `title` and `icon` in `settings.luau`, and a way to set the order of the options.

@@ -10,7 +10,7 @@
 -- default style (lib/media, lib/look's dependencies) are stubbed.
 --
 --   local host = require("./host")
---   local live = host.widget("live")
+--   local live = host.widget("mullion-live")
 --   local ctx = host.ctx({ vars = { ["mullion.alert"] = host.encode({...}) } })
 --   local tree = live.render(ctx)
 --   host.find(tree, "meeting")      -- the node keyed "meeting", or nil
@@ -474,8 +474,8 @@ function load(target: string): any
 end
 
 -- A widget's hooks (render, popout, trigger), loaded once with its own
--- globals so two widgets don't share them. A component (component.luau: mic,
--- helper) has only render, its bar view.
+-- globals so two widgets don't share them. A component (component.luau:
+-- mullion-privacy, mullion-helper) has only render, its bar view.
 function host.widget(name: string): { [string]: any }
     local folder = STYLE .. "widgets/" .. name
     local path = folder .. (if read(folder .. "/init.luau") then "/init.luau" else "/component.luau")

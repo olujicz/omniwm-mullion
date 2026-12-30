@@ -298,7 +298,7 @@ local VOLUME_STEP = 2
 -- the panel's mute button does).
 -- inPlace: the click opens the panel as the pill's own popout, next to the
 -- button (the widget's popout shows it when ctx.state.panel is "volume");
--- otherwise "shell trigger controls volume" opens it through controls.
+-- otherwise "shell trigger mullion-controls volume" opens it through controls.
 -- hudKey: optional ctx.state key for transient scroll-HUD feedback (scroll-hud.luau).
 function audio.volumeControls(props: { [any]: any }, inPlace: boolean?, hudKey: string?): { [any]: any }
     props.onClick = function(next, event)
@@ -309,7 +309,7 @@ function audio.volumeControls(props: { [any]: any }, inPlace: boolean?, hudKey: 
         elseif inPlace then
             next.state.panel = "volume"
         else
-            omniwm.run("shell trigger controls volume")
+            omniwm.run("shell trigger mullion-controls volume")
         end
     end
     props.popout = inPlace == true

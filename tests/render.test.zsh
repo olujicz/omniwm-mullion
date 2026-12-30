@@ -18,13 +18,13 @@ fi
 printf "%s\n" "$*" >>"$WORK/ran"
 refuse() { printf "error: render_failed\n%s\n" "$1" >&2; exit 1; }
 case "$3 ${5:-}" in
-"tray ") refuse "The widget \"tray\" draws nothing with the sample values." ;;
-"tray --popout") refuse "The widget \"tray\" has no popout." ;;
+"mullion-tray ") refuse "The widget \"mullion-tray\" draws nothing with the sample values." ;;
+"mullion-tray --popout") refuse "The widget \"mullion-tray\" has no popout." ;;
 "clock ") [ ! -f "$WORK/broken" ] || refuse "clock/init.luau:3: attempt to index nil" ;;
 esac
 echo picture >"$4"
 echo "84x84 pixels"
-if [ "$3" = power ] && [ -f "$WORK/mistake" ]; then echo "ui.text: \"colour\" is not a property."; fi' >$WORK/bin/omniwmctl
+if [ "$3" = mullion-power ] && [ -f "$WORK/mistake" ]; then echo "ui.text: \"colour\" is not a property."; fi' >$WORK/bin/omniwmctl
 chmod +x $WORK/bin/omniwmctl
 export PATH=$WORK/bin:/usr/bin:/bin
 
@@ -42,18 +42,18 @@ check "another style: nothing drawn" "$([[ -e $WORK/ran ]] && print ran)" ""
 
 print mullion >|$WORK/profile
 mkdir -p $out
-print old >$out/tray.png
+print old >$out/mullion-tray.png
 check "draws" "$(render)" 0
 for widget in $STYLE/widgets/*(/:t) workspaces; do
     check "$widget: bar and panel asked for" "$(grep -c "^shell render $widget " $WORK/ran)" 2
 done
 check "a panel's picture" "$(cat $out/clock-panel.png)" picture
-check "nothing to show: listed" "$(said 'sample data: tray')" 1
-check "nothing to show: no old picture" "$([[ -e $out/tray.png ]] && print there)" ""
+check "nothing to show: listed" "$(said 'sample data: mullion-tray')" 1
+check "nothing to show: no old picture" "$([[ -e $out/mullion-tray.png ]] && print there)" ""
 
 touch $WORK/mistake
 check "a mistake fails" "$(render)" 1
-check "a mistake is named" "$(said 'power: ui.text: "colour" is not a property.')" 1
+check "a mistake is named" "$(said 'mullion-power: ui.text: "colour" is not a property.')" 1
 rm $WORK/mistake
 
 touch $WORK/broken

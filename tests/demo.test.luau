@@ -71,7 +71,7 @@ check(
     mentions(panels.wifiRows(host.ctx({ wifi = wifi }), model, 300), "Home Net"),
     true
 )
-local controls = host.widget("controls")
+local controls = host.widget("mullion-controls")
 local bar = controls.render(host.ctx({ wifi = wifi, vars = { ["mullion.demo"] = host.encode({}) } }))
 check("on: controls tooltip hides the SSID", mentions(bar, "Home Net"), false)
 

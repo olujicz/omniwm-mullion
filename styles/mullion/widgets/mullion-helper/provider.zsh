@@ -61,7 +61,7 @@ typeset -A SOURCE_SHA256=(
     airpods.zsh 347bf6e82442dc118fc4b35ee23a9a02107d834b8e672440bd07f46d46140bd6
     devices.zsh c06b89b2961aac3ef219d84f268746ffef4d3ea6157ade0e53017d62742e51d4
     hyper.zsh f07ead939e9c6c8a1ef4c9c3cb15d798d4344df105a1f030fe0dbb0176b38bd5
-    meetings.zsh 470eec757aeea02a4c1ba070c44f3eb87cc7a369054ee46145dc7f0ca6453a16
+    meetings.zsh fa2c1dd4164ae07090588828a4ea6f1018ecbc001505e5d58e6ba94ac18dfbcb
     menubar.zsh 2a9507daf21c231a04edad82563c7059c9880e269d1e813530b405f42aa7d74a
     meetings.jq eae936f42df3cb3193e073952304c7bad87344754a38394cdda65c7f7c9b6d8a
 )
@@ -320,7 +320,7 @@ find_tool() {
 # that. Waits by polling instead of a sleeping watchdog, so no stray sleep
 # is left behind when the command ends first. Returns the command's status;
 # its errors go to the file TIMED_ERR when set. With JOB_NAME set (a
-# background reading in widgets/helper), the tool's pid is noted in a
+# background reading in widgets/mullion-helper), the tool's pid is noted in a
 # .child file beside the job's run file (JOB_RUN) while it runs, so
 # stop_job can signal it at once. The job also ends the tool itself, as at
 # the time limit (SIGTERM, then SIGKILL), once its run file is gone, so a

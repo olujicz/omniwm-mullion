@@ -180,7 +180,7 @@ end
 -- The Batteries panel in controls has no Extras footer; "shell trigger
 -- controls extras" still opens Extras directly.
 do
-    local controls = host.widget("controls")
+    local controls = host.widget("mullion-controls")
     local ctx = running({})
     ctx.state.panel = "batteries"
     local function hasText(tree: any, text: string): boolean

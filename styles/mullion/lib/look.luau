@@ -72,7 +72,7 @@ local PANEL_WIDTHS = table.freeze({
 
 -- Tile fills behind status symbols in the bottom pills, by kind: an alert
 -- (the Live Activity's CPU, memory, meeting, Wi-Fi, Keep Awake and Secure
--- Input tiles), a privacy indicator in use (widgets/mic), and muted.
+-- Input tiles), a privacy indicator in use (widgets/mullion-privacy), and muted.
 -- In Light Mode, translucent semantic washes over warm wallpapers blend into
 -- the symbol (orange-on-pale-orange), so status tiles step up to a solid
 -- semantic disc with crisp white ink (matching macOS's menu bar privacy

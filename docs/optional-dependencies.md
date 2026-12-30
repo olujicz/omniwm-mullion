@@ -17,7 +17,7 @@ Before version 7, Homebrew doesn't know `brew trust`. You see an error for it, a
 ## See what is ready
 
 1. Approve **Mullion helper** under **Settings > Permissions > Programs that come with widgets** (**Settings > Network & Permissions > Programs** in OmniWM 0.9.7). Until you do, an orb on the bar leads there.
-2. Open Control Center on the bar and click **Extras**. You can also open it with `omniwmctl shell trigger controls extras`.
+2. Open Control Center on the bar and click **Extras**. You can also open it with `omniwmctl shell trigger mullion-controls extras`.
 
 **Extras** marks each tool as Ready, Not installed or Needs attention, and says what to do next. Click **Copy**, then paste the command in Terminal. Mullion never installs anything itself. After you install a tool, the list updates within a minute, without a restart.
 
@@ -69,7 +69,7 @@ macOS can set the brightness of only the built-in display and Apple displays. Wi
 
 You approve the exact contents of the helper's script, `provider.zsh`. The script lists the SHA-256 (a fingerprint) of every other file it loads, so OmniWM asks again only when an update changes one of them.
 
-The helper reads what the menu bar shows (see [Mullion helper](options.md#mullion-helper-helper)), meetings' call links from macOS Calendar, and the batteries above. It also runs AirPods noise control and watches the Hyper key.
+The helper reads what the menu bar shows (see [Mullion helper](options.md#mullion-helper-mullion-helper)), meetings' call links from macOS Calendar, and the batteries above. It also runs AirPods noise control and watches the Hyper key.
 
 The approval doesn't cover the tools, which run because you installed them. Mullion uses `mullion-helper` only when it is signed with Mullion's Developer ID. A copy built or changed elsewhere is refused, and the bar says to run `brew reinstall olujicz/tap/mullion-helper`. The formula installs two programs:
 

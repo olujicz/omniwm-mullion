@@ -28,16 +28,25 @@ before() {
     local -a order=(${(f)"$(lane priority)"})
     (( order[(Ie)$1] && order[(Ie)$1] < order[(Ie)$2] )) && echo yes || echo no
 }
-for tile in omniwm notifications tray power; do
+for tile in omniwm notifications mullion-tray mullion-power; do
     check "Control Center outlasts $tile" "$(before control-center $tile)" yes
 done
 check "window level" "$(sed -n 's/^        windowLevel = "\(.*\)",$/\1/p' $SHELL_LUAU)" popup
 
 # "label" in shell.luau is the name Edit Bar shows; docs/options.md uses it too.
-for tile in mic live controls tray columns power helper; do
-    name=$(sed -n -E "s/^        $tile = \\{ label = \"([^\"]*)\".*/\\1/p" $SHELL_LUAU)
+for tile in mullion-privacy mullion-live mullion-controls mullion-tray mullion-columns mullion-power mullion-helper; do
+    name=$(sed -n -E "s/^        \\[\"$tile\"\\] = \\{ label = \"([^\"]*)\".*/\\1/p" $SHELL_LUAU)
     check "$tile has a name" "${name:+yes}" yes
     check "options.md names $tile" "$(grep -ciF -- "$name" ${SHELL_LUAU:h:h:h}/docs/options.md | sed 's/^[1-9][0-9]*$/yes/')" yes
+done
+
+# Community refuses a widget whose name a style already uses, so Mullion's own
+# are prefixed. The others replace OmniWM's widget of the same name.
+for widget in $STYLE/widgets/*(/:t); do
+    case $widget in
+    mullion-* | clock | control-center | omniwm | system-stats) ;;
+    *) fail "widgets/$widget: name it mullion-$widget" ;;
+    esac
 done
 
 finish lanes

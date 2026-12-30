@@ -20,9 +20,9 @@ if [ -z "$settings" ]; then
     exit 2
 fi
 
-[ -f "$dest/widgets/helper/provider.zsh" ] && [ -f "$settings" ] || exit 0
+[ -f "$dest/widgets/mullion-helper/provider.zsh" ] && [ -f "$settings" ] || exit 0
 # OmniWM records the folder with symlinks resolved.
-folder=$(cd -P "$dest/widgets/helper" && pwd)
+folder=$(cd -P "$dest/widgets/mullion-helper" && pwd)
 script=$folder/provider.zsh
 
 # Fails the way the mode allows: check and keep run after files are
@@ -76,7 +76,7 @@ entry() {
         # Each table one level deep, as OmniWM writes a program entry.
         while ($mask =~ /\{((?:[^{}]|\{[^{}]*\})*)\}/g) {
             my ($body, $end) = ($1, pos($mask));
-            next unless $body =~ /${field}name\s*=\s*"helper"$after/
+            next unless $body =~ /${field}name\s*=\s*"mullion-helper"$after/
                 && $body =~ /${field}source\s*=\s*"$source"$after/
                 && $body =~ /${field}command\s*=\s*\{\s*"provider\.zsh"\s*[,;]?\s*\}/
                 && $body =~ /${field}sha256\s*=\s*"[0-9a-f]{64}"$after/;
@@ -125,7 +125,7 @@ esac
 # The approved copy, from an install backup that holds it (any will do,
 # since they hold the same bytes), copied first and checked as copied.
 approved=
-for copy in "$backups"/*/widgets/helper/provider.zsh; do
+for copy in "$backups"/*/widgets/mullion-helper/provider.zsh; do
     [ -f "$copy" ] || continue
     cp "$copy" "$snap/approved.zsh" 2>/dev/null || continue
     if [ "$(sum "$snap/approved.zsh")" = "$old" ]; then
@@ -135,7 +135,7 @@ for copy in "$backups"/*/widgets/helper/provider.zsh; do
 done
 
 if [ "$mode" = keep ]; then
-    [ -z "$approved" ] || echo "${approved%/widgets/helper/provider.zsh}"
+    [ -z "$approved" ] || echo "${approved%/widgets/mullion-helper/provider.zsh}"
     exit 0
 fi
 if [ "$mode" = approve ] && ! [ -t 0 ]; then

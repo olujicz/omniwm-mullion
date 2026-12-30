@@ -34,10 +34,10 @@ end
 -- The current meeting, one rule for everything that shows or joins one:
 -- * Shown: agenda.isNext, with joinBefore = links.JOIN_BEFORE (30 min).
 --   The agenda's card and the calendar widget's event (lib/calendar.luau)
---   pass soon = 12 h, the bar's live tile (widgets/live) its meetingMinutes
+--   pass soon = 12 h, the bar's live tile (widgets/mullion-live) its meetingMinutes
 --   setting. A meeting that began over 30 minutes ago is no longer shown.
 -- * Joined: the panel's Join buttons and the "join" shortcut
---   (widgets/live, links.current) work from 30 minutes before a meeting
+--   (widgets/mullion-live, links.current) work from 30 minutes before a meeting
 --   until it ends, so a long call can still be joined late. Of several
 --   calls, the shortcut joins the first that isNext shows, as the card and
 --   the tile do; with none shown, the latest-starting one still on.

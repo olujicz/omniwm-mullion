@@ -30,7 +30,7 @@ The rest of this page is for the agent.
 
 Don't edit `~/.config/omniwm/shell/mullion/` or `~/.config/omniwm/shell/default/`. Updates replace them.
 
-Add to the tables already in a file, and keep everything else in it. In `shell.luau`, a `leading`, `center` or `trailing` list replaces Mullion's own list, so leave these out unless the user wants to choose the widgets. If you set `center`, keep `helper` in it, after `live`.
+Add to the tables already in a file, and keep everything else in it. In `shell.luau`, a `leading`, `center` or `trailing` list replaces Mullion's own list, so leave these out unless the user wants to choose the widgets. If you set `center`, keep `mullion-helper` in it, after `mullion-live`.
 
 This puts the bar on the right and hides the date under the clock:
 

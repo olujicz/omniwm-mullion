@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 olujicz
 --
 -- The bottom pills and tiles on the vertical bar: the shared capsule, its
--- tiles (see widgets/controls), the mode chip, the glass tile that OmniWM's
+-- tiles (see widgets/mullion-controls), the mode chip, the glass tile that OmniWM's
 -- own bar widgets sit on, and the clock. Some need the finished skin's
 -- helpers (glyph, barGlyph, px), which they reach through glass.look.
 
@@ -56,7 +56,7 @@ end
 -- Vertical bars stack tiles in a column; horizontal bars place them in a row.
 -- Animating both containers lets the glass capsule spring smoothly when tiles
 -- enter or leave. items.capsuleKey keys the capsule, for a widget that draws
--- more than one (widgets/live).
+-- more than one (widgets/mullion-live).
 function pills.pill(items, ctx)
     local vertical = glass.isVertical(ctx)
     if vertical then
@@ -65,7 +65,7 @@ function pills.pill(items, ctx)
         items.h = pillWidth(ctx)
     end
     items.animate = items.animate or glass.SPRING
-    -- "none" holds the glass still too (widgets/controls' More).
+    -- "none" holds the glass still too (widgets/mullion-controls' More).
     local still = items.animate == "none"
     local inner = if vertical then ui.column(items) else ui.row(items)
     local outer = glass.props({ inner }, ctx)
@@ -76,7 +76,7 @@ function pills.pill(items, ctx)
     return if vertical then ui.column(wrapped) else ui.row(wrapped)
 end
 
--- A tile in a bar pill (see widgets/controls): on a vertical bar, `size` wide
+-- A tile in a bar pill (see widgets/mullion-controls): on a vertical bar, `size` wide
 -- and one symbol tall; on a horizontal bar, `size` tall (square by default),
 -- with the hover and press motion of a button when it is one.
 function pills.tile(size: number, child, props, ctx)

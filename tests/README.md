@@ -17,7 +17,7 @@
 
 ```luau
 local host = require("./host")
-local live = host.widget("live")              -- render, popout, trigger
+local live = host.widget("mullion-live")      -- render, popout, trigger
 local meetings = host.lib("mullion/meetings")
 local ctx = host.ctx({ vars = { ["mullion.alert"] = host.encode({ ... }) } })
 host.find(live.render(ctx), "meeting")        -- the node keyed "meeting"

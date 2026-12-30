@@ -45,7 +45,7 @@ local WIDTH = 196
 
 function render(ctx: Context)
     if not menubar.shows(ctx, "power") then
-        -- No room, so no gap under the clock; "shell toggle power" opens the
+        -- No room, so no gap under the clock; "shell toggle mullion-power" opens the
         -- menu at the screen's top-right corner, under the menu bar's own.
         return ui.box { w = 0, h = 0 }
     end

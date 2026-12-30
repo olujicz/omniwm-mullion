@@ -663,7 +663,7 @@ function glass.textWidth(ctx: Context, text: string, size: number, weight: Weigh
     return math.ceil((ctx.format.measure(text, { size = size, weight = weight })))
 end
 
--- Height of a one-symbol tile in the bottom pills (see widgets/controls).
+-- Height of a one-symbol tile in the bottom pills (see widgets/mullion-controls).
 function glass.tileHeight(w: number): number
     return math.round(w * 0.8)
 end

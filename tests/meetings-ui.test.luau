@@ -96,7 +96,7 @@ end
 -- The card's buttons answer the alert, then close the panel.
 local alert =
     { at = NOW, title = "Standup", start = NOW + 120, finish = NOW + 1800, url = URL, service = "Google Meet" }
-local card = meetings.alertCard(host.ctx({}), alert, "shell toggle live")
+local card = meetings.alertCard(host.ctx({}), alert, "shell toggle mullion-live")
 local join, dismiss = find(card, "join"), find(card, "dismiss")
 check("card: join button", type(join and join.onClick), "function")
 check("card: ignore button", type(dismiss and dismiss.onClick), "function")
@@ -106,12 +106,12 @@ check("card: hide tooltip", dismiss and dismiss.help, "Hide this meeting: its ti
 
 host.reset()
 join.onClick(host.ctx({ media = { playing = true } }))
-check("join: open, pause, close", commands(), "open " .. URL .. ", run media pause, run shell toggle live")
+check("join: open, pause, close", commands(), "open " .. URL .. ", run media pause, run shell toggle mullion-live")
 check("join: answered", host.store[meetings.ALERT_ANSWERED], NOW)
 
 host.reset()
 dismiss.onClick(host.ctx({ media = { playing = true } }))
-check("dismiss: only closes", commands(), "run shell toggle live")
+check("dismiss: only closes", commands(), "run shell toggle mullion-live")
 check("dismiss: answered", host.store[meetings.ALERT_ANSWERED], NOW)
 check("dismiss: ignored", meetings.ignored(alert), true)
 check("dismiss: another start is not", meetings.ignored({ title = "Standup", start = NOW + 86520, url = URL }), false)
@@ -137,7 +137,7 @@ check("card without link: no join", find(noLink, "join"), nil)
 local byHand = meetings.alertCard(
     host.ctx({}),
     { title = "Review", start = NOW + 600, finish = NOW + 2400, url = URL, service = "Google Meet", eventId = "R@1" },
-    "shell toggle live"
+    "shell toggle mullion-live"
 )
 check("card by hand: dismiss", find(byHand, "dismiss") ~= nil, true)
 check("card by hand: open in Calendar", find(byHand, "open-event") ~= nil, true)
@@ -167,15 +167,18 @@ check("fresh: answered", meetings.freshAlert(alertCtx(published)), nil)
 -- openCard: toggles the panel once per alert and remembers it.
 host.reset()
 local due = alertCtx(published)
-meetings.openCard(due, "shell toggle live")
-check("open: toggles", commands(), "run shell toggle live")
+meetings.openCard(due, "shell toggle mullion-live")
+check("open: toggles", commands(), "run shell toggle mullion-live")
 check("open: remembered", host.store[meetings.ALERT_OPENED], NOW)
 host.reset()
-meetings.openCard(alertCtx({ at = NOW, title = "x", start = NOW - 1800, finish = NOW - 1 }), "shell toggle live")
+meetings.openCard(
+    alertCtx({ at = NOW, title = "x", start = NOW - 1800, finish = NOW - 1 }),
+    "shell toggle mullion-live"
+)
 check("open: not for a meeting over", commands(), "")
 
--- "omniwmctl shell trigger live join" pauses like the Join button.
-local live = host.widget("live")
+-- "omniwmctl shell trigger mullion-live join" pauses like the Join button.
+local live = host.widget("mullion-live")
 local meetingsVar =
     host.encode({ at = NOW, meetings = { { start = NOW + 60, finish = NOW + 1800, title = "Standup", url = URL } } })
 host.reset()

@@ -139,7 +139,7 @@ function links.link(list: { any }?, event: { start: number, title: string?, cale
 end
 
 -- How long a helper meeting without an end counts as on, as the helper
--- counts it (ENDLESS in widgets/helper/meetings.zsh and meetings.jq).
+-- counts it (ENDLESS in widgets/mullion-helper/meetings.zsh and meetings.jq).
 local ENDLESS = 15 * 60
 
 -- When a helper meeting is over: its end, or ENDLESS after its start when
@@ -205,10 +205,10 @@ end
 
 -- The meeting alert: when the meeting card (meetings.alertCard) shows and
 -- what it says. A minute before a meeting with a call, the helper
--- (widgets/helper, meeting_card in meetings.zsh) publishes the meeting as
+-- (widgets/mullion-helper, meeting_card in meetings.zsh) publishes the meeting as
 -- the shell value mullion.alert, { at, title, start, finish, url, others }
 -- (others: the meetings due with it, [{ title, start, finish, url }]), then
--- runs "shell trigger live alert": the Live Activity capsule's panel opens
+-- runs "shell trigger mullion-live alert": the Live Activity capsule's panel opens
 -- beside it (see "Opening the card" below), and shows the card instead of
 -- Now Playing while the alert is fresh. Tested by
 -- tests/meeting-alert.test.luau. (Here and not in a file of its

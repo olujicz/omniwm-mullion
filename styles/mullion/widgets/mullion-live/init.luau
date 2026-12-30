@@ -10,7 +10,7 @@
 -- own capsule while any of the others shows. Its panel is Now Playing, or
 -- the meeting card: a minute before a call, or from a click on the meeting
 -- tile; or Extras, from a click on the helper tile.
--- Settings (widgets/live/settings.luau): systemAlerts, cpuAlert, thermalAlert,
+-- Settings (widgets/mullion-live/settings.luau): systemAlerts, cpuAlert, thermalAlert,
 -- diskAlert, meetingMinutes, meetingCard, keepAwake, secureInput,
 -- helperPrompt, flashes.
 
@@ -84,7 +84,7 @@ local function alertShows(
 end
 
 local setting, slot, statusTile = util.setting, util.slot, util.statusTile
-local panelDrew, togglePanel = util.panelToggle("live-media", "shell toggle live")
+local panelDrew, togglePanel = util.panelToggle("live-media", "shell toggle mullion-live")
 
 local function alertValue(ctx: Context, key: string): number?
     if key == "thermal" then
@@ -243,7 +243,7 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
         end
         local onRightClick = if meeting.eventId then "calendar open " .. meeting.eventId else nil
         -- A call that has started shows people in the accent of the Join
-        -- buttons, never a camera: the camera in use is the mic widget's
+        -- buttons, never a camera: the camera in use is the mullion-privacy widget's
         -- green camera, and a second one here read as two cameras.
         local liveCall = minutes <= 0 and callUrl ~= nil
         local tileColor = if liveCall then "accent" elseif hot then "warning" elseif callUrl then "accent" else nil
@@ -688,10 +688,10 @@ function popout(ctx: Context)
         -- the card, as it closes Now Playing.
         panelDrew("media")
         -- A links.Alert is a Card with `at` set; Luau's tables are invariant.
-        return meetings.alertCard(ctx, due :: any, "shell toggle live")
+        return meetings.alertCard(ctx, due :: any, "shell toggle mullion-live")
     elseif panel == "meeting" and meeting and os.time() < meeting.finish and not meetings.ignored(meeting) then
         panelDrew("meeting")
-        return meetings.alertCard(ctx, meeting, "shell toggle live")
+        return meetings.alertCard(ctx, meeting, "shell toggle mullion-live")
     elseif panel == "extras" and helperWaits(ctx) then
         panelDrew("extras")
         return extras.panel(ctx)
@@ -700,11 +700,11 @@ function popout(ctx: Context)
     return look.mediaPanel(ctx, media.model(ctx :: any))
 end
 
--- "shell trigger live seek <seconds>": a seek made from a Now Playing panel
+-- "shell trigger mullion-live seek <seconds>": a seek made from a Now Playing panel
 -- (hold.seek in lib/mullion/media-hold), so the ring follows it before the player
--- reports it, which some never do. "shell trigger live alert": the helper
+-- reports it, which some never do. "shell trigger mullion-live alert": the helper
 -- published a meeting alert, so open the card (meetings.openCard).
--- "shell trigger live join": joins the meeting the tile shows (see
+-- "shell trigger mullion-live join": joins the meeting the tile shows (see
 -- meetings.shown), else opens its event when it has no call link, else
 -- joins one still on (meetings.current).
 function trigger(ctx: Context, event: any)
@@ -713,7 +713,7 @@ function trigger(ctx: Context, event: any)
         if not setting(ctx, "meetingCard", false) then
             return
         end
-        meetings.openCard(ctx, "shell toggle live")
+        meetings.openCard(ctx, "shell toggle mullion-live")
     elseif event.name == "join" then
         if event.source == "host" or not util.once("join", 0.5) then
             return

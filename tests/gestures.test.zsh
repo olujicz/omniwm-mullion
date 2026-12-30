@@ -27,29 +27,29 @@ found=$(cd $STYLE && grep -rn -E 'onRightClick|onMiddleClick|\.button[[:space:]]
 KEPT=(
     # Battery settings, on the Mac's battery only: the Batteries panel's top
     # row (the Mac) opens them.
-    'widgets/controls/init.luau: props.onRightClick = settings'
-    'widgets/controls/init.luau: settings = "battery settings",'
+    'widgets/mullion-controls/init.luau: props.onRightClick = settings'
+    'widgets/mullion-controls/init.luau: settings = "battery settings",'
     # The Sound menu: the sound panel lists the outputs and ends with
     # "Sound Settings…" (lib/audio.luau).
-    'widgets/controls/init.luau: if event.button == "right" and event.phase == "down" then'
-    'widgets/controls/init.luau: local volumeProps = menuOnRightClick('
-    'widgets/controls/init.luau: props.onRightClick = ui.popout'
+    'widgets/mullion-controls/init.luau: if event.button == "right" and event.phase == "down" then'
+    'widgets/mullion-controls/init.luau: local volumeProps = menuOnRightClick('
+    'widgets/mullion-controls/init.luau: props.onRightClick = ui.popout'
     # Mute: the sound panel's mute button.
     'lib/audio.luau: if event.button == "middle" then'
     # Play and pause on a Live orb's middle click: the Now Playing panel the
     # click opens, with Play/Pause and a row for each player behind it.
-    'widgets/live/init.luau: return type(event) == "table" and event.button == "middle"'
+    'widgets/mullion-live/init.luau: return type(event) == "table" and event.button == "middle"'
     # Input settings: the sound panel's "Sound Settings…" (Input is a tab).
-    'widgets/mic/component.luau: onRightClick = audio.openInputSettings,'
+    'widgets/mullion-privacy/component.luau: onRightClick = audio.openInputSettings,'
     # The OmniWM menu: the click opens it too.
     'widgets/omniwm/init.luau: onRightClick = "shell menu",'
     # The meeting's event: the card the tile's click opens has Open in
     # Calendar, and the clock's calendar panel opens it.
-    'widgets/live/init.luau: local onRightClick = if meeting.eventId then "calendar open " .. meeting.eventId else nil'
-    'widgets/live/init.luau: { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick, help = help }'
+    'widgets/mullion-live/init.luau: local onRightClick = if meeting.eventId then "calendar open " .. meeting.eventId else nil'
+    'widgets/mullion-live/init.luau: { key = "meeting", onClick = onClick, popout = true, onRightClick = onRightClick, help = help }'
     # Keep Awake's right-click is the OmniWM menu, which the OmniWM tile's
     # click opens.
-    'widgets/live/init.luau: onRightClick = "shell menu",'
+    'widgets/mullion-live/init.luau: onRightClick = "shell menu",'
     # Wi-Fi and Bluetooth Settings: their details' footers, also when
     # unavailable.
     'lib/mullion/control-center.luau: onRightClick = "wifi settings",'
@@ -58,9 +58,9 @@ KEPT=(
     'lib/mullion/control-center.luau: onRightClick = "brightness settings",'
     # When to center the focused column: OmniWM's Settings (Niri, Center
     # Focused Column), from the OmniWM menu that the OmniWM tile's click opens.
-    'widgets/columns/init.luau: onRightClick = ui.popout,'
-    'widgets/columns/init.luau: return look.bar(ctx, { h = h, help = help, onRightClick = ui.popout, ui.column(rows) })'
-    'widgets/columns/init.luau: { w = math.max(size, #list * (BAR + SPACE) + margin), help = help, onRightClick = ui.popout, ui.row(row) }'
+    'widgets/mullion-columns/init.luau: onRightClick = ui.popout,'
+    'widgets/mullion-columns/init.luau: return look.bar(ctx, { h = h, help = help, onRightClick = ui.popout, ui.column(rows) })'
+    'widgets/mullion-columns/init.luau: { w = math.max(size, #list * (BAR + SPACE) + margin), help = help, onRightClick = ui.popout, ui.row(row) }'
     # Upstream exceptions, OmniWM's own: its context menus on workspace and
     # window tiles (Rename, Close Window).
     'lib/mullion/workspace-duo.luau: local PILL_KEYS = { "key", "onClick", "target", "menu", "drop", "border", "borderWidth" }'
@@ -97,9 +97,9 @@ has "the OmniWM menu" widgets/omniwm/init.luau 'onClick = "shell menu"'
 has "mute" lib/audio.luau 'mute = "volume mute"'
 has "Play and Pause" lib/mullion/media-panel.luau 'hold\.toggle\(m, m\.toggle\)'
 has "a player behind it" lib/mullion/media-panel.luau 'hold\.playerToggle\('
-has "the input source menu" widgets/controls/init.luau 'opens\(\{ key = "layout"'
+has "the input source menu" widgets/mullion-controls/init.luau 'opens\(\{ key = "layout"'
 # The plain clicks beside two of the right-clicks above.
-has "mute, only when the input can" widgets/mic/component.luau 'onClick = if shown\.canMute then "microphone mute" else nil'
-has "the column's window" widgets/columns/init.luau 'onClick = "window focus " \.\. target\.id'
+has "mute, only when the input can" widgets/mullion-privacy/component.luau 'onClick = if shown\.canMute then "microphone mute" else nil'
+has "the column's window" widgets/mullion-columns/init.luau 'onClick = "window focus " \.\. target\.id'
 
 finish gestures

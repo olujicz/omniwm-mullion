@@ -3,7 +3,7 @@
 # Copyright (C) 2026 olujicz
 #
 # Tests for AirPods noise control in the helper provider
-# (styles/mullion/widgets/helper): its actions, mode checks, readings and
+# (styles/mullion/widgets/mullion-helper): its actions, mode checks, readings and
 # timeouts, with a pods-control stand-in.
 # Run: zsh tests/airpods.test.zsh. Needs /usr/bin/jq (macOS 15 and later).
 
@@ -12,7 +12,7 @@ source ${0:A:h}/lib.zsh
 export HOME=$WORK/home
 mkdir -p $HOME
 OMNIWM_PROVIDER_OPTIONS='{}'
-source $ROOT/styles/mullion/widgets/helper/provider.zsh
+source $ROOT/styles/mullion/widgets/mullion-helper/provider.zsh
 # Sourcing set its own EXIT trap; clean up both folders.
 trap 'rm -rf $JOBS $WORK' EXIT
 # Find no installed tools: a real mullion-helper on PATH would start a
@@ -152,7 +152,7 @@ check "device file gone" "$([[ -e $AIRPODS_DEVICE_FILE ]] && print kept || print
 mkdir -p ${AIRPODS_DEVICE_FILE:h}
 print -rn -- Old >|$AIRPODS_DEVICE_FILE
 zsh -c 'source "$1"; CTL=$2; airpods_apply "{\"device\":null,\"mode\":null,\"modes\":[],\"error\":\"no-device\"}"' \
-    zsh $ROOT/styles/mullion/widgets/helper/provider.zsh $WORK/omniwmctl >/dev/null
+    zsh $ROOT/styles/mullion/widgets/mullion-helper/provider.zsh $WORK/omniwmctl >/dev/null
 check "another run's device file kept" "$(cat $AIRPODS_DEVICE_FILE 2>/dev/null)" "Old"
 rm -f $AIRPODS_DEVICE_FILE
 # Two instances share the file. One that removed it (stopping) or wrote
@@ -239,7 +239,7 @@ next_airpods=0
 refresh >/dev/null
 wait
 check "off: not run" "$(wc -l <$CALLS | tr -d ' ')" "0"
-check "off by option" "$(OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c 'source "$1"; print -r -- ${airpods_enabled:-off}' zsh $ROOT/styles/mullion/widgets/helper/provider.zsh)" "off"
+check "off by option" "$(OMNIWM_PROVIDER_OPTIONS='{"noiseControl":false}' zsh -c 'source "$1"; print -r -- ${airpods_enabled:-off}' zsh $ROOT/styles/mullion/widgets/mullion-helper/provider.zsh)" "off"
 airpods_enabled=1
 
 # Next reading: soon after one that fails once (a Bluetooth hiccup), later

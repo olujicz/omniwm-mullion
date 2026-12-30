@@ -33,11 +33,11 @@ done | sort)
 RINGS=(
     # Battery: how much charge is left.
     'lib/mullion/batteries-panel.luau: ring: closed'
-    'widgets/controls/init.luau: batteryGaugeTile: closed'
+    'widgets/mullion-controls/init.luau: batteryGaugeTile: closed'
     # The meeting countdown: how much time is left before it starts.
-    'widgets/live/init.luau: addAlerts: closed'
+    'widgets/mullion-live/init.luau: addAlerts: closed'
     # Track progress around the Now Playing artwork.
-    'widgets/live/init.luau: addMedia: perimeterRing'
+    'widgets/mullion-live/init.luau: addMedia: perimeterRing'
 )
 check "ring call sites" "$found" "$(print -rl -- $RINGS | sort)"
 
@@ -53,7 +53,7 @@ tiles=$(cd $STYLE && for f in lib/**/*.luau widgets/**/*.luau; do
         }' $f
 done | sort -u)
 TILES=(
-    'widgets/controls/init.luau: batteryTile: batteryGaugeTile'
+    'widgets/mullion-controls/init.luau: batteryTile: batteryGaugeTile'
 )
 check "ring tile callers" "$tiles" "$(print -rl -- $TILES | sort)"
 
@@ -74,13 +74,13 @@ body() { # file function: the function's lines, to its closing "end"
         on { print }
         on && /^end/ { exit }' $STYLE/$1
 }
-check "battery ring text" "$(body widgets/controls/init.luau batteryGaugeTile | grep -n -E 'ui\.text|look\.text|tostring|format|center = [^l]')" ""
+check "battery ring text" "$(body widgets/mullion-controls/init.luau batteryGaugeTile | grep -n -E 'ui\.text|look\.text|tostring|format|center = [^l]')" ""
 ring() { # file function builder: the builder's call in the function, to its "})"
     body $1 $2 | awk -v call="gauges.$3(" 'index($0, call) { on = 1 } on { print } on && /}\)/ { exit }'
 }
-check "meeting ring text" "$(ring widgets/live/init.luau addAlerts closed | grep -n -E 'ui\.text|look\.text|tostring|format')" ""
-check "battery ring centre" "$(body widgets/controls/init.luau batteryGaugeTile | grep -c 'center = look.barGlyph(')" 1
-check "meeting ring centre" "$(ring widgets/live/init.luau addAlerts closed | grep -c 'center = center,')" 1
-check "progress ring centre" "$(body widgets/live/init.luau addMedia | awk '/gauges\.perimeterRing\(/ { on = 1 } on { print } on && /}\)/ { exit }' | grep -c center)" 0
+check "meeting ring text" "$(ring widgets/mullion-live/init.luau addAlerts closed | grep -n -E 'ui\.text|look\.text|tostring|format')" ""
+check "battery ring centre" "$(body widgets/mullion-controls/init.luau batteryGaugeTile | grep -c 'center = look.barGlyph(')" 1
+check "meeting ring centre" "$(ring widgets/mullion-live/init.luau addAlerts closed | grep -c 'center = center,')" 1
+check "progress ring centre" "$(body widgets/mullion-live/init.luau addMedia | awk '/gauges\.perimeterRing\(/ { on = 1 } on { print } on && /}\)/ { exit }' | grep -c center)" 0
 
 finish rings

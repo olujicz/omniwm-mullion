@@ -10,7 +10,7 @@
 -- own, which cannot be turned off, so they would never show beside a visible
 -- menu bar. To take a tile away, remove it from the bar.
 --
--- The helper (widgets/helper) publishes what the menu bar shows as the shell
+-- The helper (widgets/mullion-helper) publishes what the menu bar shows as the shell
 -- value "mullion.menubar" (widgets cannot read a component's provider). With
 -- no reading (the helper not approved, or not
 -- on the bar) every tile shows, so a hidden menu bar never takes Wi-Fi,
