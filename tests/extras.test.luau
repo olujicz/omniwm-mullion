@@ -13,7 +13,7 @@ local NOW = host.now
 
 -- The helper running, with these readings besides.
 local function running(readings: { [string]: any }, data: { [string]: any }?): any
-    local vars = { ["mullion.menubar"] = host.encode({ at = NOW, items = {}, modes = {} }) }
+    local vars = { ["mullion.menubar"] = host.encode({ at = NOW, items = {} }) }
     for key, reading in readings do
         vars["mullion." .. key] = host.encode(reading)
     end

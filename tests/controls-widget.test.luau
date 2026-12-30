@@ -803,7 +803,7 @@ end
 -- Wi-Fi and Bluetooth on "show" go behind More while the macOS menu bar
 -- shows them, and come out again while Wi-Fi is off or not connected.
 do
-    local menu = host.encode({ at = host.now, items = { wifi = true, bluetooth = false }, modes = {} })
+    local menu = host.encode({ at = host.now, items = { wifi = true, bluetooth = false } })
     local wifiData = { power = true, connected = true, ssid = "Home", rssi = -50 }
     local function tree(settings, data)
         return controls.render(

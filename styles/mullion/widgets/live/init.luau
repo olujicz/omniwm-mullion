@@ -335,12 +335,9 @@ local function addLiveStatus(ctx: Context, items, size: number, glyph: number)
         )
     end
 
-    -- Skipped when the OmniWM button already shows the Secure Input lock.
-    if
-        setting(ctx, "secureInput", true)
-        and not menubar.shows(ctx, "omniwm")
-        and ctx.select("bar", "style", "secureInput")
-    then
+    -- Also beside an OmniWM button that shows the lock: this widget can't tell
+    -- whether that button is on the bar.
+    if setting(ctx, "secureInput", true) and ctx.select("bar", "style", "secureInput") then
         items[#items + 1] = slot(
             size,
             look.barGlyph(ctx, { name = "lock.shield.fill", size = glyph, color = warnInk }),

@@ -30,5 +30,10 @@ return {
             title = "Show Shut Down",
             default = true,
         },
+        stepAside = {
+            type = "boolean",
+            title = "Hide while the menu bar shows it",
+            default = true,
+        },
     },
 }

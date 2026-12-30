@@ -29,7 +29,7 @@ end
 do
     local omniwm = host.widget("omniwm")
     local vars = {
-        ["mullion.menubar"] = host.encode({ at = host.now, items = { omniwm = false }, modes = { omniwm = "show" } }),
+        ["mullion.menubar"] = host.encode({ at = host.now, items = { omniwm = false } }),
     }
     local function color(locked: boolean): any
         local tree = omniwm.render(host.ctx({ vars = vars, bar = { style = { secureInput = locked } } }))

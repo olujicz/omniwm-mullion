@@ -9,14 +9,10 @@
 -- pods-control (optional) for the AirPods noise control orb it draws on the
 -- bar, and watches the Hyper key (mullion-helper, optional).
 --
--- Its options choose whether each tile that repeats a menu bar item shows:
--- "show" only while the menu bar does not show that item (it hides itself,
--- or the item is turned off in System Settings > Menu Bar or concealed by
--- OmniWM's Hidden Bar), so no icon shows twice, or "hide". The clock and
--- Control Center show on "show" whatever the menu bar shows. Without a reading from the helper
--- (not approved, stopped, or off the bar), "show" tiles show, as if the
--- menu bar showed nothing. Wi-Fi and Bluetooth live in the System capsule,
--- whose own settings choose them (widgets/controls/settings.luau).
+-- A tile that repeats a menu bar item steps aside while the menu bar shows
+-- it (lib/mullion/menubar.luau); the tiles' own settings say so, not these.
+-- The options here are the ones the program needs: OmniWM hands it no other
+-- widget's.
 return {
     title = "Mullion helper",
     icon = "menubar.rectangle",
@@ -30,42 +26,6 @@ return {
         command = { "provider.zsh" },
     },
     options = {
-        clock = {
-            type = "choice",
-            title = "Clock tile",
-            default = "show",
-            choices = { "show", "hide" },
-        },
-        notifications = {
-            type = "choice",
-            title = "Notifications tile",
-            default = "show",
-            choices = { "show", "hide" },
-        },
-        controlCenter = {
-            type = "choice",
-            title = "Control Center tile",
-            default = "show",
-            choices = { "show", "hide" },
-        },
-        omniwm = {
-            type = "choice",
-            title = "OmniWM button tile",
-            default = "show",
-            choices = { "show", "hide" },
-        },
-        tray = {
-            type = "choice",
-            title = "Hidden menu bar items tile",
-            default = "show",
-            choices = { "show", "hide" },
-        },
-        power = {
-            type = "choice",
-            title = "Power tile",
-            default = "show",
-            choices = { "show", "hide" },
-        },
         -- Meetings in these calendars keep their Join button but get no
         -- alert (the meeting card or a notification). A list, so a name may
         -- hold a comma.

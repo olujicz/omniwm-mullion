@@ -267,14 +267,13 @@ do
             ["mullion.menubar"] = host.encode({
                 at = host.now,
                 items = {},
-                modes = { power = "hide", controlCenter = "hide" },
             }),
         },
     })
     local power = host.widget("power").render(hidden)
     check("power hidden: no room", power and power.w == 0 and power.h == 0, true)
     local cc = host.lib("mullion/pills").controlCenterBar(hidden, { symbol = "switch.2" })
-    check("control center hidden: no room", cc and cc.w == 0 and cc.h == 0, true)
+    check("control center: shows beside the menu bar's", cc and cc.w ~= 0, true)
 end
 
 -- System Stats' bar button is an invisible 1x1 anchor for its panel: it

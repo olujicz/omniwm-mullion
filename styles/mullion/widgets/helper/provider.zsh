@@ -62,7 +62,7 @@ typeset -A SOURCE_SHA256=(
     devices.zsh c06b89b2961aac3ef219d84f268746ffef4d3ea6157ade0e53017d62742e51d4
     hyper.zsh f07ead939e9c6c8a1ef4c9c3cb15d798d4344df105a1f030fe0dbb0176b38bd5
     meetings.zsh 470eec757aeea02a4c1ba070c44f3eb87cc7a369054ee46145dc7f0ca6453a16
-    menubar.zsh c1f7cbdf69a3a0e549b00d4ef2976621c40fc917a66fbb0e9aead040de629584
+    menubar.zsh 2a9507daf21c231a04edad82563c7059c9880e269d1e813530b405f42aa7d74a
     meetings.jq eae936f42df3cb3193e073952304c7bad87344754a38394cdda65c7f7c9b6d8a
 )
 MENU_POLL=3
@@ -91,28 +91,24 @@ SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
 CACHE=$HOME/Library/Caches/mullion
 # The component's options, read with one jq, a line each:
-# modes: the tile modes; only known values are kept.
 # quiet: calendars without meeting alerts, lower case, from the
 #   quietCalendars option, a list of names.
 # airpods_enabled: noise control runs unless the noiseControl option is false.
 # hyper_enabled: shortcut hints run unless the shortcutHints option is false.
 typeset -a provider_options
 provider_options=("${(@f)$($JQ -r '(objects // {}) as $o
-    | ($o | with_entries(select(.value == "show" or .value == "hide")) | tojson),
-      ([$o.quietCalendars // []
+    | ([$o.quietCalendars // []
         | if type == "array" then map(strings) else [] end
         | .[] | gsub("^\\s+|\\s+$"; "") | ascii_downcase | select(. != "")] | tojson),
       (if $o.noiseControl == false then "off" else "on" end),
       (if $o.shortcutHints == false then "off" else "on" end)' \
     <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)}")
-modes=${provider_options[1]:-}
-[[ $modes == '{'* ]] || modes='{}'
-quiet=${provider_options[2]:-}
+quiet=${provider_options[1]:-}
 [[ $quiet == '['* ]] || quiet='[]'
 airpods_enabled=1
-[[ ${provider_options[3]:-} == off ]] && airpods_enabled=
+[[ ${provider_options[2]:-} == off ]] && airpods_enabled=
 hyper_enabled=1
-[[ ${provider_options[4]:-} == off ]] && hyper_enabled=
+[[ ${provider_options[3]:-} == off ]] && hyper_enabled=
 unset provider_options
 next_idevices=0
 next_logitech=0

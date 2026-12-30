@@ -2,11 +2,11 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-26.
+-- Modified by olujicz: 2026-12-07 to 2026-12-30.
 -- OmniWM's Default notification style. Local change: on the vertical bar
 -- the bell is the controls pill's size and the count a small caption under
 -- it (99+ above 99), like the battery and brightness levels, and the bell
--- shows as the helper's options say (lib/mullion/menubar.luau).
+-- steps aside while the macOS menu bar shows (lib/mullion/menubar.luau).
 
 local look = require("./look")
 local glass = require("./mullion/glass")

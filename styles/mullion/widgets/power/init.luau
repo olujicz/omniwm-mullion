@@ -4,8 +4,8 @@
 --
 -- Power menu: Lock Screen, Sleep, Log Out, Restart, Shut Down (OmniWM's
 -- "session ..." commands; the destructive ones still ask macOS to confirm).
--- Shows as the helper's Power tile choice says (lib/mullion/menubar.luau).
--- Settings (settings.luau): one switch per action.
+-- Steps aside while the macOS menu bar shows (lib/mullion/menubar.luau).
+-- Settings (settings.luau): one switch per action, and stepAside.
 
 -- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 interval = 60

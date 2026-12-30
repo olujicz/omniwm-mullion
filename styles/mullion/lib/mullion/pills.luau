@@ -8,7 +8,6 @@
 
 local glass = require("./glass")
 local gauges = require("./gauges")
-local menubar = require("./menubar")
 
 local HOVER = glass.HOVER
 local CAPTION = glass.CAPTION_COLOR
@@ -161,19 +160,6 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     return ui.column(props)
 end
 
--- Hook for an OmniWM bar widget that repeats a menu bar item:
--- nothing while the helper's option for `key` hides it
--- (lib/mullion/menubar): a hidden tile takes no room, so it leaves no gap on
--- the bar. "shell toggle" keyboard shortcuts still open its panel, at the
--- screen's top-right corner, under the menu bar item that replaced it.
--- Otherwise renders the matched Mullion glass tile.
-local function menuBarTile(ctx, key: string, child)
-    if not menubar.shows(ctx, key) then
-        return ui.box { w = 0, h = 0 }
-    end
-    return pills.barButton(ctx, { hover = HOVER, child })
-end
-
 -- OmniWM's Wi-Fi bars: 3 from -60 dBm, 2 from -70, 1 from -80, else 0. The
 -- bar's fan, Control Center and the summary's words all read these edges.
 function pills.wifiBars(rssi: number): number
@@ -291,11 +277,10 @@ end
 
 function pills.controlCenterBar(ctx, state)
     local glyph = L.controlGlyph * L.scale(ctx) * L.captionlessGlyph
-    return menuBarTile(
-        ctx,
-        "controlCenter",
-        L.barGlyph(ctx, { name = state.symbol, size = glyph, color = glass.idleSymbol(ctx) })
-    )
+    return pills.barButton(ctx, {
+        hover = HOVER,
+        L.barGlyph(ctx, { name = state.symbol, size = glyph, color = glass.idleSymbol(ctx) }),
+    })
 end
 
 -- Weather tile: the condition symbol and the temperature, beside each
@@ -545,13 +530,9 @@ end
 
 -- Clock on vertical and horizontal bars: rolling odometer digits, plus the
 -- date when the clock's "Show date" option is on. Click opens the calendar
--- (month and events). It reads no time while drawing (dayParts aside), and
--- menubar.shows does not age the helper's reading for it, so it redraws
--- once a minute, not every second.
+-- (month and events). It reads no time while drawing (dayParts aside), so it
+-- redraws once a minute, not every second.
 function pills.clockBar(ctx, m)
-    if not menubar.shows(ctx, "clock") then
-        return pills.anchor(ctx)
-    end
     local dark = not glass.isLight(ctx)
     local shadow = if dark then TEXT_SHADOW else nil
     local shadowRadius = if dark then 2 else nil

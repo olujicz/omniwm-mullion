@@ -167,13 +167,10 @@ local function shows(reading, key: string, hiddenBar): boolean
     return menubar.shows(ctx, key)
 end
 
-local wifiShown = value("wifi shown", { at = NOW, items = { wifi = true, bluetooth = false }, modes = {} })
-local autohide = value("autohide", { at = NOW, autohide = true, items = { wifi = true }, modes = {} })
-local modes =
-    value("modes", { at = NOW, items = { wifi = true }, modes = { power = "show", clock = "hide", omniwm = "always" } })
-local off = value("off", { off = true, modes = { clock = "hide" } })
-local stale =
-    value("stale menubar", { at = NOW - 1000, items = { wifi = true }, modes = { clock = "hide", wifi = "hide" } })
+local wifiShown = value("wifi shown", { at = NOW, items = { wifi = true, bluetooth = false } })
+local autohide = value("autohide", { at = NOW, autohide = true, items = { wifi = true } })
+local off = value("off", { off = true })
+local stale = value("stale menubar", { at = NOW - 1000, items = { wifi = true } })
 
 check("no reading: clock shows", shows(nil, "clock"), true)
 local function listed(reading, key: string, hiddenBar): boolean
@@ -184,61 +181,37 @@ end
 
 check("no reading: show shows", shows(nil, "notifications"), true)
 check("show, menu bar shows it", shows(wifiShown, "notifications"), false)
-check("clock: shows beside the menu bar's", shows(wifiShown, "clock"), true)
-check("control center: shows beside the menu bar's", shows(wifiShown, "controlCenter"), true)
 check("in menu bar", listed(wifiShown, "wifi"), true)
 check("off in menu bar", listed(wifiShown, "bluetooth"), false)
 check("menu bar autohides", listed(autohide, "wifi"), false)
 check("no reading: not in menu bar", listed(nil, "wifi"), false)
 check("show, menu bar autohides", shows(autohide, "notifications"), true)
-check("mode show, menu bar shows it", shows(modes, "power"), false)
-check("mode hide", shows(modes, "clock"), false)
-check("old mode always: default show", shows(modes, "omniwm"), false)
 -- The hidden items open from OmniWM's icon in the menu bar, so their tile
 -- steps aside only while that icon shows.
 do
-    local icon = value("icon on", { at = NOW, items = { omniwm = true }, modes = {} })
-    local noIcon = value("icon off", { at = NOW, items = { omniwm = false }, modes = {} })
-    local hide = value("tray hide", { at = NOW, items = { omniwm = false }, modes = { tray = "hide" } })
+    local icon = value("icon on", { at = NOW, items = { omniwm = true } })
+    local noIcon = value("icon off", { at = NOW, items = { omniwm = false } })
     check("tray: OmniWM's icon shows", shows(icon, "tray"), false)
     check("tray: OmniWM's icon is off", shows(noIcon, "tray"), true)
-    check("tray: set to hide", shows(hide, "tray"), false)
 end
-check("helper off: all show", shows(off, "clock"), true)
+check("helper off: all show", shows(off, "power"), true)
 check("stale reading: all show", shows(stale, "wifi"), true)
--- The clock's reading is not aged (aging reads os.time(), which would redraw
--- the clock every second): it keeps the helper's last choice.
-check("stale reading: clock keeps its choice", shows(stale, "clock"), false)
-do
-    local calls = 0
-    env.os = setmetatable({
-        time = function(...)
-            calls += 1
-            return os.time(...)
-        end,
-    }, { __index = os })
-    shows(wifiShown, "clock")
-    check("clock: no time read", calls, 0)
-    shows(wifiShown, "wifi")
-    check("other tiles: aged", calls > 0, true)
-    env.os = nil
-end
 check("malformed reading: shows", shows("{oops", "wifi"), true)
 check("concealed by Hidden Bar", listed(wifiShown, "wifi", { enabled = true, items = { { name = "Wi-Fi" } } }), false)
 check("Hidden Bar off", listed(wifiShown, "wifi", { enabled = false, items = { { name = "Wi-Fi" } } }), true)
 
--- The helper's choice is the only switch: a widget option can't keep a tile.
+-- A tile's own option keeps it beside the menu bar; a choice an older helper
+-- published changes nothing.
 do
     local function withSettings(reading, key: string, settings): boolean
         local ctx = context({ ["mullion.menubar"] = reading })
         ctx.data.settings = settings
         return menubar.shows(ctx, key)
     end
-    local powerHide = value("power hide", { at = NOW, items = {}, modes = { power = "hide" } })
-    check("old power pin ignored", withSettings(powerHide, "power", { alwaysShow = true }), false)
-    local ccOff = value("cc off", { at = NOW, items = { controlCenter = false }, modes = { controlCenter = "show" } })
-    check("helper's show, item off in the menu bar", withSettings(ccOff, "controlCenter", {}), true)
-    check("no pins exported", (menubar :: any).PINNED, nil)
+    check("stepAside on", withSettings(wifiShown, "power", { stepAside = true }), false)
+    check("stepAside off", withSettings(wifiShown, "power", { stepAside = false }), true)
+    local oldModes = value("old modes", { at = NOW, autohide = true, items = {}, modes = { power = "hide" } })
+    check("an old helper's hide", withSettings(oldModes, "power", {}), true)
 end
 
 -- ---- menubar.helperState ----
@@ -248,24 +221,10 @@ do
         return menubar.helperState(context({ ["mullion.menubar"] = reading }))
     end
     check("helperState: no reading", state(nil), "missing")
-    check("helperState: fresh", state(value("hs fresh", { at = NOW, items = {}, modes = {} })), "on")
-    check("helperState: old", state(value("hs old", { at = NOW - 1000, items = {}, modes = {} })), "stopped")
+    check("helperState: fresh", state(value("hs fresh", { at = NOW, items = {} })), "on")
+    check("helperState: old", state(value("hs old", { at = NOW - 1000, items = {} })), "stopped")
     check("helperState: off", state(value("hs off", { off = true })), "off")
     check("helperState: off, however old", state(value("hs off old", { off = true, at = NOW - 99999 })), "off")
-end
-
--- The defaults repeat the helper's options; they must not drift apart.
-do
-    local manifest = require("../styles/mullion/widgets/helper/component.manifest")
-    for key, default in menubar.DEFAULTS do
-        local option = manifest.options[key]
-        check("default for " .. key, option and option.default, default)
-    end
-    for key, option in manifest.options do
-        if option.type == "choice" and option.choices and table.find(option.choices, "auto") then
-            check("menubar knows " .. key, menubar.DEFAULTS[key], option.default)
-        end
-    end
 end
 
 -- A changed value is decoded again; the same text is not.

@@ -34,7 +34,7 @@ local PLAYING = { title = "Song", playing = true, help = "Song" }
 local function menubarVars(reading)
     return { ["mullion.menubar"] = host.encode(reading) }
 end
-local FRESH = menubarVars({ at = NOW, items = {}, modes = {} })
+local FRESH = menubarVars({ at = NOW, items = {} })
 
 -- Until Mullion helper runs, an orb in the Live Activity opens Extras,
 -- which says what to approve.
@@ -45,10 +45,8 @@ do
     check("no reading: opens its panel", missing and missing.popout, true)
     check("no reading: approve help", missing and missing.help, "Mullion helper needs your approval. Click for how")
     check("no reading: help fits", missing and #missing.help <= 75, true)
-    local stopped = find(
-        live.render(host.ctx({ vars = menubarVars({ at = NOW - 200, items = {}, modes = {} }) })),
-        "helper-approval"
-    )
+    local stopped =
+        find(live.render(host.ctx({ vars = menubarVars({ at = NOW - 200, items = {} }) })), "helper-approval")
     check("old reading: orb", stopped ~= nil, true)
     check("old reading: stopped help", stopped and stopped.help, "Mullion helper stopped. Click for how to start it")
     check("old reading: help fits", stopped and #stopped.help <= 75, true)
@@ -769,7 +767,7 @@ end
 
 -- Keep Awake and Secure Input tiles: what a click does.
 do
-    local NEVER = menubarVars({ at = host.now, items = {}, modes = {} })
+    local NEVER = menubarVars({ at = host.now, items = {} })
     local awakeCtx = host.ctx({ vars = NEVER, awake = { on = true } })
     local awake = find(live.render(awakeCtx), "awake")
     check("awake: tile", awake ~= nil, true)
@@ -787,10 +785,11 @@ do
     check("secure input: no press", secure and secure.pressFill, nil)
     check("secure input: help fits", secure and #secure.help <= 75, true)
     check("secure input: amber", secure and secure.fill, "warning/0.14")
-    local omniwmShown = menubarVars({ at = host.now, items = { omniwm = false }, modes = { omniwm = "show" } })
-    local secureDup =
-        find(live.render(host.ctx({ vars = omniwmShown, bar = { style = { secureInput = true } } })), "secure-input")
-    check("secure input: skipped when omniwm tile shows", secureDup, nil)
+    -- The OmniWM tile may be off the bar, so this one shows without asking.
+    local noIcon = menubarVars({ at = host.now, items = { omniwm = false } })
+    local alone =
+        find(live.render(host.ctx({ vars = noIcon, bar = { style = { secureInput = true } } })), "secure-input")
+    check("secure input: OmniWM's menu bar icon off", alone ~= nil, true)
 end
 
 host.clock += 1

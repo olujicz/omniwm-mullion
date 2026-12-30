@@ -27,8 +27,8 @@ return {
     -- add: Mullion's weather and column map (columns), and
     -- OmniWM's own widgets (Calendar, World Clock, Active Window…), all on
     -- the same glass tile (lib/look.luau). Tiles that repeat a menu bar item
-    -- (OmniWM, tray, Wi-Fi, Bluetooth, Control Center, notifications, power)
-    -- show as the helper's choice for each says; see "helper" below.
+    -- (OmniWM, tray, Wi-Fi, Bluetooth, notifications, power) step aside while
+    -- the menu bar shows it; see "helper" below.
     leading = {
         -- OmniWM menu, with the layout mark while "The layout" is on.
         "omniwm",
@@ -64,8 +64,8 @@ return {
         -- Unified System & Connectivity capsule (Wi-Fi, Bluetooth, keyboard
         -- layout, batteries, volume).
         "controls",
-        -- Control Center, by the clock as in the macOS menu bar (hidden only
-        -- when set to hide; a hidden tile takes no room).
+        -- Control Center, by the clock as in the macOS menu bar. It always
+        -- shows.
         "control-center",
         -- Hours over minutes and the date; click for the calendar.
         "clock",

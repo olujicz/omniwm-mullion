@@ -6,16 +6,13 @@
 # mullion.menubar, within MENU_POLL seconds of a change, else every MENU_KEEP
 # seconds:
 #   {"autohide": bool, "items": {"wifi": bool, "bluetooth": bool, "omniwm": bool},
-#    "modes": {<tile>: "show" | "hide"}, "at": seconds}
+#    "at": seconds}
 #   autohide: macOS hides the menu bar on the desktop (_HIHideMenuBar, set
 #   by Automatically hide and show the menu bar: Always). items: whether Wi-Fi and Bluetooth show in the menu
 #   bar (Control Center settings) and whether OmniWM's item shows
 #   (statusBar in ~/.config/omniwm/settings.luau: enabled, and an icon,
-#   workspace name, pills or layout to draw; settings.awk). modes: the
-#   component's options, from OMNIWM_PROVIDER_OPTIONS (OmniWM restarts the
-#   provider when they change); widgets cannot read a component's options
-#   either. at: when it was read (Unix seconds); widgets treat a reading over
-#   150 s old as gone. When the provider stops it publishes {"off": true},
+#   workspace name, pills or layout to draw; settings.awk). at: when it was
+#   read (Unix seconds); widgets treat a reading over 150 s old as gone. When the provider stops it publishes {"off": true},
 #   so every tile shows again. It is checked every few seconds, but starts
 #   its two processes (defaults) only when a preferences file it reads from
 #   changed, or every MENU_REREAD seconds in case macOS has not written it
@@ -107,7 +104,7 @@ menubar_read() {
     wifi=$REPLY
     cc_flag "$cc" Bluetooth false
     bluetooth=$REPLY
-    menubar_reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$wifi,\"bluetooth\":$bluetooth,\"omniwm\":$icon_value},\"modes\":$modes}"
+    menubar_reading="{\"autohide\":$autohide,\"items\":{\"wifi\":$wifi,\"bluetooth\":$bluetooth,\"omniwm\":$icon_value}}"
 }
 
 # ---- Dim Inactive Windows ----

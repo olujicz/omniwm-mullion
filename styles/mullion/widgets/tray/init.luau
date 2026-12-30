@@ -6,7 +6,7 @@
 -- with the menu bar icons it conceals. Shows only while the Hidden Bar is on
 -- (Settings > Menu Bar; it needs macOS 27 and Full Disk Access) and hides
 -- something (OmniWM ships it on with nothing chosen), or showEmpty keeps it.
--- Settings (settings.luau): count, showEmpty.
+-- Settings (settings.luau): count, showEmpty, stepAside.
 
 -- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 interval = 60

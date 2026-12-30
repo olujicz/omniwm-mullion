@@ -15,5 +15,10 @@ return {
             title = "Show even when nothing is hidden",
             default = false,
         },
+        stepAside = {
+            type = "boolean",
+            title = "Hide while the menu bar shows it",
+            default = true,
+        },
     },
 }
