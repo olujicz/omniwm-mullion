@@ -19,7 +19,16 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 - The **Microphone and Privacy** widget is now called **Privacy Indicators**, and takes the room of one tile: the microphone, with a colored dot for the camera, recording and location. Hover to see them all with their apps. For a tile each, turn on **Show each indicator separately**.
 - The messages about approving the Mullion helper, adding it to the bar and allowing Dimmerly name the pages of OmniWM's redesigned Settings (canary 20261230-0413 or later).
 - In **Edit Bar**, Mullion's widgets have proper names, such as **Live Activities** and **Wi-Fi, Battery & Sound**, instead of their folders' (**Live**, **Controls**).
-- Mullion's own widgets have names that no other widget uses, so they no longer keep you from installing one called `power` or `tray` from Community: `live` is now `mullion-live`, `controls` is `mullion-controls`, `tray` is `mullion-tray`, `columns` is `mullion-columns`, `power` is `mullion-power`, `helper` is `mullion-helper` and `mic` is `mullion-privacy`. The names in **Edit Bar** stay. If your `shell.luau` lists the old names, change them there, or their places and options no longer apply. Change them in your shortcuts too: `omniwmctl shell trigger controls volume` is now `omniwmctl shell trigger mullion-controls volume`.
+- Mullion's own widgets have names that no other widget uses, so they no longer keep you from installing one called `power` or `tray` from Community: `live` is now `mullion-live`, `controls` is `mullion-controls`, `tray` is `mullion-tray`, `columns` is `mullion-columns`, `power` is `mullion-power`, `helper` is `mullion-helper` and `mic` is `mullion-privacy`. The names in **Edit Bar** stay. Change them in your shortcuts: `omniwmctl shell trigger controls volume` is now `omniwmctl shell trigger mullion-controls volume`. If you changed a widget's options or the bar's order, your `shell.luau` has the old names too, and they no longer apply. This renames them after you update, and keeps the old file as `shell.luau.bak`. It goes through every profile in the file, so check the ones for other styles:
+
+  ```sh
+  perl -0777 -i.bak -pe '
+    BEGIN { %n = map { $_ => "mullion-$_" } qw(live controls tray columns power helper); $n{mic} = "mullion-privacy"; $k = join "|", keys %n }
+    s/(?<!= )"($k)(\@[^"]*)?"/"$n{$1}$2"/g;
+    s/(?<![\w."-])($k)(\s*=\s*\{)/["$n{$1}"]$2/g;
+  ' ~/.config/omniwm/shell/shell.luau
+  ```
+
 - The Live Activity's options have shorter names. Your settings stay as they are.
 - The brightness sliders change the display while you drag, like the volume. They used to wait until you let go.
 
