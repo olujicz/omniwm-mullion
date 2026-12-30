@@ -7,7 +7,7 @@
 -- live, red and slashed when muted; click the mic to mute or unmute the default
 -- input. Purple recording, blue location.
 return {
-    title = "Microphone and Privacy",
+    title = "Privacy Indicators",
     icon = "mic.fill",
     views = { "bar" },
     -- The right-click opens Sound settings: OmniWM lets a component open a
