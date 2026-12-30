@@ -5,8 +5,8 @@
 -- Hidden menu bar items: a glass tile that opens OmniWM's Hidden Bar panel
 -- with the menu bar icons it conceals. Shows only while the Hidden Bar is on
 -- (Settings > Menu Bar; it needs macOS 27 and Full Disk Access) and hides
--- something: OmniWM ships it on with nothing chosen.
--- Settings (settings.luau): count.
+-- something (OmniWM ships it on with nothing chosen), or showEmpty keeps it.
+-- Settings (settings.luau): count, showEmpty.
 
 -- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 interval = 60
@@ -21,12 +21,16 @@ function render(ctx: Context)
         return ui.box { w = 0, h = 0 }
     end
     local hidden = ctx.data.hiddenBar
-    if not hidden or not hidden.available or not hidden.enabled or #hidden.items == 0 then
+    if not hidden or not hidden.available or not hidden.enabled then
+        return ui.box { w = 0, h = 0 }
+    end
+    local empty = #hidden.items == 0
+    if empty and not util.setting(ctx, "showEmpty", false) then
         return ui.box { w = 0, h = 0 }
     end
     local vertical = look.isVertical(ctx)
     local w = look.pillWidth(ctx)
-    local showCount = util.setting(ctx, "count", true)
+    local showCount = not empty and util.setting(ctx, "count", true)
     local props = {
         onClick = "hidden-bar panel",
         help = "Hidden menu bar items",

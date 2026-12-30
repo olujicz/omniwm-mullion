@@ -7,6 +7,7 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 ### Added
 
 - The microphone and camera pill also shows screen recording and system audio recording (purple) and location (blue). The tooltips name the apps behind each one, and a use shorter than two seconds still shows briefly. macOS tells OmniWM about recording, location and most app names only in an administrator's account.
+- The hidden menu bar items tile can stay on the bar with nothing hidden: **Show even when nothing is hidden**, off by default.
 - System Stats has a button at the top that opens **Activity Monitor**. The uptime moved next to the chip's name.
 
 ### Changed
@@ -17,6 +18,7 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 
 ### Fixed
 
+- The hidden menu bar items tile shows beside a visible menu bar when OmniWM's own menu bar icon is off. It used to step aside, though nothing in the menu bar opened those items.
 - The **More** chevron no longer stays lit when you click it and quickly move to another tile.
 - When Dimmerly can't change a monitor's brightness, Control Center says so and why. The slider used to jump back without a word.
 - **Connect Dimmerly…** comes back after Dimmerly stops accepting Mullion's key, also when OmniWM can't delete that key.

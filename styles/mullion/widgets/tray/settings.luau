@@ -10,5 +10,10 @@ return {
             title = "Show how many items are hidden",
             default = true,
         },
+        showEmpty = {
+            type = "boolean",
+            title = "Show even when nothing is hidden",
+            default = false,
+        },
     },
 }

@@ -41,6 +41,10 @@ local DEFAULTS: { [string]: string } = table.freeze({
 -- Tiles that show on "show" whatever the menu bar shows.
 local ALWAYS: { [string]: boolean } = table.freeze({ clock = true, controlCenter = true }) :: any
 
+-- Tiles that repeat what another tile's menu bar item opens: a right-click on
+-- OmniWM's icon shows the hidden items.
+local ITEM: { [string]: string } = table.freeze({ tray = "omniwm" }) :: any
+
 -- Names a Hidden Bar item may have for a tile's menu bar item.
 local CONCEALED: { [string]: { string } } = table.freeze({
     wifi = { "wi-fi", "wifi" },
@@ -86,7 +90,7 @@ function menubar.inMenuBar(ctx, key: string): boolean
         return false
     end
     local items = if type(menu.items) == "table" then menu.items else {}
-    return items[key] ~= false and not concealed(ctx, key)
+    return items[ITEM[key] or key] ~= false and not concealed(ctx, key)
 end
 
 -- Whether the tile for `key` (a helper option name) shows on this bar.

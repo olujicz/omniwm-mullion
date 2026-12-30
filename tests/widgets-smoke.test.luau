@@ -234,6 +234,14 @@ do
     check("tray: count", tile and tile[2] and tile[2].text, "3")
     local empty = host.widget("tray").render(context({ hiddenBar = { available = true, enabled = true, items = {} } }))
     check("tray: nothing hidden, no tile", empty.w == 0 and empty.h == 0, true)
+    local function kept(hiddenBar): any
+        return host.widget("tray").render(context({ hiddenBar = hiddenBar, settings = { showEmpty = true } }))
+    end
+    local tile0 = kept({ available = true, enabled = true, items = {} })[1]
+    check("tray: kept while empty, click", tile0 and tile0.onClick, "hidden-bar panel")
+    check("tray: kept while empty, no count", tile0 and tile0[2], nil)
+    local offBar = kept({ available = true, enabled = false, items = {} })
+    check("tray: Hidden Bar off, no tile", offBar.w == 0 and offBar.h == 0, true)
 end
 
 -- notifications: the count under the bell is drawn like the tray's, in the

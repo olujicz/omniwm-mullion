@@ -194,6 +194,16 @@ check("show, menu bar autohides", shows(autohide, "notifications"), true)
 check("mode show, menu bar shows it", shows(modes, "power"), false)
 check("mode hide", shows(modes, "clock"), false)
 check("old mode always: default show", shows(modes, "omniwm"), false)
+-- The hidden items open from OmniWM's icon in the menu bar, so their tile
+-- steps aside only while that icon shows.
+do
+    local icon = value("icon on", { at = NOW, items = { omniwm = true }, modes = {} })
+    local noIcon = value("icon off", { at = NOW, items = { omniwm = false }, modes = {} })
+    local hide = value("tray hide", { at = NOW, items = { omniwm = false }, modes = { tray = "hide" } })
+    check("tray: OmniWM's icon shows", shows(icon, "tray"), false)
+    check("tray: OmniWM's icon is off", shows(noIcon, "tray"), true)
+    check("tray: set to hide", shows(hide, "tray"), false)
+end
 check("helper off: all show", shows(off, "clock"), true)
 check("stale reading: all show", shows(stale, "wifi"), true)
 -- The clock's reading is not aged (aging reads os.time(), which would redraw
