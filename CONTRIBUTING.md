@@ -30,6 +30,7 @@ just test scripts     # one part: scripts (zsh and Luau), zsh, luau, or swift
 just hooks            # once per clone: run just check before each push
 just check community  # before a push: would OmniWM Community accept the last commit? Publishes nothing
 just install          # check, back up the installed copy, then update ~/.config/omniwm/shell/mullion in place, and flex/ recipes in ~/.config/omniwm/flex
+just render           # draw the installed widgets and panels to PNGs, to look them over
 just uninstall        # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/dev-mullion-<date>, and the recipes to ~/.config/omniwm/flex/.backups
 ```
 
@@ -53,6 +54,12 @@ To check the meeting card on screen without a real meeting, turn on **Open the m
 - Join opens the call and pauses the music; Hide closes the card and removes the meeting's tile, and shows the next card when two meetings are due together
 - a click outside closes the card, and the panel then shows Now Playing
 - a click on the meeting tile opens its card, with Hide, and Calendar for an event; a click on the media orb then shows Now Playing
+
+## Pictures of the widgets
+
+`just render` draws every widget on Mullion's bar, and its panel, to a PNG with `omniwmctl shell render`. Look through them after a change to a layout. It draws the installed style, so run `just install` first, and it needs an OmniWM newer than 0.9.7. It fails when a widget doesn't draw or OmniWM reports a mistake in it, such as a misspelled property.
+
+The pictures use OmniWM's sample data, the current light or dark appearance and a clear background instead of glass. What has nothing to show with that data is listed at the end. The capsule with Wi-Fi, Bluetooth, batteries and volume opens several panels; only Sound is drawn. The PNGs go to `$TMPDIR/mullion-widgets`, or `just render --out <dir>`.
 
 ## Screenshots
 

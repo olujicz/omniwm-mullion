@@ -107,6 +107,12 @@ hooks:
 pin:
     sh tools/pin.sh
 
+# Draw the installed widgets and panels to PNGs, to look them over (-o, --out DIR)
+[arg("DIR", long="out", short="o", help="Folder for the PNGs, instead of $TMPDIR/mullion-widgets")]
+[group("develop")]
+render DIR="":
+    sh tools/render.sh {{ if DIR == "" { "" } else { quote(DIR) } }}
+
 # Retake the README and docs screenshots; takes over the screen for about a minute (-o, --out DIR)
 [arg("DIR", long="out", short="o", help="Folder for the PNGs, instead of $TMPDIR/mullion-screenshots")]
 [confirm("Take over the screen for about a minute?")]
