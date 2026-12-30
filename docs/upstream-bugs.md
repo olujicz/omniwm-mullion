@@ -2,7 +2,7 @@
 
 Bugs in OmniWM itself that Mullion works around or runs into, drafted as issues for [OmniNull/OmniWM](https://github.com/OmniNull/OmniWM/issues). Once one is filed, link it here and in [Known issues](known-issues.md).
 
-Last checked on 26 December 2026 by reading the source of OmniWM 0.9.7 (b55dc8779) and `main` (fee0cfc54). Each entry's **Status** says whether it is filed or fixed.
+Last checked on 30 December 2026 by reading the source of OmniWM `main` (3579748ba). Each entry's **Status** says whether it is filed or fixed.
 
 ## A style's component goes missing after its folder is replaced
 
@@ -157,7 +157,7 @@ Last checked on 26 December 2026 by reading the source of OmniWM 0.9.7 (b55dc877
 
 ## A tile shown during a config reload can overlap its neighbour or stay blank
 
-- **Status:** not filed. Read in the source of b55dc8779; no newer change to it on `main` as of 26 December 2026.
+- **Status:** not filed. The likely cause of the overlap is still in the source of `main` (3579748ba). Not tried again on a build after 0.9.7.
 - **Seen with:** OmniWM 0.9.7 (b55dc8779), a bar on the left, and a style reload in which hidden widgets (a 0 x 0 box) become visible. It is intermittent. The same tiles hidden and shown 30 times without a reload were always drawn correctly.
 - **What happens:** one of two things, for one or more tiles.
   - The tile is drawn too high by its own height (45 pt), over the tile before it. It stayed there through three more reloads.

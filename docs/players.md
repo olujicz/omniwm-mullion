@@ -14,7 +14,7 @@ Spotify follows the Spotify Connect session Spotifast plays, so both report the 
 
 ## Install
 
-Install the OmniFlex recipe **Mullion Players** from **Community** and choose **Turn On**. If Community doesn't list it yet, install it from a checkout as below: **Add from GitHub…** loads only styles.
+Install the OmniFlex recipe **Mullion Players** from **Community** and choose **Turn On**.
 
 macOS asks once to let OmniWM control Spotify and Music; Spotifast needs no permission.
 

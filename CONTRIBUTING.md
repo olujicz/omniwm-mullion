@@ -6,7 +6,7 @@ How to build, test and install Mullion from a checkout, and how releases reach O
 
 The style lives in `styles/mullion/`; `just install` installs that folder, and the OmniFlex recipes in `flex/` where Community would. The optional helper programs, `mullion-helper` and `mullion-helper-idevices`, live in `helper/` (Swift; see [helper/README.md](helper/README.md)) and are installed together with Homebrew.
 
-`flex/mullion-airpods/` is an OmniFlex recipe with a Community entry of its own, once accepted there. It puts AirPods noise control in the sound panel (see [docs/noise-control.md](docs/noise-control.md)). Raise its `version` in `package.luau` to publish a change.
+`flex/mullion-airpods/` is an OmniFlex recipe with a Community entry of its own, **Mullion AirPods**. It puts AirPods noise control in the sound panel (see [docs/noise-control.md](docs/noise-control.md)). Raise its `version` in `package.luau` to publish a change.
 
 `flex/mullion-players/` is the same kind of recipe, listed as **Mullion Players**. It keeps Spotifast, Spotify or Music in reach after a video or call app took Now Playing (see [docs/players.md](docs/players.md)).
 
