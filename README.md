@@ -16,7 +16,7 @@ The bar shows your workspaces, Wi-Fi, Bluetooth, batteries, volume and a clock. 
 
 ## Install
 
-You need **OmniWM 0.9.7** or later, on an Apple Silicon Mac with macOS 26 or later.
+You need **OmniWM 0.9.7** or later, on an Apple Silicon Mac with macOS 27 or later.
 
 1. In OmniWM, open **Community**. It's in the status menu and the command palette.
 2. Search for **Mullion**. If it isn't there, choose **Add from GitHub…**, paste `https://github.com/olujicz/omniwm-mullion` and click **Load**.

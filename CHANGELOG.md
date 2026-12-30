@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later).
+Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it macOS 27: OmniWM 0.9.7 is the last release for macOS 26.
 
 ### Added
 
