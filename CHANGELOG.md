@@ -24,6 +24,7 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 
 ### Fixed
 
+- The preview of Mullion in **Edit Bar > Styles** no longer shows the orange orb that asks you to approve the Mullion helper.
 - The hidden menu bar items tile shows beside a visible menu bar when OmniWM's own menu bar icon is off. It used to step aside, though nothing in the menu bar opened those items.
 - The **More** chevron no longer stays lit when you click it and quickly move to another tile.
 - When Dimmerly can't change a monitor's brightness, Control Center says so and why. The slider used to jump back without a word.

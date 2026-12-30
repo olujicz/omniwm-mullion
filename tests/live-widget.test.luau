@@ -61,6 +61,16 @@ do
         find(live.render(host.ctx({ settings = { helperPrompt = false } })), "helper-approval"),
         nil
     )
+    check(
+        "OmniWM's preview: no orb",
+        find(live.render(host.ctx({ bar = { monitor = "Sample display", style = {} } })), "helper-approval"),
+        nil
+    )
+    check(
+        "a real display: orb",
+        find(live.render(host.ctx({ bar = { monitor = "DELL U2720Q", style = {} } })), "helper-approval") ~= nil,
+        true
+    )
 end
 
 -- System alerts show from the user's levels, stay until the value drops

@@ -292,8 +292,16 @@ local function addAlerts(ctx: Context, items, size: number, glyph: number)
     end
 end
 
+-- The display's name in OmniWM's previews (Edit Bar > Styles and
+-- "omniwmctl shell render"), which draw with sample data. That data has no
+-- shell values, so the helper always looks unapproved there, also when it runs.
+local SAMPLE_DISPLAY = "Sample display"
+
 -- Whether Mullion helper still needs the user's approval, or stopped.
 local function helperWaits(ctx: Context): boolean
+    if ctx.select("bar", "monitor") == SAMPLE_DISPLAY then
+        return false
+    end
     local state = menubar.helperState(ctx)
     return state == "missing" or state == "stopped"
 end
