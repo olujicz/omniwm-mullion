@@ -6,7 +6,8 @@
 # each side: between two tiles it leaves a 17 pt hole. It sits last in the
 # centre lane, where nothing follows it. On a crowded bar Control Center
 # outlasts the tiles that only repeat the menu bar, and the bar sits at the
-# Popup level, where the macOS menu bar does not cover it.
+# Popup level, where the macOS menu bar does not cover it. Every widget whose
+# folder name says little has a name for Edit Bar.
 # Run: zsh tests/lanes.test.zsh
 
 source ${0:A:h}/lib.zsh
@@ -31,5 +32,12 @@ for tile in omniwm notifications tray power; do
     check "Control Center outlasts $tile" "$(before control-center $tile)" yes
 done
 check "window level" "$(sed -n 's/^        windowLevel = "\(.*\)",$/\1/p' $SHELL_LUAU)" popup
+
+# "label" in shell.luau is the name Edit Bar shows; docs/options.md uses it too.
+for tile in mic live controls tray columns power helper; do
+    name=$(sed -n -E "s/^        $tile = \\{ label = \"([^\"]*)\".*/\\1/p" $SHELL_LUAU)
+    check "$tile has a name" "${name:+yes}" yes
+    check "options.md names $tile" "$(grep -ciF -- "$name" ${SHELL_LUAU:h:h:h}/docs/options.md | sed 's/^[1-9][0-9]*$/yes/')" yes
+done
 
 finish lanes

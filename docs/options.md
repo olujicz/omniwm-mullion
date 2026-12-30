@@ -6,7 +6,7 @@ Each Mullion widget's options, and how to set up workspace labels and the bar's 
 
 Right-click a tile to remove it, add a widget or move one. On a tile that uses right-click itself, hold Option while you right-click. To drag widgets into order, right-click the bar and choose **Edit Bar…**. In OmniWM 0.9.7, the list is under **Settings > Styles & Widgets > Bar**.
 
-**Add Widget** also offers widgets that are off by default: **Weather**, the **Column map** of the active workspace, **Menu bar apps** (any running app's menu bar item), and OmniWM's own widgets such as Calendar, World Clock and Active Window.
+**Add Widget** also offers widgets that are off by default: **Weather**, the **Column Map** of the active workspace, **Menu bar apps** (any running app's menu bar item), and OmniWM's own widgets such as Calendar, World Clock and Active Window.
 
 If your `shell.luau` sets its own `leading` or `trailing` list, it replaces Mullion's, so new widgets appear only once you add them.
 
@@ -23,7 +23,7 @@ Click the clock for the calendar. It shows the month, then the next event within
 
 The card has a **Join** button from 30 minutes before a Google Meet, Zoom, Teams or Webex call, also when Outlook wrapped the link (Safe Links). A meeting without an end time keeps it for 15 minutes after it starts. The Mullion helper reads the call links from macOS Calendar, through OmniWM's Full Disk Access, or [without it with mullion-helper](optional-dependencies.md#call-links-without-full-disk-access-mullion-helper). When it cannot, the panel says so under the events.
 
-Want the card to open by itself? Turn on **Open the meeting card a minute before calls** in the **Live Activity** options. It is off by default. A minute before each call, the Live Activity capsule then opens it like a Calendar notification, with **Join** and **Hide**, on the focused display. A click elsewhere closes it, as with any popover, and the capsule's panel is Now Playing again; the meeting tile keeps the countdown. Meetings starting at the same time share the card: it shows one and names the others, and **Hide** goes on to the next.
+Want the card to open by itself? Turn on **Open the meeting card before calls** in the **Live Activity** options. It is off by default. A minute before each call, the Live Activity capsule then opens it like a Calendar notification, with **Join** and **Hide**, on the focused display. A click elsewhere closes it, as with any popover, and the capsule's panel is Now Playing again; the meeting tile keeps the countdown. Meetings starting at the same time share the card: it shows one and names the others, and **Hide** goes on to the next.
 
 Click the meeting tile for its card at any time: **Join** when the meeting has a call, **Calendar** to open the event. **Hide** hides the meeting: its tile goes away and no alert comes for it, unless it moves to another time. The calendar panel still lists it, with **Join**.
 
@@ -31,14 +31,14 @@ Click the meeting tile for its card at any time: **Join** when the meeting has a
 
 ## Live Activity (`live`)
 
-- **Alert on high CPU, temperature, disk or memory pressure** (`systemAlerts`, on): CPU, temperature and disk from the levels below, and memory pressure as macOS reports it. An alert stays until the value drops a little below its level, so it doesn't flicker.
+- **Show system alerts** (`systemAlerts`, on): high CPU, temperature and disk use from the levels below, and memory pressure as macOS reports it. Off, those levels do nothing. An alert stays until the value drops a little below its level, so it doesn't flicker.
 - **CPU alert from (%)** (`cpuAlert`, 85), **Temperature alert from (°C)** (`thermalAlert`, 95) and **Disk alert from (% full)** (`diskAlert`, 90): when each alert shows. The CPU alert waits until the load has lasted about 15 seconds. An alert turns red at 95 % CPU, 100 °C or 97 % full, or at your level if that is higher.
-- **Countdown tile, minutes before (0: off)** (`meetingMinutes`, 15): the meeting countdown. On a vertical bar it is a ring that empties as the start nears, with the minutes left inside it.
-- **Open the meeting card a minute before calls (needs Mullion helper)** (`meetingCard`, off): the card with **Join** and **Hide** opens by itself. Off, no card opens and Mullion sends no notification (Calendar's own alerts stay); the countdown tile and a card opened from it still work.
-- **Show when Keep Awake is on** (`keepAwake`, on).
-- **Show when Secure Input pauses shortcuts** (`secureInput`, on).
+- **Meeting countdown, minutes before (0: off)** (`meetingMinutes`, 15): the meeting countdown. On a vertical bar it is a ring that empties as the start nears, with the minutes left inside it.
+- **Open the meeting card before calls** (`meetingCard`, off): the card with **Join** and **Hide** opens by itself a minute before a call. It needs the Mullion helper. Off, no card opens and Mullion sends no notification (Calendar's own alerts stay); the countdown tile and a card opened from it still work.
+- **Show Keep Awake** (`keepAwake`, on): a tile while Keep Awake is on.
+- **Show Secure Input** (`secureInput`, on): a lock while Secure Input pauses shortcuts.
 - **Remind me to approve Mullion helper** (`helperPrompt`, on): the orb that opens **Extras**, with the way to Settings, until the helper is approved.
-- **Show connected devices and charging for a moment** (`flashes`, on): when a Bluetooth device such as AirPods connects or the charger goes in, the capsule shows it for about 2 seconds, with the battery on a horizontal bar.
+- **Show connected devices and charging** (`flashes`, on): when a Bluetooth device such as AirPods connects or the charger goes in, the capsule shows it for about 2 seconds, with the battery on a horizontal bar.
 
 With the recipe `mullion-players`, music playing behind a video or call app gets its own orb beside Now Playing. It also gets a row in the Now Playing panel to pause or play it; see [Music behind a video or call](players.md).
 
@@ -72,12 +72,12 @@ Approve **Mullion helper** under **Settings > Permissions > Programs that come w
 - **Control Center** (`control-center`) has no options. With a monitor macOS can't dim, **Display** offers **Connect Dimmerly…**; see [External monitor brightness](optional-dependencies.md#external-monitor-brightness-dimmerly).
 - **Notifications** (`notifications`): **Click opens Notification Center** (`native`, off). While it is on, right-click the bell for Mullion's list.
 - **OmniWM** (`omniwm`): **Icon color** (`iconColor`) sets the logo's colour, and **Hide while the menu bar shows it** (`stepAside`, on) is [explained above](#mullion-helper-helper). The layout (Niri or Dwindle) shows under the logo while **The layout** is on in **Settings > Menu Bar** (**Show Layout** in OmniWM 0.9.7).
-- **Hidden menu bar items** (`tray`): **Show how many items are hidden** (`count`, on) and **Show even when nothing is hidden** (`showEmpty`, off), and **Hide while the menu bar shows it** (`stepAside`, on). The tile shows while OmniWM's Hidden Bar is on and hides at least one item, or always with the second option (**Settings > Menu Bar > Icons of other apps > Tuck them away**, or **Enable Hidden Bar** in OmniWM 0.9.7; needs macOS 27 and Full Disk Access).
+- **Hidden Menu Bar Items** (`tray`): **Show how many items are hidden** (`count`, on) and **Show even when nothing is hidden** (`showEmpty`, off), and **Hide while the menu bar shows it** (`stepAside`, on). The tile shows while OmniWM's Hidden Bar is on and hides at least one item, or always with the second option (**Settings > Menu Bar > Icons of other apps > Tuck them away**, or **Enable Hidden Bar** in OmniWM 0.9.7; needs macOS 27 and Full Disk Access).
 - **Privacy Indicators** (`mic`): **Show each indicator separately** (`separate`, off). One tile shows while an app uses the microphone, the camera, screen or system audio recording, or your location. It has the microphone's symbol, or else that of the first one in use, with a dot under it for the others: green for the camera, purple for recording, blue for location. Hover to see which apps use what. Click it to mute or unmute the microphone; right-click for the Sound settings. With the option on, each one has its own tile.
-- **Power** (`power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on, and **Hide while the menu bar shows it** (`stepAside`, on).
+- **Power Menu** (`power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on, and **Hide while the menu bar shows it** (`stepAside`, on).
 - **System Stats** (`system-stats`) has no options. Open the stats from Control Center. The Live Activity's alerts open the System Stats panel beside the alert. `omniwmctl shell toggle system-stats` opens it at this widget's hidden slot, or at the screen's top right while the System Stats button is off.
 - **Workspaces** (`workspaces`): **Hide icons on inactive workspaces** (`hideInactiveIcons`, off) leaves only the name or symbol of every workspace but the active one; hover for its apps. It is OmniWM's own option.
-- **Column map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). Right-click it to choose when OmniWM centers the focused column: never, always or on overflow. While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
+- **Column Map** (`columns`): **Show from this many columns** (`minColumns`, 2) and **Columns per row** (`perRow`, 4). Right-click it to choose when OmniWM centers the focused column: never, always or on overflow. While it is on the bar, the workspaces show each window of a stacked Niri column, not one icon per app.
 - **Weather** (`weather`): set a city in its options.
 
 ## Workspace labels

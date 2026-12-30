@@ -122,14 +122,27 @@ Last checked on 26 December 2026 by reading the source of OmniWM 0.9.7 (b55dc877
 
 ## A tooltip peeks out from behind a window preview
 
-- **Status:** not filed. Still on `main`: the tooltip and the hover preview are shown independently. The tooltip fixes in canary 20261220-0412 (7d43d29e, d3d70438) do not change this.
+- **Status:** fix proposed in [#1682](https://github.com/OmniNull/OmniWM/pull/1682) (30 December 2026), open. Still on `main`: the tooltip and the hover preview are shown independently.
 - **Seen with:** OmniWM canary a24175c17, Mullion's workspace bar with `hoverPreviewsEnabled = true`, hovering an app icon (18 December 2026).
 - **What happens:** the window preview opens beside the bar, and the icon's tooltip (the app name) opens at the pointer as well. The preview covers most of it, so one or two letters ("G", "Re", "Ch") poke out from behind the card's left edge.
 - **Expected:** no tooltip while the element shows a preview, since the preview already names the window.
 - **Likely cause:** `ShellWidgetSurface.updateTooltip(at:)` (`Core/Shell/ShellWidgetSurface+Tooltip.swift`) shows the element's `help` whatever else is shown, and `WorkspaceBarManager.shellPreviewChanged` (`UI/WorkspaceBar/WorkspaceBarManager+HoverPreview.swift`) opens the preview without hiding it. The default workspaces widget puts `preview = true` and `help` on the same slot (`ShellDefault/widgets/workspaces/init.luau`, `windowIcon`).
-- **Proposed fix (not filed yet):** in `updateTooltip(at:)`, skip the tooltip when the element under the pointer has `preview` set and previews are enabled, so it never flashes up. Hiding it in `shellPreviewChanged` would also work, but only after it appears.
+- **Proposed fix (first idea; see #1682 for the actual change):** in `updateTooltip(at:)`, skip the tooltip when the element under the pointer has `preview` set and previews are enabled, so it never flashes up. Hiding it in `shellPreviewChanged` would also work, but only after it appears.
 - **Workaround:** none in a style. `windowIcon`'s hook gets only the inner icon, not the slot that carries `help` and `preview`. Dropping `help` from Mullion's own mini icons let the workspace tile's "Focus workspace" tooltip show through instead. `hoverPreviewsEnabled = false` removes the clash by removing the previews.
 - **Effect on Mullion:** hovering any app icon in the workspace bar shows a clipped tooltip fragment beside the preview.
+
+## Edit Bar ignores a component's title, and a widget cannot set its icon or the order of its options
+
+- **Status:** not filed. In canary 20261230-0413 (be2b84bb6) and on `main` (3579748ba).
+- **Seen with:** the source of that canary, which added **Edit Bar**.
+- **What happens:**
+  - A widget's name comes from its folder's name, also for a component whose manifest has a `title`: Mullion's `mic` reads "Mic", not "Privacy Indicators".
+  - A widget that is not a component gets a puzzle piece as its icon, unless OmniWM knows its folder's name. `settings.luau` allows only `options` and `capabilities`, so it cannot name one.
+  - Options are listed by key in alphabetical order, so the Live Activity's CPU and disk levels come before the switch that turns the alerts on.
+- **Expected:** the manifest's title, a `title` and `icon` in `settings.luau`, and a way to set the order of the options.
+- **Cause:** `displayTitle(for:)` (`UI/ShellDesktopEditor+Edits.swift`) falls back to `ShellBarLayout.title(of:)` without looking at the descriptor, `BarEditor.icon(of:)` finds icons only for its own list and for components, and `BarWidgetPage` sorts `options.keys`.
+- **Workaround:** for the names only: `displayTitle` uses a widget's `label` setting first, so Mullion's `shell.luau` sets one for each widget. Renaming option keys would put them in order, but lose what people saved under the old ones.
+- **Effect on Mullion:** Live Activity, System & Connectivity, Hidden Menu Bar Items, Power Menu and Column Map show a puzzle piece, and their options are in alphabetical order of their keys.
 
 ## Tooltips show behind panels when the bar's window level is Popup
 

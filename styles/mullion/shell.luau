@@ -6,6 +6,16 @@
 return {
     theme = "native",
     widgets = {
+        -- "label" is the name Edit Bar shows for a widget. Without it OmniWM
+        -- makes one from the folder's name ("Tray"), also for a component with
+        -- a title in its manifest. The names are docs/options.md's; the
+        -- widgets themselves never read them.
+        mic = { label = "Privacy Indicators" },
+        live = { label = "Live Activity" },
+        controls = { label = "System & Connectivity" },
+        tray = { label = "Hidden Menu Bar Items" },
+        columns = { label = "Column Map" },
+        power = { label = "Power Menu" },
         workspaces = { occupiedBackground = true, showColumnGroups = false, compact = false },
         -- OmniWM's own notifications widget (Mullion ships none), so its
         -- interval is set here: the bell checks the helper's reading for staleness
@@ -17,7 +27,7 @@ return {
         -- mullion.airpodsCommands (lib/mullion/listening.luau, os.time()):
         -- without an interval the orb would redraw every second while
         -- AirPods are the output. Mode changes still redraw it at once.
-        helper = { interval = 60 },
+        helper = { label = "Mullion Helper", interval = 60 },
         -- The alerts' and meetings' settings are declared in
         -- widgets/live/settings.luau and edited in Settings, like those of
         -- power, tray and the column map.

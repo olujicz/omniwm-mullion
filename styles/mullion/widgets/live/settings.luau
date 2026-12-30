@@ -10,7 +10,7 @@ return {
         -- pressure (widgets/live/init.luau, ALERTS).
         systemAlerts = {
             type = "boolean",
-            title = "Alert on high CPU, temperature, disk or memory pressure",
+            title = "Show system alerts",
             default = true,
         },
         cpuAlert = {
@@ -39,7 +39,7 @@ return {
         },
         meetingMinutes = {
             type = "number",
-            title = "Countdown tile, minutes before (0: off)",
+            title = "Meeting countdown, minutes before (0: off)",
             default = 15,
             min = 0,
             max = 60,
@@ -47,7 +47,7 @@ return {
         },
         meetingCard = {
             type = "boolean",
-            title = "Open the meeting card a minute before calls (needs Mullion helper)",
+            title = "Open the meeting card before calls",
             default = false,
         },
         helperPrompt = {
@@ -57,18 +57,18 @@ return {
         },
         keepAwake = {
             type = "boolean",
-            title = "Show when Keep Awake is on",
+            title = "Show Keep Awake",
             default = true,
         },
         secureInput = {
             type = "boolean",
-            title = "Show when Secure Input pauses shortcuts",
+            title = "Show Secure Input",
             default = true,
         },
         -- power.flash in lib/mullion/power.luau.
         flashes = {
             type = "boolean",
-            title = "Show connected devices and charging for a moment",
+            title = "Show connected devices and charging",
             default = true,
         },
     },
