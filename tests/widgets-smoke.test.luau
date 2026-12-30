@@ -271,5 +271,23 @@ for _, loaded in { false, true } do
     end
     check("stats: Activity Monitor, details " .. tostring(loaded), opens(host.widget("system-stats").popout(ctx)), true)
 end
+-- A bare "12m" beside the chip's name would not read as the uptime.
+do
+    local function says(node: any): boolean
+        if type(node) ~= "table" then
+            return false
+        elseif type(node.text) == "string" and string.find(node.text, "Apple M4 · Up 1d", 1, true) then
+            return true
+        end
+        for _, child in ipairs(node) do
+            if says(child) then
+                return true
+            end
+        end
+        return false
+    end
+    local ctx = host.ctx({ cpu = 42, memory = 50, disk = 60, system = SYSTEM })
+    check("stats: the uptime is labeled", says(host.widget("system-stats").popout(ctx)), true)
+end
 
 host.done("widgets-smoke")

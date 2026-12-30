@@ -61,6 +61,7 @@ local function header(ctx, m, width: number)
     local monitor = look.headerButton("waveform.path.ecg", "notifications open com.apple.ActivityMonitor", {
         key = "stats-activity-monitor",
         help = "Open Activity Monitor",
+        size = 12,
     })
     if not m.host then
         return ui.row { w = width, gap = 10, look.headline { text = "System", grow = 1, maxWidth = width - 34 }, monitor }
@@ -74,7 +75,7 @@ local function header(ctx, m, width: number)
             center = false,
             grow = 1,
             look.headline { text = m.host.name, maxWidth = width - 70 },
-            look.caption { text = m.host.chip .. " · " .. m.host.uptime, maxWidth = width - 70 },
+            look.caption { text = m.host.chip .. " · Up " .. m.host.uptime, maxWidth = width - 70 },
         },
         monitor,
     }

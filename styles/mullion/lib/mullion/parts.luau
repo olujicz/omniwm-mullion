@@ -103,9 +103,10 @@ function parts.chevron()
 end
 
 -- The round button in a header (glass.HEADER_H): a 10 pt symbol on a faint
--- disc. Without an action it is disabled and dims. props adds its key and help.
+-- disc. Without an action it is disabled and dims. props adds its key and help,
+-- and a size for a symbol too fine for 10 pt.
 function parts.headerButton(symbol: string, action: any, props: { [any]: any })
-    props.size = 10
+    props.size = props.size or 10
     L.smallButton(glass.circle(glass.HEADER_H, props))
     if action == nil then
         props.opacity, props.hover, props.pressFill = 0.5, nil, nil
