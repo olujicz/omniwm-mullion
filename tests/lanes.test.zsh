@@ -6,7 +6,7 @@
 # each side: between two tiles it leaves a 17 pt hole. It sits last in the
 # centre lane, where nothing follows it. On a crowded bar Control Center
 # outlasts the tiles that only repeat the menu bar, and the bar sits at the
-# Status Bar level, where tooltips draw over the panels.
+# Popup level, where the macOS menu bar does not cover it.
 # Run: zsh tests/lanes.test.zsh
 
 source ${0:A:h}/lib.zsh
@@ -30,6 +30,6 @@ before() {
 for tile in omniwm notifications tray power; do
     check "Control Center outlasts $tile" "$(before control-center $tile)" yes
 done
-check "window level" "$(sed -n 's/^        windowLevel = "\(.*\)",$/\1/p' $SHELL_LUAU)" status
+check "window level" "$(sed -n 's/^        windowLevel = "\(.*\)",$/\1/p' $SHELL_LUAU)" popup
 
 finish lanes

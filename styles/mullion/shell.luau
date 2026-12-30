@@ -92,9 +92,9 @@ return {
     },
     workspaceBar = {
         position = "left",
-        -- At OmniWM's own default, popup, tooltips open behind the panels
-        -- (docs/upstream-bugs.md).
-        windowLevel = "status",
+        -- OmniWM's own default. At status, the macOS menu bar covers the bar's
+        -- top edge while it shows.
+        windowLevel = "popup",
         fullWidth = true,
         height = 48,
         reserveLayoutSpace = true,
