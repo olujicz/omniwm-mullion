@@ -4,7 +4,7 @@ Setup is in [External monitor brightness](optional-dependencies.md#external-moni
 
 Mullion never asks for approval by itself, only when you click **Connect Dimmerly…**. After a request you refuse or leave unanswered, Dimmerly takes no new ones for a minute, and longer each time in a row. Displays says when to try again.
 
-Mullion talks to Dimmerly at `127.0.0.1:47321` only while Control Center is open. It reads the levels at most every two seconds; a level you set, by letting go of a slider or scrolling, is sent at once. A display macOS can set stays with macOS. Quit Dimmerly and its monitors go back to "Unavailable" within ten seconds.
+Mullion talks to Dimmerly at `127.0.0.1:47321` only while Control Center is open. It reads the levels at most every two seconds; a level you set, by dragging a slider or scrolling, is sent at once, up to about seven times a second. A display macOS can set stays with macOS. Quit Dimmerly and its monitors go back to "Unavailable" within ten seconds.
 
 Turning Local Control off in Dimmerly only pauses Mullion, which keeps its key and works again once it is back on. To end its access, remove Mullion in Dimmerly under **Settings > General > Local Control**. The next time you open Control Center, Mullion says that Dimmerly no longer accepts its key, drops it and offers **Connect Dimmerly…** again.
 

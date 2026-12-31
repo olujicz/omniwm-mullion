@@ -6,6 +6,10 @@
 
 - System Stats has a button at the top that opens **Activity Monitor**. The uptime moved next to the chip's name.
 
+### Changed
+
+- The brightness sliders change the display while you drag, like the volume. They used to wait until you let go.
+
 ### Fixed
 
 - The **More** chevron no longer stays lit when you click it and quickly move to another tile.

@@ -781,7 +781,7 @@ local function displayPill(ctx, outerW: number)
                 value = level,
                 dragging = drag.active(ctx.state, dragKey),
                 help = "Display brightness",
-                onChange = drag.handler(dragKey, apply),
+                onChange = drag.handler(dragKey, apply, true),
             },
         }),
         failure

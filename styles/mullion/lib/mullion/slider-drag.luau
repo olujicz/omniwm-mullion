@@ -57,7 +57,7 @@ function drag.reset(state, key: string)
 end
 
 -- A slider's onChange. apply gets the level (0 to 1): on every step of the
--- drag when live (volume), else only on release (brightness, seeking). A
+-- drag when live (volume, brightness), else only on release (seeking). A
 -- live slider skips a step that rounds to the percentage it last applied:
 -- a drag reports many steps per percent, each one a command otherwise.
 function drag.handler(key: string, apply: (number) -> (), live: boolean?)

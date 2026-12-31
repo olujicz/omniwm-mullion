@@ -20,8 +20,8 @@
 -- Polls (reading the displays, or how a request is coming along) happen only
 -- while Control Center is drawn: one at a time and at most every POLL
 -- seconds, and none at all without a key or a request the user started. The
--- limit is for polls only: a click on Connect and every set level go out at
--- once, also while a poll is open.
+-- limit is for polls only: a click on Connect and a set level don't wait for
+-- them. Set levels have a limit of their own (SPACING).
 
 local service = require("./service")
 
@@ -30,6 +30,10 @@ local dimmerly = {}
 local URL = "http://127.0.0.1:47321/v1/"
 local POLL, STALE = 2, 10
 local MAX_DISPLAYS = 16
+-- The least time between two levels for one display. Dimmerly writes a level
+-- to the monitor only once none has come for 0.1 s, so a drag sent faster
+-- would show nothing until it stops.
+local SPACING = 0.15
 -- How long Dimmerly keeps an approved key for the app to collect.
 local COLLECT = 300
 -- How long a level that could not be set is reported.
@@ -254,38 +258,44 @@ function dimmerly.connect(state)
     end
 end
 
--- Sets a display to value (0-100). The answer (Dimmerly keeps displays at
--- 10 % or more) becomes its level at once, so a released slider settles,
--- unless the key has changed or a later request was answered meanwhile. When
--- the last level sent to a display fails, dimmerly.failure says so.
-function dimmerly.set(state, uuid: string, value: number)
-    local key = savedKey()
+-- Sends a display's waiting level, or plans to when SPACING is over. The
+-- answer (Dimmerly keeps displays at 10 % or more) becomes its level at once,
+-- so a released slider settles, unless the key has changed or a later request
+-- was answered meanwhile. When it fails and no newer level is waiting,
+-- dimmerly.failure says so.
+local function sendLevel(state, uuid: string)
+    local id = string.upper(uuid)
+    local slot = state.dimmerlyLevels[id]
+    if slot.waiting == nil or slot.open or slot.timer then
+        return
+    end
+    local wait = if slot.sentAt then slot.sentAt + SPACING - os.clock() else 0
+    if wait > 0 then
+        slot.timer = service.after(wait, function()
+            slot.timer = nil
+            sendLevel(state, uuid)
+        end)
+        if slot.timer then
+            return
+        end
+    end
+    local value, key = slot.waiting, savedKey()
+    slot.waiting = nil
     if not key then
         return
     end
     local request = nextRequest(state)
-    local id = string.upper(uuid)
-    state.dimmerlyLastSet = state.dimmerlyLastSet or {}
-    state.dimmerlyLastSet[id] = request
     local function settle(note: string?)
         local failed = state.dimmerlyFailed
-        if state.dimmerlyLastSet[id] ~= request then
-            return -- a later level is on its way, or answered
+        if slot.waiting ~= nil then
+            return -- a later level is about to go out
         elseif note then
             state.dimmerlyFailed = { id = id, note = note, at = os.clock() }
         elseif failed and failed.id == id then
             state.dimmerlyFailed = nil
         end
     end
-    local sent = omniwm.http({
-        url = URL .. "displays/" .. uuid,
-        method = "PUT",
-        headers = { ["Content-Type"] = "application/json", Authorization = "Bearer " .. key },
-        body = string.format('{"brightness":%d}', value),
-        response = "json",
-        timeout = 2,
-        maxBytes = 4096,
-    }, function(result)
+    local function answered(result)
         if refused(state, result, key) or savedKey() ~= key then
             return
         end
@@ -300,10 +310,36 @@ function dimmerly.set(state, uuid: string, value: number)
             shown.value = math.clamp(level, 0, 100)
             shown.request = request
         end
+    end
+    slot.open, slot.sentAt = true, os.clock()
+    local sent = omniwm.http({
+        url = URL .. "displays/" .. uuid,
+        method = "PUT",
+        headers = { ["Content-Type"] = "application/json", Authorization = "Bearer " .. key },
+        body = string.format('{"brightness":%d}', value),
+        response = "json",
+        timeout = 2,
+        maxBytes = 4096,
+    }, function(result)
+        slot.open = false
+        answered(result)
+        sendLevel(state, uuid)
     end)
     if not sent then
+        slot.open = false
         settle("refused") -- OmniWM took no request
     end
+end
+
+-- Sets a display to value (0-100): at once, or after the level before it.
+-- Of the levels set meanwhile, as while a slider is dragged, only the last
+-- goes out.
+function dimmerly.set(state, uuid: string, value: number)
+    local id = string.upper(uuid)
+    state.dimmerlyLevels = state.dimmerlyLevels or {}
+    state.dimmerlyLevels[id] = state.dimmerlyLevels[id] or {}
+    state.dimmerlyLevels[id].waiting = value
+    sendLevel(state, uuid)
 end
 
 local NOTES = table.freeze({

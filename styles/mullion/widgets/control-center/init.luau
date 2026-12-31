@@ -50,7 +50,7 @@ local function brightnessSlider(ctx, display)
             value = level,
             dragging = sliderDrag.active(state, dragKey),
             help = display.name .. " brightness",
-            onChange = sliderDrag.handler(dragKey, apply),
+            onChange = sliderDrag.handler(dragKey, apply, true),
         },
     })
 end

@@ -179,6 +179,64 @@ do
     host.check("drag: let go", held(ctx, BUILT_IN), false)
 end
 
+-- Dragging sets the brightness before the release, in Displays and on the
+-- Overview's pill.
+do
+    local function drag(where: string, find: (any) -> any)
+        host.reset()
+        host.clock = 260
+        local display = { id = BUILT_IN, name = "Built-in", value = 50, available = true }
+        local ctx = displaysCtx({ available = true, mainDisplayId = BUILT_IN, value = 50, displays = { display } })
+        local node = find(ctx)
+        node.onChange(ctx, { phase = "began", value = 0.6 })
+        node.onChange(ctx, { phase = "changed", value = 0.7 })
+        host.check(where .. ": set while dragged", count("run"), 2)
+        host.check(where .. ": level", host.calls[#host.calls][2], "brightness display " .. BUILT_IN .. " set 70")
+        node.onChange(ctx, { phase = "ended", value = 0.7 })
+        host.check(where .. ": not again on release", count("run"), 2)
+    end
+    drag("live, Displays", function(ctx)
+        return slider(ctx, BUILT_IN)
+    end)
+    drag("live, pill", function(ctx)
+        return host.find(controlCenter.panel(ctx, { w = 308 }, 0, 0), "cc-display-brightness-" .. BUILT_IN)
+    end)
+end
+
+-- Through Dimmerly a drag sends one level at a time, spaced so Dimmerly
+-- writes each to the monitor, and always the last one.
+do
+    host.reset()
+    host.clock = 270
+    host.store.dimmerlyKey = KEY
+    local ctx = displaysCtx(clamshell())
+    widget.popout(ctx)
+    answer(1, { { uuid = PHILIPS, name = "PHL 276E8V", brightness = 66, builtIn = false } })
+    local node = slider(ctx, PHILIPS)
+    local function put(index: number, brightness: number)
+        host.http[index]({ ok = true, status = 200, json = { uuid = PHILIPS, brightness = brightness } })
+    end
+    node.onChange(ctx, { phase = "began", value = 0.6 })
+    host.check("live, Dimmerly: first level at once", count("http"), 2)
+    put(2, 60)
+    node.onChange(ctx, { phase = "changed", value = 0.5 })
+    node.onChange(ctx, { phase = "changed", value = 0.4 })
+    host.fire(0.12)
+    host.check("live, Dimmerly: the next one waits", count("http"), 2)
+    host.fire(0.05)
+    host.check("live, Dimmerly: then the latest, still dragged", count("http"), 3)
+    host.check("live, Dimmerly: level", host.calls[#host.calls][4], '{"brightness":40}')
+    node.onChange(ctx, { phase = "ended", value = 0.3 })
+    host.fire(0.5)
+    host.check("live, Dimmerly: one request at a time", count("http"), 3)
+    put(3, 40)
+    host.check("live, Dimmerly: the release goes out", host.calls[#host.calls][4], '{"brightness":30}')
+    put(4, 30)
+    host.fire(2)
+    host.check("live, Dimmerly: settles", slider(ctx, PHILIPS).value, 0.3)
+    host.check("live, Dimmerly: nothing more to send", count("run"), 0)
+end
+
 -- Displays spaces its sections like the other panels.
 do
     local glass = host.lib("mullion/glass")
@@ -392,6 +450,7 @@ do
     host.store.dimmerlyKey = newer
     server.serve()
     host.check("late 401: newer key kept", host.store.dimmerlyKey, newer)
+    host.fire(0.2)
     release(slider(ctx, PHILIPS), ctx, 0.5)
     server.serve()
     host.check("401 on PUT: key dropped", host.store.dimmerlyKey, nil)
@@ -404,7 +463,7 @@ do
     host.store.dimmerlyKey = KEY
     server.keys[KEY] = true
     local function level(): number
-        host.clock += 1.9 -- past the released level's hold, before the next poll
+        host.clock += 1.5 -- past the released level's hold, before the next poll
         return slider(ctx, PHILIPS).value
     end
     local function put(brightness: number)
@@ -426,11 +485,11 @@ do
     server.serve()
     local node = slider(ctx, PHILIPS)
     release(node, ctx, 0.3)
+    host.http[2](put(30))
+    host.fire(0.2)
     release(node, ctx, 0.5)
-    local first, second = host.http[2], host.http[3]
-    second(put(50))
-    first(put(30))
-    host.check("order: late answer to the first level dropped", level(), 0.5)
+    host.http[3](put(50))
+    host.check("order: the last level", level(), 0.5)
 
     -- A level set while a poll is open: the poll's answer is the older one.
     host.clock += 2
@@ -652,19 +711,23 @@ do
     host.check("set fails: the pill says so", pillTitle("Brightness Not Changed"), true)
 
     server.running = true
+    host.fire(0.2)
     release(slider(ctx, PHILIPS), ctx, 0.5)
     server.serve()
     host.check("set works again: note gone", words(), nil)
     host.check("set works again: pill as before", pillTitle("Brightness Not Changed"), false)
 
-    -- Only the last level sent counts: an older one's failure comes late.
+    -- Only the last level counts: an older one fails while it waits.
+    host.fire(0.2)
     local node = slider(ctx, PHILIPS)
     local first = #host.http + 1
     release(node, ctx, 0.6)
     release(node, ctx, 0.7)
-    host.http[first + 1]({ ok = true, status = 200, json = { uuid = PHILIPS, brightness = 70 } })
     host.http[first]({ ok = false, status = 0, error = "timeout" })
-    host.check("set fails late: a later level worked", words(), nil)
+    host.check("set fails: a later level is waiting", words(), nil)
+    host.fire(0.2)
+    host.http[first + 1]({ ok = true, status = 200, json = { uuid = PHILIPS, brightness = 70 } })
+    host.check("set fails: the later level worked", words(), nil)
     server.answered = #host.http
 
     -- A poll answered in between doesn't hide it, and it goes away by itself.
