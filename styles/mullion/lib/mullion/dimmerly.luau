@@ -173,7 +173,7 @@ local function pollPairing(state, pairing)
             end
             local answer = if type(result.json) == "table" then result.json else {}
             if result.ok and answer.status == "approved" then
-                -- The key is sent only this once. Unsaved, it is lost: connect again.
+                -- Not asked for again: unsaved, the key is lost, so connect again.
                 finish(if isToken(answer.key) and service.save(STORE_KEY, answer.key) then nil else "error")
             elseif result.ok and (answer.status == "denied" or answer.status == "expired") then
                 finish(answer.status)
@@ -183,8 +183,13 @@ local function pollPairing(state, pairing)
                 -- Dimmerly couldn't check OmniWM's signature (program_not_checked):
                 -- the request is still there, so keep asking until it runs out.
                 return
-            elseif result.error ~= "timeout" and not (result.ok and answer.status == "pending") then
-                -- Switching Local Control off or quitting Dimmerly drops the request.
+            elseif result.error == "timeout" or result.error == "network" then
+                -- A dropped connection, maybe with the key on its way: Dimmerly
+                -- hands it to the same program again for a minute, so keep
+                -- asking until the request runs out. If Local Control was
+                -- switched off or Dimmerly quit, it no longer knows the request.
+                return
+            elseif not (result.ok and answer.status == "pending") then
                 finish(unanswered(result) or "error")
             end
         end

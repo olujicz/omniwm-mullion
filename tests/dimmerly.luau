@@ -27,6 +27,8 @@ function dimmerly.new(host)
         -- OmniWM's own refusal (network_not_approved), before any request leaves.
         refusal = nil :: string?,
         answered = 0,
+        -- How many replies to lose on the way back, after Dimmerly has acted.
+        lost = 0,
     }
     local issued = 0
 
@@ -68,10 +70,10 @@ function dimmerly.new(host)
             elseif pairing.status == "pending" then
                 return reply(200, { status = "pending", expiresIn = 118 })
             elseif pairing.status == "approved" then
-                server.pairing = nil
-                local key = token()
-                server.keys[key] = true
-                return reply(200, { status = "approved", key = key })
+                -- The same key when asked again (for a minute, not timed here).
+                pairing.key = pairing.key or token()
+                server.keys[pairing.key] = true
+                return reply(200, { status = "approved", key = pairing.key })
             end
             return reply(200, { status = pairing.status })
         end
@@ -107,6 +109,10 @@ function dimmerly.new(host)
                 result = { ok = false, status = 0, headers = {}, error = "network" }
             else
                 result = respond(host.requests[server.answered])
+                if server.lost > 0 then
+                    server.lost -= 1
+                    result = { ok = false, status = 0, headers = {}, error = "network" }
+                end
             end
             host.http[server.answered](result)
         end
