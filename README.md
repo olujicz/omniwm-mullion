@@ -19,8 +19,8 @@ The bar shows your workspaces, Wi-Fi, Bluetooth, batteries, volume and a clock. 
 You need **OmniWM 0.9.7** or later, on an Apple Silicon Mac with macOS 27 or later.
 
 1. In OmniWM, open **Community**. It's in the status menu and the command palette.
-2. Search for **Mullion**. If it isn't there, choose **Add from GitHub…**, paste `https://github.com/olujicz/omniwm-mullion` and click **Load**.
-3. Click **Install**, then **Use Style**.
+2. Search for **Mullion**. If it isn't there, choose **… > Add from GitHub…**, paste `https://github.com/olujicz/omniwm-mullion` and click **Show Them** (**Load** in OmniWM 0.9.7).
+3. Open Mullion's block, click **Add Mullion…** and check what it can do. Once it's added, click **Use Mullion**. In OmniWM 0.9.7, click **Install**, then **Use Style**.
 4. When OmniWM asks about **Mullion helper**, click **Allow** (Return means **Deny**). If you missed it, approve it under **Settings > Permissions > Programs that come with widgets** (**Settings > Network & Permissions > Programs** in OmniWM 0.9.7).
 5. For the calendar, click the clock and choose **Allow Calendar access**. For **Join** and the meeting card, also turn on OmniWM in macOS **System Settings > Privacy & Security > Full Disk Access**, or install [mullion-helper](docs/optional-dependencies.md#call-links-without-full-disk-access-mullion-helper).
 
@@ -39,8 +39,8 @@ To see what's ready, open **Control Center** on the bar, then **Extras**. It giv
 
 ## Update or remove
 
-- **Update:** when a new version is out, **Mullion** in **Community** shows **Update**. The **Updates** button lists only packages with one.
-- **Remove:** choose **Remove** on Mullion in **Community**. If it was your style, OmniWM goes back to its default. Recipes and tools you installed for Mullion stay until you remove them too.
+- **Update:** when a new version is out, **Installed** in **Community** shows an update for **Mullion**.
+- **Remove:** open **Installed** in **Community** and click **Remove** beside Mullion. If it was your style, OmniWM goes back to its default. **Undo** brings it back. Recipes and tools you installed for Mullion stay until you remove them too.
 
 ## Help and docs
 

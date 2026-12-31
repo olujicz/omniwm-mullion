@@ -10,7 +10,7 @@ It needs [pods-control](optional-dependencies.md#airpods-noise-control-pods-cont
 
 ## Set it up
 
-Install the OmniFlex recipe **Mullion AirPods** from **Community** and choose **Turn On**.
+In **Community**, open the OmniFlex recipe **Mullion AirPods** and click **Add Mullion AirPods…**. It starts turned off: click **Turn On…** and check what it sets up. In OmniWM 0.9.7, click **Install**, then **Turn On**.
 
 The panel can't reach the helper, which runs pods-control, so its rows run the recipe's commands instead. While the recipe is on, noise control sits in the sound panel. Turn it off, and noise control is back on the bar within three minutes.
 

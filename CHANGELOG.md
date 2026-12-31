@@ -9,6 +9,7 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 - The microphone and camera pill also shows screen recording and system audio recording (purple) and location (blue). The tooltips name the apps behind each one, and a use shorter than two seconds still shows briefly. macOS tells OmniWM about recording, location and most app names only in an administrator's account.
 - The hidden menu bar items tile can stay on the bar with nothing hidden: **Show even when nothing is hidden**, off by default.
 - System Stats has a button at the top that opens **Activity Monitor**. The uptime moved next to the chip's name.
+- Mullion has its own picture in OmniWM's redesigned Community window (canary 20261231-0413 or later), with the bar in Dark and Light Mode.
 
 ### Changed
 
