@@ -200,7 +200,7 @@ sleep 1
 # Control Center and System Stats in Dark, the calendar in Light, side by
 # side; the calendar alone for docs/options.md too.
 panel control-center control-center true $((bar_h - PH))
-panel system-stats system-stats true $((bar_h - PH - 167))
+panel system-stats system-stats true $((bar_h - PH - 148))
 panel calendar clock false $((bar_h - PH))
 mv "$out/control-center.png" "$out/system-stats.png" "$strips/"
 magick "$strips/control-center.png" "$strips/system-stats.png" "$out/calendar.png" +append "$out/panels.png"
