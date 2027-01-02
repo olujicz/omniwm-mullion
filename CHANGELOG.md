@@ -45,6 +45,7 @@ Needs OmniWM 0.9.8 or later, and with it macOS 27: OmniWM 0.9.7 is the last rele
 - **Calendars without meeting alerts** finds a calendar whatever the case of its letters, also for letters such as Ü or Д.
 - The Mullion helper keeps its readings and meeting alerts on time while you change noise control many times in a row.
 - Connecting Dimmerly survives a dropped connection: Control Center keeps asking until the request runs out instead of giving it up.
+- The calendar panel keeps the same height in every month, so the previous, today and next buttons stay in place while you switch months.
 
 ## 0.13.1 (2026-12-28)
 
