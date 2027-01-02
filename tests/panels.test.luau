@@ -989,6 +989,56 @@ do
     check("weekend: not guessed in another calendar", dimmed(2, LATIN, 1448), "")
 end
 
+-- ---- Calendar grid: six weeks tall in every month ----
+
+do
+    local calendar = host.lib("calendar")
+    -- The grid's height: its rows, each as tall as its tallest cell, and the
+    -- gaps between them. It sets where everything below it sits, and with the
+    -- panel's bottom edge fixed, where the month buttons above it sit.
+    local function height(offset: number, days: number): number
+        local tree = calendar.content(
+            context({
+                seconds = host.now,
+                calendar = {
+                    access = "denied",
+                    events = {},
+                    month = {
+                        title = "Month",
+                        year = 2027,
+                        month = 1,
+                        weekdays = { "M", "T", "W", "T", "F", "S", "S" },
+                        offset = offset,
+                        days = days,
+                        today = 0,
+                        marked = {},
+                    },
+                },
+            }),
+            280
+        )
+        local grid = tree[1][2]
+        local total = grid.gap * (#grid - 1)
+        for _, row in grid do
+            if type(row) ~= "table" then
+                continue
+            end
+            local tallest = 0
+            for _, cell in row do
+                if type(cell) == "table" then
+                    tallest = math.max(tallest, cell.h)
+                end
+            end
+            total += tallest
+        end
+        return total
+    end
+    -- The weekday header, six 30 pt weeks and six 2 pt gaps.
+    check("calendar grid: 4 weeks", height(0, 28), 212)
+    check("calendar grid: 5 weeks", height(4, 31), 212)
+    check("calendar grid: 6 weeks", height(5, 31), 212)
+end
+
 -- System Stats' network graph: the peak's label has a strip of its own above
 -- the plot, so a line at the peak never runs through it.
 do

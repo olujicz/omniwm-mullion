@@ -205,6 +205,11 @@ local function grid(month, width: number)
     if #week > 0 then
         rows[#rows + 1] = ui.row(week)
     end
+    -- Six weeks in every month (and the header), so switching months keeps the
+    -- panel's height and its buttons in place.
+    while #rows < 7 do
+        rows[#rows + 1] = ui.row{ ui.box{ w = width, h = 30 } }
+    end
     return ui.column(rows)
 end
 
