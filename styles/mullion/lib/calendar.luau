@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-26. OmniWM's Default lib/calendar.luau with
+-- Modified by olujicz: 2026-12-07 to 2027-01-02. OmniWM's Default lib/calendar.luau with
 -- an accent card for the next event, a two-day agenda with Join buttons
 -- (lib/mullion/meetings.luau) and today's reminders under it.
 
@@ -143,10 +143,10 @@ function calendar.model(ctx, compact: boolean?)
             end
         end
     elseif data.access == "notDetermined" then
-        m.action = { symbol = "calendar.badge.plus", text = "Allow Calendar access",
+        m.action = { symbol = "calendar.badge.plus", text = "Set Up Calendar Events…",
             command = "calendar authorize" }
     else
-        m.action = { symbol = "lock.fill", text = "Open Calendar Privacy Settings…",
+        m.action = { symbol = "lock.fill", text = "Set Up Calendar Events…",
             command = "calendar settings" }
     end
     return m
@@ -213,8 +213,6 @@ end
 local function agendaRow(event, width: number)
     -- Join, compact, only when the meeting is close (as on the card above).
     local join = if event.join and event.soon then event.join else nil
-    local textRoom = width - 22 - (if join then 32 else 0)
-    local whenRoom = if event.countdown then math.max(40, textRoom - 68) else textRoom
     -- A quieter title rather than a faded row, whose small text fell to about
     -- 2:1; only the calendar's colour fades.
     local title = if event.past then "foreground/0.76" else nil
@@ -222,9 +220,9 @@ local function agendaRow(event, width: number)
         help = "Open in Calendar",
         ui.box{ w = 3, h = 26, radius = 1.5, fill = event.color, opacity = if event.past then 0.55 else nil },
         ui.column{ gap = 1, center = false,
-            look.rowTitle{ text = event.title, color = title, maxWidth = textRoom },
+            look.rowTitle{ text = event.title, color = title, wrap = true, lines = 1 },
             ui.row{ gap = 0,
-                look.caption{ text = event.when, maxWidth = whenRoom },
+                look.caption{ text = event.when, wrap = true, lines = 1 },
                 if event.countdown then look.text{ text = " · " .. event.countdown, size = 11,
                     weight = "semibold" } else nil } } }
     if join then
@@ -256,13 +254,12 @@ local function upcomingCard(event, width: number)
     -- Join only when the meeting is close: until then the card names the service.
     local join = if event.join and event.soon then event.join else nil
     local inner = width - 20
-    local room = if join then inner - 84 else inner
     local text = ui.column{ gap = 3, grow = 1, center = false,
-        look.text{ text = lead, size = 11, weight = "semibold", maxWidth = room },
+        look.text{ text = lead, size = 11, weight = "semibold", wrap = true, lines = 1 },
         ui.row{ gap = 6,
             ui.box{ w = 3, h = 14, radius = 1.5, fill = event.color },
-            look.headline{ text = event.title, maxWidth = room - 9 } },
-        look.caption{ text = detail, maxWidth = room } }
+            look.headline{ text = event.title, wrap = true, lines = 1 } },
+        look.caption{ text = detail, wrap = true, lines = 1 } }
     return ui.column(look.pressable(glass.raised({ w = width, pad = 10, radius = glass.RADIUS.card, fill = "accent/0.14",
         center = false, onClick = event.open, help = "Open in Calendar",
         ui.row{ w = inner, gap = 8, text,
@@ -287,7 +284,7 @@ function calendar.content(ctx, width: number?, m)
         local onToday = type(m.month.today) == "number" and m.month.today >= 1 and m.month.today <= m.month.days
         rows[#rows + 1] = ui.column{ w = width, gap = 8, center = false, onScroll = m.scroll,
             ui.row{ w = width, gap = 8,
-                look.headline{ text = m.month.title, grow = 1, maxWidth = width - 112 },
+                look.headline{ text = m.month.title, grow = 1, wrap = true, lines = 1 },
                 -- macOS 27 toolbar button group: 24 pt capsule holding 20 pt buttons (2 pt inset).
                 ui.row{ h = 24, pad = 2, gap = 0, radius = 12, fill = glass.FILL.control,
                     look.button("chevron.left", m.previous, { w = 22, h = 20, radius = 10, size = 10,

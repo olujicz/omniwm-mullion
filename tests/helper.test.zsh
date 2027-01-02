@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Tests for the helper provider (styles/mullion/widgets/helper): call links
+# Tests for the helper provider (styles/mullion/widgets/mullion-helper): call links
 # (meetings.jq), the statusBar.showIcon parser (settings.awk), the
 # Calendar query against a small database laid out like macOS Calendar's,
 # when meeting alerts go out, call services, the device readings, background
@@ -425,16 +425,16 @@ reset_alerts
 : >|$NOTES
 meetings_alert
 meetings_alert
-check "card once" "$(grep -c 'shell trigger live alert' $CALLS)" "1"
-check "card published first" "$(grep -E 'mullion.alert|trigger live' $CALLS | cut -c1-30 | paste -sd, -)" \
-    "shell set mullion.alert {\"at\":,shell trigger live alert"
+check "card once" "$(grep -c 'shell trigger mullion-live alert' $CALLS)" "1"
+check "card published first" "$(grep -E 'mullion.alert|trigger mullion-live' $CALLS | cut -d ' ' -f 1-3 | paste -sd, -)" \
+    "shell set mullion.alert,shell trigger mullion-live"
 # CARD_CHECK seconds later, one more trigger (the widget checks the panel
 # opened), and no more after it.
 check "card recheck planned" "$(( card_recheck > EPOCHSECONDS ))" "1"
 card_recheck=$(( EPOCHSECONDS - 1 ))
 meetings_alert
 meetings_alert
-check "card rechecked once" "$(grep -c 'shell trigger live alert' $CALLS)" "2"
+check "card rechecked once" "$(grep -c 'shell trigger mullion-live alert' $CALLS)" "2"
 check "card recheck done" "$card_recheck" "0"
 check "card reading" "$(grep 'shell set mullion.alert' $CALLS | sed 's/^shell set mullion.alert //' | $JQ -r '[.title, .url, (.finish > .start)] | map(tostring) | join(" ")')" \
     "Accepted https://zoom.us/j/4 true"
@@ -503,7 +503,7 @@ meetings_alert
 check "trigger busy: first at kept" "${card_at[$card_key]:-none}" "$(grep 'shell set mullion.alert' $CALLS | sed 's/^shell set mullion.alert //' | $JQ -r .at)"
 card_at[$card_key]=12345
 meetings_alert
-check "trigger busy: tried again" "$(grep -c 'shell trigger live alert' $CALLS)" "2"
+check "trigger busy: tried again" "$(grep -c 'shell trigger mullion-live alert' $CALLS)" "2"
 check "trigger busy: same alert" "$(grep 'shell set mullion.alert' $CALLS | tail -1 | sed 's/^shell set mullion.alert //' | $JQ -r .at)" "12345"
 check "trigger busy: no recheck" "$card_recheck" "0"
 CTL=$WORK/omniwmctl
@@ -516,6 +516,10 @@ reset_alerts
 meetings_alert
 check "quiet calendar" "$(sort $NOTES | paste -sd, -)" "notify Accepted,notify Standup"
 check "quiet calendar: outer spaces" "$($JQ -nc --argjson quiet "$quiet" "$LOUD"'[{calendar: " Holidays "}, {calendar: "Work"}] | map(loud | .calendar)')" '["Work"]'
+# Any case, in any alphabet, and the whole name as it is written.
+check "quiet calendar: any alphabet" "$($JQ -nc --argjson quiet '["übungen", "ДОМ", "Team (A.B)"]' "$LOUD"'
+    [{calendar: "ÜBUNGEN"}, {calendar: "Дом"}, {calendar: "team (a.b)"}, {calendar: "Übungen 2"}, {calendar: "Team (AxB)"}, {}]
+    | map(loud | .calendar)')" '["Übungen 2","Team (AxB)",null]'
 quiet='[]'
 
 # Alerts survive a restart: a fresh provider reads them back.

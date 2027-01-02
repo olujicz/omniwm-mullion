@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 olujicz
 #
-# Tests for the helper provider's own loop (styles/mullion/widgets/helper):
+# Tests for the helper provider's own loop (styles/mullion/widgets/mullion-helper):
 # reading actions from stdin, telling the end of input from a quiet spell,
 # stopping, the menu bar reading only when its files change, meeting
 # reading errors, the quietCalendars option and background jobs.
@@ -10,7 +10,7 @@
 
 source ${0:A:h}/lib.zsh
 zmodload zsh/datetime zsh/zselect
-PROVIDER=$ROOT/styles/mullion/widgets/helper/provider.zsh
+PROVIDER=$ROOT/styles/mullion/widgets/mullion-helper/provider.zsh
 
 export HOME=$WORK/home
 mkdir -p $HOME
@@ -81,6 +81,24 @@ check "quiet: kept running" "$(( EPOCHREALTIME - started >= 2.4 ))" "1"
 check "quiet: answered after" "$(grep -c '\["result","b1",false,' $WORK/out)" "1"
 check "quiet: stopped at the end" "$(grep -c 'shell set mullion.menubar {"off":true}' $CALLS)" "1"
 
+# ---- Actions that keep coming do not hold up the readings ----
+
+# An action every 0.3 s, well within the poll, for 3 s: a settings.luau
+# written meanwhile still reaches the bar before they end.
+: >|$CALLS
+mkdir -p $HOME/.config/omniwm
+{
+    for i in {1..10}; do
+        (( i == 3 )) && print -r -- 'return { statusBar = { showIcon = false } }' >|$HOME/.config/omniwm/settings.luau
+        print -r -- "[\"action\", \"s$i\", \"refresh\", {}]"
+        zselect -t 30
+    done
+    cp $CALLS $WORK/calls.busy
+} | provider 1
+check "busy: every action answered" "$(grep -c '\["result","s[0-9]*",false,' $WORK/out)" "10"
+check "busy: readings go on" "$(grep -c 'shell set mullion.menubar .*"omniwm":false' $WORK/calls.busy)" "1"
+rm -f $HOME/.config/omniwm/settings.luau
+
 # ---- SIGTERM stops it the same way ----
 
 : >|$CALLS
@@ -119,7 +137,7 @@ OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":["Team ", "Holidays, US"]}'
 source $PROVIDER
 # Sourcing set its own EXIT trap; clean up both folders.
 trap 'rm -rf $JOBS $WORK' EXIT
-check "quiet: list" "$quiet" '["team","holidays, us"]'
+check "quiet: list" "$quiet" '["Team","Holidays, US"]'
 check "quiet: string ignored" "$(OMNIWM_PROVIDER_OPTIONS='{"quietCalendars":"A, b"}' zsh -c 'source "$1"; print -r -- $quiet' zsh $PROVIDER)" '[]'
 check "quiet: none" "$(OMNIWM_PROVIDER_OPTIONS='{}' zsh -c 'source "$1"; print -r -- $quiet' zsh $PROVIDER)" '[]'
 CTL=$WORK/omniwmctl

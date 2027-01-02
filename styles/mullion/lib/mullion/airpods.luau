@@ -2,16 +2,16 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Compact AirPods Noise Control orb drawn by the helper component
--- (widgets/helper) while AirPods are the active audio output and pods-control
+-- (widgets/mullion-helper) while AirPods are the active audio output and pods-control
 -- reports supported listening modes. Volume and AirPods battery live in the
--- unified Volume tile of widgets/controls; this orb handles ANC switching
+-- unified Volume tile of widgets/mullion-controls; this orb handles ANC switching
 -- directly through the helper's provider (one approval).
 --
 --   Collapsed: single circular glass orb showing the active mode; click to
 --              expand all supported modes.
 --   Expanded:  click another mode to switch (or the active mode to close).
 --
--- Options (widgets/helper/component.manifest.luau): noiseControl. Once the
+-- Options (widgets/mullion-helper/component.manifest.luau): noiseControl. Once the
 -- mullion-airpods Flex commands load, noise control moves to the sound
 -- panel (noise-control.luau) and the orb leaves the bar.
 

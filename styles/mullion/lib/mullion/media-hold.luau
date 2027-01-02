@@ -3,7 +3,7 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Steadies Now Playing across macOS MediaRemote hiccups during song switches,
--- for the Live Activity tile (widgets/live) and the Now Playing panel
+-- for the Live Activity tile (widgets/mullion-live) and the Now Playing panel
 -- (media-panel.luau) alike:
 -- * drop: holds the last media across a brief empty-title gap, so the tile
 --   does not slide off and back in between tracks;
@@ -317,7 +317,7 @@ end
 -- sampledAt); any new report wins.
 --
 -- Each widget has its own state, so the panel that seeks tells the Live
--- Activity tile (widgets/live) with "shell trigger live seek <seconds>".
+-- Activity tile (widgets/mullion-live) with "shell trigger mullion-live seek <seconds>".
 
 local seek = {}
 
@@ -382,7 +382,7 @@ end
 function seek.run(state: { [string]: any }, data: any, target: number)
     omniwm.run(string.format("media seek %.1f", target))
     seek.remember(state, data, target)
-    omniwm.run(string.format("shell trigger live seek %.1f", target))
+    omniwm.run(string.format("shell trigger mullion-live seek %.1f", target))
 end
 
 hold.seek = table.freeze(seek)

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Shell values the Mullion providers publish as JSON objects (widgets/helper:
+-- Shell values the Mullion providers publish as JSON objects (widgets/mullion-helper:
 -- mullion.menubar, mullion.meetings, mullion.idevices, mullion.logitech,
 -- mullion.hyper, mullion.scratchpadHints).
 
@@ -22,7 +22,7 @@ local cache: { [string]: { text: string, value: any } } = {}
 -- provider stopped or died without saying so. The age is measured with
 -- os.time(), which OmniWM counts as reading ctx.data.seconds: a widget that
 -- calls this with `stale` redraws on every timed update unless it declares
--- an interval, as every caller does (60 s, or 5 s for widgets/live; the
+-- an interval, as every caller does (60 s, or 5 s for widgets/mullion-live; the
 -- helper's and notifications' are set in shell.luau). The clock cannot, so
 -- menubar.luau reads its tile's value without `stale`. An interval holds back
 -- only timed redraws: a change to what a widget reads redraws it at once.

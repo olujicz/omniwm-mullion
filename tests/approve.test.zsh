@@ -18,11 +18,11 @@ mkdir -p $HOME
 DEST=$WORK/shell/mullion
 BACKUPS=$WORK/shell/.backups
 export OMNIWM_SETTINGS=$WORK/settings.luau
-mkdir -p $DEST/widgets/helper $BACKUPS/dev-mullion-1/widgets/helper
-print -r -- 'echo old' >|$BACKUPS/dev-mullion-1/widgets/helper/provider.zsh
-print -r -- 'echo new' >|$DEST/widgets/helper/provider.zsh
-OLD=$(sha $BACKUPS/dev-mullion-1/widgets/helper/provider.zsh)
-NEW=$(sha $DEST/widgets/helper/provider.zsh)
+mkdir -p $DEST/widgets/mullion-helper $BACKUPS/dev-mullion-1/widgets/mullion-helper
+print -r -- 'echo old' >|$BACKUPS/dev-mullion-1/widgets/mullion-helper/provider.zsh
+print -r -- 'echo new' >|$DEST/widgets/mullion-helper/provider.zsh
+OLD=$(sha $BACKUPS/dev-mullion-1/widgets/mullion-helper/provider.zsh)
+NEW=$(sha $DEST/widgets/mullion-helper/provider.zsh)
 OTHER=$(print -r -- other | shasum -a 256 | cut -d ' ' -f 1)
 
 # settings.luau as OmniWM writes it: entry <name> <source> <sha> <denied>.
@@ -64,8 +64,8 @@ contents() {
 }
 
 # Carried forward: only this entry's SHA-256 changes, the diff is shown.
-settings "$(entry helper $DEST/widgets/helper $OLD false)
-$(entry helper /elsewhere/widgets/helper $OTHER false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)
+$(entry mullion-helper /elsewhere/widgets/mullion-helper $OTHER false)"
 chmod 600 $OMNIWM_SETTINGS
 original=$(contents)
 out=$(approve)
@@ -85,7 +85,7 @@ check "already approved: quiet" "$out" ""
 check "already approved: unchanged" "$(contents)" "$before"
 
 # check only tells, and writes nothing.
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 before=$(contents)
 check "settings read" "$(( ${#before} > 0 ))" "1"
 out=$(approve check)
@@ -93,19 +93,19 @@ check "check tells" "$(grep -c 'just install --approve' <<<$out)" "1"
 check "check writes nothing" "$(contents)" "$before"
 
 # Never approved from this folder: nothing written.
-settings "$(entry helper /elsewhere/widgets/helper $OLD false)"
+settings "$(entry mullion-helper /elsewhere/widgets/mullion-helper $OLD false)"
 before=$(contents)
 check "settings read" "$(( ${#before} > 0 ))" "1"
 approve >/dev/null
 check "other folder: unchanged" "$(contents)" "$before"
-settings "$(entry signpost $DEST/widgets/helper $OLD false)"
+settings "$(entry signpost $DEST/widgets/mullion-helper $OLD false)"
 before=$(contents)
 check "settings read" "$(( ${#before} > 0 ))" "1"
 approve >/dev/null
 check "other program: unchanged" "$(contents)" "$before"
 
 # Denied: left denied.
-settings "$(entry helper $DEST/widgets/helper $OLD true)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD true)"
 before=$(contents)
 check "settings read" "$(( ${#before} > 0 ))" "1"
 out=$(approve)
@@ -113,8 +113,8 @@ check "denied: unchanged" "$(contents)" "$before"
 check "denied: said" "$(grep -c denied <<<$out)" "1"
 
 # Two matching entries: refused.
-settings "$(entry helper $DEST/widgets/helper $OLD false)
-$(entry helper $DEST/widgets/helper $OTHER false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)
+$(entry mullion-helper $DEST/widgets/mullion-helper $OTHER false)"
 before=$(contents)
 check "settings read" "$(( ${#before} > 0 ))" "1"
 approve >/dev/null 2>&1
@@ -125,7 +125,7 @@ check "ambiguous: check only warns" "$?" "0"
 
 # Gallery installs: entries keyed to a receipt are OmniWM's to approve.
 for key in version payload; do
-    settings "$(entry helper $DEST/widgets/helper $OLD false | sed "s/name = /$key = \"x\",\\
+    settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false | sed "s/name = /$key = \"x\",\\
                 name = /")"
     before=$(contents)
     check "$key: has the key" "$(grep -c "$key = " <<<$before)" "1"
@@ -133,7 +133,7 @@ for key in version payload; do
     check "$key: unchanged" "$(contents)" "$before"
 done
 # And a style folder OmniWM's gallery installed.
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 before=$(contents)
 : >|$DEST/.omniwm-style.json
 out=$(approve)
@@ -142,12 +142,12 @@ check "gallery folder: said" "$(grep -c gallery <<<$out)" "1"
 rm -f $DEST/.omniwm-style.json
 
 # No denied key: OmniWM reads it as allowed.
-settings "$(entry helper $DEST/widgets/helper $OLD false | grep -v denied)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false | grep -v denied)"
 approve >/dev/null
 check "no denied key: approved" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTINGS)" "1"
 
 # CRLF line ends: approved, and kept.
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 perl -pi -e 's/\n/\r\n/' $OMNIWM_SETTINGS
 approve >/dev/null
 check "crlf: approved" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTINGS)" "1"
@@ -156,7 +156,7 @@ check "crlf: kept" "$(grep -c $'\r$' $OMNIWM_SETTINGS)" "$(wc -l <$OMNIWM_SETTIN
 # A symlinked settings.luau stays a symlink; the file it points to changes.
 mkdir -p $WORK/dotfiles
 real=$WORK/dotfiles/settings.luau
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 mv $OMNIWM_SETTINGS $real
 chmod 640 $real
 ln -s $real $OMNIWM_SETTINGS
@@ -168,20 +168,20 @@ check "symlink: no temporary left" "$(ls -A $WORK/dotfiles | grep -c '^\.setting
 rm -f $OMNIWM_SETTINGS
 
 # A symlinked style folder: OmniWM records the resolved path.
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 ln -s $DEST $WORK/linked
 approve unattended $WORK/linked >/dev/null
 check "linked folder: approved" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTINGS)" "1"
 rm -f $WORK/linked
 
 # keep names the backup holding the approved copy, while it is needed.
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 check "keep: the approved copy" "$(approve keep)" "$BACKUPS/dev-mullion-1"
-settings "$(entry helper $DEST/widgets/helper $NEW false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $NEW false)"
 check "keep: none once approved" "$(approve keep)" ""
 
 # On a terminal it asks: no keeps it, yes approves.
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 before=$(contents)
 out=$(answer n)
 check "asked: no" "$(contents)" "$before"
@@ -189,7 +189,7 @@ check "asked: said" "$(grep -c 'Not approved' <<<$out)" "1"
 out=$(answer y)
 check "asked: yes" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTINGS)" "1"
 # approve without a terminal only tells.
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 before=$(contents)
 out=$(approve approve 2>&1)
 check "no terminal: unchanged" "$(contents)" "$before"
@@ -197,7 +197,7 @@ check "no terminal: points to unattended" "$(grep -c 'just install --unattended'
 
 # No backup holds the approved copy: unattended refuses; on a terminal it
 # shows the whole script and asks.
-settings "$(entry helper $DEST/widgets/helper $OTHER false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OTHER false)"
 before=$(contents)
 out=$(approve unattended 2>&1)
 check "no backup, unattended: fails" "$?" "1"
@@ -209,16 +209,16 @@ check "no backup, asked: approved" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTIN
 
 # Changed while the question is open: settings.luau (OmniWM recorded a
 # decision) or the script (another install): nothing written.
-settings "$(entry helper $DEST/widgets/helper $OLD false)
-$(entry helper /elsewhere/widgets/helper $OTHER false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)
+$(entry mullion-helper /elsewhere/widgets/mullion-helper $OTHER false)"
 out=$(answer y 'sed -i "" "s/$OTHER/$NEW/" $OMNIWM_SETTINGS')
 check "settings changed: said" "$(grep -c 'changed while approving' <<<$out)" "1"
 check "settings changed: entry kept" "$(grep -c "sha256 = \"$OLD\"" $OMNIWM_SETTINGS)" "1"
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
-out=$(answer y 'print -r -- "echo other" >|$DEST/widgets/helper/provider.zsh')
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
+out=$(answer y 'print -r -- "echo other" >|$DEST/widgets/mullion-helper/provider.zsh')
 check "script changed: said" "$(grep -c 'changed while approving' <<<$out)" "1"
 check "script changed: entry kept" "$(grep -c "sha256 = \"$OLD\"" $OMNIWM_SETTINGS)" "1"
-print -r -- 'echo new' >|$DEST/widgets/helper/provider.zsh
+print -r -- 'echo new' >|$DEST/widgets/mullion-helper/provider.zsh
 
 # Changed at the last moment before the rename, after the rewritten copy
 # was made: OmniWM saved a denial, in place or by replacing the file. The
@@ -226,7 +226,7 @@ print -r -- 'echo new' >|$DEST/widgets/helper/provider.zsh
 deny="sed 's/denied = false/denied = true/' $OMNIWM_SETTINGS"
 for how in "sed -i '' 's/denied = false/denied = true/' $OMNIWM_SETTINGS" \
     "$deny >$WORK/saved && mv -f $WORK/saved $OMNIWM_SETTINGS"; do
-    settings "$(entry helper $DEST/widgets/helper $OLD false)"
+    settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
     out=$(APPROVE_TEST_BEFORE_RENAME=$how approve 2>&1)
     check "late change: fails" "$?" "1"
     check "late change: said" "$(grep -c 'changed while approving' <<<$out)" "1"
@@ -235,7 +235,7 @@ for how in "sed -i '' 's/denied = false/denied = true/' $OMNIWM_SETTINGS" \
     check "late change: no temporary left" "$(ls -A $WORK | grep -c '^\.settings')" "0"
 done
 # Saved right after the rename: that save stands, and it is reported.
-settings "$(entry helper $DEST/widgets/helper $OLD false)"
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false)"
 out=$(APPROVE_TEST_AFTER_RENAME="$deny >$WORK/saved && mv -f $WORK/saved $OMNIWM_SETTINGS" approve 2>&1)
 check "saved after: fails" "$?" "1"
 check "saved after: said" "$(grep -c 'right after approving' <<<$out)" "1"
@@ -243,23 +243,23 @@ check "saved after: denial kept" "$(grep -c 'denied = true' $OMNIWM_SETTINGS)" "
 
 # Comments are not fields: a commented-out SHA-256 before the real one, and
 # a whole entry in a block comment, are left alone.
-settings "$(entry helper $DEST/widgets/helper $OLD false | sed "s/sha256 = /-- sha256 = \"$OTHER\", { }\\
+settings "$(entry mullion-helper $DEST/widgets/mullion-helper $OLD false | sed "s/sha256 = /-- sha256 = \"$OTHER\", { }\\
                 sha256 = /")
---[[ $(entry helper $DEST/widgets/helper $OTHER false) ]]"
+--[[ $(entry mullion-helper $DEST/widgets/mullion-helper $OTHER false) ]]"
 before=$(contents)
 check "comments: present" "$(grep -c "$OTHER" <<<$before)" "2"
 approve >/dev/null
 check "comments: approved" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTINGS)" "1"
 check "comments: only the field changed" "$(sed "s/$NEW/$OLD/" $OMNIWM_SETTINGS)" "$before"
 # The last field without a trailing comma, and "--" inside a string.
-settings "{ command = { \"provider.zsh\" }, name = \"helper\", denied = false, source = \"$DEST/widgets/helper\", note = \"a -- b {\", sha256 = \"$OLD\" }"
+settings "{ command = { \"provider.zsh\" }, name = \"mullion-helper\", denied = false, source = \"$DEST/widgets/mullion-helper\", note = \"a -- b {\", sha256 = \"$OLD\" }"
 approve >/dev/null
 check "last field: approved" "$(grep -c "sha256 = \"$NEW\"" $OMNIWM_SETTINGS)" "1"
 
 # The files provider.zsh loads are shown too: a changed one against the
 # backup's copy, a new one whole, an unchanged one not at all.
-helper=$DEST/widgets/helper
-backup=$BACKUPS/dev-mullion-2/widgets/helper
+helper=$DEST/widgets/mullion-helper
+backup=$BACKUPS/dev-mullion-2/widgets/mullion-helper
 mkdir -p $backup
 pin() { print -r -- "    $2 $(sha $1/$2)" }
 for folder in $backup $helper; do
@@ -271,7 +271,7 @@ print -r -- 'added file' >|$helper/added.jq
 print -rl -- 'pins 1' "$(pin $backup same.awk)" "$(pin $backup part.zsh)" >|$backup/provider.zsh
 print -rl -- 'pins 2' "$(pin $helper same.awk)" $'\t'"$(pin $helper part.zsh)" "$(pin $helper added.jq)" >|$helper/provider.zsh
 pinned=$(sha $backup/provider.zsh)
-settings "$(entry helper $helper $pinned false)"
+settings "$(entry mullion-helper $helper $pinned false)"
 out=$(approve)
 check "parts: approved" "$(grep -c "sha256 = \"$(sha $helper/provider.zsh)\"" $OMNIWM_SETTINGS)" "1"
 check "parts: changed one shown" "$(grep -cE '^(-part old|\+part new)$' <<<$out)" "2"
@@ -279,12 +279,12 @@ check "parts: new one whole" "$(grep -c '^+added file' <<<$out)" "1"
 check "parts: unchanged one not shown" "$(grep -c 'same words' <<<$out)" "0"
 # A backup's file that is not the one approved is no baseline.
 print -r -- 'part new' >|$backup/part.zsh
-settings "$(entry helper $helper $pinned false)"
+settings "$(entry mullion-helper $helper $pinned false)"
 out=$(approve)
 check "parts: other baseline, shown whole" "$(grep -c '^+part new' <<<$out)" "1"
 # An installed file other than the one provider.zsh names: not approved.
 print -r -- 'part swapped' >|$helper/part.zsh
-settings "$(entry helper $helper $pinned false)"
+settings "$(entry mullion-helper $helper $pinned false)"
 out=$(approve 2>&1)
 check "parts: swapped, fails" "$?" "1"
 check "parts: swapped, said" "$(grep -c 'part.zsh is not the file' <<<$out)" "1"

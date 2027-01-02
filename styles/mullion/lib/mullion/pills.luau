@@ -2,13 +2,12 @@
 -- Copyright (C) 2026 olujicz
 --
 -- The bottom pills and tiles on the vertical bar: the shared capsule, its
--- tiles (see widgets/controls), the mode chip, the glass tile that OmniWM's
+-- tiles (see widgets/mullion-controls), the mode chip, the glass tile that OmniWM's
 -- own bar widgets sit on, and the clock. Some need the finished skin's
 -- helpers (glyph, barGlyph, px), which they reach through glass.look.
 
 local glass = require("./glass")
 local gauges = require("./gauges")
-local menubar = require("./menubar")
 
 local HOVER = glass.HOVER
 local CAPTION = glass.CAPTION_COLOR
@@ -57,7 +56,7 @@ end
 -- Vertical bars stack tiles in a column; horizontal bars place them in a row.
 -- Animating both containers lets the glass capsule spring smoothly when tiles
 -- enter or leave. items.capsuleKey keys the capsule, for a widget that draws
--- more than one (widgets/live).
+-- more than one (widgets/mullion-live).
 function pills.pill(items, ctx)
     local vertical = glass.isVertical(ctx)
     if vertical then
@@ -66,7 +65,7 @@ function pills.pill(items, ctx)
         items.h = pillWidth(ctx)
     end
     items.animate = items.animate or glass.SPRING
-    -- "none" holds the glass still too (widgets/controls' More).
+    -- "none" holds the glass still too (widgets/mullion-controls' More).
     local still = items.animate == "none"
     local inner = if vertical then ui.column(items) else ui.row(items)
     local outer = glass.props({ inner }, ctx)
@@ -77,7 +76,7 @@ function pills.pill(items, ctx)
     return if vertical then ui.column(wrapped) else ui.row(wrapped)
 end
 
--- A tile in a bar pill (see widgets/controls): on a vertical bar, `size` wide
+-- A tile in a bar pill (see widgets/mullion-controls): on a vertical bar, `size` wide
 -- and one symbol tall; on a horizontal bar, `size` tall (square by default),
 -- with the hover and press motion of a button when it is one.
 function pills.tile(size: number, child, props, ctx)
@@ -159,19 +158,6 @@ function pills.captionedTile(ctx, size: number, glyph: number, symbol: string, t
     }
     props[4] = ui.box { w = 1, h = 2 }
     return ui.column(props)
-end
-
--- Hook for an OmniWM bar widget that repeats a menu bar item:
--- nothing while the helper's option for `key` hides it
--- (lib/mullion/menubar): a hidden tile takes no room, so it leaves no gap on
--- the bar. "shell toggle" keyboard shortcuts still open its panel, at the
--- screen's top-right corner, under the menu bar item that replaced it.
--- Otherwise renders the matched Mullion glass tile.
-local function menuBarTile(ctx, key: string, child)
-    if not menubar.shows(ctx, key) then
-        return ui.box { w = 0, h = 0 }
-    end
-    return pills.barButton(ctx, { hover = HOVER, child })
 end
 
 -- OmniWM's Wi-Fi bars: 3 from -60 dBm, 2 from -70, 1 from -80, else 0. The
@@ -291,11 +277,10 @@ end
 
 function pills.controlCenterBar(ctx, state)
     local glyph = L.controlGlyph * L.scale(ctx) * L.captionlessGlyph
-    return menuBarTile(
-        ctx,
-        "controlCenter",
-        L.barGlyph(ctx, { name = state.symbol, size = glyph, color = glass.idleSymbol(ctx) })
-    )
+    return pills.barButton(ctx, {
+        hover = HOVER,
+        L.barGlyph(ctx, { name = state.symbol, size = glyph, color = glass.idleSymbol(ctx) }),
+    })
 end
 
 -- Weather tile: the condition symbol and the temperature, beside each
@@ -366,7 +351,7 @@ end
 -- Bar button of any OmniWM widget (clock, weather, notifications, Control
 -- Center…) on vertical and horizontal bars: one tile on its own Liquid Glass
 -- capsule, the same cross-axis footprint as the shared pills, so any widget
--- added in Settings > Styles & Widgets > Bar fits in. The widget sets its
+-- added in Edit Bar fits in. The widget sets its
 -- click and tooltip on the returned capsule.
 function pills.barButton(ctx, props)
     if props.symbol then
@@ -545,13 +530,9 @@ end
 
 -- Clock on vertical and horizontal bars: rolling odometer digits, plus the
 -- date when the clock's "Show date" option is on. Click opens the calendar
--- (month and events). It reads no time while drawing (dayParts aside), and
--- menubar.shows does not age the helper's reading for it, so it redraws
--- once a minute, not every second.
+-- (month and events). It reads no time while drawing (dayParts aside), so it
+-- redraws once a minute, not every second.
 function pills.clockBar(ctx, m)
-    if not menubar.shows(ctx, "clock") then
-        return pills.anchor(ctx)
-    end
     local dark = not glass.isLight(ctx)
     local shadow = if dark then TEXT_SHADOW else nil
     local shadowRadius = if dark then 2 else nil

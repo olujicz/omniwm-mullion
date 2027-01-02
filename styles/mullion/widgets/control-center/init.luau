@@ -9,8 +9,7 @@
 -- (ctx.state.overviewDetail, lib/mullion/control-center.luau). Displays
 -- lists every display's brightness: OmniWM's own, and external monitors
 -- through Dimmerly's Local Control once the user connects it there
--- (lib/mullion/dimmerly.luau). The helper's Control Center tile choice
--- decides whether it shows (lib/mullion/menubar.luau).
+-- (lib/mullion/dimmerly.luau).
 
 -- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 -- The open sheet redraws every second anyway (keepAlive in control-center.luau).
@@ -50,7 +49,7 @@ local function brightnessSlider(ctx, display)
             value = level,
             dragging = sliderDrag.active(state, dragKey),
             help = display.name .. " brightness",
-            onChange = sliderDrag.handler(dragKey, apply),
+            onChange = sliderDrag.handler(dragKey, apply, true),
         },
     })
 end

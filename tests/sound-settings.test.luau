@@ -4,7 +4,8 @@
 -- Tests for audio.openSoundSettings and audio.openInputSettings in
 -- styles/mullion/lib/audio.luau: OmniWM calls a click handler with the
 -- click's context and event, so neither may read them as a tab name. And a
--- paused app's name in the mixer, which dims less than its icon.
+-- paused app's name in the mixer, which dims less than its icon. And the
+-- prompt for the permission that app volumes need.
 -- Run: zsh tests/sources.zsh && luau tests/sound-settings.test.luau
 
 local test = require("./check")
@@ -43,6 +44,22 @@ do
     })
     local name = host.text(audio.content(paused, 300, audio.model(paused)), "Player")
     check("paused app: name reads", name.opacity > 0.7 and name.opacity < 1, true)
+end
+
+-- Until OmniWM has System Audio Recording, the panel offers to set it up
+-- instead of sliders that cannot work.
+for _, access in { "unknown", "denied", "granted" } do
+    local asked = host.ctx({
+        volume = 50,
+        audioApps = {
+            access = access,
+            apps = { { id = "com.example.player", name = "Player", playing = true, muted = false, volume = 40 } },
+        },
+    })
+    local drawn = audio.content(asked, 300, audio.model(asked))
+    local prompt = host.text(drawn, "Set Up App Volume with System Audio Recording…")
+    check(access .. ": asks for the permission", prompt ~= nil, access ~= "granted")
+    check(access .. ": lists apps", host.text(drawn, "Player") ~= nil, access == "granted")
 end
 
 test.done("sound settings")

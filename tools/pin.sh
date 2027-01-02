@@ -8,7 +8,7 @@
 # one is out of date, which would stop the helper (just check scripts and
 # just install run it). HELPER_DIR overrides the folder, for the tests.
 set -eu
-cd "${HELPER_DIR:-$(dirname "$0")/../styles/mullion/widgets/helper}"
+cd "${HELPER_DIR:-$(dirname "$0")/../styles/mullion/widgets/mullion-helper}"
 for name in *.zsh *.awk *.jq; do
     [ "$name" = provider.zsh ] && continue
     grep -qE "^    $name [0-9a-f]+$" provider.zsh || {

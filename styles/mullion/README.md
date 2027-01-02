@@ -16,14 +16,14 @@ A vertical Liquid Glass workspace bar, like the bar between window panes, in nat
 
 ## What it changes
 
-A vertical bar of Liquid Glass capsules floats over the wallpaper along the left (or right) edge of every display, or [across it](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md#bar-at-the-top-or-bottom). Its space is reserved, so windows tile beside it. At rest the bar holds Workspaces at the top, System & Connectivity (Wi-Fi, Bluetooth, keyboard layout, batteries, volume) lower down, then Control Center and a Clock pill near the bottom. If your menu bar hides itself, the OmniWM, notifications and power tiles show too. A Live Activity capsule appears in the middle only while media, a call, a meeting or an alert is active. Colours follow the macOS appearance and your accent colour.
+A vertical bar of Liquid Glass capsules floats over the wallpaper along the left (or right) edge of every display, or [across it](https://github.com/olujicz/omniwm-mullion/blob/main/docs/options.md#bar-at-the-top-or-bottom). Its space is reserved, so windows tile beside it. At rest the bar holds Workspaces at the top, one capsule for Wi-Fi, Bluetooth, keyboard layout, batteries and volume lower down, then Control Center and a Clock pill near the bottom. If your menu bar hides itself, the OmniWM, notifications and power tiles show too. A Live Activity capsule appears in the middle only while media, a call, a meeting or an alert is active. Colours follow the macOS appearance and your accent colour.
 
 ### Look and motion
 
 - Workspaces and scratchpads share one tall capsule. The active workspace sits in a frosted lens with an accent symbol, app icons and a focus dot. Other workspaces with windows shrink to one mini-icon or a 2×2 cluster, and empty ones fade back.
 - With the optional Column map on the bar, the tabs behind in a tabbed column are dimmed.
-- The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, lasting high CPU, heat, memory pressure, a full disk, a keyboard mode, Keep Awake or Secure Input.
-- Tiles that repeat the macOS menu bar (notifications, Wi-Fi, Bluetooth, OmniWM, hidden menu bar items, power) step aside while it shows them; Wi-Fi and Bluetooth go behind the More chevron. The clock and Control Center show whatever the menu bar does, unless you set them to hide. Hiding them needs the approved [Mullion helper](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
+- The Live Activity capsule in the middle shows only what is live: a meeting soon, Now Playing, an active mic or camera, screen or system audio recording, location in use, lasting high CPU, heat, memory pressure, a full disk, a keyboard mode, Keep Awake or Secure Input.
+- Tiles that repeat the macOS menu bar (notifications, Wi-Fi, Bluetooth, OmniWM, hidden menu bar items, power) step aside while it shows them; Wi-Fi and Bluetooth go behind the More chevron. The clock and Control Center always show. Stepping aside needs the approved [Mullion helper](https://github.com/olujicz/omniwm-mullion/blob/main/docs/optional-dependencies.md).
 - Buttons dip when pressed, alerts grow in with a spring, the clock's digits roll, and panels open as one Liquid Glass sheet.
 
 ## Clicks and gestures
@@ -38,6 +38,7 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 | Keyboard layout | Input Source menu | — | — |
 | AirPods orb (recipe off) | Noise control | — | — |
 | Microphone | Mute or unmute | — | Input settings |
+| Camera, recording, location | — (hover for the apps) | — | — |
 | Now Playing | Media panel (middle-click: play or pause) | — | — |
 | Music behind a video or call ([recipe](https://github.com/olujicz/omniwm-mullion/blob/main/docs/players.md)) | Media panel (middle-click: play or pause) | — | — |
 | Meeting countdown | Meeting card: Join, Hide | — | Open the event |
@@ -46,7 +47,7 @@ A vertical bar of Liquid Glass capsules floats over the wallpaper along the left
 | Control Center | Its panel | — | — |
 | Notifications | The list | — | The list, when the click opens Notification Center |
 | Clock | Calendar and reminders | — | — |
-| Hidden menu bar items | Hidden Bar panel | — | — |
+| Hidden icons | Hidden Bar panel | — | — |
 | Power | Lock, Sleep, Log Out, Restart, Shut Down | — | — |
 | Menu bar apps | Its menu, or the app's own | — | The app's own menu |
 | Weather | Forecast | — | — |

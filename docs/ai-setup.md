@@ -14,7 +14,7 @@ The rest of this page is for the agent.
 
 ## Before you change anything
 
-1. Run `omniwmctl version`. Mullion needs OmniWM 0.9.7 or later.
+1. Run `omniwmctl version`. Mullion needs OmniWM 0.9.8 or later.
 2. Check that `~/.config/omniwm/shell/mullion/` exists. If it doesn't, ask the user to follow the [install steps](../README.md#install) in OmniWM first.
 3. Read `~/.config/omniwm/shell/shell.luau`. Its `profile` names the profile in use, usually `mullion`.
 4. Copy each file you will edit to a backup outside `~/.config/omniwm/`, and tell the user where it is.
@@ -30,7 +30,7 @@ The rest of this page is for the agent.
 
 Don't edit `~/.config/omniwm/shell/mullion/` or `~/.config/omniwm/shell/default/`. Updates replace them.
 
-Add to the tables already in a file, and keep everything else in it. In `shell.luau`, a `leading`, `center` or `trailing` list replaces Mullion's own list, so leave these out unless the user wants to choose the widgets. If you set `center`, keep `helper` in it, after `live`.
+Add to the tables already in a file, and keep everything else in it. In `shell.luau`, a `leading`, `center` or `trailing` list replaces Mullion's own list, so leave these out unless the user wants to choose the widgets. If you set `center`, keep `mullion-helper` in it, after `mullion-live`.
 
 This puts the bar on the right and hides the date under the clock:
 
@@ -99,7 +99,7 @@ If something broke, put the backup back.
 
 Tell the user what to click for these, and don't work around them:
 
-- Approving **Mullion helper** under **Settings > Network & Permissions > Programs**. Never write an approval into `shellPermissions` in `settings.luau`.
+- Approving **Mullion helper** under **Settings > Permissions > Programs that come with widgets**. Never write an approval into `shellPermissions` in `settings.luau`.
 - macOS permissions, such as Calendar, Full Disk Access and Input Monitoring.
 - Installing Homebrew tools or apps, unless they agree to it first.
 - Restarting OmniWM, which can move their windows.

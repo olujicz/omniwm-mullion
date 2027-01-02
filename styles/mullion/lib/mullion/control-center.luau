@@ -338,7 +338,6 @@ end
 local function moduleTile(ctx, opts)
     local w: number = opts.w
     local h: number = opts.h or 54
-    local textW = math.max(40, w - 58)
     return ui.row(floatingModule(ctx, {
         key = opts.key,
         w = w,
@@ -355,8 +354,8 @@ local function moduleTile(ctx, opts)
             gap = 1,
             grow = 1,
             center = false,
-            L.text { text = opts.title, size = 13, weight = "semibold", maxWidth = textW },
-            L.caption { text = opts.subtitle, maxWidth = textW },
+            L.text { text = opts.title, size = 13, weight = "semibold", wrap = true, lines = 1 },
+            L.caption { text = opts.subtitle, wrap = true, lines = 1 },
         },
     }))
 end
@@ -474,7 +473,7 @@ end
 
 -- OmniWM's Dim Inactive Windows: whether it is on, and the tile's click.
 -- Widgets cannot read the setting, so the Mullion helper publishes it as
--- mullion.dimming (widgets/helper/menubar.zsh), within a few seconds of a
+-- mullion.dimming (widgets/mullion-helper/menubar.zsh), within a few seconds of a
 -- change. Without a reading (the helper not running) the state is unknown:
 -- nil, and the tile claims neither On nor Off. A click still toggles it.
 -- With a reading, a click flips the tile at once (ctx.state.ccDim) and keeps
@@ -781,7 +780,7 @@ local function displayPill(ctx, outerW: number)
                 value = level,
                 dragging = drag.active(ctx.state, dragKey),
                 help = "Display brightness",
-                onChange = drag.handler(dragKey, apply),
+                onChange = drag.handler(dragKey, apply, true),
             },
         }),
         failure

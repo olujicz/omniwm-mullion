@@ -2,7 +2,7 @@
 // Copyright (C) 2026 olujicz
 //
 // mullion-helper: optional companion binary for the Mullion OmniWM style.
-// Mullion's provider (styles/mullion/widgets/helper/provider.zsh) runs it;
+// Mullion's provider (styles/mullion/widgets/mullion-helper/provider.zsh) runs it;
 // see helper/README.md for the commands and the capabilities handshake.
 //
 // This executable runs with OmniWM's permissions (macOS checks the app that

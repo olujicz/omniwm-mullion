@@ -88,7 +88,7 @@ check("centred: unchanged on Retina", centred(2, 24.75, 36), 24.75)
 
 -- The input source keycap, and the speaker's cone and waves, sit on whole
 -- pixels at 1x.
-local controls = host.widget("controls")
+local controls = host.widget("mullion-controls")
 local function controlsAt(scale: number): any
     return controls.render(host.ctx({
         volume = 40,

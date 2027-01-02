@@ -57,8 +57,19 @@ local function hostSymbol(host, hasBattery: boolean?): string
 end
 
 local function header(ctx, m, width: number)
+    -- Opens Activity Monitor, as the calendar's button opens Calendar.
+    local monitor = look.headerButton("waveform.path.ecg", "notifications open com.apple.ActivityMonitor", {
+        key = "stats-activity-monitor",
+        help = "Open Activity Monitor",
+        size = 12,
+    })
     if not m.host then
-        return look.panelTitle("System", width)
+        return ui.row {
+            w = width,
+            gap = 10,
+            look.headline { text = "System", grow = 1, wrap = true, lines = 1 },
+            monitor,
+        }
     end
     return ui.row {
         w = width,
@@ -68,10 +79,10 @@ local function header(ctx, m, width: number)
             gap = 1,
             center = false,
             grow = 1,
-            look.headline { text = m.host.name, maxWidth = width - 114 },
-            look.caption { text = m.host.chip, maxWidth = width - 114 },
+            look.headline { text = m.host.name, wrap = true, lines = 1 },
+            look.caption { text = m.host.chip .. " · Up " .. m.host.uptime, wrap = true, lines = 1 },
         },
-        look.caption { text = m.host.uptime, maxWidth = 68 },
+        monitor,
     }
 end
 

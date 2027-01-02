@@ -26,7 +26,7 @@
 #   minute before each one starts, the helper shows Mullion's meeting card,
 #   like a Calendar notification with Join, beside the Live Activity capsule
 #   of the focused display (it publishes the meeting as mullion.alert and
-#   asks the capsule to open its panel with "shell trigger live alert"; see
+#   asks the capsule to open its panel with "shell trigger mullion-live alert"; see
 #   lib/mullion/meetings.luau), or when
 #   OmniWM cannot show it, a macOS notification (click to join with
 #   terminal-notifier). Others starting at the same time go out with it: the
@@ -194,10 +194,11 @@ meetings_error() {
     fi
 }
 
-# jq: the meetings that may alert ($quiet: the quietCalendars, trimmed and
-# lower case, so the calendar's name is too);
-# meetings in a quiet calendar are left out.
-LOUD='def loud: select((.calendar // "" | gsub("^\\s+|\\s+$"; "") | ascii_downcase) as $c | $quiet | index($c) | not);'
+# jq: the meetings that may alert ($quiet: the quietCalendars, trimmed);
+# meetings in a quiet calendar are left out. Names match in any case with a
+# regex, as jq's own ascii_downcase leaves letters such as Ü alone.
+LOUD='def loud: select((.calendar // "" | gsub("^\\s+|\\s+$"; "")) as $c
+    | any($quiet[]; gsub("(?<c>[\\[\\](){}.*+?^$|\\\\])"; "\\\(.c)") as $name | $c | test("\\A" + $name + "\\z"; "i")) | not);'
 
 # The rows meetings.jq reads, [{start, finish, title, calendar, item, text}],
 # of the meetings starting from $1 to $2 (Unix seconds), into
@@ -367,7 +368,7 @@ meetings_alert() {
     # alone, as the card may well show.
     if (( card_recheck && EPOCHSECONDS >= card_recheck )); then
         card_recheck=0
-        TIMED_ERR=/dev/null ctl_run /dev/null shell trigger live alert
+        TIMED_ERR=/dev/null ctl_run /dev/null shell trigger mullion-live alert
     fi
     for key in $meeting_starts; do
         start=${key%% *} rest=${key#* }
@@ -524,7 +525,7 @@ meeting_card() {
             (.others += [$one]) as $whole | (.others += [$one | del(.url)]) as $bare
             | if ($whole | size) <= $budget then $whole elif ($bare | size) <= $budget then $bare else . end)') || return
     publish mullion.alert "$card" || return
-    TIMED_ERR=$JOBS/trigger.err ctl_run $JOBS/trigger.out shell trigger live alert || return
+    TIMED_ERR=$JOBS/trigger.err ctl_run $JOBS/trigger.out shell trigger mullion-live alert || return
     card_recheck=$(( EPOCHSECONDS + CARD_CHECK ))
 }
 

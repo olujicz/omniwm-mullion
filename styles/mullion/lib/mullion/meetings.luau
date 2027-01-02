@@ -3,7 +3,7 @@
 -- Copyright (C) 2026 olujicz
 --
 -- Meetings with a video call, as the Mullion helper reads them from macOS
--- Calendar (widgets/helper, the mullion.meetings value), the Join button
+-- Calendar (widgets/mullion-helper, the mullion.meetings value), the Join button
 -- the calendar panel and its agenda rows share, and the meeting card.
 
 local look = require("../look")
@@ -41,7 +41,7 @@ end
 -- the play/pause key, which would start it. Music playing in another app
 -- behind it (hold.playersBehind) is paused too, read here rather than from the
 -- Live Activity's state, which the calendar panel's Join cannot see; only
--- from a click, though, not from "shell trigger live join" (hold.pausePlayers).
+-- from a click, though, not from "shell trigger mullion-live join" (hold.pausePlayers).
 function meetings.joinCall(ctx: Context, url: string)
     omniwm.open(url)
     if ctx.select("media", "playing") == true then
@@ -91,7 +91,7 @@ function meetings.joinButton(url: string, compact: boolean?)
 end
 
 -- The meeting card: a minute before a meeting with a call, the Live
--- Activity capsule (widgets/live) opens it beside its meeting tile, like a
+-- Activity capsule (widgets/mullion-live) opens it beside its meeting tile, like a
 -- macOS Calendar notification with Join and Hide. When it shows and
 -- what it says: "The meeting alert" in links.luau. Like any popover, a
 -- click elsewhere closes it; the meeting tile keeps the countdown, and a
@@ -351,7 +351,7 @@ function meetings.freshAlert(ctx: Context): links.Alert?
 end
 
 -- The card for `a`. `close` is the command that closes the panel it sits
--- in ("shell toggle live"). Hide ignores the meeting (meetings.ignore);
+-- in ("shell toggle mullion-live"). Hide ignores the meeting (meetings.ignore);
 -- Join opens the call and pauses what plays (meetings.joinCall). For an
 -- alert (`a.at` set) both answer it; both then run `close`. A card opened by
 -- hand also has Open in Calendar for a calendar event.

@@ -2,15 +2,15 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Unified System & Connectivity capsule at the bottom of the vertical bar
+-- The Wi-Fi, Battery & Sound capsule at the bottom of the vertical bar
 -- (see look.pill): Wi-Fi, Bluetooth, keyboard layout, batteries, and
 -- volume. Settings put each tile in the capsule, behind the
 -- More chevron at its start, or nowhere (see PLACES). Transient live states (Now Playing,
 -- meeting countdown, CPU/thermal/disk/memory alerts, Keep Awake, Secure Input,
--- window mode) live in the center-lane Live Activity capsule (widgets/live)
+-- window mode) live in the center-lane Live Activity capsule (widgets/mullion-live)
 -- so this hardware rail keeps a calm, stable height.
 -- Each tile opens its popover directly beside itself; keyboard shortcuts open
--- them with "shell trigger controls <name>" (see trigger).
+-- them with "shell trigger mullion-controls <name>" (see trigger).
 
 -- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 interval = 60
@@ -724,10 +724,10 @@ local function outputMenu(ctx: Context): Element?
     return parts.menu(ctx, items)
 end
 
-local panelDrew, togglePanel = util.panelToggle("controls-panel", "shell toggle controls")
+local panelDrew, togglePanel = util.panelToggle("controls-panel", "shell toggle mullion-controls")
 
 -- The panel the last tile clicked asked for, anchored directly next to it.
--- A bare "shell toggle controls" (no tile clicked yet) opens Sound, and so
+-- A bare "shell toggle mullion-controls" (no tile clicked yet) opens Sound, and so
 -- do the Outputs and Input Source menus while they have no entries: a nil
 -- popout fails the whole widget, and OmniWM then draws a warning beside the
 -- capsule that pushes it off the bar.
@@ -754,7 +754,7 @@ function popout(ctx: Context)
     return soundPanel(ctx)
 end
 
--- "omniwmctl shell trigger controls <name>" (styles/mullion/README.md).
+-- "omniwmctl shell trigger mullion-controls <name>" (styles/mullion/README.md).
 local TRIGGER_PANELS: { [string]: boolean } = table.freeze({
     wifi = true,
     bluetooth = true,

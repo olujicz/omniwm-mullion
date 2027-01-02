@@ -31,7 +31,7 @@ render.displayFocused = true
 -- window ID. A column is tabbed when one of its windows is the active tab.
 -- Filled by findBackgroundTabs (workspaceMetrics) for windowIcon. Column
 -- members are only listed apart while a widget reads barWindowLayout
--- (widgets/columns); otherwise this stays empty.
+-- (widgets/mullion-columns); otherwise this stays empty.
 render.backgroundTab = {} :: { [string]: boolean }
 
 -- Whether a workspace's display has keyboard focus. The bar marks each

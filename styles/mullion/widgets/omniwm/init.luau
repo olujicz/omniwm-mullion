@@ -3,14 +3,14 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-26.
+-- Modified by olujicz: 2026-12-07 to 2026-12-30.
 -- The OmniWM button, after OmniWM's Default widget: the logo opens the
 -- OmniWM menu (Keep Awake, toggles, Hidden Bar). On the vertical bar it sits
 -- on its own glass tile with the layout mark under the logo (niri or
--- dwindle, while Settings > Menu Bar > Show Layout is on); the logo
+-- dwindle, while Settings > Menu Bar > The layout is on); the logo
 -- turns into a lock while Secure Input pauses Option shortcuts. Local change:
 -- no window-mode chip here, the live activity pill shows it.
--- Settings (settings.luau): iconColor.
+-- Settings (settings.luau): iconColor, stepAside.
 
 -- Timed redraws at most once a minute: see vars.read (lib/mullion/vars.luau).
 interval = 60

@@ -6,7 +6,8 @@
 # each side: between two tiles it leaves a 17 pt hole. It sits last in the
 # centre lane, where nothing follows it. On a crowded bar Control Center
 # outlasts the tiles that only repeat the menu bar, and the bar sits at the
-# Status Bar level, where tooltips draw over the panels.
+# Popup level, where the macOS menu bar does not cover it. Every widget whose
+# folder name says little has a name for Edit Bar.
 # Run: zsh tests/lanes.test.zsh
 
 source ${0:A:h}/lib.zsh
@@ -27,9 +28,25 @@ before() {
     local -a order=(${(f)"$(lane priority)"})
     (( order[(Ie)$1] && order[(Ie)$1] < order[(Ie)$2] )) && echo yes || echo no
 }
-for tile in omniwm notifications tray power; do
+for tile in omniwm notifications mullion-tray mullion-power; do
     check "Control Center outlasts $tile" "$(before control-center $tile)" yes
 done
-check "window level" "$(sed -n 's/^        windowLevel = "\(.*\)",$/\1/p' $SHELL_LUAU)" status
+check "window level" "$(sed -n 's/^        windowLevel = "\(.*\)",$/\1/p' $SHELL_LUAU)" popup
+
+# "label" in shell.luau is the name Edit Bar shows; docs/options.md uses it too.
+for tile in mullion-privacy mullion-live mullion-controls mullion-tray mullion-columns mullion-power mullion-helper; do
+    name=$(sed -n -E "s/^        \\[\"$tile\"\\] = \\{ label = \"([^\"]*)\".*/\\1/p" $SHELL_LUAU)
+    check "$tile has a name" "${name:+yes}" yes
+    check "options.md names $tile" "$(grep -ciF -- "$name" ${SHELL_LUAU:h:h:h}/docs/options.md | sed 's/^[1-9][0-9]*$/yes/')" yes
+done
+
+# Community refuses a widget whose name a style already uses, so Mullion's own
+# are prefixed. The others replace OmniWM's widget of the same name.
+for widget in $STYLE/widgets/*(/:t); do
+    case $widget in
+    mullion-* | clock | control-center | omniwm | system-stats) ;;
+    *) fail "widgets/$widget: name it mullion-$widget" ;;
+    esac
+done
 
 finish lanes

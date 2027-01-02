@@ -51,8 +51,8 @@ jobs:
         # and default style. The oldest release it supports (minOmniWM), and,
         # once one is tested, a newer release or canary.
         omniwm:
-          - name: v0.9.7
-            commit: b55dc87794763a9700f8b566205ea951adaaabdd
+          - name: v0.9.8
+            commit: 9d65b91283d211266e1252e64f3633aa2a46a5e3
     env:
       # Install only the versions and checksums recorded in mise.lock.
       MISE_LOCKED: "1"

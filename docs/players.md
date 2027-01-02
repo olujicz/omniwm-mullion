@@ -8,13 +8,13 @@ The OmniFlex recipe `mullion-players` keeps it in reach:
 
 - The Now Playing panel lists each player besides the one in Now Playing, with its song and a pause or play button.
 - The Live Activity shows that player's icon beside the video's orb: bright while the music plays, dimmed once paused. A click opens the Now Playing panel, like the video's orb; a middle click pauses or plays the music without opening it.
-- A click on a meeting's **Join** pauses that music too, as it pauses what plays in Now Playing. The join shortcut (`shell trigger live join`) pauses only Now Playing: OmniWM lets a widget run a recipe's command only on a click, and one per click.
+- A click on a meeting's **Join** pauses that music too, as it pauses what plays in Now Playing. The join shortcut (`shell trigger mullion-live join`) pauses only Now Playing: OmniWM lets a widget run a recipe's command only on a click, and one per click.
 
 Spotify follows the Spotify Connect session Spotifast plays, so both report the same song; the panel lists it once. With nothing in Now Playing, a paused player shows only in the panel, not on the bar.
 
 ## Install
 
-Install the OmniFlex recipe **Mullion Players** from **Community** and choose **Turn On**. If Community doesn't list it yet, install it from a checkout as below: **Add from GitHub…** loads only styles.
+In **Community**, open the OmniFlex recipe **Mullion Players** and click **Add Mullion Players…**. It starts turned off: click **Turn On…** and check what it sets up.
 
 macOS asks once to let OmniWM control Spotify and Music; Spotifast needs no permission.
 

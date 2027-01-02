@@ -98,27 +98,19 @@ end
 -- Title (with EventKit priority marks when set), then the date (red while
 -- overdue) and, with reminders from more than one list, the list's name in grey.
 local function row(ctx: Context, item: any, when: string, overdue: boolean, list: string?, done: boolean, width: number)
-    local room = width - RING - ROW_GAP - 2
     local mark = priorityMark(item.priority)
-    local titleNode
+    local titleNode = look.rowTitle { text = item.title, wrap = true, lines = 2 }
     if mark then
-        local markW = ctx.format.measure(mark, { size = 13, weight = "semibold" })
-        local titleRoom = math.max(24, room - markW - 4)
         titleNode = ui.row {
             gap = 4,
             look.text { text = mark, size = 13, weight = "semibold", color = item.color },
-            look.rowTitle { text = item.title, maxWidth = titleRoom, lines = 2 },
+            titleNode,
         }
-    else
-        titleNode = look.rowTitle { text = item.title, maxWidth = room, lines = 2 }
     end
-    local whenRoom = room
+    -- Only the list's name gives way: the date stays whole.
     local listNode = nil
     if list then
-        local whenW = ctx.format.measure(when, { size = 11 })
-        whenRoom = math.max(24, math.min(room - 24, math.ceil(whenW) + 2))
-        local listRoom = math.max(24, room - whenRoom)
-        listNode = look.caption { text = " · " .. list, maxWidth = listRoom }
+        listNode = look.caption { text = " · " .. list, wrap = true, lines = 1 }
     end
     local props: { [any]: any } = {
         key = "reminder:" .. item.id,
@@ -141,7 +133,6 @@ local function row(ctx: Context, item: any, when: string, overdue: boolean, list
                 look.text {
                     text = when,
                     size = 11,
-                    maxWidth = whenRoom,
                     color = if overdue then glass.statusText(ctx, "error") else glass.SECONDARY_TEXT,
                 },
                 listNode,
@@ -162,7 +153,7 @@ local function header(width: number)
     return ui.row {
         w = width,
         gap = 8,
-        look.sectionLabel("Reminders", width - 32, 1),
+        look.sectionLabel("Reminders", nil, 1),
         look.headerButton("plus", openApp, { help = "New Reminder" }),
     }
 end
@@ -273,7 +264,8 @@ function reminders.section(ctx: any, width: number): Element?
                     text = string.format("%d more in Reminders…", #due - shown),
                     color = glass.SECONDARY_TEXT,
                     grow = 1,
-                    maxWidth = width - 30,
+                    wrap = true,
+                    lines = 1,
                 },
                 look.chevron(),
                 ui.box { w = glass.ROW_BLEED, h = 1 },

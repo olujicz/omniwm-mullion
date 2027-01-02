@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Settings for the power button, shown in Settings > Styles & Widgets.
+-- Settings for the power button, shown in Edit Bar.
 return {
     options = {
         lock = {
@@ -28,6 +28,11 @@ return {
         shutdown = {
             type = "boolean",
             title = "Show Shut Down",
+            default = true,
+        },
+        stepAside = {
+            type = "boolean",
+            title = "Hide while the menu bar shows it",
             default = true,
         },
     },

@@ -201,7 +201,7 @@ function power.devices(ctx): { Battery }
             end
         end
     end
-    -- Devices handed on as shell values by widgets/helper (iPhone, iPad and
+    -- Devices handed on as shell values by widgets/mullion-helper (iPhone, iPad and
     -- Apple Watch through libimobiledevice, Logitech through OpenLogi). A
     -- device Bluetooth already lists under the same name is not listed twice;
     -- the helper's own devices are told apart by id, so two iPhones both

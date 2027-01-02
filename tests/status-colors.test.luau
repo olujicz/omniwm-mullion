@@ -29,7 +29,7 @@ end
 do
     local omniwm = host.widget("omniwm")
     local vars = {
-        ["mullion.menubar"] = host.encode({ at = host.now, items = { omniwm = false }, modes = { omniwm = "show" } }),
+        ["mullion.menubar"] = host.encode({ at = host.now, items = { omniwm = false } }),
     }
     local function color(locked: boolean): any
         local tree = omniwm.render(host.ctx({ vars = vars, bar = { style = { secureInput = locked } } }))
@@ -148,6 +148,20 @@ do
         local ink = glass.statusText(host.ctx({ appearance = "light" }), status)
         check(status .. " text reads, light", contrast(ink, "light") >= 4.5, true)
     end
+end
+
+-- A status tile's shades (lib/look.luau): a role takes "/alpha", a "#RRGGBB"
+-- two more digits.
+do
+    local look = host.lib("look")
+    local dark, light = host.ctx({ appearance = "dark" }), host.ctx({ appearance = "light" })
+    check("shade: role, dark", look.statusFill("success", "privacy", dark), "success/0.16")
+    check("shade: role, light", look.statusFill("success", "privacy", light), "success/0.92")
+    check("shade: hex, dark", look.statusFill("#BF5AF2", "privacy", dark), "#BF5AF229")
+    check("shade: hex, light", look.statusFill("#8944AB", "privacy", light), "#8944ABEB")
+    check("shade: hex hover", look.statusHover("#BF5AF2", "privacy", dark), "#BF5AF23D")
+    check("ink: hex, dark", look.statusInk("#BF5AF2", dark), "#BF5AF2")
+    check("ink: hex, light", look.statusInk("#8944AB", light), "accentForeground")
 end
 
 host.done("status-colors")

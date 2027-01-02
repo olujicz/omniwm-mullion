@@ -1,14 +1,14 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 olujicz
 --
--- Tests for the Live Activity widget (styles/mullion/widgets/live), loaded
+-- Tests for the Live Activity widget (styles/mullion/widgets/mullion-live), loaded
 -- whole with the fake host (tests/host.luau). Run: just test, or
 -- zsh tests/sources.zsh && luau tests/live-widget.test.luau
 
 local host = require("./host")
 local check, find = host.check, host.find
 
-local live = host.widget("live")
+local live = host.widget("mullion-live")
 local meetings = host.lib("mullion/meetings")
 local NOW = host.now
 
@@ -34,7 +34,7 @@ local PLAYING = { title = "Song", playing = true, help = "Song" }
 local function menubarVars(reading)
     return { ["mullion.menubar"] = host.encode(reading) }
 end
-local FRESH = menubarVars({ at = NOW, items = {}, modes = {} })
+local FRESH = menubarVars({ at = NOW, items = {} })
 
 -- Until Mullion helper runs, an orb in the Live Activity opens Extras,
 -- which says what to approve.
@@ -45,10 +45,8 @@ do
     check("no reading: opens its panel", missing and missing.popout, true)
     check("no reading: approve help", missing and missing.help, "Mullion helper needs your approval. Click for how")
     check("no reading: help fits", missing and #missing.help <= 75, true)
-    local stopped = find(
-        live.render(host.ctx({ vars = menubarVars({ at = NOW - 200, items = {}, modes = {} }) })),
-        "helper-approval"
-    )
+    local stopped =
+        find(live.render(host.ctx({ vars = menubarVars({ at = NOW - 200, items = {} }) })), "helper-approval")
     check("old reading: orb", stopped ~= nil, true)
     check("old reading: stopped help", stopped and stopped.help, "Mullion helper stopped. Click for how to start it")
     check("old reading: help fits", stopped and #stopped.help <= 75, true)
@@ -62,6 +60,16 @@ do
         "helperPrompt off: no orb",
         find(live.render(host.ctx({ settings = { helperPrompt = false } })), "helper-approval"),
         nil
+    )
+    check(
+        "OmniWM's preview: no orb",
+        find(live.render(host.ctx({ bar = { monitor = "Sample display", style = {} } })), "helper-approval"),
+        nil
+    )
+    check(
+        "a real display: orb",
+        find(live.render(host.ctx({ bar = { monitor = "DELL U2720Q", style = {} } })), "helper-approval") ~= nil,
+        true
     )
 end
 
@@ -273,11 +281,11 @@ check("both: media capsule", playing ~= nil, true)
 check("both: meeting in the status capsule", status and find(status, "meeting") ~= nil, true)
 check("both: meeting not with the music", playing and find(playing, "meeting"), nil)
 
--- "shell trigger live alert" opens the panel once for a new alert.
+-- "shell trigger mullion-live alert" opens the panel once for a new alert.
 host.reset()
 local fresh = host.ctx({ settings = CARD_ON, vars = alertVars(NOW) })
 live.trigger(fresh, { name = "alert" })
-check("trigger: toggles the panel", host.calls[1] and host.calls[1][2], "shell toggle live")
+check("trigger: toggles the panel", host.calls[1] and host.calls[1][2], "shell toggle mullion-live")
 local opened = #host.calls
 live.trigger(fresh, { name = "alert" })
 check("trigger: not twice for the same alert", #host.calls, opened)
@@ -303,7 +311,7 @@ do
     check("popout: approved, Now Playing", after and after.kind, "look.mediaPanel")
 end
 
--- "shell trigger live join" joins what the tile shows. Each case loads its
+-- "shell trigger mullion-live join" joins what the tile shows. Each case loads its
 -- own widget: util.once guards a shortcut for half a second.
 local URL_A, URL_B = "https://meet.google.com/aaa-bbbb-ccc", "https://meet.google.com/ddd-eeee-fff"
 local function event(id: string, title: string, start: number)
@@ -328,7 +336,7 @@ local tie = {
     },
 }
 host.reset()
-local tieLive = host.widget("live")
+local tieLive = host.widget("mullion-live")
 local tieCtx = host.ctx(tie)
 find(tieLive.render(tieCtx), "meeting").onClick(tieCtx)
 local tieJoin = find(tieLive.popout(tieCtx), "join")
@@ -361,7 +369,7 @@ do
         },
     }
     host.reset()
-    local alertTieLive = host.widget("live")
+    local alertTieLive = host.widget("mullion-live")
     local alertTieCtx = host.ctx(tieAlert)
     find(alertTieLive.render(alertTieCtx), "meeting").onClick(alertTieCtx)
     local alertTieJoin = find(alertTieLive.popout(alertTieCtx), "join")
@@ -372,7 +380,7 @@ do
     check("tie + alert: the card's Join opens B", host.calls[1] and host.calls[1][2], URL_B)
     host.clock += 1
     host.reset()
-    host.widget("live").trigger(host.ctx(tieAlert), { name = "join" })
+    host.widget("mullion-live").trigger(host.ctx(tieAlert), { name = "join" })
     check("tie + alert: join opens B", (host.calls[#host.calls] or {})[2], URL_B)
 end
 
@@ -392,7 +400,7 @@ do
             }),
         },
     }
-    local offAlertLive = host.widget("live")
+    local offAlertLive = host.widget("mullion-live")
     local offAlertCtx = host.ctx(offAlert)
     find(offAlertLive.render(offAlertCtx), "meeting").onClick(offAlertCtx)
     local offCard = offAlertLive.popout(offAlertCtx)
@@ -409,7 +417,7 @@ local linkless = {
     },
 }
 host.reset()
-host.widget("live").trigger(host.ctx(linkless), { name = "join" })
+host.widget("mullion-live").trigger(host.ctx(linkless), { name = "join" })
 check("linkless: opens the event", host.calls[1] and host.calls[1][2], "calendar open L@" .. NOW + 120)
 check("linkless: nothing else", #host.calls, 1)
 
@@ -423,14 +431,14 @@ local noTile = host.ctx({
         ["mullion.meetings"] = helper({ { start = NOW + 60, finish = NOW + 1800, title = "Standup", url = URL_A } }),
     },
 })
-host.widget("live").trigger(noTile, { name = "join" })
+host.widget("mullion-live").trigger(noTile, { name = "join" })
 check("no tile: opens the call", host.calls[1] and host.calls[1][2], URL_A)
 check("no tile: pauses", host.calls[2] and host.calls[2][2], "media pause")
 
 host.clock += 1
 -- A trigger from the host does nothing.
 host.reset()
-host.widget("live").trigger(host.ctx(tie), { name = "join", source = "host" })
+host.widget("mullion-live").trigger(host.ctx(tie), { name = "join", source = "host" })
 check("host source: nothing", #host.calls, 0)
 
 -- Every click below opens the card: each case gets its own time, as the
@@ -510,7 +518,7 @@ do
     if dismiss then
         dismiss.onClick(ctx)
     end
-    check("manual dismiss: only closes", #host.calls == 1 and host.calls[1][2], "shell toggle live")
+    check("manual dismiss: only closes", #host.calls == 1 and host.calls[1][2], "shell toggle mullion-live")
     check("manual dismiss: no tile", find(live.render(ctx), "meeting"), nil)
     check("manual dismiss: Now Playing", live.popout(ctx).kind, "look.mediaPanel")
     data.settings = CARD_ON
@@ -579,7 +587,7 @@ if openEvent then
     openEvent.onClick(lunchCtx)
 end
 check("linkless card: opens the event", host.calls[1] and host.calls[1][2], "calendar open L@" .. T + 600)
-check("linkless card: then closes", host.calls[2] and host.calls[2][2], "shell toggle live")
+check("linkless card: then closes", host.calls[2] and host.calls[2][2], "shell toggle mullion-live")
 
 -- The tile of the alerted meeting, after its card was closed unanswered:
 -- the manual card answers that alert, so it does not come back.
@@ -651,7 +659,7 @@ check("orb: a middle click plays or pauses", host.calls[1] and host.calls[1][2],
 -- redraw shows Now Playing (a toggle would close it); closes Now Playing;
 -- opens it when no panel is open.
 do
-    local own = host.widget("live")
+    local own = host.widget("mullion-live")
     local function press(ctx, open: boolean): number
         host.clock += 10
         host.reset()
@@ -695,7 +703,7 @@ end
 -- meetingCard off, the default: the helper's alert does nothing, the countdown tile and a
 -- manual card stay. Own widget load: a fresh Opener.
 do
-    local offLive = host.widget("live")
+    local offLive = host.widget("mullion-live")
     local T3 = later(3600)
     local off = {
         vars = alertVars(T3),
@@ -752,24 +760,24 @@ do
             },
         })
     end
-    local twelve = host.widget("live").render(ringCtx(12 * 60))
+    local twelve = host.widget("mullion-live").render(ringCtx(12 * 60))
     check("ring: tile", find(twelve, "meeting") ~= nil, true)
     local digits = find(twelve, "meeting-minutes")
     check("ring: minutes inside", digits and digits.text, "12")
-    local zero = host.widget("live").render(ringCtx(0))
+    local zero = host.widget("mullion-live").render(ringCtx(0))
     check("ring at 0: tile", find(zero, "meeting") ~= nil, true)
     check("ring at 0: no minutes", find(zero, "meeting-minutes"), nil)
     check("ring at 0: no empty ring", find(zero, "meeting-ring"), nil)
     local lightHotCtx = ringCtx(3 * 60)
     lightHotCtx.data.appearance = "light"
-    local lightHot = host.widget("live").render(lightHotCtx)
+    local lightHot = host.widget("mullion-live").render(lightHotCtx)
     local hotTrack = find(lightHot, "meeting-track")
     check("ring light hot: translucent white track", hotTrack and hotTrack.border, "#FFFFFF40")
 end
 
 -- Keep Awake and Secure Input tiles: what a click does.
 do
-    local NEVER = menubarVars({ at = host.now, items = {}, modes = {} })
+    local NEVER = menubarVars({ at = host.now, items = {} })
     local awakeCtx = host.ctx({ vars = NEVER, awake = { on = true } })
     local awake = find(live.render(awakeCtx), "awake")
     check("awake: tile", awake ~= nil, true)
@@ -787,10 +795,11 @@ do
     check("secure input: no press", secure and secure.pressFill, nil)
     check("secure input: help fits", secure and #secure.help <= 75, true)
     check("secure input: amber", secure and secure.fill, "warning/0.14")
-    local omniwmShown = menubarVars({ at = host.now, items = { omniwm = false }, modes = { omniwm = "show" } })
-    local secureDup =
-        find(live.render(host.ctx({ vars = omniwmShown, bar = { style = { secureInput = true } } })), "secure-input")
-    check("secure input: skipped when omniwm tile shows", secureDup, nil)
+    -- The OmniWM tile may be off the bar, so this one shows without asking.
+    local noIcon = menubarVars({ at = host.now, items = { omniwm = false } })
+    local alone =
+        find(live.render(host.ctx({ vars = noIcon, bar = { style = { secureInput = true } } })), "secure-input")
+    check("secure input: OmniWM's menu bar icon off", alone ~= nil, true)
 end
 
 host.clock += 1
@@ -811,7 +820,7 @@ do
         return mediaPanel.rows(ctx, { title = "Video", artist = "", bundle = VIBER.bundle, playing = true }, 300)
     end
 
-    local w = host.widget("live")
+    local w = host.widget("mullion-live")
     local ctx = host.ctx({ vars = reading({ SONG, MIRROR }), media = VIBER, mediaState = PLAYING })
     local playerOrb = find(w.render(ctx), "background-player")
     check("players: orb behind Viber", playerOrb ~= nil, true)
@@ -877,7 +886,7 @@ do
     host.now = START
 
     -- Spotifast in Now Playing itself: nothing besides it.
-    local front = host.widget("live")
+    local front = host.widget("mullion-live")
     local frontCtx = host.ctx({
         vars = reading({ SONG }),
         media = { bundle = "rocks.spotifast.Spotifast", title = "Numb", playing = true },
@@ -888,7 +897,7 @@ do
 
     -- Spotify in Now Playing and Spotifast with the same session: one song,
     -- so nothing besides it, whichever the reading lists first.
-    local mirrored = host.widget("live")
+    local mirrored = host.widget("mullion-live")
     local mirroredCtx = host.ctx({
         vars = reading({ SONG, MIRROR }),
         media = { bundle = "com.spotify.client", title = "Numb", artist = "Linkin Park", playing = true },
@@ -899,7 +908,7 @@ do
     -- The same song paused in the player listed first: the one that plays is
     -- the one to reach.
     local PAUSED = { id = "spotifast", playing = false, title = "Numb", artist = "Linkin Park" }
-    local second = host.widget("live")
+    local second = host.widget("mullion-live")
     local secondCtx = host.ctx({ vars = reading({ PAUSED, MIRROR }), media = VIBER, mediaState = PLAYING })
     local secondOrb = find(second.render(secondCtx), "background-player")
     check(
@@ -941,7 +950,7 @@ do
     host.now = START
 
     -- Paused behind Viber: an orb and a row to play it.
-    local paused = host.widget("live")
+    local paused = host.widget("mullion-live")
     local pausedCtx = host.ctx({
         vars = reading({ { id = "spotifast", playing = false, title = "Numb", artist = "" } }),
         media = VIBER,
@@ -950,15 +959,15 @@ do
     check("players: paused, a row", find(panelRows(pausedCtx), "panel-player:spotifast") ~= nil, true)
 
     -- Without the recipe, or with an old reading: nothing.
-    local off = host.widget("live")
+    local off = host.widget("mullion-live")
     local offCtx = host.ctx({ vars = FRESH, media = VIBER })
     check("players: no orb without the recipe", find(off.render(offCtx), "background-player"), nil)
-    local old = host.widget("live")
+    local old = host.widget("mullion-live")
     local oldCtx = host.ctx({ vars = reading({ SONG }, START - 600), media = VIBER })
     check("players: no orb from an old reading", find(old.render(oldCtx), "background-player"), nil)
 
     -- A middle click on the orb pauses or plays it from the bar.
-    local mid = host.widget("live")
+    local mid = host.widget("mullion-live")
     local midCtx = host.ctx({ vars = reading({ SONG }), media = VIBER, mediaState = PLAYING })
     host.reset()
     find(mid.render(midCtx), "background-player").onClick(midCtx, { button = "middle" })
@@ -1005,7 +1014,7 @@ do
     end
     host.now += 3600
     for _, focused in { "A", "B" } do
-        local two = host.widget("live")
+        local two = host.widget("mullion-live")
         local start = host.now
         local a, b = bars(start, focused)
         check("focus on " .. focused .. ": bar A", toggles(two, a), if focused == "A" then 1 else 0)
@@ -1017,7 +1026,7 @@ do
         host.now = start + 3600
     end
     -- No bar on the focused display: the second trigger opens it on one bar.
-    local two = host.widget("live")
+    local two = host.widget("mullion-live")
     local start = host.now
     local a, b = bars(start, nil)
     check("no focused bar: bar A waits", toggles(two, a), 0)
@@ -1029,7 +1038,7 @@ end
 -- Now Playing orb paused state: a dark scrim over the full artwork,
 -- and centered pause.fill glyph visible only while paused; playing stays clean.
 do
-    local liveOrb = host.widget("live")
+    local liveOrb = host.widget("mullion-live")
     local timed = { duration = 200, elapsed = 50, sampledAt = host.now, rate = 1 }
     local playingTree = liveOrb.render(
         host.ctx({ vars = FRESH, media = timed, mediaState = { title = "Song", playing = true, help = "Song" } })
@@ -1071,10 +1080,10 @@ do
 end
 
 -- Horizontal meeting tile parity: live call with a link uses accent + alert
--- fill and people, never a camera (the mic widget's camera is the one in use), hot without a link uses warning + alert fill, upcoming with a link uses
+-- fill and people, never a camera (the mullion-privacy widget's camera is the one in use), hot without a link uses warning + alert fill, upcoming with a link uses
 -- accent tint without fill; clicks still open the meeting card.
 do
-    local hLive = host.widget("live")
+    local hLive = host.widget("mullion-live")
     local function hMeeting(offset: number, url: string?)
         local t0 = later(3600)
         local vars: { [string]: any } = { ["mullion.menubar"] = FRESH["mullion.menubar"] }
@@ -1128,7 +1137,12 @@ do
 
     -- Light Mode status contrast: privacy/alert tiles use solid semantic discs
     -- with white ink so orange/green/red glyphs stay crisp over warm wallpapers.
-    local mic = host.widget("mic")
+    local function drawMic(appearance: string): any
+        local ctx =
+            host.ctx({ appearance = appearance, privacy = { microphone = true }, microphone = { muted = false } })
+        ctx.instance = { options = {} }
+        return host.widget("mullion-privacy").render(ctx)
+    end
     local function findGlyph(node: any, name: string): any
         if type(node) ~= "table" then
             return nil
@@ -1146,21 +1160,19 @@ do
         end
         return nil
     end
-    local lightMicTree =
-        mic.render(host.ctx({ appearance = "light", privacy = { microphone = true }, microphone = { muted = false } }))
+    local lightMicTree = drawMic("light")
     local lightMic = find(lightMicTree, "mic")
     local lightGlyph = findGlyph(lightMicTree, "mic.fill")
     check("light mode mic: warning wash", lightMic and lightMic.fill, "warning/0.20")
     check("light mode mic: amber glyph ink", lightGlyph and lightGlyph.color, "#8F2500")
-    local darkMicTree =
-        mic.render(host.ctx({ appearance = "dark", privacy = { microphone = true }, microphone = { muted = false } }))
+    local darkMicTree = drawMic("dark")
     local darkMic = find(darkMicTree, "mic")
     local darkGlyph = findGlyph(darkMicTree, "mic.fill")
     check("dark mode mic: translucent warning fill", darkMic and darkMic.fill, "warning/0.16")
     check("dark mode mic: warning glyph ink", darkGlyph and darkGlyph.color, "warning")
 end
 
--- "shell trigger live media" opens the panel on the display with focus,
+-- "shell trigger mullion-live media" opens the panel on the display with focus,
 -- whichever bar hears of it first.
 do
     local function bar(focused: boolean): any
@@ -1176,7 +1188,7 @@ do
     host.fire(0.02)
     check("media trigger: not on the other display", #host.calls, 0)
     live.trigger(bar(true), { name = "media" })
-    check("media trigger: on the focused one", host.calls[1] and host.calls[1][2], "shell toggle live")
+    check("media trigger: on the focused one", host.calls[1] and host.calls[1][2], "shell toggle mullion-live")
     host.fire()
     check("media trigger: once", #host.calls, 1)
 end
@@ -1203,7 +1215,7 @@ do
     check("due together: second card", find(shared, "title").text, "Review")
     check("due together: nothing else", find(shared, "also"), nil)
     find(shared, "dismiss").onClick(ctx)
-    check("due together: closes", host.calls[1] and host.calls[1][2], "shell toggle live")
+    check("due together: closes", host.calls[1] and host.calls[1][2], "shell toggle mullion-live")
     host.reset()
 end
 

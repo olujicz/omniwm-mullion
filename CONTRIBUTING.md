@@ -6,7 +6,7 @@ How to build, test and install Mullion from a checkout, and how releases reach O
 
 The style lives in `styles/mullion/`; `just install` installs that folder, and the OmniFlex recipes in `flex/` where Community would. The optional helper programs, `mullion-helper` and `mullion-helper-idevices`, live in `helper/` (Swift; see [helper/README.md](helper/README.md)) and are installed together with Homebrew.
 
-`flex/mullion-airpods/` is an OmniFlex recipe with a Community entry of its own, once accepted there. It puts AirPods noise control in the sound panel (see [docs/noise-control.md](docs/noise-control.md)). Raise its `version` in `package.luau` to publish a change.
+`flex/mullion-airpods/` is an OmniFlex recipe with a Community entry of its own, **Mullion AirPods**. It puts AirPods noise control in the sound panel (see [docs/noise-control.md](docs/noise-control.md)). Raise its `version` in `package.luau` to publish a change.
 
 `flex/mullion-players/` is the same kind of recipe, listed as **Mullion Players**. It keeps Spotifast, Spotify or Music in reach after a video or call app took Now Playing (see [docs/players.md](docs/players.md)).
 
@@ -30,6 +30,7 @@ just test scripts     # one part: scripts (zsh and Luau), zsh, luau, or swift
 just hooks            # once per clone: run just check before each push
 just check community  # before a push: would OmniWM Community accept the last commit? Publishes nothing
 just install          # check, back up the installed copy, then update ~/.config/omniwm/shell/mullion in place, and flex/ recipes in ~/.config/omniwm/flex
+just render           # draw the installed widgets and panels to PNGs, to look them over
 just uninstall        # switch to the default style if this one is in use, then move it to ~/.config/omniwm/shell/.backups/dev-mullion-<date>, and the recipes to ~/.config/omniwm/flex/.backups
 ```
 
@@ -47,16 +48,24 @@ How the tests work, the fake OmniShell they load widgets with, and the rules for
 
 ## Checking the meeting card
 
-To check the meeting card on screen without a real meeting, turn on **Open the meeting card a minute before calls** in the Live Activity options. Then `tools/scenario.sh alert` publishes one starting in 2 minutes and opens the card; `tools/scenario.sh clear` takes it away. After a change to the card or the Live widget, check by hand:
+To check the meeting card on screen without a real meeting, turn on **Open the meeting card before calls** in the Live Activities options. Then `tools/scenario.sh alert` publishes one starting in 2 minutes and opens the card; `tools/scenario.sh clear` takes it away. After a change to the card or the Live widget, check by hand:
 
 - the card opens with music playing and with nothing playing
 - Join opens the call and pauses the music; Hide closes the card and removes the meeting's tile, and shows the next card when two meetings are due together
 - a click outside closes the card, and the panel then shows Now Playing
 - a click on the meeting tile opens its card, with Hide, and Calendar for an event; a click on the media orb then shows Now Playing
 
+## Pictures of the widgets
+
+`just render` draws every widget on Mullion's bar, and its panel, to a PNG with `omniwmctl shell render`. Look through them after a change to a layout. It draws the installed style, so run `just install` first. It fails when a widget doesn't draw or OmniWM reports a mistake in it, such as a misspelled property.
+
+The pictures use OmniWM's sample data, the current light or dark appearance and a clear background instead of glass. What has nothing to show with that data is listed at the end. The capsule with Wi-Fi, Bluetooth, batteries and volume opens several panels; only Sound is drawn. The PNGs go to `$TMPDIR/mullion-widgets`, or `just render --out <dir>`.
+
 ## Screenshots
 
-`just screenshots` retakes the bar and panel shots from the installed style. For about a minute it takes over the screen, so it asks first (`just --yes screenshots` skips the question). It switches to an empty workspace with Calculator, and puts two Apple apps on another empty workspace to show how an inactive one looks. It hides desktop icons and desktop widgets, shows a made-up meeting, and turns on demo mode, so panels show a made-up Wi-Fi name, Mac name, calendar and reminders. Your other workspaces show their app icons. Then it puts everything back. Set `VIDEO` to a video you may publish (NASA footage is public domain) and it plays muted in Now Playing instead of your music. It takes wide 2:1 crops, because the Community gallery shows each preview in a strip 160 points high. It stops first if a window would show beside the bar, or if **Open the meeting card a minute before calls** is off. The PNGs go to `$TMPDIR/mullion-screenshots`, or `just screenshots --out <dir>`. Look through each one before you commit it: the clock and the bar's tiles are real.
+`just screenshots` retakes the bar and panel shots from the installed style. For about a minute it takes over the screen, so it asks first (`just --yes screenshots` skips the question). It switches to an empty workspace with Calculator, and puts two Apple apps on another empty workspace to show how an inactive one looks. It hides desktop icons and desktop widgets, shows a made-up meeting, and turns on demo mode, so panels show a made-up Wi-Fi name, Mac name, calendar and reminders. Your other workspaces show their app icons. Then it puts everything back. Set `VIDEO` to a video you may publish (NASA footage is public domain) and it plays muted in Now Playing instead of your music. It takes wide 2:1 crops, because the Community gallery shows each preview in a strip 160 points high. It stops first if a window would show beside the bar, or if **Open the meeting card before calls** is off. The PNGs go to `$TMPDIR/mullion-screenshots`, or `just screenshots --out <dir>`. Look through each one before you commit it: the clock and the bar's tiles are real.
+
+`previews/block-large.png` is Mullion's block in Community, put together by hand from `panels.png`. It must be a still PNG of exactly 760 × 500 pixels. Community takes the block's header colour from the top edge and may crop the sides, so keep the bar and panels in the middle.
 
 ## Documentation site
 
@@ -64,7 +73,7 @@ The site at <https://olujicz.github.io/omniwm-mullion/> is built from this repos
 
 ## CI
 
-CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. That is 0.9.7, the oldest release Mullion supports. When you install and test a newer release or canary, add it as a second entry. Mullion needs 0.9.7 or later (`minOmniWM` in `styles/mullion/style.luau`): it uses shell API added in 0.9.7.
+CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. That is 0.9.8, the oldest release Mullion supports. When you install and test a newer release or canary, add it as a second entry. Mullion needs 0.9.8 or later (`minOmniWM` in `styles/mullion/style.luau`): its panels fit their text with `wrap`, which 0.9.7 accepts in the checks but ignores on screen.
 
 GitHub is short of macOS runners, so CI uses them only where it must:
 
@@ -104,7 +113,7 @@ Both only carry forward an approval you already gave from this install folder. T
 
 `just install` puts each recipe in `flex/` into `~/.config/omniwm/flex/<name>/<version>/`, with an install receipt, and lists it in `flex/recipes.json`, on unless you turned it off. OmniWM runs it only once this Mac has reviewed that exact version. After a change, `just install` says so, and you choose **Review…** in **Community** on your copy, the entry named after the folder (`mullion-airpods` or `mullion-players`). Don't use the catalog's **Mullion AirPods** or **Mullion Players**: their **Replace…** would swap your copy for Community's. When nothing changed, `just install` writes nothing. It never touches a recipe installed from Community.
 
-`just install` does not select the style. Choose it in **Settings > Styles & Widgets**, or run `omniwmctl shell profile mullion`.
+`just install` does not select the style. Choose it from the style's name at the top of **Settings > Bar**, or run `omniwmctl shell profile mullion`.
 
 ## Branches
 

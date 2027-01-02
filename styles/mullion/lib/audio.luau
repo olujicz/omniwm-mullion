@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 -- Copyright (C) 2026 olujicz
 --
--- Modified by olujicz: 2026-12-07 to 2026-12-26. OmniWM's Default lib/audio.luau laid out
+-- Modified by olujicz: 2026-12-07 to 2027-01-02. OmniWM's Default lib/audio.luau laid out
 -- as macOS 27's Sound menu, with Mullion's volume and input rows, drag
 -- sliders and AirPods listening modes (lib/mullion/noise-control.luau).
 
@@ -24,14 +24,14 @@ local PAUSED, PAUSED_NAME = 0.6, 0.78
 local MIXER_NAME = 86
 local TRANSPORT = {
     builtin = "laptopcomputer", usb = "cable.connector", bluetooth = "headphones", hdmi = "display",
-    displayport = "display", airplay = "airplayaudio", thunderbolt = "bolt.horizontal",
+    displayport = "display", airplay = "airplay.audio", thunderbolt = "bolt.horizontal",
 }
 -- The headphone kinds, which Mullion's controls pill reads too.
 audio.HEADPHONES = table.freeze({
-    airpods = "airpods", airpodspro = "airpodspro", airpodsmax = "airpodsmax", beats = "beats.headphones",
+    airpods = "airpods", airpodspro = "airpods.pro", airpodsmax = "airpods.max", beats = "beats.headphones",
     headphones = "headphones",
 })
-local DEVICE = { speaker = "hifispeaker", display = "tv", airplay = "airplayaudio" }
+local DEVICE = { speaker = "hifispeaker", display = "tv", airplay = "airplay.audio" }
 for kind, symbol in audio.HEADPHONES do
     DEVICE[kind] = symbol
 end
@@ -104,9 +104,10 @@ function audio.model(ctx)
         end
     end
     local apps = ctx.data.audioApps
-    m.permission = if apps and apps.access == "denied" then "volume permission" else nil
+    local blocked = apps ~= nil and (apps.access == "denied" or apps.access == "unknown")
+    m.permission = if blocked then "volume permission" else nil
     m.apps = {}
-    local list = if apps then apps.apps else {}
+    local list = if apps and not blocked then apps.apps else {}
     -- OmniWM counts an app as playing while its audio output
     -- is open, which some players keep open while paused
     -- (docs/upstream-bugs.md). Now Playing knows better for its own app,
@@ -237,7 +238,7 @@ function audio.content(ctx, requested: number?, m)
         rows[#rows + 1] = ui.box{ key = "perm-divider", w = width, animate = look.gentle,
             look.divider(ctx, width) }
         rows[#rows + 1] = ui.box{ key = "perm-prompt", w = width, animate = look.gentle,
-            look.promptRow("Allow System Audio Recording to set app volumes", m.permission, width) }
+            look.promptRow("Set Up App Volume with System Audio Recording…", m.permission, width) }
     end
 
     if #m.apps > 0 then
@@ -298,7 +299,7 @@ local VOLUME_STEP = 2
 -- the panel's mute button does).
 -- inPlace: the click opens the panel as the pill's own popout, next to the
 -- button (the widget's popout shows it when ctx.state.panel is "volume");
--- otherwise "shell trigger controls volume" opens it through controls.
+-- otherwise "shell trigger mullion-controls volume" opens it through controls.
 -- hudKey: optional ctx.state key for transient scroll-HUD feedback (scroll-hud.luau).
 function audio.volumeControls(props: { [any]: any }, inPlace: boolean?, hudKey: string?): { [any]: any }
     props.onClick = function(next, event)
@@ -309,7 +310,7 @@ function audio.volumeControls(props: { [any]: any }, inPlace: boolean?, hudKey: 
         elseif inPlace then
             next.state.panel = "volume"
         else
-            omniwm.run("shell trigger controls volume")
+            omniwm.run("shell trigger mullion-controls volume")
         end
     end
     props.popout = inPlace == true

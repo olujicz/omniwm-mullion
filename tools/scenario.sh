@@ -25,7 +25,7 @@ alert)
     alert=$(/usr/bin/jq -nc --arg title "${TITLE:-Scenario meeting}" --argjson at "$now" \
         '{at: $at, title: $title, start: ($at + 120), finish: ($at + 1800), url: "https://meet.google.com/aaa-bbbb-ccc"}')
     ctl shell set mullion.alert "$alert" >/dev/null
-    ctl shell trigger live alert >/dev/null
+    ctl shell trigger mullion-live alert >/dev/null
     echo "Meeting card published: check it in the Live panel (needs the Live option meetingCard on)."
     ;;
 clear)

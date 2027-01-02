@@ -78,7 +78,7 @@ check("seek forgotten on track change", trackState.mediaSeek, nil)
 local runState: { [string]: any } = {}
 seek.run(runState, reported, 42.25)
 check("run seeks", runs[1], "media seek 42.2")
-check("run tells live", runs[2], "shell trigger live seek 42.2")
+check("run tells live", runs[2], "shell trigger mullion-live seek 42.2")
 check("run remembers", runState.mediaSeek and runState.mediaSeek.target, 42.25)
 
 -- Junk is ignored.

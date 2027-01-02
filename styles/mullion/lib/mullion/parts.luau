@@ -25,9 +25,6 @@ local L = glass.look
 
 local parts = {}
 
--- Room the status text on a title's right may take.
-local STATUS_ROOM = 80
-
 -- Titles and section labels use the kit's menu Header weight (Bold 13), as
 -- in macOS 27's own Bluetooth, Wi-Fi and Sound menus. `props` are look.text's.
 function parts.headline(props: any)
@@ -36,15 +33,16 @@ function parts.headline(props: any)
     return L.text(props)
 end
 
+-- A long title ends in an ellipsis before what sits beside it.
 function parts.panelTitle(text: string, width: number, status: string?)
     if not status then
-        return parts.headline { text = text, maxWidth = width }
+        return parts.headline { text = text, maxWidth = width, wrap = true, lines = 1 }
     end
     return ui.row {
         w = width,
         gap = 8,
-        parts.headline { text = text, grow = 1, maxWidth = width - STATUS_ROOM - 8 },
-        L.text { text = status, size = 12, color = glass.SECONDARY_TEXT, maxWidth = STATUS_ROOM },
+        parts.headline { text = text, grow = 1, wrap = true, lines = 1 },
+        L.text { text = status, size = 12, color = glass.SECONDARY_TEXT },
     }
 end
 
@@ -86,7 +84,7 @@ function parts.warning(text: string, width: number)
         w = width,
         gap = 6,
         L.glyph { name = "exclamationmark.triangle.fill", size = 11, color = "warning" },
-        L.caption { text = text, maxWidth = width - 20, lines = 2 },
+        L.caption { text = text, wrap = true, lines = 2 },
     }
 end
 
@@ -103,9 +101,10 @@ function parts.chevron()
 end
 
 -- The round button in a header (glass.HEADER_H): a 10 pt symbol on a faint
--- disc. Without an action it is disabled and dims. props adds its key and help.
+-- disc. Without an action it is disabled and dims. props adds its key and help,
+-- and a size for a symbol too fine for 10 pt.
 function parts.headerButton(symbol: string, action: any, props: { [any]: any })
-    props.size = 10
+    props.size = props.size or 10
     L.smallButton(glass.circle(glass.HEADER_H, props))
     if action == nil then
         props.opacity, props.hover, props.pressFill = 0.5, nil, nil
@@ -261,9 +260,6 @@ function parts.listRow(ctx: Context, props: ListRow)
     return node
 end
 
--- The lock and the gap after it, taken off the prompt's text.
-local PROMPT_ROOM = 23
-
 -- A row asking for a permission OmniWM lacks, run by command when clicked:
 -- an accent lock (or symbol) and up to two lines of text. Like listRow it
 -- reaches glass.ROW_BLEED into the margin, so the lock sits on the panel's
@@ -277,7 +273,7 @@ function parts.promptRow(text: string, command: string, width: number, symbol: s
             hover = glass.HOVER,
             onClick = command,
             L.glyph { name = symbol or "lock.fill", w = 15, h = 15, color = "accent" },
-            L.text { text = text, size = 13, grow = 1, maxWidth = width - PROMPT_ROOM, lines = 2 },
+            L.text { text = text, size = 13, grow = 1, wrap = true, lines = 2 },
         }, glass.PRESS_ROW),
         width
     )

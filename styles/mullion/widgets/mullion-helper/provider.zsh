@@ -61,8 +61,8 @@ typeset -A SOURCE_SHA256=(
     airpods.zsh 347bf6e82442dc118fc4b35ee23a9a02107d834b8e672440bd07f46d46140bd6
     devices.zsh c06b89b2961aac3ef219d84f268746ffef4d3ea6157ade0e53017d62742e51d4
     hyper.zsh f07ead939e9c6c8a1ef4c9c3cb15d798d4344df105a1f030fe0dbb0176b38bd5
-    meetings.zsh 470eec757aeea02a4c1ba070c44f3eb87cc7a369054ee46145dc7f0ca6453a16
-    menubar.zsh c1f7cbdf69a3a0e549b00d4ef2976621c40fc917a66fbb0e9aead040de629584
+    meetings.zsh b2baa150ce1ca87c3eae8fbdfc16051f442e2560b3b490665836c4089d16e88f
+    menubar.zsh 2a9507daf21c231a04edad82563c7059c9880e269d1e813530b405f42aa7d74a
     meetings.jq eae936f42df3cb3193e073952304c7bad87344754a38394cdda65c7f7c9b6d8a
 )
 MENU_POLL=3
@@ -91,28 +91,24 @@ SETTINGS=$HOME/.config/omniwm/settings.luau
 HERE=${0:A:h}
 CACHE=$HOME/Library/Caches/mullion
 # The component's options, read with one jq, a line each:
-# modes: the tile modes; only known values are kept.
-# quiet: calendars without meeting alerts, lower case, from the
-#   quietCalendars option, a list of names.
+# quiet: calendars without meeting alerts, from the quietCalendars option, a
+#   list of names, trimmed (LOUD in meetings.zsh compares them in any case).
 # airpods_enabled: noise control runs unless the noiseControl option is false.
 # hyper_enabled: shortcut hints run unless the shortcutHints option is false.
 typeset -a provider_options
 provider_options=("${(@f)$($JQ -r '(objects // {}) as $o
-    | ($o | with_entries(select(.value == "show" or .value == "hide")) | tojson),
-      ([$o.quietCalendars // []
+    | ([$o.quietCalendars // []
         | if type == "array" then map(strings) else [] end
-        | .[] | gsub("^\\s+|\\s+$"; "") | ascii_downcase | select(. != "")] | tojson),
+        | .[] | gsub("^\\s+|\\s+$"; "") | select(. != "")] | tojson),
       (if $o.noiseControl == false then "off" else "on" end),
       (if $o.shortcutHints == false then "off" else "on" end)' \
     <<<"${OMNIWM_PROVIDER_OPTIONS:-{\}}" 2>/dev/null)}")
-modes=${provider_options[1]:-}
-[[ $modes == '{'* ]] || modes='{}'
-quiet=${provider_options[2]:-}
+quiet=${provider_options[1]:-}
 [[ $quiet == '['* ]] || quiet='[]'
 airpods_enabled=1
-[[ ${provider_options[3]:-} == off ]] && airpods_enabled=
+[[ ${provider_options[2]:-} == off ]] && airpods_enabled=
 hyper_enabled=1
-[[ ${provider_options[4]:-} == off ]] && hyper_enabled=
+[[ ${provider_options[3]:-} == off ]] && hyper_enabled=
 unset provider_options
 next_idevices=0
 next_logitech=0
@@ -324,7 +320,7 @@ find_tool() {
 # that. Waits by polling instead of a sleeping watchdog, so no stray sleep
 # is left behind when the command ends first. Returns the command's status;
 # its errors go to the file TIMED_ERR when set. With JOB_NAME set (a
-# background reading in widgets/helper), the tool's pid is noted in a
+# background reading in widgets/mullion-helper), the tool's pid is noted in a
 # .child file beside the job's run file (JOB_RUN) while it runs, so
 # stop_job can signal it at once. The job also ends the tool itself, as at
 # the time limit (SIGTERM, then SIGKILL), once its run file is gone, so a
@@ -659,15 +655,26 @@ main() {
     hyper_start
     refresh
     local line
+    local -F refreshed=$SECONDS
     while true; do
         line=
         read_line $MENU_POLL
         case $? in
             0)
                 handle "$line"
-                collect_jobs
+                # Actions that keep coming would leave no quiet spell for
+                # the readings and the meeting alerts.
+                if (( SECONDS - refreshed >= MENU_POLL )); then
+                    refresh
+                    refreshed=$SECONDS
+                else
+                    collect_jobs
+                fi
                 ;;
-            1) refresh ;;
+            1)
+                refresh
+                refreshed=$SECONDS
+                ;;
             *) stop ;;
         esac
     done

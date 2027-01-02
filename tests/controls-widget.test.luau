@@ -7,7 +7,7 @@
 -- Run: zsh tests/sources.zsh && luau tests/controls-widget.test.luau
 
 local host = require("./host")
-local controls = host.widget("controls")
+local controls = host.widget("mullion-controls")
 
 local MAX = 75
 
@@ -207,7 +207,7 @@ do
         host.check("trigger " .. panel .. ": bar A panel", barA.state.panel, panel)
         host.check("trigger " .. panel .. ": bar B panel", barB.state.panel, panel)
         host.check("trigger " .. panel .. ": toggles once", #host.calls, 1)
-        host.check("trigger " .. panel .. ": command", host.calls[1][2], "shell toggle controls")
+        host.check("trigger " .. panel .. ": command", host.calls[1][2], "shell toggle mullion-controls")
         host.reset()
         host.clock += 1
     end
@@ -487,7 +487,7 @@ do
 end
 
 -- Tiles set to "more" wait behind the chevron at the
--- capsule's end; its click, or "shell trigger controls more", shows them.
+-- capsule's end; its click, or "shell trigger mullion-controls more", shows them.
 do
     local data = { volume = 40, battery = 80, settings = { volume = "more" } }
     local moreCtx = host.ctx(data)
@@ -803,7 +803,7 @@ end
 -- Wi-Fi and Bluetooth on "show" go behind More while the macOS menu bar
 -- shows them, and come out again while Wi-Fi is off or not connected.
 do
-    local menu = host.encode({ at = host.now, items = { wifi = true, bluetooth = false }, modes = {} })
+    local menu = host.encode({ at = host.now, items = { wifi = true, bluetooth = false } })
     local wifiData = { power = true, connected = true, ssid = "Home", rssi = -50 }
     local function tree(settings, data)
         return controls.render(
@@ -857,7 +857,7 @@ do
     host.check("divider animates", divider and divider.animate ~= nil and divider.animate ~= "none", true)
 end
 
--- A bare "shell toggle controls", before any tile chose a panel, opens Sound:
+-- A bare "shell toggle mullion-controls", before any tile chose a panel, opens Sound:
 -- a nil popout failed the widget and pushed the capsule off the bar.
 do
     host.reset()

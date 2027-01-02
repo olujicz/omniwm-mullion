@@ -73,7 +73,7 @@ check "community: newest suffix" "$(sed -n 's/.*version = "\(.*\)".*/\1/p' $dest
 # Without a backup it opens OmniWM's Settings, for Community's install.
 reset
 style $dest 0.6.1
-check "no backup: says so" "$(switch community | grep -c 'install Mullion in OmniWM')" "1"
+check "no backup: says so" "$(switch community | grep -c 'install Mullion there')" "1"
 check "no backup: opens Settings" "$(grep -c 'command open-settings' $WORK/calls)" "1"
 check "no backup: nothing installed" "$(switch)" "switch: Mullion is not installed"
 
