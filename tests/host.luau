@@ -520,6 +520,7 @@ for file, names in
             "headerButton",
             "pushButton",
             "listRow",
+            "promptRow",
         },
         glass = { "panelOuter" },
         ["controls-ui"] = { "sliderRow", "leadGlyph" },
