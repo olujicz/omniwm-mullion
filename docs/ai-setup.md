@@ -14,7 +14,7 @@ The rest of this page is for the agent.
 
 ## Before you change anything
 
-1. Run `omniwmctl version`. Mullion needs OmniWM 0.9.7 or later.
+1. Run `omniwmctl version`. Mullion needs OmniWM 0.9.8 or later.
 2. Check that `~/.config/omniwm/shell/mullion/` exists. If it doesn't, ask the user to follow the [install steps](../README.md#install) in OmniWM first.
 3. Read `~/.config/omniwm/shell/shell.luau`. Its `profile` names the profile in use, usually `mullion`.
 4. Copy each file you will edit to a backup outside `~/.config/omniwm/`, and tell the user where it is.
@@ -99,7 +99,7 @@ If something broke, put the backup back.
 
 Tell the user what to click for these, and don't work around them:
 
-- Approving **Mullion helper** under **Settings > Permissions > Programs that come with widgets** (**Settings > Network & Permissions > Programs** in OmniWM 0.9.7). Never write an approval into `shellPermissions` in `settings.luau`.
+- Approving **Mullion helper** under **Settings > Permissions > Programs that come with widgets**. Never write an approval into `shellPermissions` in `settings.luau`.
 - macOS permissions, such as Calendar, Full Disk Access and Input Monitoring.
 - Installing Homebrew tools or apps, unless they agree to it first.
 - Restarting OmniWM, which can move their windows.

@@ -26,7 +26,7 @@ body:
     attributes:
       label: OmniWM version
       description: The output of `omniwmctl version`, or the version OmniWM shows.
-      placeholder: "0.9.7"
+      placeholder: "0.9.8"
     validations:
       required: true
   - type: input

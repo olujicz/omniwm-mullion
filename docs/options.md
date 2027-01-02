@@ -1,10 +1,10 @@
 # Options
 
-Each Mullion widget's options, and how to set up workspace labels and the bar's edge. To change them, right-click the bar, choose **Edit Bar…** and click a widget. Changes save by themselves. In OmniWM 0.9.7, select the widget under **Settings > Styles & Widgets > Bar** instead, and click **Save**. Or set the options in `~/.config/omniwm/shell/shell.luau` under `profiles.<profile>.widgets.<widget>`, with the keys below.
+Each Mullion widget's options, and how to set up workspace labels and the bar's edge. To change them, right-click the bar, choose **Edit Bar…** and click a widget. Changes save by themselves. Or set the options in `~/.config/omniwm/shell/shell.luau` under `profiles.<profile>.widgets.<widget>`, with the keys below.
 
 ## Add, remove or reorder widgets
 
-Right-click a tile to remove it, add a widget or move one. On a tile that uses right-click itself, hold Option while you right-click. To drag widgets into order, right-click the bar and choose **Edit Bar…**. In OmniWM 0.9.7, the list is under **Settings > Styles & Widgets > Bar**.
+Right-click a tile to remove it, add a widget or move one. On a tile that uses right-click itself, hold Option while you right-click. To drag widgets into order, right-click the bar and choose **Edit Bar…**.
 
 **Add Widget** also offers widgets that are off by default: **Weather**, the **Column Map** of the active workspace, **Menu bar apps** (any running app's menu bar item), and OmniWM's own widgets such as Calendar, World Clock and Active Window.
 
@@ -69,18 +69,18 @@ To keep a tile beside the menu bar, turn off **Hide while the menu bar shows it*
 
 The helper's options:
 
-- **Calendars without meeting alerts** (`quietCalendars`, empty): a shared team calendar, say. With the meeting card set to open by itself, its meetings get no alert but keep their **Join** button. To hide a calendar altogether, turn it off in OmniWM under **Settings > Bar > Calendars**. In OmniWM 0.9.7, that is **Settings > Styles & Widgets > Bar > Calendars**, under **All styles**. Its events leave the calendar panel and the meeting tile, and its meetings get no card.
+- **Calendars without meeting alerts** (`quietCalendars`, empty): a shared team calendar, say. With the meeting card set to open by itself, its meetings get no alert but keep their **Join** button. To hide a calendar altogether, turn it off in OmniWM under **Settings > Bar > Calendars**. Its events leave the calendar panel and the meeting tile, and its meetings get no card.
 - **Show AirPods noise control** (`noiseControl`, on): while AirPods are the sound output, their modes in the sound panel, or the orb in the middle of the bar without the recipe **Mullion AirPods**. It needs [pods-control](optional-dependencies.md#airpods-noise-control-pods-control); see [AirPods noise control](noise-control.md).
 - **Show shortcut hints on Hyper hold** (`shortcutHints`, on): see [Workspace labels](#workspace-labels).
 
-Approve **Mullion helper** under **Settings > Permissions > Programs that come with widgets** (**Settings > Network & Permissions > Programs** in OmniWM 0.9.7). Until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The Live Activity shows an orb that opens **Extras**, with the way to Settings, until the helper is approved, and when it stops publishing. A helper you took off the bar shows none. To hide the orb, turn off **Remind me to approve Mullion helper** (`helperPrompt`). The helper also reads the iPhone, iPad, Apple Watch and Logitech batteries ([Batteries](batteries.md)). If your own `shell.luau` lists the bar's widgets, keep `mullion-helper` in `center`, after `mullion-live`.
+Approve **Mullion helper** under **Settings > Permissions > Programs that come with widgets**. Until then, and whenever the helper is off the bar, every tile shows, so a hidden menu bar never takes them away. The Live Activity shows an orb that opens **Extras**, with the way to Settings, until the helper is approved, and when it stops publishing. A helper you took off the bar shows none. To hide the orb, turn off **Remind me to approve Mullion helper** (`helperPrompt`). The helper also reads the iPhone, iPad, Apple Watch and Logitech batteries ([Batteries](batteries.md)). If your own `shell.luau` lists the bar's widgets, keep `mullion-helper` in `center`, after `mullion-live`.
 
 ## Other widgets
 
 - **Control Center** (`control-center`) has no options. With a monitor macOS can't dim, **Display** offers **Connect Dimmerly…**; see [External monitor brightness](optional-dependencies.md#external-monitor-brightness-dimmerly).
 - **Notifications** (`notifications`): **Click opens Notification Center** (`native`, off). While it is on, right-click the bell for Mullion's list.
-- **OmniWM** (`omniwm`): **Icon color** (`iconColor`) sets the logo's colour, and **Hide while the menu bar shows it** (`stepAside`, on) is [explained above](#mullion-helper-mullion-helper). The layout (Niri or Dwindle) shows under the logo while **The layout** is on in **Settings > Menu Bar** (**Show Layout** in OmniWM 0.9.7).
-- **Hidden Icons** (`mullion-tray`): **Show how many items are hidden** (`count`, on) and **Show even when nothing is hidden** (`showEmpty`, off), and **Hide while the menu bar shows it** (`stepAside`, on). The tile shows while OmniWM's Hidden Bar is on and hides at least one item, or always with the second option (**Settings > Menu Bar > Icons of other apps > Tuck them away**, or **Enable Hidden Bar** in OmniWM 0.9.7; needs macOS 27 and Full Disk Access).
+- **OmniWM** (`omniwm`): **Icon color** (`iconColor`) sets the logo's colour, and **Hide while the menu bar shows it** (`stepAside`, on) is [explained above](#mullion-helper-mullion-helper). The layout (Niri or Dwindle) shows under the logo while **The layout** is on in **Settings > Menu Bar**.
+- **Hidden Icons** (`mullion-tray`): **Show how many items are hidden** (`count`, on) and **Show even when nothing is hidden** (`showEmpty`, off), and **Hide while the menu bar shows it** (`stepAside`, on). The tile shows while OmniWM's Hidden Bar is on and hides at least one item, or always with the second option (**Settings > Menu Bar > Icons of other apps > Tuck them away**; needs macOS 27 and Full Disk Access).
 - **Privacy Indicators** (`mullion-privacy`): **Show each indicator separately** (`separate`, off). One tile shows while an app uses the microphone, the camera, screen or system audio recording, or your location. It has the microphone's symbol, or else that of the first one in use, with a dot under it for the others: green for the camera, purple for recording, blue for location. Hover to see which apps use what. Click it to mute or unmute the microphone; right-click for the Sound settings. With the option on, each one has its own tile.
 - **Power Menu** (`mullion-power`): **Show Lock Screen** (`lock`), **Show Sleep** (`sleep`), **Show Log Out** (`logout`), **Show Restart** (`restart`) and **Show Shut Down** (`shutdown`), all on, and **Hide while the menu bar shows it** (`stepAside`, on).
 - **System Stats** (`system-stats`) has no options. Open the stats from Control Center. The Live Activity's alerts open the System Stats panel beside the alert. `omniwmctl shell toggle system-stats` opens it at this widget's hidden slot, or at the screen's top right while the System Stats button is off.
@@ -90,7 +90,7 @@ Approve **Mullion helper** under **Settings > Permissions > Programs that come w
 
 ## Workspace labels
 
-Workspaces show their name as text. A number or a short name shows in full; a longer name is smaller and cut to fit (hover for all of it). A text colour set in **Settings > Bar > Look** (**Settings > Styles & Widgets > Bar** in OmniWM 0.9.7) applies to idle labels. To give them SF Symbols, copy `styles/mullion/lib/mullion/workspaces.luau` to `~/.config/omniwm/shell/lib/mullion/workspaces.luau` and fill it in:
+Workspaces show their name as text. A number or a short name shows in full; a longer name is smaller and cut to fit (hover for all of it). A text colour set in **Settings > Bar > Look** applies to idle labels. To give them SF Symbols, copy `styles/mullion/lib/mullion/workspaces.luau` to `~/.config/omniwm/shell/lib/mullion/workspaces.luau` and fill it in:
 
 ```lua
 return {
@@ -141,7 +141,7 @@ profiles = { mullion = { workspaceBar = {
 
 A hidden bar reserves no space, so windows take the full width, and a shown bar covers their edge. The two background lines put a frosted strip behind the capsules, so tabs and sidebars don't show through the gaps. Leave them out to keep the gaps clear: the capsules then turn nearly opaque, with a shadow and stronger workspace contrast.
 
-OmniWM's **Wait before showing** and **Wait before hiding** settings (**Auto-Hide Reveal Delay** and **Auto-Hide Hide Delay** in OmniWM 0.9.7) keep the bar from flashing when the pointer only passes the edge; 150 ms and 400 ms suit the left edge. With **Mouse Warp** taking the same edge to another display, pause at the edge to show the bar and keep pushing to cross.
+OmniWM's **Wait before showing** and **Wait before hiding** settings keep the bar from flashing when the pointer only passes the edge; 150 ms and 400 ms suit the left edge. With **Mouse Warp** taking the same edge to another display, pause at the edge to show the bar and keep pushing to cross.
 
 While the bar is hidden:
 
@@ -152,5 +152,5 @@ While the bar is hidden:
 
 - **Workspace slides** (`general.workspaceSlideDirection = "vertical"`) move up and down, as the workspaces stack on a side bar.
 - **Workspace pills in the menu bar** (`statusBar.pillStyle`) repeat Mullion's workspaces. Leave them off, above all with the bar across the top.
-- **Place of the tabs** (**Tab Rail Position** in OmniWM 0.9.7, `appearance.tabRailPosition = "top"`) shows grouped windows as titled tabs across the top of the group, instead of a rail on its left edge, next to Mullion's bar. The tabs take 32 points above the windows. Titles need OmniWM's Screen Recording permission; without it, tabs usually show the app's name.
-- **Level** (**Window Level** in OmniWM 0.9.7, `workspaceBar.windowLevel`): Mullion sets **Popup** (`"popup"`), as OmniWM does. At **Status Bar**, the macOS menu bar covers the bar's top edge while it shows.
+- **Place of the tabs** (`appearance.tabRailPosition = "top"`) shows grouped windows as titled tabs across the top of the group, instead of a rail on its left edge, next to Mullion's bar. The tabs take 32 points above the windows. Titles need OmniWM's Screen Recording permission; without it, tabs usually show the app's name.
+- **Level** (`workspaceBar.windowLevel`): Mullion sets **Popup** (`"popup"`), as OmniWM does. At **Status Bar**, the macOS menu bar covers the bar's top edge while it shows.

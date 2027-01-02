@@ -2,14 +2,14 @@
 
 ## Unreleased
 
-Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it macOS 27: OmniWM 0.9.7 is the last release for macOS 26.
+Needs OmniWM 0.9.8 or later, and with it macOS 27: OmniWM 0.9.7 is the last release for macOS 26.
 
 ### Added
 
 - The microphone and camera pill also shows screen recording and system audio recording (purple) and location (blue). The tooltips name the apps behind each one, and a use shorter than two seconds still shows briefly. macOS tells OmniWM about recording, location and most app names only in an administrator's account.
 - The hidden menu bar items tile can stay on the bar with nothing hidden: **Show even when nothing is hidden**, off by default.
 - System Stats has a button at the top that opens **Activity Monitor**. The uptime moved next to the chip's name.
-- Mullion has its own picture in OmniWM's redesigned Community window (canary 20261231-0413 or later), with the bar in Dark and Light Mode.
+- Mullion has its own picture in OmniWM's redesigned Community window, with the bar in Dark and Light Mode.
 
 ### Changed
 
@@ -18,7 +18,7 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
 - Long names in the panels (events, reminders, places, the Mac's name, Control Center's tiles) use all the room beside them before they end in an ellipsis. A panel title's status and the Mac's uptime are never cut short.
 - The bar's window level is **Popup** again, OmniWM's own default, so the macOS menu bar no longer covers the bar's top edge while it shows. Tooltips inside panels still show in front of them, as OmniWM has fixed that. A level you set yourself stays.
 - The **Microphone and Privacy** widget is now called **Privacy Indicators**, and takes the room of one tile: the microphone, with a colored dot for the camera, recording and location. Hover to see them all with their apps. For a tile each, turn on **Show each indicator separately**.
-- The messages about approving the Mullion helper, adding it to the bar and allowing Dimmerly name the pages of OmniWM's redesigned Settings (canary 20261230-0413 or later).
+- The messages about approving the Mullion helper, adding it to the bar and allowing Dimmerly name the pages of OmniWM's redesigned Settings.
 - In **Edit Bar**, Mullion's widgets have proper names, such as **Live Activities** and **Wi-Fi, Battery & Sound**, instead of their folders' (**Live**, **Controls**).
 - Mullion's own widgets have names that no other widget uses, so they no longer keep you from installing one called `power` or `tray` from Community: `live` is now `mullion-live`, `controls` is `mullion-controls`, `tray` is `mullion-tray`, `columns` is `mullion-columns`, `power` is `mullion-power`, `helper` is `mullion-helper` and `mic` is `mullion-privacy`. The names in **Edit Bar** stay. Change them in your shortcuts: `omniwmctl shell trigger controls volume` is now `omniwmctl shell trigger mullion-controls volume`. If you changed a widget's options or the bar's order, your `shell.luau` has the old names too, and they no longer apply. This renames them after you update, and keeps the old file as `shell.luau.bak`. It goes through every profile in the file, so check the ones for other styles:
 
@@ -31,10 +31,12 @@ Needs an OmniWM build after 0.9.7 (canary 20261228-0414 or later), and with it m
   ```
 
 - The Live Activity's options have shorter names. Your settings stay as they are.
+- The prompts for app volumes and calendar events read as OmniWM's own, such as **Set Up Calendar Events…**.
 - The brightness sliders change the display while you drag, like the volume. They used to wait until you let go.
 
 ### Fixed
 
+- The Sound panel asks for System Audio Recording also before you have answered, instead of listing apps whose volume it cannot change yet.
 - The preview of Mullion in **Edit Bar > Styles** no longer shows the orange orb that asks you to approve the Mullion helper.
 - The hidden menu bar items tile shows beside a visible menu bar when OmniWM's own menu bar icon is off. It used to step aside, though nothing in the menu bar opened those items.
 - The **More** chevron no longer stays lit when you click it and quickly move to another tile.

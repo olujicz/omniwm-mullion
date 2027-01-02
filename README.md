@@ -16,13 +16,13 @@ The bar shows your workspaces, Wi-Fi, Bluetooth, batteries, volume and a clock. 
 
 ## Install
 
-You need **OmniWM 0.9.7** or later, on an Apple Silicon Mac with macOS 27 or later.
+You need **OmniWM 0.9.8** or later, on an Apple Silicon Mac with macOS 27 or later.
 
 1. In OmniWM, open **Community**. It's in the status menu and the command palette.
-2. Search for **Mullion**. If it isn't there, choose **… > Add from GitHub…**, paste `https://github.com/olujicz/omniwm-mullion` and click **Show Them** (**Load** in OmniWM 0.9.7).
-3. Open Mullion's block, click **Add Mullion…** and check what it can do. Once it's added, click **Use Mullion**. In OmniWM 0.9.7, click **Install**, then **Use Style**.
-4. When OmniWM asks about **Mullion helper**, click **Allow** (Return means **Deny**). If you missed it, approve it under **Settings > Permissions > Programs that come with widgets** (**Settings > Network & Permissions > Programs** in OmniWM 0.9.7).
-5. For the calendar, click the clock and choose **Allow Calendar access**. For **Join** and the meeting card, also turn on OmniWM in macOS **System Settings > Privacy & Security > Full Disk Access**, or install [mullion-helper](docs/optional-dependencies.md#call-links-without-full-disk-access-mullion-helper).
+2. Search for **Mullion**. If it isn't there, choose **… > Add from GitHub…**, paste `https://github.com/olujicz/omniwm-mullion` and click **Show Them**.
+3. Open Mullion's block, click **Add Mullion…** and check what it can do. Once it's added, click **Use Mullion**.
+4. When OmniWM asks about **Mullion helper**, click **Allow** (Return means **Deny**). If you missed it, approve it under **Settings > Permissions > Programs that come with widgets**.
+5. For the calendar, click the clock and choose **Set Up Calendar Events…**. For **Join** and the meeting card, also turn on OmniWM in macOS **System Settings > Privacy & Security > Full Disk Access**, or install [mullion-helper](docs/optional-dependencies.md#call-links-without-full-disk-access-mullion-helper).
 
 The helper powers meeting links and device batteries. It also hides bar tiles your menu bar already shows. Without it the rest of the bar still works, and an orb on the bar takes you to the approval.
 

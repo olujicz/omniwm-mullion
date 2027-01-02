@@ -57,7 +57,7 @@ To check the meeting card on screen without a real meeting, turn on **Open the m
 
 ## Pictures of the widgets
 
-`just render` draws every widget on Mullion's bar, and its panel, to a PNG with `omniwmctl shell render`. Look through them after a change to a layout. It draws the installed style, so run `just install` first, and it needs an OmniWM newer than 0.9.7. It fails when a widget doesn't draw or OmniWM reports a mistake in it, such as a misspelled property.
+`just render` draws every widget on Mullion's bar, and its panel, to a PNG with `omniwmctl shell render`. Look through them after a change to a layout. It draws the installed style, so run `just install` first. It fails when a widget doesn't draw or OmniWM reports a mistake in it, such as a misspelled property.
 
 The pictures use OmniWM's sample data, the current light or dark appearance and a clear background instead of glass. What has nothing to show with that data is listed at the end. The capsule with Wi-Fi, Bluetooth, batteries and volume opens several panels; only Sound is drawn. The PNGs go to `$TMPDIR/mullion-widgets`, or `just render --out <dir>`.
 
@@ -73,7 +73,7 @@ The site at <https://olujicz.github.io/omniwm-mullion/> is built from this repos
 
 ## CI
 
-CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. That is 0.9.7, the oldest release Mullion supports. When you install and test a newer release or canary, add it as a second entry. Mullion needs 0.9.7 or later (`minOmniWM` in `styles/mullion/style.luau`): it uses shell API added in 0.9.7. `develop` needs canary 20261228-0414 or later: its panels fit their text with `wrap`, which 0.9.7 accepts in the checks but ignores on screen, so long names run over there. Raise `minOmniWM` before this reaches `main`, once a stable OmniWM has it; canaries report 0.9.7 too, so it can't be raised yet.
+CI runs the same checks against OmniWM's own sources at the commits listed under `matrix.omniwm` in `.github/workflows/check.yml`. That is 0.9.8, the oldest release Mullion supports. When you install and test a newer release or canary, add it as a second entry. Mullion needs 0.9.8 or later (`minOmniWM` in `styles/mullion/style.luau`): its panels fit their text with `wrap`, which 0.9.7 accepts in the checks but ignores on screen.
 
 GitHub is short of macOS runners, so CI uses them only where it must:
 
@@ -113,7 +113,7 @@ Both only carry forward an approval you already gave from this install folder. T
 
 `just install` puts each recipe in `flex/` into `~/.config/omniwm/flex/<name>/<version>/`, with an install receipt, and lists it in `flex/recipes.json`, on unless you turned it off. OmniWM runs it only once this Mac has reviewed that exact version. After a change, `just install` says so, and you choose **Review…** in **Community** on your copy, the entry named after the folder (`mullion-airpods` or `mullion-players`). Don't use the catalog's **Mullion AirPods** or **Mullion Players**: their **Replace…** would swap your copy for Community's. When nothing changed, `just install` writes nothing. It never touches a recipe installed from Community.
 
-`just install` does not select the style. Choose it from the style's name at the top of **Settings > Bar** (**Settings > Styles & Widgets** in OmniWM 0.9.7), or run `omniwmctl shell profile mullion`.
+`just install` does not select the style. Choose it from the style's name at the top of **Settings > Bar**, or run `omniwmctl shell profile mullion`.
 
 ## Branches
 
