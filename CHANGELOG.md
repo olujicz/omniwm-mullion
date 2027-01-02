@@ -1,8 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 (2027-01-02)
 
 Needs OmniWM 0.9.8 or later, and with it macOS 27: OmniWM 0.9.7 is the last release for macOS 26.
+
+### After updating
+
+- Approve **Mullion helper** again: its provider changed.
+- A tile you had set to **hide** in **Mullion helper**'s options comes back. To hide it again, remove it from the bar.
+- Mullion's own widgets have new names that no other widget uses, so they no longer keep you from installing one called `power` or `tray` from Community: `live` is now `mullion-live`, `controls` is `mullion-controls`, `tray` is `mullion-tray`, `columns` is `mullion-columns`, `power` is `mullion-power`, `helper` is `mullion-helper` and `mic` is `mullion-privacy`. The names in **Edit Bar** stay. Change them in your shortcuts: `omniwmctl shell trigger controls volume` is now `omniwmctl shell trigger mullion-controls volume`, and `shell trigger live …` is now `shell trigger mullion-live …`. If you changed a widget's options or the bar's order, your `shell.luau` has the old names too, and they no longer apply. This renames them after you update, and keeps the old file as `shell.luau.bak`. It goes through every profile in the file, so check the ones for other styles. Run it once: a second run replaces that copy with the renamed file:
+
+  ```sh
+  perl -0777 -i.bak -pe '
+    BEGIN { %n = map { $_ => "mullion-$_" } qw(live controls tray columns power helper); $n{mic} = "mullion-privacy"; $k = join "|", keys %n }
+    s/(?<!= )"($k)(\@[^"]*)?"/"$n{$1}$2"/g;
+    s/(?<![\w."-])($k)(\s*=\s*\{)/["$n{$1}"]$2/g;
+  ' ~/.config/omniwm/shell/shell.luau
+  ```
 
 ### Added
 
@@ -13,23 +27,13 @@ Needs OmniWM 0.9.8 or later, and with it macOS 27: OmniWM 0.9.7 is the last rele
 
 ### Changed
 
-- **Mullion helper** no longer has a show or hide choice for each tile. To hide a tile, remove it from the bar: a tile you had set to **hide** comes back after this update. The OmniWM, hidden items and power tiles have **Hide while the menu bar shows it** instead, on by default. Approve **Mullion helper** again after updating.
+- The OmniWM, hidden menu bar items and power tiles have **Hide while the menu bar shows it**, on by default, in place of the show or hide choices that **Mullion helper** had for each tile.
 - The Live Activity shows the Secure Input lock also while the OmniWM tile shows it. To have it once, turn off **Show Secure Input**.
-- Long names in the panels (events, reminders, places, the Mac's name, Control Center's tiles) use all the room beside them before they end in an ellipsis. A panel title's status and the Mac's uptime are never cut short.
+- Long names in the panels (events, reminders, places, the Mac's name, Control Center's tiles) use all the room beside them before they end in an ellipsis. A panel title's status is never cut short.
 - The bar's window level is **Popup** again, OmniWM's own default, so the macOS menu bar no longer covers the bar's top edge while it shows. Tooltips inside panels still show in front of them, as OmniWM has fixed that. A level you set yourself stays.
 - The **Microphone and Privacy** widget is now called **Privacy Indicators**, and takes the room of one tile: the microphone, with a colored dot for the camera, recording and location. Hover to see them all with their apps. For a tile each, turn on **Show each indicator separately**.
 - The messages about approving the Mullion helper, adding it to the bar and allowing Dimmerly name the pages of OmniWM's redesigned Settings.
 - In **Edit Bar**, Mullion's widgets have proper names, such as **Live Activities** and **Wi-Fi, Battery & Sound**, instead of their folders' (**Live**, **Controls**).
-- Mullion's own widgets have names that no other widget uses, so they no longer keep you from installing one called `power` or `tray` from Community: `live` is now `mullion-live`, `controls` is `mullion-controls`, `tray` is `mullion-tray`, `columns` is `mullion-columns`, `power` is `mullion-power`, `helper` is `mullion-helper` and `mic` is `mullion-privacy`. The names in **Edit Bar** stay. Change them in your shortcuts: `omniwmctl shell trigger controls volume` is now `omniwmctl shell trigger mullion-controls volume`. If you changed a widget's options or the bar's order, your `shell.luau` has the old names too, and they no longer apply. This renames them after you update, and keeps the old file as `shell.luau.bak`. It goes through every profile in the file, so check the ones for other styles:
-
-  ```sh
-  perl -0777 -i.bak -pe '
-    BEGIN { %n = map { $_ => "mullion-$_" } qw(live controls tray columns power helper); $n{mic} = "mullion-privacy"; $k = join "|", keys %n }
-    s/(?<!= )"($k)(\@[^"]*)?"/"$n{$1}$2"/g;
-    s/(?<![\w."-])($k)(\s*=\s*\{)/["$n{$1}"]$2/g;
-  ' ~/.config/omniwm/shell/shell.luau
-  ```
-
 - The Live Activity's options have shorter names. Your settings stay as they are.
 - The prompts for app volumes and calendar events read as OmniWM's own, such as **Set Up Calendar Events…**.
 - The brightness sliders change the display while you drag, like the volume. They used to wait until you let go.
