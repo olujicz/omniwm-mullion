@@ -536,7 +536,7 @@ do
     host.check("paused: over", words(), CONNECT .. "Dimmerly asks you to allow Mullion.")
 end
 
--- Expired in Dimmerly, forgotten by it, and switched off while waiting.
+-- Expired in Dimmerly, and forgotten by it.
 do
     local server, _, _, words, click = connecting(1000)
     click()
@@ -554,14 +554,45 @@ do
     words()
     server.serve()
     host.check("unknown request", words(), CONNECT .. "The request ran out. Connect again.")
+end
 
+-- The connection drops while the key is being delivered: asked again, and
+-- the key is collected.
+do
+    local server, _, _, words, click = connecting(1010)
+    click()
+    server.serve()
+    server.decide(true)
+    server.lost = 1
+    host.clock += 2
+    words()
+    server.serve()
+    host.check("dropped: still waiting", words(), "Waiting for Dimmerly… | Choose Allow in Dimmerly's window.")
+    host.check("dropped: no key yet", host.store.dimmerlyKey, nil)
+    host.clock += 2
+    words()
+    server.serve()
+    local key = host.store.dimmerlyKey
+    host.check("dropped: key collected", key ~= nil and server.keys[key], true)
+end
+
+-- Dimmerly unreachable while waiting: asked until the request runs out, and
+-- once it is back it no longer knows the request.
+do
+    local WAITING = "Waiting for Dimmerly… | Choose Allow in Dimmerly's window."
+    local server, _, _, words, click = connecting(1020)
     click()
     server.serve()
     server.running = false
     host.clock += 2
     words()
     server.serve()
-    host.check("switched off", words(), CONNECT .. "Dimmerly isn't running, or its Local Control is off.")
+    host.check("unreachable: still waiting", words(), WAITING)
+    server.running, server.pairing = true, nil
+    host.clock += 2
+    words()
+    server.serve()
+    host.check("unreachable: forgotten", words(), CONNECT .. "The request ran out. Connect again.")
 end
 
 -- Dimmerly can't check OmniWM's signature for a while: the request stays, is
